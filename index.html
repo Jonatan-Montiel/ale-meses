@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mnWmSTQ1h6SbxOsK3Os66XnAeDbRBAoUgqTOR5Kq0cQ='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-oJLQB1GVKx4XYXNAkBPZ/uNq7YRI/W9Tf3rtmGO9upc='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -2305,12 +2305,16 @@ const GG=(()=>{
   const K=C.kanban||{}, on=!!(K.gist&&K.token); window.__planesTok=K.token||'';
   const H=()=>({Authorization:'Bearer '+K.token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'});
   const unb64=t=>Uint8Array.from(atob(String(t).trim()),c=>c.charCodeAt(0));
-  let gc=null, gp=null, ga=0, ifm=true;
-  /* errores con status; 401/403 de autenticación avisan (evento 'ggauth'), un 403 por límite de uso no */
+  let gc=null, gp=null, ga=0;
+  /* errores con status; solo 401 (y 403 cuyo mensaje indique credenciales malas) avisan (evento 'ggauth'); cualquier otro 403 (límite de uso, abuso) no */
   const rateLim=r=>{try{return r.headers.get('x-ratelimit-remaining')==='0'||!!r.headers.get('retry-after')}catch(e){return false}};
-  const ERR=r=>{const e=new Error(r.status);e.status=r.status;e.auth=(r.status===401||r.status===403)&&!rateLim(r);if(e.auth)window.dispatchEvent(new Event('ggauth'));return e};
+  const BADCRED=/bad credentials|requires authentication|must authenticate|token (is )?(invalid|expired|revoked)|invalid token|resource not accessible/i;
+  const ERR=r=>{const e=new Error(r.status);e.status=r.status;e.auth=r.status===401;
+    if(e.auth)window.dispatchEvent(new Event('ggauth'));
+    else if(r.status===403&&!rateLim(r)){try{r.clone().text().then(t=>{if(BADCRED.test(t))window.dispatchEvent(new Event('ggauth'))}).catch(()=>{})}catch(_){}}
+    return e};
   function doFetch(){
-    return fetch(`https://api.github.com/gists/${K.gist}?t=${Date.now()}`,{headers:H(),cache:'no-store'}).then(r=>{if(!r.ok)throw ERR(r);const et=r.headers.get('etag');return r.json().then(j=>{try{Object.defineProperty(j,'_etag',{value:et,enumerable:false})}catch(e){}return j})})
+    return fetch(`https://api.github.com/gists/${K.gist}?t=${Date.now()}`,{headers:H(),cache:'no-store'}).then(r=>{if(!r.ok)throw ERR(r);return r.json()})
       .then(j=>{gc=j;ga=Date.now();return j});
   }
   /* force: si hay una petición en vuelo (puede traer datos viejos) se espera a que termine y se pide una nueva */
@@ -2324,30 +2328,26 @@ const GG=(()=>{
   async function text(f){if(!f)return null;if(f.truncated&&f.raw_url)return await (await fetch(f.raw_url)).text();return f.content}
   const dec=async t=>JSON.parse(new TextDecoder().decode(await decBuf(unb64(t).buffer)));
   async function pull(name,force){const g=await gist(force);const t=await text((g.files||{})[name]);if(!t)return null;return dec(t)}
-  async function patch(name,obj,et){
+  async function patch(name,obj){
     const enc=await encBuf(new TextEncoder().encode(JSON.stringify(obj)));
-    const hd=Object.assign({'Content-Type':'application/json'},H()); if(et)hd['If-Match']=et;
+    const hd=Object.assign({'Content-Type':'application/json'},H());
     const r=await fetch(`https://api.github.com/gists/${K.gist}`,{method:'PATCH',headers:hd,body:JSON.stringify({files:{[name]:{content:b64(enc)}}})});
-    gc=null; if(r.status!==412){if(!r.ok)throw ERR(r)} return r;
+    gc=null; if(!r.ok)throw ERR(r); return r;
   }
-  async function push(name,obj){ if(PV_MODE)return; await patch(name,obj,null) }
-  /* leer-mezclar-escribir: GET fresco justo antes de escribir; fn(remoto|null) devuelve lo que se escribe.
-     Con ETag + If-Match se detecta si alguien escribió entre el GET y el PATCH (si GitHub no lo respeta, no pasa nada). */
+  async function push(name,obj){ if(PV_MODE)return; await patch(name,obj) }
+  /* leer-mezclar-escribir: GET fresco justo antes de escribir; fn(remoto|null) devuelve lo que se escribe. */
   async function update(name,fn){
     if(PV_MODE)return;
-    let prevEt=null,used=false;
-    for(let i=0;i<3;i++){
-      const g=await gist(true), et=g._etag||null;
-      if(i>0&&used&&et&&et===prevEt)ifm=false; /* el gist no cambió y aun así 412: If-Match no sirve aquí */
-      const t=await text((g.files||{})[name]);
-      const obj=fn(t?await dec(t):null);
-      used=ifm&&!!et&&i<2; prevEt=et;
-      const r=await patch(name,obj,used?et:null);
-      if(r.status===412)continue;
-      return obj;
-    }
-    throw new Error('412');
+    const PK='gg-pend:'+name; try{localStorage.setItem(PK,'1')}catch(_){}
+    const g=await gist(true);
+    const t=await text((g.files||{})[name]);
+    const obj=fn(t?await dec(t):null);
+    await patch(name,obj);
+    try{localStorage.removeItem(PK)}catch(_){}
+    return obj;
   }
+  /* ¿quedó un guardado sin confirmar de este archivo? si sí, se reintenta al abrir (ms de espera) */
+  const pending=(name,fn,ms)=>{let p=false;try{p=localStorage.getItem('gg-pend:'+name)==='1'}catch(_){}if(p&&on&&!PV_MODE)setTimeout(fn,ms||1500)};
   /* reintentos con backoff exponencial (15s, 30s, 60s… máx 5 min); no con la página oculta ni con error de autenticación */
   let authDead=false; const RT={}, RN={}, RP={};
   window.addEventListener('ggauth',()=>{authDead=true}); window.addEventListener('ggtoken',()=>{authDead=false});
@@ -2379,7 +2379,7 @@ const GG=(()=>{
     const t=await text(((await r.json()).files||{})['f.bin']); if(!t)throw new Error('vacía');
     return PC.set(id,URL.createObjectURL(new Blob([await decBuf(unb64(t).buffer)],{type:type||'image/jpeg'})));
   }
-  return window.__GG={on,pull,push,update,retry,ok,merge,shrink,newPhoto,photo};
+  return window.__GG={on,pull,push,update,pending,retry,ok,merge,shrink,newPhoto,photo};
 })();
 /* ---- Juegos de una sola vez (rasca y gana, ruleta): se guardan y se sincronizan ---- */
 const JUEGOS=(()=>{
@@ -2398,6 +2398,7 @@ const JUEGOS=(()=>{
   async function refresh(){ if(!GG.on)return; try{const r=await GG.pull('juegos.bin')||{}; const before=JSON.stringify(st); ['rasca','ruleta'].forEach(n=>{st[n]=mergeOne(n,st[n],r[n])}); if(JSON.stringify(st)!==before){save();subs.forEach(f=>f())}}catch(e){} }
   function set(n,v){st[n]=Object.assign({k:keyOf(n),u:Date.now(),at:Date.now()},v);save();push()}
   setTimeout(refresh,300); document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+  GG.pending('juegos.bin',push,1800);
   return {get,set,on:f=>subs.push(f)};
 })();
 /* ---- Avisos a Jon (notificación con ntfy) ---- */
@@ -3025,6 +3026,7 @@ function makeBoard(B){
     catch(e){say(navigator.onLine===false?'Sin internet: se guardará cuando vuelvas a tener conexión':'No se pudo guardar ahorita, lo intento de nuevo en un momento');GG.retry('kb:'+FILE,sync)}
     busy=false; if(again){again=false;sync()}
   }
+  if(remote)GG.pending(FILE,sync,1800);
   function changed(){keep();render(); if(remote){clearTimeout(timer);timer=setTimeout(sync,700)} else say('Guardado en este celular')}
   async function refresh(){ if(!remote)return; try{const r=await pull();const before=JSON.stringify(cards);cards=merge(cards,r);keep();if(JSON.stringify(cards)!==before)render();say('☁️ Al día')}catch(e){} }
   render(); say(remote?'Cargando…':'Guardado en este celular');
@@ -3413,6 +3415,7 @@ const COUPONS=C.vales.map(o=>[o.emoji,FILL(o.titulo),FILL(o.detalle)]);
     el.querySelector('.c-when').textContent=on&&x.t?('Canjeado el '+fmtDia(x.t)):''})}
   const mergeSt=(a,b)=>{const m=Object.assign({},a);Object.keys(b||{}).forEach(k=>{if(!m[k]||(b[k].u||0)>(m[k].u||0))m[k]=b[k]});return m};
   async function sync(){ if(!GG.on)return; try{await GG.update('vales.bin',r=>{st=mergeSt(st,(r&&r.rk===VK)?r.v:{});save();return {rk:VK,v:st}}); paint(); GG.ok('vales')}catch(e){GG.retry('vales',sync)} }
+  GG.pending('vales.bin',sync,1800);
   async function refresh(){ if(!GG.on)return; try{const r=await GG.pull('vales.bin'); if(r&&r.rk===VK){st=mergeSt(st,r.v);save();paint()}}catch(e){} }
   COUPONS.forEach(c=>{
     const k=key(c), el=document.createElement('div'); el.className='coupon'; els[k]=el;
@@ -3467,6 +3470,7 @@ const COUPONS=C.vales.map(o=>[o.emoji,FILL(o.titulo),FILL(o.detalle)]);
   async function sync(){ if(!GG.on)return; st.textContent='Enviando…';
     try{await GG.update('notas.bin',r=>{notes=GG.merge(notes,r&&r.n);return {n:notes}}); GG.ok('notas'); keep(); render(); st.textContent='☁️ Enviada'}
     catch(e){st.textContent='No se pudo enviar ahorita, lo intento de nuevo en un momento';GG.retry('notas',sync)} }
+  GG.pending('notas.bin',sync,1800);
   function changed(){keep();render();clearTimeout(timer);timer=setTimeout(sync,500)}
   async function refresh(){ if(!GG.on)return; try{const r=await GG.pull('notas.bin');const b=JSON.stringify(notes);notes=GG.merge(notes,r&&r.n);if(JSON.stringify(notes)!==b){keep();render()}}catch(e){} }
   document.getElementById('nbForm').addEventListener('submit',e=>{
@@ -5652,6 +5656,7 @@ const PJSEC={};DUO.forEach(([id,k])=>PJSEC[k]=id);
   async function sync(){ if(!GG.on)return; st.textContent='Guardando…';
     try{await GG.update('eventos.bin',r=>{evs=GG.merge(evs,r&&r.e);return {e:evs}}); GG.ok('eventos'); keep(); render(); st.textContent='☁️ Guardado · '+C.yo+' también lo ve'}
     catch(e){st.textContent='No se pudo guardar ahorita, lo intento de nuevo en un momento';GG.retry('eventos',sync)} }
+  GG.pending('eventos.bin',sync,1800);
   function changed(){keep();render();if(GG.on){clearTimeout(timer);timer=setTimeout(sync,600)}else st.textContent='Guardado en este celular'}
   async function refresh(){ if(!GG.on)return; try{const r=await GG.pull('eventos.bin');const b=JSON.stringify(evs);evs=GG.merge(evs,r&&r.e);if(JSON.stringify(evs)!==b){keep();render()}}catch(e){} }
   const fIn=document.getElementById('evF'); fIn.min=new Date().toISOString().slice(0,10);
