@@ -9,12 +9,12 @@ Responde siempre en **español de México**. El dueño es Jon (Jonatan); la app 
 - Todo el contenido va cifrado (AES-GCM). La llave viaja en el link `#k=…` y **nunca** va en el repo.
 - `data.bin` lo escribe el editor de Jon (commits «Actualizar contenido»): no lo toques.
 
-## Reparto de modelos (Claude Code)
-Aplica siempre este reparto:
+## Reparto de modelos (Claude Code) — mixto, para cuidar el consumo
+Cada subagente empieza sin contexto y vuelve a leer todo, así que delegar solo conviene en tareas grandes.
 - **Opus es el líder y cuida la calidad:** entiende el pedido, planea, revisa cada diff, corre la verificación y decide qué se sube.
-- **Sonnet escribe el código:** todo cambio de código se le encarga al subagente `programador` (`.claude/agents/programador.md`), con archivos, alcance y cómo verificar.
-- **Haiku lee:** la exploración y lectura de archivos se le encarga al subagente `lector` (`.claude/agents/lector.md`).
-- **Opus solo escribe código directamente si Sonnet se queda dando vueltas** (por ejemplo, dos intentos sin avanzar en lo mismo).
+- **Cambios pequeños** (arreglos de pocas líneas, un ajuste de texto o estilo, algo en un archivo que Opus ya tiene en contexto): **Opus los hace directo**.
+- **Cambios grandes** (cientos de líneas, varias partes del código, una función nueva completa): se le encargan al subagente `programador` (Sonnet, `.claude/agents/programador.md`) con archivos, alcance y cómo verificar. Si Sonnet se queda dando vueltas (dos intentos sin avanzar), Opus lo termina.
+- **Lecturas grandes** (revisar todo el repo, buscar en muchos archivos, auditorías): se le encargan al subagente `lector` (Haiku, `.claude/agents/lector.md`). Una búsqueda puntual con grep la hace Opus directo.
 
 ## Reglas de trabajo
 1. **Antes de subir:** muestra una vista previa (captura o descripción clara del cambio) y **espera a que Jon diga «Súbelo»**, salvo que él diga explícitamente que lo subas sin esperar.
