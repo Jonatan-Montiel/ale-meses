@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-oJLQB1GVKx4XYXNAkBPZ/uNq7YRI/W9Tf3rtmGO9upc='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-EkPt1aKHAxgutWi/APvADi33VF8ai+IyvZyGA59+tNk='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -859,6 +859,16 @@
   .pj-slot .pj-l .ds-i.open .ds-t{display:block;-webkit-line-clamp:unset;overflow:visible}
   .pj-slot .pj-l .ds-f{margin:0;gap:6px;font-size:11px;white-space:nowrap;align-self:start}
   .pj-slot .pj-l .ds-b{width:24px;height:24px;padding:0;border-radius:50%;font-size:11px;line-height:24px;text-align:center}
+  .pj-slot .pj-l .ds-b.ed{width:auto;height:24px;padding:0 9px;border-radius:999px;font-size:11px;white-space:nowrap}
+  .pj-slot .pj-l .ds-i.pj-edrow{display:block;cursor:default}
+  .pj-slot .pj-ed{display:flex;flex-direction:column;gap:8px}
+  .pj-slot .pj-ed .pj-note{margin:0}
+  .pj-slot .pj-ed .pq-in{color:#3d2a31;background:#fff;border:1.5px solid #f0d3da;font-family:'Nunito',sans-serif}
+  .pj-slot .pj-ed .pq-in::placeholder{color:#b79aa2}
+  .pj-slot .pj-ed .pj-dl{color:#7a6168}
+  .pj-slot .pj-ed-c{font-family:'Nunito',sans-serif;font-weight:700;color:#7a6168}
+  .pj-slot .pj-ed-b{display:flex;gap:8px;align-items:center}
+  .pj-slot .pj-ed-c{width:auto;height:auto;border-radius:999px;padding:8px 14px;font-size:13px;line-height:1.2}
   .pj-slot .pj-fw{margin-bottom:12px}
   .pj-slot .pj-fw .pj-f{margin-bottom:0}
   .pj-slot .pj-fw:not(.open) .pj-f{display:none}
@@ -4766,13 +4776,53 @@ const PJSEC={};DUO.forEach(([id,k])=>PJSEC[k]=id);
     f.onsubmit=e=>{e.preventDefault();const v={};fields.forEach(([k])=>v[k]=f.elements[k].value.trim());if(!v[fields[0][0]])return f.elements[fields[0][0]].focus();f.reset();f.querySelectorAll('input,textarea').forEach(i=>{i.dataset.fresh=1});onSave(v);burst(10)};
     return always?f:fold(f,btnTxt);
   }
-  function listAle(items,fmt){
+  /* ---- Editar lo que le dejaste al otro (solo quien lo creó; no aparece en la vista previa) ----
+     Si cambia el texto (txt) se resetea el estado de abierta/canjeada y se avisa; cambios menores (emoji) no. */
+  let editing=null;
+  const nz=v=>String(v==null?'':v).trim();
+  const EDS={
+    carta:{f:[['w','Ábrela cuando…','in',80],['t','La carta','ta',2000]],req:['w','t'],txt:['w','t'],reset:{o:0},st:x=>x.o,nt:'Ya la abrió; si la cambias le aparece como nueva',av:x=>`✏️ ${C.ella} cambió una carta «Ábrela cuando ${x.w}»`},
+    vale:{f:[['t','Vale por…','in',80],['d','Detalle (opcional)','in',120],['e','Emoji (opcional)','in',4]],req:['t'],txt:['t','d'],reset:{c:0},st:x=>x.c,nt:'Ya lo canjeó; si lo cambias le aparece como nuevo',av:x=>`✏️ ${C.ella} cambió un vale: ${x.t}`,def:{e:'🎟️'}},
+    mes:{f:[['h','Título (opcional)','in',80],['t','La carta','ta',4000]],req:['t'],txt:['h','t'],reset:{o:0},st:x=>x.o,nt:'Ya la abrió; si la cambias le aparece como nueva',av:x=>`✏️ ${C.ella} cambió la carta de los ${x.m} meses`},
+    razon:{f:[['t','Razón','in',200]],req:['t'],txt:['t'],av:()=>`✏️ ${C.ella} cambió una razón de tu frasco`},
+    fortuna:{f:[['t','Fortuna','in',160]],req:['t'],txt:['t']},
+    msg:{f:[['t','Mensaje','ta',300]],req:['t'],txt:['t']},
+    premio:{f:[['t','Premio','in',120],['e','Emoji (opcional)','in',4]],req:['t'],txt:[],def:{e:'🎁'}},
+    sorpresa:{f:[['n','Nombre de la sorpresa','in',60],['f','Se abre el','date'],['t','Lo que le quieres decir','ta',1500],['e','Emoji (opcional)','in',4]],req:['t','f'],txt:['n','f','t'],reset:{o:0},st:x=>x.o,nt:'Ya la abrió; si la cambias le aparece como nueva',av:x=>`✏️ ${C.ella} cambió la sorpresa «${x.n||'Sorpresa'}»`,def:{e:'🎁'}}
+  };
+  function editRow(x,sp){
+    const r=el('<div class="ds-i open pj-edrow"></div>'),f=document.createElement('form');f.className='pj-ed';f.autocomplete='off';
+    if(sp.st&&sp.st(x))f.append(el(`<div class="pj-note">ℹ️ ${esc(sp.nt)}</div>`));
+    sp.f.forEach(([k,ph,type,max])=>{const i=document.createElement(type==='ta'?'textarea':'input');i.className='pq-in';i.name=k;i.placeholder='✏️ '+ph;i.maxLength=max||200;
+      if(type==='ta')i.rows=k==='t'&&max>1000?7:4;
+      if(type==='date'){i.type='date';i.title=ph;const l=document.createElement('label');l.className='pj-dl';l.textContent=ph;f.append(l)}
+      i.value=x[k]||'';f.append(i)});
+    const bs=document.createElement('div');bs.className='pj-ed-b';
+    const ok=document.createElement('button');ok.className='btn small';ok.textContent='Guardar cambios';
+    const no=document.createElement('button');no.type='button';no.className='ds-b pj-ed-c';no.textContent='Cancelar';
+    bs.append(ok,no);f.append(bs);
+    no.onclick=()=>{editing=null;render()};
+    f.onsubmit=e=>{e.preventDefault();const v={};sp.f.forEach(([k])=>v[k]=nz(f.elements[k].value));
+      const miss=sp.req.find(k=>!v[k]);if(miss)return f.elements[miss].focus();
+      if(sp.def)Object.keys(sp.def).forEach(k=>{if(!v[k])v[k]=sp.def[k]});
+      const txtCh=sp.txt.some(k=>nz(x[k])!==v[k]),any=sp.f.some(([k])=>nz(x[k])!==nz(v[k]));
+      editing=null;
+      if(!any){render();return}
+      upd(x,txtCh&&sp.reset?Object.assign(v,sp.reset):v);
+      if(txtCh&&sp.av)avisar(sp.av(x),'parajon');
+      burst(10);render()};
+    r.append(f);return r;
+  }
+  function listAle(items,fmt,sp){
     const l=document.createElement('div');l.className='pj-l';
     if(!items.length){l.innerHTML='<div class="kb-empty">todavía no hay nada aquí 💭</div>';return l}
     const wr=document.createElement('div');
     wr.append(el(`<div class="pj-lh">📋 Lo que le dejaste a ${esc(OTN())} · ${items.length}</div>`));
     const sc=scrollBox(l);
-    items.slice().reverse().forEach(x=>{const r=el(`<div class="ds-i"><div class="ds-t">${fmt(x)}</div><div class="ds-f"><span>${fmtDia(x.a)}</span></div></div>`);
+    items.slice().reverse().forEach(x=>{
+      if(sp&&!PV_MODE&&editing===x.id){l.append(editRow(x,sp));return}
+      const r=el(`<div class="ds-i"><div class="ds-t">${fmt(x)}</div><div class="ds-f"><span>${fmtDia(x.a)}</span></div></div>`);
+      if(sp&&!PV_MODE){const g=document.createElement('button');g.type='button';g.className='ds-b ed';g.textContent='✏️ Editar';g.setAttribute('aria-label','Editar');g.onclick=()=>{editing=x.id;render()};r.querySelector('.ds-f').append(g)}
       const d=document.createElement('button');d.className='ds-b';d.textContent='✕';del(d,x);r.querySelector('.ds-f').append(d);
       r.onclick=e=>{if(e.target.closest('.ds-b'))return;r.classList.toggle('open');scUpd(sc)};l.append(r)});
     wr.append(sc);return wr;
@@ -4801,15 +4851,15 @@ const PJSEC={};DUO.forEach(([id,k])=>PJSEC[k]=id);
   const ALE={
     msg(){box.append(el(`<div class="pj-note">A ${esc(OTN())} le sale uno distinto cada día al entrar, en grande, como a ti 💌</div>`),
       form([['t','Escribe un mensajito para '+OTN(),'ta',300]],'💌 Agregar mensaje',v=>add({k:'msg',t:v.t})),
-      listAle(live('msg',RC()),x=>esc(x.t)+(todayMsg(RC())===x?' <b style="color:#b3204f">· hoy</b>':'')))},
+      listAle(live('msg',RC()),x=>esc(x.t)+(todayMsg(RC())===x?' <b style="color:#b3204f">· hoy</b>':''),EDS.msg))},
     razon(){const RL=live('razon',RC());box.append(el(`<div class="pj-note">${esc(OTN())} saca un papelito al azar de su frasco 🫙</div>`));if(RL.length)box.append(JARBOX(RL.map(x=>x.t)));box.append(
       form([['t','Una razón por la que quieres a '+OTN(),'in',200]],'🫙 Agregar al frasco',v=>{add({k:'razon',t:v.t});avisar(`🫙 ${C.ella} agregó una razón a tu frasco`,'parajon')}),
-      listAle(live('razon',RC()),x=>esc(x.t)))},
+      listAle(live('razon',RC()),x=>esc(x.t),EDS.razon))},
     cartaj(){const L=live('cartaj',RC()),cur=L[L.length-1];
       box.append(el(`<div class="pj-note">Una carta para ${esc(OTN())}, como «Una carta para ti». Le aparece en un sobre para abrir 💌${cur?' · si la cambias, le vuelve a llegar como nueva':''}</div>`));
-      const f=form([['t','Escribe tu carta para '+OTN(),'ta',4000]],cur?'💌 Guardar cambios':'💌 Guardar carta',v=>{if(cur)upd(cur,{t:v.t,o:0});else add({k:'cartaj',t:v.t});avisar(`💌 ${C.ella} te escribió una carta`,'parajon')},true);
+      const f=form([['t','Escribe tu carta para '+OTN(),'ta',4000]],cur?'💌 Guardar cambios':'💌 Guardar carta',v=>{if(cur){if(nz(cur.t)!==v.t){upd(cur,{t:v.t,o:0});avisar(`✏️ ${C.ella} cambió su carta «Una carta para ti»`,'parajon')}}else{add({k:'cartaj',t:v.t});avisar(`💌 ${C.ella} te escribió una carta`,'parajon')}},true);
       if(cur){const ta=f.querySelector('textarea');ta.value=cur.t;ta.dataset.fresh='1';ta.rows=8}
-      box.append(f); if(cur)box.append(el(`<div class="pj-note">${cur.o?`✓ ${esc(OTN())} la abrió el ${fmtDia(cur.o)}`:`${esc(OTN())} todavía no la abre`}</div>`))},
+      box.append(f); if(cur)box.append(el(`<div class="pj-note">${cur.o?`✓ ${esc(OTN())} la abrió el ${fmtDia(cur.o)} · si la cambias le aparece como nueva`:`${esc(OTN())} todavía no la abre`}</div>`))},
     mes(){const L=live('mes',RC()),cm=curM(),have=new Set(L.map(x=>+x.m));
       const opts=[];for(let m=cm;m<=cm+12;m++){if(m<1)continue;if(opensAt(m)<MXD().getTime()-864e5*20&&m===cm)continue;opts.push(m)}
       box.append(el(`<div class="pj-note">Cada mes que cumplen se abre una carta tuya para ${esc(OTN())} ✉️ (igual que la tuya de cada mes)</div>`));
@@ -4817,14 +4867,14 @@ const PJSEC={};DUO.forEach(([id,k])=>PJSEC[k]=id);
       if(mesSel&&opts.includes(mesSel))f.elements.m.value=mesSel;
       const fillSel=()=>{mesSel=+f.elements.m.value;const x=L.find(y=>+y.m===mesSel);f.elements.t.value=x?x.t:'';f.elements.h.value=x?x.h||'':'';f.elements.t.dataset.fresh=f.elements.h.dataset.fresh='1'};f.elements.m.onchange=fillSel;fillSel();
       f.onsubmit=e=>{e.preventDefault();const m=+f.elements.m.value,t=f.elements.t.value.trim(),h=f.elements.h.value.trim();if(!t)return f.elements.t.focus();
-        const x=L.find(y=>+y.m===m);if(x)upd(x,{t,h});else{add({k:'mes',m,t,h});avisar(`✉️ ${C.ella} te dejó la carta de los ${m} meses (se abre el ${fecha(opensAt(m))})`,'parajon')}burst(10)};
-      box.append(fold(f,'✉️ Guardar carta del mes'),listAle(L.slice().sort((a,b)=>a.m-b.m),x=>`✉️ Carta de los ${x.m} meses${x.h?' · '+esc(x.h):''}<br><small>se abre el ${fecha(opensAt(+x.m))}</small>`+(x.o?` <b style="color:#2e9d5b">✓ la abrió el ${fmtDia(x.o)}</b>`:'')))},
+        const x=L.find(y=>+y.m===m);if(x){const ch=nz(x.t)!==t||nz(x.h)!==h;if(ch){upd(x,{t,h,o:0});avisar(`✏️ ${C.ella} cambió la carta de los ${m} meses`,'parajon')}}else{add({k:'mes',m,t,h});avisar(`✉️ ${C.ella} te dejó la carta de los ${m} meses (se abre el ${fecha(opensAt(m))})`,'parajon')}burst(10)};
+      box.append(fold(f,'✉️ Guardar carta del mes'),listAle(L.slice().sort((a,b)=>a.m-b.m),x=>`✉️ Carta de los ${x.m} meses${x.h?' · '+esc(x.h):''}<br><small>se abre el ${fecha(opensAt(+x.m))}</small>`+(x.o?` <b style="color:#2e9d5b">✓ la abrió el ${fmtDia(x.o)}</b>`:''),EDS.mes))},
     carta(){box.append(el(`<div class="pj-note">Cartas para que ${esc(OTN())} las abra cuando las necesite 📬</div>`),
       form([['w','Ábrela cuando… (ej. estés triste)','in',80],['t','Escribe la carta','ta',2000]],'📬 Guardar carta',v=>{if(!v.t)return;add({k:'carta',w:v.w,t:v.t});avisar(`📬 ${C.ella} te dejó una carta: «Ábrela cuando ${v.w}»`,'parajon')}),
-      listAle(live('carta',RC()),x=>'Ábrela cuando '+esc(x.w)+(x.o?` <b style="color:#2e9d5b">✓ la abrió el ${fmtDia(x.o)}</b>`:'')))},
+      listAle(live('carta',RC()),x=>'Ábrela cuando '+esc(x.w)+(x.o?` <b style="color:#2e9d5b">✓ la abrió el ${fmtDia(x.o)}</b>`:''),EDS.carta))},
     vale(){box.append(el(`<div class="pj-note">Vales que ${esc(OTN())} puede canjear cuando quiera 🎟️</div>`),
       form([['t','Vale por… (ej. un masaje)','in',80],['d','Detalle (opcional)','in',120],['e','Emoji (opcional)','in',4]],'🎟️ Regalar vale',v=>{add({k:'vale',t:v.t,d:v.d,e:v.e||'🎟️'});avisar(`🎟️ ${C.ella} te regaló un vale: ${v.t}`,'parajon')}),
-      listAle(live('vale',RC()),x=>esc(x.e||'🎟️')+' Vale por: '+esc(x.t)+(x.c?` <b style="color:#2e9d5b">✓ canjeado el ${fmtDia(x.c)}</b>`:'')))},
+      listAle(live('vale',RC()),x=>esc(x.e||'🎟️')+' Vale por: '+esc(x.t)+(x.c?` <b style="color:#2e9d5b">✓ canjeado el ${fmtDia(x.c)}</b>`:''),EDS.vale))},
     rasca(){const P=live('premio',RC()), tk=live('ticket',RC()).length, w=live('win',RC());
       const g=document.createElement('div');g.className='card pj-tk';
       g.innerHTML=`<div class="daily-l">Rasca y gana de ${esc(OTN())}</div><div>${tk-w.length>0?`Tiene <b>${tk-w.length}</b> por raspar 🌠`:'No tiene ninguno pendiente'}</div>`;
@@ -4832,16 +4882,16 @@ const PJSEC={};DUO.forEach(([id,k])=>PJSEC[k]=id);
       b.onclick=()=>{if(!P.filter(p=>!p.used).length){alertBox('Primero agrega al menos un premio abajo 👇');return}add({k:'ticket'});burst(16);avisar(`🌠 ${C.ella} te regaló un rasca y gana`,'parajon')};
       g.append(b); box.append(g,
       form([['t','Premio (ej. Te invito a cenar)','in',120],['e','Emoji (opcional)','in',4]],'➕ Agregar premio',v=>add({k:'premio',t:v.t,e:v.e||'🎁'})),
-      listAle(P,x=>esc(x.e||'🎁')+' '+esc(x.t)+(x.used?' <b style="color:#2e9d5b">✓ ya lo ganó</b>':'')))},
+      listAle(P,x=>esc(x.e||'🎁')+' '+esc(x.t)+(x.used?' <b style="color:#2e9d5b">✓ ya lo ganó</b>':''),EDS.premio))},
     fortuna(){box.append(el(`<div class="pj-note">Mensajitos para la galleta de ${esc(OTN())}: cada vez que la rompa le sale uno al azar 🥠</div>`),
       form([['t','Una fortuna para '+OTN()+' (ej. Hoy te va a ir increíble)','in',160]],'🥠 Agregar a su galleta',v=>add({k:'fortuna',t:v.t})),
-      listAle(live('fortuna',RC()),x=>esc(x.t)))},
+      listAle(live('fortuna',RC()),x=>esc(x.t),EDS.fortuna))},
     sorpresa(){box.append(el(`<div class="pj-note">Sorpresas para ${esc(OTN())} que se abren en la fecha que elijas 🎁</div>`),
       form([['n','Nombre de la sorpresa (ej. 9 meses)','in',60],['f','Se abre el','date'],['t','Lo que le quieres decir','ta',1500],['e','Emoji (opcional)','in',4]],'🎁 Guardar sorpresa',v=>{if(!v.t||!v.f)return;add({k:'sorpresa',e:v.e||'🎁',n:v.n,f:v.f,t:v.t});avisar(`🎁 ${C.ella} te dejó una sorpresa (se abre el ${fecha(new Date(v.f+'T12:00:00'))})`,'parajon')}),
-      listAle(live('sorpresa',RC()).slice().sort((a,b)=>String(a.f).localeCompare(String(b.f))),x=>esc(x.e||'🎁')+' '+esc(x.n||'Sorpresa')+`<br><small>se abre el ${x.f?fecha(new Date(x.f+'T12:00:00')):'?'}</small>`+(x.o?` <b style="color:#2e9d5b">✓ la abrió el ${fmtDia(x.o)}</b>`:'')))},
+      listAle(live('sorpresa',RC()).slice().sort((a,b)=>String(a.f).localeCompare(String(b.f))),x=>esc(x.e||'🎁')+' '+esc(x.n||'Sorpresa')+`<br><small>se abre el ${x.f?fecha(new Date(x.f+'T12:00:00')):'?'}</small>`+(x.o?` <b style="color:#2e9d5b">✓ la abrió el ${fmtDia(x.o)}</b>`:''),EDS.sorpresa))},
     capsula(){const L=live('capsula',RC()),cur=L[L.length-1];
       box.append(el(`<div class="pj-note">Un mensaje para ${esc(OTN())} que no podrá abrir hasta la fecha que elijas ⏳</div>`));
-      const f=form([['f','Se abre el','date'],['t','Tu mensaje para el futuro','ta',4000]],cur?'⏳ Guardar cambios':'⏳ Guardar cápsula',v=>{if(!v.t||!v.f)return;if(cur)upd(cur,{f:v.f,t:v.t,o:0});else{add({k:'capsula',f:v.f,t:v.t});avisar(`⏳ ${C.ella} te dejó una cápsula del tiempo (se abre el ${fecha(new Date(v.f+'T12:00:00'))})`,'parajon')}},true);
+      const f=form([['f','Se abre el','date'],['t','Tu mensaje para el futuro','ta',4000]],cur?'⏳ Guardar cambios':'⏳ Guardar cápsula',v=>{if(!v.t||!v.f)return;if(cur){if(nz(cur.t)!==v.t||nz(cur.f)!==v.f){upd(cur,{f:v.f,t:v.t,o:0});avisar(`✏️ ${C.ella} cambió la cápsula del tiempo (se abre el ${fecha(new Date(v.f+'T12:00:00'))})`,'parajon')}}else{add({k:'capsula',f:v.f,t:v.t});avisar(`⏳ ${C.ella} te dejó una cápsula del tiempo (se abre el ${fecha(new Date(v.f+'T12:00:00'))})`,'parajon')}},true);
       if(cur){f.elements.f.value=cur.f||'';f.elements.t.value=cur.t;f.elements.f.dataset.fresh=f.elements.t.dataset.fresh='1';f.elements.t.rows=6}
       box.append(f);if(cur)box.append(el(`<div class="pj-note">${cur.o?`✓ ${esc(OTN())} la abrió el ${fmtDia(cur.o)}`:`Se abre el ${cur.f?fecha(new Date(cur.f+'T12:00:00')):'?'}`}</div>`))}
   };
