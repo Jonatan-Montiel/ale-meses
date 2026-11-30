@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-FoHW/hlTiv1U35rnXaiau5//oq1tidIBpf2k9enFcI0='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rkoarAzwCUkW02J+l10dnxJpvmsGfD8i/ZzSg/ld6hQ='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1434,6 +1434,10 @@
   .dp-ban{font-size:13px;text-align:center;opacity:.85;margin:0 auto 12px;max-width:440px;padding:8px 12px;border-radius:12px;background:var(--superficie-2)}
   .dp-lock>*:not(.dp-ban){pointer-events:none!important;user-select:none;filter:saturate(.55);opacity:.7}
   .pj-dl{font-size:12.5px;opacity:.75;margin:4px 2px -2px;display:block;text-align:left}
+  .zb-fab{position:fixed;right:16px;bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:6;width:54px;height:54px;border-radius:50%;border:1px solid var(--borde);background:var(--acento-fondo);color:var(--acento-texto);font-size:24px;line-height:1;cursor:pointer;box-shadow:0 6px 18px var(--sombra);transition:transform .15s ease,opacity .2s ease}
+  .zb-fab:active{transform:scale(.92)}
+  .zb-fab:focus-visible{outline:3px solid var(--acento);outline-offset:3px}
+  body.locked .zb-fab,body:has(#hoyOv.open) .zb-fab,body:has(.an-ov) .zb-fab,body:has(.pend-ov.open) .zb-fab,body:has(.ale-pv) .zb-fab,body:has(.ed-panel.open) .zb-fab,body:has(input:focus,textarea:focus) .zb-fab{display:none}
   .zb-b.wait{filter:grayscale(1);opacity:.45}.zb-b.nope{animation:zbS .35s}
   .zb-btn{display:block;margin:14px auto 0;border:1px solid var(--borde);background:var(--superficie);color:inherit;border-radius:var(--radio-chip);padding:10px 18px;font:800 14px var(--f-body);cursor:pointer}
   @keyframes zbS{0%,100%{transform:translateX(0)}15%{transform:translate(-9px,2px) rotate(-1deg)}30%{transform:translate(8px,-2px) rotate(1deg)}45%{transform:translate(-7px,1px)}60%{transform:translate(6px,-1px)}75%{transform:translate(-3px,0)}}
@@ -5657,6 +5661,8 @@ const PJSEC={};DUO.forEach(([id,k])=>PJSEC[k]=id);
   const gVis=(t,k)=>[...document.querySelectorAll('main section')].some(s=>s.dataset.tab===t&&s.dataset.grp===k&&!isOff(s));
   const gOf=t=>{const gs=GRP[t];if(!gs)return null;if(gs.some(g=>g[0]===curG[t])&&gVis(t,curG[t]))return curG[t];const v=gs.find(g=>gVis(t,g[0]));return (v||gs[0])[0]};
   const subBar=document.createElement('div'); subBar.className='subtabs'; document.querySelector('main').prepend(subBar);
+  /* zumbido: botón flotante abajo a la derecha, a la mano del pulgar (antes iba entre los íconos de arriba) */
+  {const zb=document.createElement('button');zb.type='button';zb.className='zb-b zb-fab';zb.textContent='📳';zb.setAttribute('aria-label','Mandar un zumbido');zb.onclick=()=>window.ZUMBIDO&&ZUMBIDO();document.body.append(zb);window.ZB_PAINT&&setTimeout(ZB_PAINT)}
   {let on=null,q=false;const sc=()=>{q=false;const v=window.scrollY>4;if(v!==on){on=v;subBar.classList.toggle('sc',v)}};window.addEventListener('scroll',()=>{if(!q){q=true;requestAnimationFrame(sc)}},{passive:true});sc()}
   const PK={botella:'botella',cartames:'cartames',dibujo:'pizarra',fotocom:'momentos',fotoreto:'fotoreto',likes:'buzon',notas:'buzon',pregunta:'pregunta',probable:'probable',resumen:'resumen',reto:'reto',voz:'voz'};
   const sidOf=x=>x.sid||PK[x.k]||(/^dt-/.test(x.k)?'detalles':/^pj-/.test(x.k)?(PJSEC[x.k.slice(3)]||'vales'):(!x.act&&document.getElementById(x.k))?x.k:null);
@@ -5665,7 +5671,6 @@ const PJSEC={};DUO.forEach(([id,k])=>PJSEC[k]=id);
     subBar.innerHTML=''; const gs=GRP[cur]||[], g=gOf(cur);
     gs.filter(([k])=>[...document.querySelectorAll('main section')].some(s=>s.dataset.tab===cur&&s.dataset.grp===k&&!isOff(s))).forEach(([k,l])=>{const b=document.createElement('button');b.type='button';b.textContent=l;b.className=(k===g?'cur':'')+([...DOT].some(id=>{const s=document.getElementById(id);return s&&s.dataset.tab===cur&&s.dataset.grp===k})&&k!==g?' dot':'');b.onclick=()=>setGrp(cur,k);subBar.append(b)});
     const ix=document.createElement('button');ix.type='button';ix.className='st-idx';ix.textContent='🔎';ix.setAttribute('aria-label','Todas las secciones');ix.onclick=()=>window.IDX_OPEN&&IDX_OPEN();subBar.append(ix);
-    {const zb=document.createElement('button');zb.type='button';zb.className='st-idx zb-b';zb.textContent='📳';zb.setAttribute('aria-label','Mandar un zumbido');zb.onclick=()=>window.ZUMBIDO&&ZUMBIDO();subBar.append(zb);window.ZB_PAINT&&setTimeout(ZB_PAINT)}
     if(window.PR_ON){const pb=document.createElement('button');pb.type='button';pb.className='st-idx pr-b'+(window.PR_LIVE?' live':'');pb.textContent='👀';pb.setAttribute('aria-label','Cómo vamos');pb.onclick=()=>window.PR_OPEN&&PR_OPEN();subBar.append(pb)}
     const tb=document.createElement('button');tb.type='button';tb.className='st-idx';tb.textContent='🎨';tb.setAttribute('aria-label','Cambiar tema');tb.onclick=()=>window.TEMA_OPEN&&TEMA_OPEN();subBar.append(tb);
     subBar.classList.remove('tight');requestAnimationFrame(()=>{if(subBar.scrollWidth>subBar.clientWidth+1)subBar.classList.add('tight')});
