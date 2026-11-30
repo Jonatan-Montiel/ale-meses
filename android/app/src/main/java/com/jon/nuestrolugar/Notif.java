@@ -14,7 +14,8 @@ import org.json.JSONObject;
 
 class Notif {
     // v30: canal nuevo con el tono propio (el sonido de un canal no se puede cambiar después de crearlo)
-    static final String CH = "avisos3", CH_ZB = "zumbido";
+    // avisos4: tono «Papoi» (raw/papoi.mp3) en lugar del anterior
+    static final String CH = "avisos4", CH_ZB = "zumbido";
     static final long[] VIB = {0, 250, 120, 250};
     static final long[] VIB_ZB = {0, 400, 150, 400, 150, 700};
 
@@ -31,7 +32,7 @@ class Notif {
             ch.setDescription("Notitas, mensajes de voz y todo lo que te deje en nuestro lugar");
             ch.enableLights(true);
             ch.setLightColor(Color.parseColor("#e85d84"));
-            ch.setSound(snd(c, "tono"), aa);
+            ch.setSound(snd(c, "papoi"), aa);
             // v31: que también vibre (en modo vibrar el tono no suena y sin esto no se sentía nada)
             ch.enableVibration(true);
             ch.setVibrationPattern(VIB);
@@ -44,7 +45,7 @@ class Notif {
             z.setLightColor(Color.parseColor("#e85d84"));
             z.setSound(snd(c, "zumbido"), aa);
             nm.createNotificationChannel(z);
-            for (String old : new String[]{"avisos", "avisos2"}) try { nm.deleteNotificationChannel(old); } catch (Exception ignored) { }
+            for (String old : new String[]{"avisos", "avisos2", "avisos3"}) try { nm.deleteNotificationChannel(old); } catch (Exception ignored) { }
         }
     }
 
@@ -120,7 +121,7 @@ class Notif {
                 .setStyle(new Notification.BigTextStyle().bigText(msg))
                 .setAutoCancel(true)
                 .setContentIntent(pi);
-        if (Build.VERSION.SDK_INT < 26) b.setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_LIGHTS).setVibrate(VIB).setSound(snd(c, "tono"));
+        if (Build.VERSION.SDK_INT < 26) b.setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_LIGHTS).setVibrate(VIB).setSound(snd(c, "papoi"));
         if (actions) {
             String[][] A = {{"love", "❤️ Me encanta"}, {"extrano", "🥺 Te extraño"}};
             for (int k = 0; k < A.length; k++) {
