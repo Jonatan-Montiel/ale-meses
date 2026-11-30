@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rkoarAzwCUkW02J+l10dnxJpvmsGfD8i/ZzSg/ld6hQ='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-RtedNoCSJpCizCv07YKnuIpzreu7yAsclvngCTnKhDM='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -147,6 +147,13 @@
     --f-hand: 'Caveat', cursive;
     /* fondos propios de cada tema (los de siempre) */
     --img-vino: radial-gradient(120% 80% at 50% 0%, #6b1838 0%, #3b0d1c 55%, #1e0610 100%);
+    --vinilo-1: #1a1a1a;
+    --vinilo-2: #262626;
+    --vinilo-borde: #111;
+    --vinilo-brillo: rgba(255,255,255,.15);
+    --vinilo-sombra: rgba(0,0,0,.5);
+    --etiqueta-hondo: #b3204f;
+    --etiqueta-texto: #fff;
     --img-vino-manana: radial-gradient(120% 80% at 50% 0%, #d4577a 0%, #7a1d40 50%, #2a0a18 100%);
     --img-vino-noche: radial-gradient(120% 80% at 50% 0%, #3a1f5c 0%, #241036 50%, #0c0514 100%);
     --img-noche: radial-gradient(1.5px 1.5px at 20% 30%,#fff,transparent),radial-gradient(1px 1px at 70% 12%,#fff,transparent),radial-gradient(1.5px 1.5px at 85% 60%,#fff,transparent),radial-gradient(1px 1px at 35% 80%,#fff,transparent),radial-gradient(1px 1px at 55% 45%,#fff,transparent),radial-gradient(120% 80% at 50% 0%,#2b2f6b 0%,#141a3a 55%,#070a1c 100%);
@@ -318,6 +325,16 @@
   .tile span{font-size:13px;opacity:.75;}
   .tile.wide{grid-column:1/-1}
   .tile.wide b{font-size:30px}
+  /* «Nuestro tiempo juntos»: un solo papel con divisiones finas, en lugar de números sueltos */
+  #contador .grid{gap:0;background:var(--superficie);border:1px solid var(--borde);border-radius:var(--radio-seccion);overflow:hidden}
+  #contador .tile{background:transparent;border:0;border-radius:0;padding:18px 12px}
+  #contador .tile+.tile{border-top:1px solid var(--borde)}
+  #contador .tile:nth-child(3){border-left:1px solid var(--borde)}
+  #contador .tile b{font-size:32px;line-height:1.1}
+  #contador .tile:first-child{padding:24px 12px 20px}
+  #contador .tile:first-child b{font-size:56px}
+  #contador .tile:last-child b{font-size:26px}
+  #contador .tile span{display:block;margin-top:4px}
   .next{margin-top:16px;text-align:center;font-size:15px;opacity:.85}
   .next strong{color:var(--dorado)}
 
@@ -941,6 +958,9 @@
   body.locked .ed-bar,body.locked .ed-fab,body.locked .ed-panel{display:none!important}
   body:has(#hoyOv.open) .ed-bar,body:has(#hoyOv.open) .ed-fab{display:none!important}
   body.ed-inactiva .ed-bar{background:var(--acento-fondo)!important}
+  body.ed-inactiva{padding-top:var(--edbar,30px)}
+  body.ed-inactiva .subtabs{top:var(--edbar,0px);padding-top:12px;min-height:0}
+  body.ed-inactiva .bell{top:calc(var(--edbar,0px) + 10px)!important}
   body.ed-inactiva .ed-bar::after{content:'. 💤 Página inactiva para ella'}
   .nb-m.new{box-shadow:none}
 
@@ -1264,12 +1284,12 @@
   /* Canción */
   .song{display:flex;align-items:center;gap:20px;background:var(--superficie);border:1px solid var(--borde);border-radius:var(--radio-seccion);padding:18px}
   .vinyl{flex:0 0 120px;height:120px;border-radius:50%;position:relative;
-    background:var(--superficie-2);box-shadow:none;
+    background:repeating-radial-gradient(circle,var(--vinilo-1) 0 2px,var(--vinilo-2) 2px 4px);box-shadow:0 10px 26px var(--vinilo-sombra), inset 0 0 0 3px var(--vinilo-borde);
     animation:spin 6s linear infinite;animation-play-state:paused}
   .vinyl.playing,.vinyl:hover{animation-play-state:running}
-  .vinyl::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--superficie-2)}
-  .vinyl .label{position:absolute;inset:36px;border-radius:50%;background:var(--superficie-2);display:grid;place-items:center;font:700 13px var(--f-body);color:var(--texto)}
-  .vinyl .label::after{content:"";position:absolute;width:6px;height:6px;border-radius:50%;background:var(--negro)}
+  .vinyl::after{content:"";position:absolute;inset:0;border-radius:50%;background:linear-gradient(130deg,transparent 40%,var(--vinilo-brillo) 50%,transparent 60%)}
+  .vinyl .label{position:absolute;inset:36px;border-radius:50%;background:radial-gradient(circle,var(--acento),var(--etiqueta-hondo));display:grid;place-items:center;font:700 13px var(--f-body);color:var(--etiqueta-texto)}
+  .vinyl .label::after{content:"";position:absolute;width:6px;height:6px;border-radius:50%;background:var(--vinilo-borde)}
   @keyframes spin{to{transform:rotate(360deg)}}
   .song-title{font-family:var(--f-display);font-size:22px;font-weight:600}
   .song-artist{opacity:.75;font-size:15px}
@@ -1434,7 +1454,7 @@
   .dp-ban{font-size:13px;text-align:center;opacity:.85;margin:0 auto 12px;max-width:440px;padding:8px 12px;border-radius:12px;background:var(--superficie-2)}
   .dp-lock>*:not(.dp-ban){pointer-events:none!important;user-select:none;filter:saturate(.55);opacity:.7}
   .pj-dl{font-size:12.5px;opacity:.75;margin:4px 2px -2px;display:block;text-align:left}
-  .zb-fab{position:fixed;right:16px;bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:6;width:54px;height:54px;border-radius:50%;border:1px solid var(--borde);background:var(--acento-fondo);color:var(--acento-texto);font-size:24px;line-height:1;cursor:pointer;box-shadow:0 6px 18px var(--sombra);transition:transform .15s ease,opacity .2s ease}
+  .zb-fab{position:fixed;right:16px;bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:6;width:52px;height:52px;display:grid;place-items:center;padding:0;border-radius:50%;border:1px solid var(--borde);background:var(--acento-fondo);color:var(--acento-texto);font-size:24px;line-height:1;cursor:pointer;box-shadow:0 6px 18px var(--sombra);transition:transform .15s ease,opacity .2s ease}
   .zb-fab:active{transform:scale(.92)}
   .zb-fab:focus-visible{outline:3px solid var(--acento);outline-offset:3px}
   body.locked .zb-fab,body:has(#hoyOv.open) .zb-fab,body:has(.an-ov) .zb-fab,body:has(.pend-ov.open) .zb-fab,body:has(.ale-pv) .zb-fab,body:has(.ed-panel.open) .zb-fab,body:has(input:focus,textarea:focus) .zb-fab{display:none}
@@ -5662,7 +5682,7 @@ const PJSEC={};DUO.forEach(([id,k])=>PJSEC[k]=id);
   const gOf=t=>{const gs=GRP[t];if(!gs)return null;if(gs.some(g=>g[0]===curG[t])&&gVis(t,curG[t]))return curG[t];const v=gs.find(g=>gVis(t,g[0]));return (v||gs[0])[0]};
   const subBar=document.createElement('div'); subBar.className='subtabs'; document.querySelector('main').prepend(subBar);
   /* zumbido: botón flotante abajo a la derecha, a la mano del pulgar (antes iba entre los íconos de arriba) */
-  {const zb=document.createElement('button');zb.type='button';zb.className='zb-b zb-fab';zb.textContent='📳';zb.setAttribute('aria-label','Mandar un zumbido');zb.onclick=()=>window.ZUMBIDO&&ZUMBIDO();document.body.append(zb);window.ZB_PAINT&&setTimeout(ZB_PAINT)}
+  {const zb=document.createElement('button');zb.type='button';zb.className='zb-b zb-fab';zb.innerHTML='<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 17.5h2"/><path d="M3 9v6M21 9v6"/></svg>';zb.setAttribute('aria-label','Mandar un zumbido');zb.onclick=()=>window.ZUMBIDO&&ZUMBIDO();document.body.append(zb);window.ZB_PAINT&&setTimeout(ZB_PAINT)}
   {let on=null,q=false;const sc=()=>{q=false;const v=window.scrollY>4;if(v!==on){on=v;subBar.classList.toggle('sc',v)}};window.addEventListener('scroll',()=>{if(!q){q=true;requestAnimationFrame(sc)}},{passive:true});sc()}
   const PK={botella:'botella',cartames:'cartames',dibujo:'pizarra',fotocom:'momentos',fotoreto:'fotoreto',likes:'buzon',notas:'buzon',pregunta:'pregunta',probable:'probable',resumen:'resumen',reto:'reto',voz:'voz'};
   const sidOf=x=>x.sid||PK[x.k]||(/^dt-/.test(x.k)?'detalles':/^pj-/.test(x.k)?(PJSEC[x.k.slice(3)]||'vales'):(!x.act&&document.getElementById(x.k))?x.k:null);
@@ -6689,6 +6709,8 @@ function initEditor(){
   const markDirty=()=>{dirty=true;saveBtn.textContent='Guardar cambios •'};
   document.body.classList.add('editing');
   document.body.append(h('div',{class:'ed-bar'},'✏️ Modo edición. Tus cambios van directo a la página publicada'));
+  /* alto real de la barra (con la página inactiva ocupa dos renglones): lo de arriba se acomoda debajo */
+  {const eb=document.querySelector('.ed-bar');const setH=()=>document.documentElement.style.setProperty('--edbar',(eb.offsetHeight||0)+'px');setH();try{new ResizeObserver(setH).observe(eb)}catch(e){}}
   const fab=h('button',{class:'ed-fab',onclick:()=>openPanel(true)},'✏️ Editar');
   if(String(CUR.pin||'').padStart(4,'0')==='0000'){
     const pw=h('div',{class:'pin-warn',role:'alert',onclick:()=>{pw.remove();openPanel(true)}},'🔓 El código del candado sigue siendo 0000. Cámbialo en Editar › Nombres, fecha y candado.',h('button',{'aria-label':'Cerrar',onclick:e=>{e.stopPropagation();pw.remove()}},'×'));
