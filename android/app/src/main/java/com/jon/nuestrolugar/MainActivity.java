@@ -726,6 +726,17 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** Página inactiva con «pedirle que desinstale»: solo abre la ventana de Android para desinstalar
+         *  (ella decide). No borra nada. La app de Jon nunca lo hace. */
+        @JavascriptInterface
+        public void pedirDesinstalar() {
+            if (!fromOurPage() || IS_JON) { return; }
+            runOnUiThread(() -> {
+                if (isFinishing() || !fromOurPage()) return;
+                try { startActivity(new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + getPackageName()))); } catch (Exception ignored) { }
+            });
+        }
+
         @JavascriptInterface
         public boolean isApp() { if (!fromOurPage()) { return false; } return true; }
 
