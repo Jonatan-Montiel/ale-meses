@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kcBgQZBfDA8uGvHrL5PlMlb8ZoWo6pJMk+QOvv9Phwc='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-hxG+pUE4/+1YM4BPYWrnytM/zyQMoM6p51yC8D+YRTk='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1248,6 +1248,14 @@
   .ev-x{background:none;border:0;color:var(--texto-suave);font-size:16px;cursor:pointer;padding:6px;opacity:.75}
   .ev-x.warn{color:var(--texto);font:700 12px var(--f-body);background:var(--acento-fondo);border-radius:8px;opacity:1}
   .ev-past{font-size:12.5px;opacity:.55;text-align:center;margin-top:6px}
+  .ev-cal{margin-top:16px;text-align:center}
+  .ev-cal[hidden],.ev-cal-b[hidden]{display:none}
+  .ev-cal-b{text-align:left;margin-top:12px;background:var(--superficie);border:1px solid var(--borde);border-radius:var(--radio-tarjeta);padding:14px 16px;font-size:14px;line-height:1.45}
+  .ev-cal-b p{margin:0 0 10px}.ev-cal-b ol{margin:10px 0;padding-left:20px}.ev-cal-b li{margin:4px 0}
+  .ev-cal-b small{display:block;opacity:.7;font-size:12.5px;margin-bottom:10px}
+  #evCalNew[hidden],#evCalHave[hidden]{display:none}
+  .ev-cal-u{display:flex;gap:8px}
+  .ev-cal-u input{flex:1;min-width:0;border:1px solid var(--borde);background:var(--superficie-2);color:var(--texto);border-radius:12px;padding:10px;font:13px var(--f-body);-webkit-user-select:text;user-select:text}
   /* Recuerdos en tarjetas cumplidas */
   .kb-mem{margin-top:8px;border-radius:9px;overflow:hidden;aspect-ratio:4/3;background:var(--acento) center/cover;cursor:pointer;display:grid;place-items:center;font-size:20px}
   .kb-memn{font-size:12.5px;color:var(--acento);margin-top:6px;font-style:italic;cursor:pointer;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -2329,6 +2337,27 @@
     </form>
     <div class="ev-list" id="evList"></div>
     <div class="kb-st" id="evSt"></div>
+    <div class="ev-cal" id="evCal" hidden>
+      <button class="btn small alt" type="button" id="evCalBtn">📅 Verlo en Google Calendar</button>
+      <div class="ev-cal-b" id="evCalBox" hidden>
+        <p>Con un link, todo lo de «Lo que viene» te aparece solo en Google Calendar, y si algo cambia aquí también cambia allá. Se agrega <b>una sola vez</b> y sirve para los dos.</p>
+        <div id="evCalNew">
+          <p><b>Antes de crearlo:</b> para que Google lo pueda leer, ese calendario <b>no va cifrado</b> como el resto de la app. Lleva los títulos, fechas y horas de «Lo que viene» (los próximos y los del último mes), los dos cumpleaños y el aniversario. Solo lo ve quien tenga el link, y lo puedes quitar cuando quieras.</p>
+          <button class="btn small" type="button" id="evCalMake">Sí, crear el link</button>
+        </div>
+        <div id="evCalHave" hidden>
+          <div class="ev-cal-u"><input readonly id="evCalUrl" aria-label="Link del calendario"><button type="button" class="btn small" id="evCalCopy">Copiar</button></div>
+          <ol>
+            <li>Abre <b>calendar.google.com</b> en la compu (o en el navegador del cel, en «versión para computadora»).</li>
+            <li>A la izquierda, junto a «Otros calendarios», toca <b>＋</b> y luego <b>«Desde URL»</b>.</li>
+            <li>Pega el link y toca <b>«Agregar calendario»</b>. En la app de Google Calendar del cel ya aparece solo.</li>
+          </ol>
+          <small>Google lo actualiza cada varias horas, así que un cambio puede tardar en verse. No compartas el link: quien lo tenga ve los títulos y las fechas.</small>
+          <button class="btn small alt" type="button" id="evCalOff">Quitar el link</button>
+        </div>
+      </div>
+      <div class="kb-st" id="evCalSt"></div>
+    </div>
   </section>
 
   <!-- CIELO -->
@@ -2722,7 +2751,38 @@ const GG=(()=>{
     return cachePhoto(id,new Blob(parts,{type:type||'image/jpeg'}));
   }
   const files=async()=>Object.keys((await gist()).files||{});
-  return window.__GG={on,files,pull,push,update,pending,retry,ok,merge,shrink,newPhoto,photo,attachmentText:url=>attachmentTexts.get(url)};
+  /* Calendario para Google Calendar: un gist secreto APARTE (sin cifrar, solo títulos y fechas de «Lo que viene»),
+     para que el link que se le da a Google no revele el gist principal. Su id vive cifrado en cal.bin. */
+  async function calendar(ics,create){
+    if(PV_MODE||!on)return null;
+    let info=await pull('cal.bin',!!create);
+    if(!info||!info.id){
+      if(!create)return null;
+      const r=await fetch('https://api.github.com/gists',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},H()),body:JSON.stringify({description:'calendario',public:false,files:{'nosotros.ics':{content:ics}}})});
+      if(!r.ok)throw ERR(r); const j=await r.json();
+      const mine={id:j.id,owner:(j.owner&&j.owner.login)||'',u:Date.now()}; let won=mine;
+      try{await update('cal.bin',rm=>{if(rm&&rm.id){won=rm;return rm}return mine})}catch(e){dropGist(mine.id);throw e}
+      if(won.id===mine.id)return mine;
+      dropGist(mine.id); info=won;
+    }
+    /* se compara con lo que ya está en GitHub (no con una marca local) para no dejar una versión vieja */
+    const g=await fetch(`https://api.github.com/gists/${info.id}?t=${Date.now()}`,{headers:H(),cache:'no-store'});
+    if(!g.ok)throw ERR(g);
+    const f=((await g.json()).files||{})['nosotros.ics'], cur=f?String(await text(f)||''):'';
+    const nl=t=>t.replace(/\r\n/g,'\n');
+    if(nl(cur)===nl(ics))return info;
+    const r=await fetch('https://api.github.com/gists/'+info.id,{method:'PATCH',headers:Object.assign({'Content-Type':'application/json'},H()),body:JSON.stringify({files:{'nosotros.ics':{content:ics}}})});
+    if(!r.ok)throw ERR(r);
+    return info;
+  }
+  const dropGist=id=>fetch('https://api.github.com/gists/'+id,{method:'DELETE',headers:H()}).catch(()=>{});
+  /* quitar el link: primero se marca apagado (nadie vuelve a publicar) y luego se borra el gist */
+  async function calendarOff(){
+    if(PV_MODE||!on)return; let old=null;
+    await update('cal.bin',rm=>{old=rm;return {off:Date.now()}});
+    if(old&&old.id){const r=await fetch('https://api.github.com/gists/'+old.id,{method:'DELETE',headers:H()});if(!r.ok&&r.status!==404)throw ERR(r)}
+  }
+  return window.__GG={on,files,calendar,calendarOff,pull,push,update,pending,retry,ok,merge,shrink,newPhoto,photo,attachmentText:url=>attachmentTexts.get(url)};
 })();
 /* ---- Juegos de una sola vez (rasca y gana, ruleta): se guardan y se sincronizan ---- */
 const JUEGOS=(()=>{
@@ -6706,11 +6766,74 @@ const PJSEC={};DUO.forEach(([id,k])=>PJSEC[k]=id);
   }
   let timer=null;
   async function sync(){ if(!GG.on)return; st.textContent='Guardando…';
-    try{await GG.update('eventos.bin',r=>{evs=GG.merge(evs,r&&r.e);return {e:evs}}); GG.ok('eventos'); keep(); render(); st.textContent='☁️ Guardado. '+C.yo+' también lo ve'}
+    try{await GG.update('eventos.bin',r=>{evs=GG.merge(evs,r&&r.e);return {e:evs}}); GG.ok('eventos'); keep(); render(); st.textContent='☁️ Guardado. '+C.yo+' también lo ve'; publishCal(false).catch(()=>{})}
     catch(e){st.textContent='No se pudo guardar ahorita, lo intento de nuevo en un momento';GG.retry('eventos',sync)} }
   GG.pending('eventos.bin',sync,1800);
+  /* ---- calendario para Google Calendar (.ics) ---- */
+  const icsEsc=t=>String(t||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r\n|\r|\n/g,'\\n');
+  const fold=l=>{const enc=new TextEncoder();if(enc.encode(l).length<=75)return l;const out=[];let cur='',n=0,lim=75;
+    for(const ch of l){const b=enc.encode(ch).length;if(n+b>lim){out.push(cur);cur=' ';n=1;lim=75}cur+=ch;n+=b}out.push(cur);return out.join('\r\n')};
+  const utc=d=>d.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
+  const dOnly=f=>String(f).replace(/-/g,'');
+  const nextDay=f=>{const d=new Date(f+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+1);return d.toISOString().slice(0,10).replace(/-/g,'')};
+  const isD=f=>/^\d{4}-\d{2}-\d{2}$/.test(f||'');
+  function buildICS(){
+    const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Nuestro lugar//ES','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:Nuestro lugar','X-WR-TIMEZONE:America/Mexico_City','REFRESH-INTERVAL;VALUE=DURATION:PT1H','X-PUBLISHED-TTL:PT1H'];
+    const desde=new Date(Date.now()-30*86400000).toISOString().slice(0,10);
+    const ev=(uid,stamp,start,end,sum,rr)=>{L.push('BEGIN:VEVENT','UID:'+uid+'@nuestro-lugar','DTSTAMP:'+stamp,start,end);if(rr)L.push(rr);L.push(fold('SUMMARY:'+icsEsc(sum)),'END:VEVENT')};
+    evs.filter(x=>!x.x&&NEWER(x,'rev')&&isD(x.f)&&x.f>=desde&&/^[\w-]{1,40}$/.test(String(x.id||''))).sort((a,b)=>a.f<b.f?-1:1).forEach(x=>{
+      const st=utc(new Date(x.u||Date.now()));
+      if(/^\d{2}:\d{2}$/.test(x.h||'')){const a=new Date(x.f+'T'+x.h+':00-06:00');ev('ev-'+x.id,st,'DTSTART:'+utc(a),'DTEND:'+utc(new Date(a.getTime()+3600000)),x.t)}
+      else ev('ev-'+x.id,st,'DTSTART;VALUE=DATE:'+dOnly(x.f),'DTEND;VALUE=DATE:'+nextDay(x.f),x.t)});
+    const fijo='20260101T000000Z';
+    [[C.cumple,'cumple-ella','🎂 Cumpleaños de '+C.ella],[C.cumpleYo,'cumple-yo','🎂 Cumpleaños de '+C.yo],[C.inicio,'aniversario','💞 Nuestro aniversario']].forEach(([f,id,t])=>{
+      if(isD(f))ev(id,fijo,'DTSTART;VALUE=DATE:'+dOnly(f),'DTEND;VALUE=DATE:'+nextDay(f),t,'RRULE:FREQ=YEARLY')});
+    L.push('END:VCALENDAR'); return L.join('\r\n')+'\r\n';
+  }
+  const calEl=document.getElementById('evCal'), calBtn=document.getElementById('evCalBtn'), calBox=document.getElementById('evCalBox'), calUrl=document.getElementById('evCalUrl'), calSt=document.getElementById('evCalSt');
+  const calNew=document.getElementById('evCalNew'), calHave=document.getElementById('evCalHave'), calMake=document.getElementById('evCalMake'), calOff=document.getElementById('evCalOff');
+  const calLink=i=>i&&i.id&&i.owner?`https://gist.githubusercontent.com/${i.owner}/${i.id}/raw/nosotros.ics`:'';
+  let calOn=false, calBusy=null, calAgain=null;
+  const calShow=()=>{const has=!!calUrl.value;calNew.hidden=has;calHave.hidden=!has};
+  const calSet=i=>{const u=calLink(i);calOn=!!u;calUrl.value=u;calShow()};
+  /* una publicación a la vez; si llega otra mientras tanto, se vuelve a publicar al terminar (con lo más nuevo) */
+  async function publishCal(create,fresh){
+    if(!GG.on||PV_MODE)return null;
+    if(calBusy){if(!create){calAgain={fresh:!!(fresh||(calAgain&&calAgain.fresh))};return null}try{await calBusy}catch(e){}}
+    const run=(async()=>{
+      if(fresh){const r=await GG.pull('eventos.bin',true);const b=JSON.stringify(evs);evs=GG.merge(evs,r&&r.e);if(JSON.stringify(evs)!==b){keep();render()}}
+      const i=await GG.calendar(buildICS(),create);
+      if(i)calSet(i);else if(!create)calSet(null);
+      return i})();
+    calBusy=run;
+    try{return await run}
+    catch(e){if(!create&&calOn)GG.retry('calendario',()=>publishCal(false,true));throw e}
+    finally{if(calBusy===run)calBusy=null;if(calAgain){const a=calAgain;calAgain=null;publishCal(false,a.fresh).catch(()=>{})}}
+  }
+  if(GG.on){calEl.hidden=false;
+    GG.pull('cal.bin').then(i=>{if(i&&i.id){calSet(i);publishCal(false,true).catch(()=>{})}}).catch(()=>{});
+    calBtn.addEventListener('click',()=>{calShow();calBox.hidden=!calBox.hidden;calSt.textContent=''});
+    calMake.addEventListener('click',async()=>{
+      if(PV_MODE){calSt.textContent='En la vista previa no se crea nada 🙂';return}
+      calMake.disabled=true;calSt.textContent='Preparando el calendario…';
+      try{await publishCal(true,true);calSt.textContent=calUrl.value?'':'No se pudo preparar ahorita, intenta otra vez en un momento'}
+      catch(e){calSt.textContent='No se pudo preparar ahorita, intenta otra vez en un momento'}
+      calMake.disabled=false});
+    document.getElementById('evCalCopy').addEventListener('click',async()=>{const v=calUrl.value;if(!v)return;
+      let ok=false;try{await navigator.clipboard.writeText(v);ok=true}catch(e){}
+      if(!ok){try{calUrl.focus();calUrl.select();ok=document.execCommand('copy')}catch(e){}}
+      calSt.textContent=ok?'✅ Link copiado':'Mantén presionado el link para copiarlo'});
+    let armed=false;
+    calOff.addEventListener('click',async()=>{
+      if(PV_MODE){calSt.textContent='En la vista previa no se cambia nada 🙂';return}
+      if(!armed){armed=true;calOff.textContent='¿Seguro? Toca otra vez';setTimeout(()=>{armed=false;calOff.textContent='Quitar el link'},3000);return}
+      armed=false;calOff.disabled=true;calSt.textContent='Quitando…';
+      try{if(calBusy)try{await calBusy}catch(e){} await GG.calendarOff();calSet(null);calSt.textContent='Listo: el link ya no funciona. En Google Calendar puedes borrar ese calendario.'}
+      catch(e){calSt.textContent='No se pudo quitar ahorita, intenta otra vez'}
+      calOff.disabled=false;calOff.textContent='Quitar el link'});
+  }
   function changed(){keep();render();if(GG.on){clearTimeout(timer);timer=setTimeout(sync,600)}else st.textContent='Guardado en este celular'}
-  async function refresh(){ if(!GG.on)return; try{const r=await GG.pull('eventos.bin');const b=JSON.stringify(evs);evs=GG.merge(evs,r&&r.e);if(JSON.stringify(evs)!==b){keep();render()}}catch(e){} }
+  async function refresh(){ if(!GG.on)return; try{const r=await GG.pull('eventos.bin');const b=JSON.stringify(evs);evs=GG.merge(evs,r&&r.e);if(JSON.stringify(evs)!==b){keep();render();if(calOn)publishCal(false).catch(()=>{})}}catch(e){} }
   const fIn=document.getElementById('evF'); fIn.min=new Date().toISOString().slice(0,10);
   document.getElementById('evForm').addEventListener('submit',e=>{
     e.preventDefault(); const t=document.getElementById('evT').value.trim().slice(0,80), f=fIn.value, h=document.getElementById('evH').value;
