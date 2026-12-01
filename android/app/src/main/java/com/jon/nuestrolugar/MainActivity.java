@@ -649,6 +649,12 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void setInfo(String key, String json) { if (!fromOurPage()) { return; }
+            if ("calendario".equals(key)) {
+                if (json == null || json.length() > 32768 || json.equals(sp.getString(key, ""))) return;
+                sp.edit().putString(key, json).apply();
+                WidgetCalendario.refresh(MainActivity.this);
+                return;
+            }
             if (!"cuenta".equals(key) && !"estado".equals(key)) return;
             try {
                 if ("estado".equals(key)) { org.json.JSONObject n = new org.json.JSONObject(json), o = new org.json.JSONObject(sp.getString("estado", "{}")); if (n.optString("d").equals(o.optString("d"))) { java.util.Iterator<String> it = o.keys(); while (it.hasNext()) { String k = it.next(); if (!n.has(k)) n.put(k, o.get(k)); } } json = n.toString(); }

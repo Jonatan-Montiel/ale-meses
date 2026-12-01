@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kcBgQZBfDA8uGvHrL5PlMlb8ZoWo6pJMk+QOvv9Phwc='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-TFARfx/sggJ1FMlwqPC4A7P46lMfsbiqTcJtwY2zOho='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1233,6 +1233,56 @@
   @keyframes shakeT{0%,100%{transform:rotate(0)}25%{transform:rotate(-4deg)}50%{transform:rotate(3deg)}75%{transform:rotate(-2deg)}}
   .tr-leaf{animation:leafIn .6s ease both}
   @keyframes leafIn{from{opacity:0}to{opacity:1}}
+  :root{
+    --cal-rosa:#dc789e;--cal-vino:#a63a65;--cal-dorado:#bc872a;
+    --cal-azul:#5689ce;--cal-verde:#539466;--cal-lila:#9b73c5;
+  }
+  .cal-rosa{--cal-color:var(--cal-rosa)} .cal-vino{--cal-color:var(--cal-vino)}
+  .cal-dorado{--cal-color:var(--cal-dorado)} .cal-azul{--cal-color:var(--cal-azul)}
+  .cal-verde{--cal-color:var(--cal-verde)} .cal-lila{--cal-color:var(--cal-lila)}
+  .cal-panel,#calEditor{color:var(--texto);background:var(--superficie);border:1px solid var(--borde);border-radius:var(--radio-tarjeta);padding:12px}
+  #calendario [hidden]{display:none!important}
+  #calendario :is(button,input,select,textarea):focus-visible{outline:2px solid var(--acento);outline-offset:2px}
+  .cal-tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+  .cal-tools button[aria-pressed="true"],#calDelete[data-armed]{box-shadow:inset 0 0 0 2px var(--acento)}
+  #calToday{margin-inline-start:auto}
+  .cal-heading{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center;margin-top:8px}
+  .cal-heading h3{margin:0}
+  .cal-heading button,.cal-day,.cal-entry,#calColors button{cursor:pointer;font:inherit;color:inherit;background:var(--superficie-2);border:1px solid var(--borde);border-radius:8px}
+  .cal-heading button{min-height:44px;font-size:24px}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
+  .cal-grid>span{font-size:.8rem;padding:6px 0}
+  #calDays{touch-action:pan-y}
+  .cal-day{height:52px;padding:2px 0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;font-weight:700}
+  .cal-day[aria-current="date"]{color:var(--texto);background:color-mix(in srgb,var(--acento) 26%,var(--superficie))}
+  .cal-day[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--acento)}
+  .cal-marks{display:flex;gap:2px;min-height:6px}
+  .cal-dot{width:6px;height:6px;border-radius:50%;background:var(--cal-color);display:inline-block;flex:none}
+  .cal-day small{font-size:10px;line-height:1.2}
+  .cal-agenda-add{margin-top:12px}
+  .cal-date{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0 6px}
+  .cal-date h3{font-size:1rem;margin:0}
+  .cal-entry{display:flex;width:100%;gap:8px;align-items:baseline;text-align:left;padding:8px;margin:4px 0;border-inline-start:4px solid var(--cal-color);overflow-wrap:anywhere}
+  .cal-entry span{flex:1;min-width:0}
+  .cal-entry small{display:block;font-size:.8rem}
+  .cal-entry time{font-size:.76rem;flex:none}
+  div.cal-entry{cursor:default}
+  #calEditor{width:min(460px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;margin:auto;box-sizing:border-box}
+  #calEditor::backdrop{background:color-mix(in srgb,var(--texto) 55%,transparent)}
+  #calForm{display:grid;gap:9px}
+  #calForm h3,#calStatus{margin:0}
+  #calForm label{display:grid;gap:3px;font-weight:700;font-size:.85rem;min-width:0}
+  #calForm .cal-switch{display:flex;align-items:center}
+  #calForm input:not([type=checkbox]),#calForm select,#calForm textarea{
+    font:inherit;font-size:16px;width:100%;min-width:0;box-sizing:border-box;border:1px solid var(--borde);background:var(--superficie-2);color:var(--texto);border-radius:8px;padding:6px
+  }
+  #calForm input:disabled{opacity:.55}
+  .cal-fields{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:7px}
+  #calForm fieldset{min-width:0;border:1px solid var(--borde);border-radius:8px;margin:0;padding:4px 6px 6px}
+  #calColors{display:flex;flex-wrap:wrap;gap:4px}
+  #calColors button{font-size:.75rem;min-height:34px;padding:3px 5px;border-bottom:3px solid var(--cal-color)}
+  #calColors button[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--acento)}
+
   /* Lo que viene */
   .ev-add{display:grid;gap:8px;margin-bottom:14px}
   .ev-add input{min-width:0;border:1px solid var(--borde);background:var(--superficie);color:var(--texto);border-radius:14px;padding:12px 12px;font:15px var(--f-body);outline:none;color-scheme:var(--esquema);-webkit-user-select:text;user-select:text}
@@ -1417,6 +1467,7 @@
   #polaroid>h2::before{content:'🖼️'} #razones>h2::before{content:'🫙'} #galleta>h2::before{content:'🥠'} #medidor>h2::before{content:'💗'}
   #abrazo>h2::before{content:'🤗'} #rasca>h2::before{content:'🌠'} #vales>h2::before{content:'🎟️'} #memorama>h2::before{content:'🃏'}
   #rompecabezas>h2::before{content:'🧩'} #ruleta>h2::before{content:'🎡'} #comida>h2::before{content:'🍽️'} #planes>h2::before{content:'📝'}
+  #calendario>h2::before{content:'📅'}
   #aprender>h2::before{content:'📚'} #pelis>h2::before{content:'🍿'} #viene>h2::before{content:'🗓️'} #cielo>h2::before{content:'🌌'}
   #arbol>h2::before{content:'🌳'} #sorpresas>h2::before{content:'🎁'} #constelacion>h2::before{content:'✨'} #capsula>h2::before{content:'⏳'} #reto>h2::before{content:'🎯'} #deseos>h2::before{content:'🎁'} #diario>h2::before{content:'📔'} #cumple>h2::before{content:'🎂'} #extrano>h2::before{content:'🥺'} #recetas>h2::before{content:'🍳'} #adivina>h2::before{content:'🔍'} #cumpleyo>h2::before{content:'🎂'} #parajon>h2::before{content:'💙'} #aniversario>h2::before{content:'🥂'} #sanvalentin>h2::before{content:'💝'} #misavisos>h2::before{content:'🔔'}
   main section>.sub{font-size:21px;margin-bottom:22px}
@@ -2319,6 +2370,50 @@
     <div class="kb-st" id="dsSt"></div>
   </section>
 
+  <section id="calendario">
+    <h2>Nuestro calendario</h2>
+    <div class="sub">Sus planes y fechas especiales, en un solo lugar</div>
+    <div class="cal-panel">
+      <div class="cal-tools" role="group" aria-label="Vista del calendario">
+        <button type="button" class="btn small alt" id="calMonth" aria-pressed="true">Mes</button>
+        <button type="button" class="btn small alt" id="calAgenda" aria-pressed="false">Agenda</button>
+        <button type="button" class="btn small alt" id="calToday">Hoy</button>
+      </div>
+      <div id="calMonthView">
+        <div class="cal-heading">
+          <button type="button" id="calPrev" aria-label="Mes anterior">‹</button>
+          <h3 id="calMonthName" aria-live="polite"></h3>
+          <button type="button" id="calNext" aria-label="Mes siguiente">›</button>
+        </div>
+        <div class="cal-grid" aria-hidden="true"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+        <div class="cal-grid" id="calDays" aria-label="Días del mes"></div>
+      </div>
+      <div id="calEntries"></div>
+    </div>
+    <dialog id="calEditor" aria-labelledby="calEditorTitle">
+      <form id="calForm">
+        <h3 id="calEditorTitle">Nuevo evento</h3>
+        <label>Título <input name="t" maxlength="80" required autofocus></label>
+        <label class="cal-switch"><input name="allDay" type="checkbox" role="switch"> Todo el día</label>
+        <div class="cal-fields">
+          <label>Fecha de inicio <input name="f" type="date" required></label>
+          <label>Hora de inicio <input name="h" type="time"></label>
+          <label>Fecha de fin <input name="ff" type="date"></label>
+          <label>Hora de fin <input name="hf" type="time"></label>
+        </div>
+        <label>Repetir <select name="r"><option value="">No</option><option value="semana">Cada semana</option><option value="mes">Cada mes</option><option value="año">Cada año</option></select></label>
+        <fieldset><legend>Color</legend><div id="calColors"></div></fieldset>
+        <label>Nota <textarea name="n" maxlength="500" rows="3"></textarea></label>
+        <p id="calStatus" role="status" hidden></p>
+        <div class="cal-tools">
+          <button class="btn small" type="submit">Guardar</button>
+          <button class="btn small alt" type="button" id="calCancel">Cancelar</button>
+          <button class="btn small alt" type="button" id="calDelete" hidden>Eliminar</button>
+        </div>
+      </form>
+    </dialog>
+  </section>
+
   <!-- LO QUE VIENE -->
   <section id="viene">
     <h2>Lo que viene</h2>
@@ -2500,6 +2595,7 @@
   <a href="#recetas">Recetas</a>
   <a href="#reto">Reto</a>
   <a href="#deseos">Deseos</a>
+  <a href="#calendario">Nuestro calendario</a>
   <a href="#viene">Lo que viene</a>
   <a href="#cielo">Cielo</a>
   <a href="#sorpresas">Sorpresas</a>
@@ -4682,7 +4778,7 @@ const COUPONS=C.vales.map(o=>[o.emoji,FILL(o.titulo),FILL(o.detalle)]);
 (function(){
   const A=window.AndroidApp, me=VIEWER(), oth=me==='yo'?'ella':'yo', nm=w=>w==='yo'?C.yo:C.ella, $=id=>document.getElementById(id);
   const L=k=>{try{const v=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(v)?v:[]}catch(e){return []}};
-  if(!(A&&A.setInfo))return;
+  if(PV_MODE||!(A&&A.setInfo))return;
   // --- datos para los widgets «Cómo está» y «Cuenta regresiva» ---
   let last='';
   function push(){
@@ -5796,7 +5892,7 @@ const PJSEC={};DUO.forEach(([id,k])=>PJSEC[k]=id);
     ['nosotros','💑','Nosotros',['detalles','cancion','momentos','albumes','polaroid','historia','diario','cielo','constelacion','arbol','sorpresas','capsula']],
     ['cartas','💌','Cartas',['carta','cartames','abrela','buzon','voz','chat','botella','pizarra','escribir','razones','galleta','medidor','abrazo','tregua']],
     ['juegos','🎮','Juegos',['probable','fotoreto','elige','debo','corazones','rasca','vales','memorama','rompecabezas','adivina','ruleta','comida']],
-    ['planes','📝','Planes',['planes','viene','lista','bingo','aprender','pelis','recetas','reto','deseos']],
+    ['planes','📝','Planes',['planes','calendario','viene','lista','bingo','aprender','pelis','recetas','reto','deseos']],
     ['avisos','🔔','Avisos',['misavisos']]];
   const nav=document.querySelector('nav'); nav.innerHTML=''; nav.classList.add('tabbar');
   TABS.forEach(([k,,,ids])=>ids.forEach(id=>{const s=document.getElementById(id);if(s)s.dataset.tab=k}));
@@ -5811,7 +5907,7 @@ const PJSEC={};DUO.forEach(([id,k])=>PJSEC[k]=id);
     nosotros:[['rec','📸 Recuerdos',['momentos','albumes','polaroid','historia','diario']],['det','💝 Detalles',['detalles','cancion']],['esp','✨ Especiales',['cielo','constelacion','arbol','sorpresas','capsula']]],
     cartas:[['leer','📖 Leer',['carta','cartames','abrela','escribir','razones','galleta','medidor']],['escr','✍️ Escribir',['botella','pizarra']],['msj','💬 Mensajes',['buzon','voz','tregua','abrazo']],['chat','💬 Nuestro chat',['chat']]],
     juegos:[['dia','🗓️ Diarios',['probable','fotoreto','elige','corazones']],['jugar','🎲 Jugar',['memorama','rompecabezas','adivina','ruleta','comida']],['prem','🎁 Premios',['rasca','vales','debo']]],
-    planes:[['pl','📝 Planes',['planes','viene','lista','bingo']],['ideas','💡 Ideas',['aprender','pelis','recetas','reto','deseos']]]};
+    planes:[['pl','📝 Planes',['planes','calendario','viene','lista','bingo']],['ideas','💡 Ideas',['aprender','pelis','recetas','reto','deseos']]]};
   Object.entries(GRP).forEach(([t,gs])=>{const def=gs.find(g=>!g[2])||gs[0];document.querySelectorAll('main section').forEach(s=>{if(s.dataset.tab!==t)return;const g=gs.find(g=>g[2]&&g[2].includes(s.id));s.dataset.grp=(g||def)[0]})});
   const curG={}; try{Object.assign(curG,JSON.parse(sessionStorage.getItem('grp')||'{}'))}catch(e){}
   const saveG=()=>{try{sessionStorage.setItem('grp',JSON.stringify(curG))}catch(e){}};
@@ -5841,7 +5937,7 @@ const PJSEC={};DUO.forEach(([id,k])=>PJSEC[k]=id);
   window.SEC_OF=sidOf; window.TABNAV={GRP,gOf,setGrp,cur:()=>cur,dots:()=>DOT,refresh:()=>dots()};
   /* etiqueta en cada sección: para quién es */
   {const FOR={hoy:'cada',cumple:'ella',racha:'ella',cancion:'ella',escribir:'ella',medidor:'ella',adivina:'ella',misavisos:'ella',
-     parajon:'yo',cumpleyo:'yo'};
+     parajon:'yo',cumpleyo:'yo',calendario:'dos'};
    const E=VIEWER()==='ella';
    const lab=k=>k==='dos'?['dos','💞 De los dos']:k==='cada'?[E?'ella':'yo',E?'💗 Para ti, de '+C.yo:'💙 Para ti, de '+C.ella]
      :k==='ella'?['ella',E?'💗 Para ti, de '+C.yo:'💗 Para '+C.ella+'. Así lo ve ella']:['yo',E?'💙 Para '+C.yo+'. Tú se lo dejas':'💙 Para ti, de '+C.ella];
@@ -6678,47 +6774,345 @@ const PJSEC={};DUO.forEach(([id,k])=>PJSEC[k]=id);
   btn.onclick=()=>{btn.classList.remove('shake');void btn.offsetWidth;btn.classList.add('shake');burst(10);setTimeout(()=>btn.classList.remove('shake'),750)};
 })();
 
+/* ====== Eventos compartidos ====== */
+const EVS=window.EVS=(()=>{
+  const file='eventos.bin', cache='eventos-cache', listeners=new Set(), status=document.getElementById('evSt');
+  let events=[], timer, saving=false, dirty=false;
+  try{const saved=JSON.parse(localStorage.getItem(cache));if(Array.isArray(saved))events=saved}catch(e){}
+  function publish(){
+    if(!PV_MODE)try{localStorage.setItem(cache,JSON.stringify(events))}catch(e){}
+    listeners.forEach(fn=>fn());
+  }
+  async function sync(){
+    if(!GG.on||PV_MODE||saving)return;
+    saving=true;dirty=false;status.textContent='Guardando…';
+    try{
+      await GG.update(file,remote=>{events=GG.merge(events,remote&&remote.e);publish();return {e:events}});
+      GG.ok('eventos');
+      status.textContent='☁️ Guardado para los dos';
+    }catch(e){
+      status.textContent='No se pudo guardar ahorita, lo intento de nuevo en un momento';
+      GG.retry('eventos',sync);
+    }finally{
+      saving=false;
+      if(dirty){
+        try{localStorage.setItem('gg-pend:'+file,'1')}catch(e){}
+        schedule();
+      }
+    }
+  }
+  function schedule(){clearTimeout(timer);timer=setTimeout(sync,600)}
+  function change(){
+    if(GG.on){
+      dirty=true;
+      try{localStorage.setItem('gg-pend:'+file,'1')}catch(e){}
+      schedule();
+    }else status.textContent='Guardado en este celular';
+    publish();
+  }
+  async function refresh(){
+    if(!GG.on)return;
+    try{
+      const remote=await GG.pull(file), next=GG.merge(events,remote&&remote.e);
+      if(JSON.stringify(next)!==JSON.stringify(events)){events=next;publish()}
+    }catch(e){}
+  }
+  const preview='En la vista previa no se guarda nada';
+  const stamp=old=>Math.max(Date.now(),(+old?.u||0)+1);
+  function save(fields){
+    if(PV_MODE)return false;
+    const old=events.find(e=>e.id===fields.id);
+    if(fields.id&&(!old||old.x||!NEWER(old,'rev')))return false;
+    const w=VIEWER(), u=stamp(old);
+    const event={...old,...fields,id:old?old.id:u.toString(36)+Math.random().toString(36).slice(2,8),u,a:old?(old.a||old.u||u):u,w:old?old.w:w};
+    events=events.filter(e=>e.id!==event.id).concat(event);
+    change();
+    const notify=w==='ella'?avisar:avisarElla, name=w==='ella'?C.ella:C.yo;
+    let fd=event.f;try{fd=new Date(event.f+'T12:00:00-06:00').toLocaleDateString('es-MX',{weekday:'short',day:'numeric',month:'short'})}catch(e){}
+    notify(old?'✏️ '+name+' cambió «'+event.t+'»':'🗓️ '+name+' agregó «'+event.t+'» para el '+fd+(event.h?' a las '+event.h:''),'evento');
+    return true;
+  }
+  function remove(id){
+    if(PV_MODE)return false;
+    const old=events.find(e=>e.id===id);
+    if(!old||old.x)return false;
+    events=events.map(e=>e.id===id?{...e,x:1,u:stamp(e)}:e);
+    change();return true;
+  }
+  GG.pending(file,sync,1800);
+  refresh();
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+  return {all:()=>events.filter(e=>!e.x&&NEWER(e,'rev')),save,remove,on:fn=>listeners.add(fn),preview};
+})();
+
+const CAL=(()=>{
+  const colors={rosa:'Rosa',vino:'Vino',dorado:'Dorado',azul:'Azul',verde:'Verde',lila:'Lila'};
+  const color=c=>Object.prototype.hasOwnProperty.call(colors,c)?c:'rosa';
+  const day=86400000, date=f=>new Date(f+'T00:00:00Z'), key=d=>d.toISOString().slice(0,10);
+  const valid=f=>/^\d{4}-\d\d-\d\d$/.test(f)&&!isNaN(date(f))&&key(date(f))===f;
+  const shift=(f,n)=>key(new Date(+date(f)+n*day)), today=()=>DK(MXD());
+  const MAXSPAN={semana:6,mes:27,'año':364};
+  const span=e=>valid(e.ff)&&e.ff>=e.f?Math.min((date(e.ff)-date(e.f))/day,MAXSPAN[e.r]??366):0;
+  function* starts(e,from,to){
+    if(!valid(e.f)||e.f>to)return;
+    const base=date(e.f), y=base.getUTCFullYear(), m=base.getUTCMonth(), d=base.getUTCDate();
+    const first=date(from), months=(first.getUTCFullYear()-y)*12+first.getUTCMonth()-m;
+    if(e.r==='semana'){
+      let f=shift(e.f,7*Math.max(0,Math.ceil((first-base)/(7*day))));
+      for(;f<=to;f=shift(f,7))yield f;
+    }else if(e.r==='mes'||e.r==='año'){
+      const step=e.r==='mes'?1:12, anchor=new Date(base);
+      for(let k=Math.max(0,Math.floor(months/step));;k++){
+        anchor.setUTCDate(1);
+        anchor.setUTCFullYear(y,m+k*step);
+        if(key(anchor)>to)break;
+        anchor.setUTCDate(d);
+        if(anchor.getUTCDate()===d&&key(anchor)>=from&&key(anchor)<=to)yield key(anchor);
+      }
+    }else if(e.f>=from)yield e.f;
+  }
+  function fixed(){
+    return [
+      {f:C.cumple,t:'Cumpleaños de '+C.ella,r:'año',c:'dorado'},
+      {f:C.cumpleYo,t:'Cumpleaños de '+C.yo,r:'año',c:'dorado'},
+      {f:C.inicio,t:'Nuestro aniversario',r:'año',c:'vino'},
+      {f:C.inicio,t:'Nuestro mesario',r:'mes',c:'lila'}
+    ].filter(e=>valid(e.f)).map(e=>({...e,h:'',fixed:true}));
+  }
+  const order=(a,b)=>a.f.localeCompare(b.f)||(a.h||'').localeCompare(b.h||'')||a.t.localeCompare(b.t,'es-MX');
+  function occurrences(from,to){
+    const out=[];
+    for(const e of [...EVS.all(),...fixed()]){
+      const duration=span(e);
+      for(const start of starts(e,shift(from,-duration),to)){
+        const end=shift(start,duration);
+        for(let f=start<from?from:start;f<=end&&f<=to;f=shift(f,1)){
+          out.push({...e,f,h:f===start?e.h||'':'',c:color(e.c),start,end,startHour:e.h||''});
+          if(out.length>=3000)return out.sort(order);
+        }
+      }
+    }
+    return out.sort(order);
+  }
+  function next(e,from){
+    return starts(e,from,shift(from,366*8)).next().value;
+  }
+  const format=(f,options)=>date(f).toLocaleDateString('es-MX',{...options,timeZone:'UTC'});
+  return {colors,color,date,valid,shift,today,occurrences,next,format,order};
+})();
+
+(function(){
+  const A=window.AndroidApp;
+  if(PV_MODE||!A||!A.setInfo)return;
+  let last;
+  function push(){
+    try{
+      const today=CAL.today();
+      const events=CAL.occurrences(today.slice(0,7)+'-01',CAL.shift(today,60));
+      // Reserva lugar para los próximos eventos cuando el mes ya tiene muchos eventos pasados.
+      const upcoming=events.filter(e=>e.f>=today).slice(0,120);
+      const past=events.filter(e=>e.f<today).slice(0,120-upcoming.length);
+      const json=JSON.stringify([...past,...upcoming].map(({f,h,t,c})=>({f,h,t,c})));
+      if(json!==last){A.setInfo('calendario',json);last=json}
+    }catch(e){}
+  }
+  EVS.on(push);
+  setTimeout(push,3000);setInterval(push,60000);
+  window.addEventListener('unlocked',push);
+})();
+
 /* ====== Lo que viene ====== */
 (function(){
-  const list=document.getElementById('evList'), st=document.getElementById('evSt'), CK='eventos-cache';
-  let evs=[]; try{evs=JSON.parse(localStorage.getItem(CK)||'[]')}catch(e){}
-  const keep=()=>{try{localStorage.setItem(CK,JSON.stringify(evs))}catch(e){}};
+  const list=document.getElementById('evList'), st=document.getElementById('evSt');
   const when=x=>new Date(x.f+'T'+(x.h||'23:59')+':00-06:00');
-  const dayStart=d=>{const t=new Date(d.toLocaleString('en-US',{timeZone:'America/Mexico_City'}));t.setHours(0,0,0,0);return t};
+  const hour=x=>when(x).toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit',timeZone:'America/Mexico_City'});
   function render(){
-    const now=new Date(), today=dayStart(now);
-    const live=evs.filter(x=>!x.x&&NEWER(x,'rev')).sort((a,b)=>when(a)-when(b));
-    const up=live.filter(x=>dayStart(new Date(x.f+'T12:00:00-06:00'))>=today), past=live.length-up.length;
+    const now=new Date(), today=CAL.today(), live=EVS.all().filter(x=>CAL.valid(x.f));
+    const hoyOc=CAL.occurrences(today,today);
+    const up=live.map(x=>{const now1=hoyOc.find(o=>o.id===x.id);if(now1)return {...x,f:now1.start,h:now1.start===today?x.h:'',enCurso:now1.start<today};return {...x,f:x.r?CAL.next(x,today):x.f}}).filter(x=>x.f&&(x.enCurso||x.f>=today)).sort(CAL.order);
+    const past=live.length-up.length;
     list.innerHTML=up.length?'':'<div class="nb-empty">agrega la próxima cita, un viaje o un cumpleaños 🗓️</div>';
     up.forEach(x=>{
-      const evDay=dayStart(new Date(x.f+'T12:00:00-06:00')), days=Math.round((evDay-today)/86400000);
-      let n,u; if(days===0){n='¡Hoy!';u=x.h?('a las '+fmtHora(when(x))):'es hoy'} else if(days===1){n='1';u='día'} else {n=String(days);u='días'}
-      if(days===0&&x.h){const ms=when(x)-now; if(ms>0){const hh=Math.floor(ms/3600000),mm=Math.floor(ms%3600000/60000);n=hh?hh+'h':mm+'m';u=hh?('y '+mm+' min'):'min'}else{n='💗';u='ahora'}}
+      const days=(CAL.date(x.f)-CAL.date(today))/86400000;
+      let n,u; if(x.enCurso){n='💗';u='en curso'} else if(days===0){n='¡Hoy!';u=x.h?('a las '+hour(x)):'es hoy'} else if(days===1){n='1';u='día'} else {n=String(days);u='días'}
+      if(days===0&&x.h&&!x.enCurso){const ms=when(x)-now; if(ms>0){const hh=Math.floor(ms/3600000),mm=Math.floor(ms%3600000/60000);n=hh?hh+'h':mm+'m';u=hh?('y '+mm+' min'):'min'}else{n='💗';u='ahora'}}
       const d=document.createElement('div'); d.className='ev'+(days===0?' today':'');
       d.innerHTML=`<div class="ev-n"><b>${esc(n)}</b><span>${esc(u)}</span></div><div class="ev-b"><div class="ev-t"></div><div class="ev-d"></div></div>`;
       d.querySelector('.ev-t').textContent=x.t;
-      d.querySelector('.ev-d').textContent=new Date(x.f+'T12:00:00-06:00').toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'})+(x.h?' a las '+fmtHora(when(x)):'');
+      d.querySelector('.ev-d').textContent=CAL.format(x.f,{weekday:'long',day:'numeric',month:'long'})+(x.h?' a las '+hour(x):'');
       const b=document.createElement('button'); b.className='ev-x'; b.textContent='✕'; b.title='Quitar'; let armed=false;
-      b.onclick=()=>{if(!armed){armed=true;b.textContent='¿Quitar?';b.classList.add('warn');setTimeout(()=>{armed=false;b.textContent='✕';b.classList.remove('warn')},2500);return}x.x=1;x.u=Date.now();changed()};
+      b.onclick=()=>{if(!armed){armed=true;b.textContent='¿Quitar?';b.classList.add('warn');setTimeout(()=>{armed=false;b.textContent='✕';b.classList.remove('warn')},2500);return}if(!EVS.remove(x.id)&&PV_MODE)st.textContent=EVS.preview};
       d.append(b); list.append(d);
     });
     if(past){const p=document.createElement('div');p.className='ev-past';p.textContent=past===1?'1 evento ya pasó 💗':past+' eventos ya pasaron 💗';list.append(p)}
   }
-  let timer=null;
-  async function sync(){ if(!GG.on)return; st.textContent='Guardando…';
-    try{await GG.update('eventos.bin',r=>{evs=GG.merge(evs,r&&r.e);return {e:evs}}); GG.ok('eventos'); keep(); render(); st.textContent='☁️ Guardado. '+C.yo+' también lo ve'}
-    catch(e){st.textContent='No se pudo guardar ahorita, lo intento de nuevo en un momento';GG.retry('eventos',sync)} }
-  GG.pending('eventos.bin',sync,1800);
-  function changed(){keep();render();if(GG.on){clearTimeout(timer);timer=setTimeout(sync,600)}else st.textContent='Guardado en este celular'}
-  async function refresh(){ if(!GG.on)return; try{const r=await GG.pull('eventos.bin');const b=JSON.stringify(evs);evs=GG.merge(evs,r&&r.e);if(JSON.stringify(evs)!==b){keep();render()}}catch(e){} }
-  const fIn=document.getElementById('evF'); fIn.min=new Date().toISOString().slice(0,10);
-  document.getElementById('evForm').addEventListener('submit',e=>{
-    e.preventDefault(); const t=document.getElementById('evT').value.trim().slice(0,80), f=fIn.value, h=document.getElementById('evH').value;
-    if(!t||!f){st.textContent=!t?'Escribe qué es 🙂':'Elige la fecha 🗓️';return}
-    avisar(`🗓️ ${C.ella} agregó a «Lo que viene»: «${t}» para el ${new Date(f+'T12:00:00-06:00').toLocaleDateString('es-MX',{weekday:'short',day:'numeric',month:'short'})}${h?' '+h:''}`,'evento');
-    evs.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t,f,h,u:Date.now()}); document.getElementById('evT').value='';fIn.value='';document.getElementById('evH').value=''; burst(12); changed();
+  const form=document.getElementById('evForm'), fIn=document.getElementById('evF');
+  fIn.min=CAL.today();
+  form.addEventListener('submit',e=>{
+    e.preventDefault();
+    if(PV_MODE){st.textContent=EVS.preview;return}
+    const t=document.getElementById('evT').value.trim(), f=fIn.value, h=document.getElementById('evH').value;
+    if(!t||!CAL.valid(f)){st.textContent=!t?'Escribe qué es 🙂':'Elige la fecha 🗓️';return}
+    if(EVS.save({t,f,h})){form.reset();burst(12)}
   });
-  render(); refresh(); setInterval(render,30000); document.addEventListener('visibilitychange',()=>{if(!document.hidden){refresh();render()}});
+  EVS.on(render);render();setInterval(render,30000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){fIn.min=CAL.today();render()}});
+})();
+
+/* ====== Nuestro calendario ====== */
+(function(){
+  const $=id=>document.getElementById(id), {today,shift,date,format,occurrences}=CAL;
+  const days=$('calDays'), entries=$('calEntries'), dlg=$('calEditor'), form=$('calForm');
+  const field=k=>form.elements.namedItem(k);
+  const full=f=>format(f,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  let selected=today(), month=selected.slice(0,7)+'-01', agenda=false, editing=null, chosen, confirmTimer;
+  function button(text,fn,cls){
+    const b=document.createElement('button');
+    b.type='button';b.textContent=text;b.className=cls;b.onclick=fn;return b;
+  }
+  function report(text){
+    $('calStatus').textContent=text;
+    $('calStatus').hidden=!text;
+  }
+  function paintColors(){
+    $('calColors').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.color===chosen));
+  }
+  for(const [c,label] of Object.entries(CAL.colors)){
+    const b=button(label,()=>{chosen=c;paintColors()},'cal-'+c);
+    b.dataset.color=c;$('calColors').append(b);
+  }
+  function hours(){
+    const all=field('allDay').checked;
+    field('h').disabled=field('hf').disabled=all;
+    field('h').required=!all;
+  }
+  function disarm(){
+    clearTimeout(confirmTimer);
+    delete $('calDelete').dataset.armed;
+    $('calDelete').textContent='Eliminar';
+  }
+  function open(f,e){
+    editing=e||null;form.reset();report('');disarm();
+    $('calEditorTitle').textContent=e?'Editar evento':'Nuevo evento';
+    $('calDelete').hidden=!e;
+    for(const k of ['t','f','h','ff','hf','r','n'])field(k).value=e?.[k]||(k==='f'?f:'');
+    field('allDay').checked=!field('h').value;hours();
+    chosen=CAL.color(e?.c);paintColors();dlg.showModal();
+  }
+  field('allDay').onchange=hours;
+  $('calCancel').onclick=()=>dlg.close();
+  dlg.addEventListener('click',e=>{if(e.target===dlg){
+    const r=dlg.getBoundingClientRect();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dlg.close();
+  }});
+  dlg.addEventListener('close',disarm);
+  form.onsubmit=e=>{
+    e.preventDefault();
+    if(PV_MODE){report(EVS.preview);return}
+    const {t,f,h,ff,hf,r,n}=Object.fromEntries(new FormData(form));
+    const title=t.trim(), end=ff||f;
+    if(!title){report('Escribe el título');field('t').focus();return}
+    if(!CAL.valid(f)||(ff&&!CAL.valid(ff))||end<f||(h&&hf&&end===f&&hf<h)){
+      report('El fin debe ser igual o posterior al inicio');return;
+    }
+    const days=(CAL.date(end)-CAL.date(f))/86400000, lim={semana:6,mes:27,'año':364}[r]??366;
+    if(days>lim){report(r?'Si se repite, no puede durar más que el tiempo entre repeticiones':'Un evento puede durar hasta un año');return}
+    const fields={t:title.slice(0,80),f,h:h||'',ff,hf:hf||'',n:n.trim().slice(0,500),r,c:chosen};
+    if(editing){fields.id=editing.id;
+      const cur=EVS.all().find(x=>x.id===editing.id);
+      if(cur&&(cur.u||0)!==(editing.u||0)){editing=cur;report('Esto cambió mientras lo editabas. Revisa y vuelve a guardar.');for(const k of ['t','f','h','ff','hf','r','n'])field(k).value=cur[k]||'';field('allDay').checked=!field('h').value;hours();chosen=CAL.color(cur.c);paintColors();return}}
+    if(EVS.save(fields))dlg.close();
+    else report('Este evento ya no está disponible');
+  };
+  $('calDelete').onclick=()=>{
+    if(PV_MODE){report(EVS.preview);return}
+    const b=$('calDelete');
+    if(!b.dataset.armed){
+      b.dataset.armed='1';b.textContent='¿Eliminar?';confirmTimer=setTimeout(disarm,2500);return;
+    }
+    EVS.remove(editing.id);dlg.close();
+  };
+  function nextMonth(n){
+    const d=date(month);d.setUTCMonth(d.getUTCMonth()+n);
+    return d.toISOString().slice(0,10);
+  }
+  function move(n){month=nextMonth(n);selected=month;render()}
+  function listDay(f,events,noAdd){
+    const header=document.createElement('div'), title=document.createElement('h3');
+    header.className='cal-date';title.textContent=format(f,{weekday:'long',day:'numeric',month:'long'});
+    header.append(title);if(!noAdd)header.append(button('＋ Agregar',()=>open(f),'btn small alt'));entries.append(header);
+    if(!events.length){
+      const empty=document.createElement('div');empty.className='nb-empty';empty.textContent='Sin eventos';entries.append(empty);
+    }
+    for(const e of events){
+      const row=e.fixed?document.createElement('div'):button('',()=>{
+        const original=EVS.all().find(x=>x.id===e.id);
+        if(original)open(f,original);
+      },'');
+      row.className='cal-entry cal-'+e.c;
+      const time=document.createElement('time'), info=document.createElement('span'), name=document.createElement('strong');
+      time.textContent=e.h?(e.start===e.end&&e.hf?e.h+'–'+e.hf:e.h):
+        e.start!==f&&e.startHour?(f===e.end&&e.hf?'Hasta '+e.hf:'Continúa'):'Todo el día';
+      name.textContent=e.t;info.append(name);
+      if(e.n){const note=document.createElement('small');note.textContent=e.n.length>100?e.n.slice(0,100)+'…':e.n;info.append(note)}
+      row.append(time,info);entries.append(row);
+    }
+  }
+  function render(){
+    const now=today(), from=agenda?now:month, to=agenda?shift(now,59):shift(nextMonth(1),-1);
+    const grouped=new Map();
+    for(const e of occurrences(from,to)){
+      if(!grouped.has(e.f))grouped.set(e.f,[]);
+      grouped.get(e.f).push(e);
+    }
+    $('calMonth').setAttribute('aria-pressed',!agenda);
+    $('calAgenda').setAttribute('aria-pressed',agenda);
+    $('calMonthView').hidden=agenda;entries.replaceChildren();
+    if(agenda){
+      entries.append(button('＋ Agregar',()=>open(now),'btn small alt cal-agenda-add'));
+      if(!grouped.size){const empty=document.createElement('div');empty.className='nb-empty';empty.textContent='No hay nada en los próximos 60 días';entries.append(empty)}
+      for(const [f,events] of grouped)listDay(f,events,true);
+      return;
+    }
+    {const mn=format(month,{month:'long',year:'numeric'});$('calMonthName').textContent=mn.charAt(0).toUpperCase()+mn.slice(1)}
+    days.replaceChildren();
+    const offset=(date(month).getUTCDay()+6)%7;
+    for(let i=0;i<offset;i++)days.append(document.createElement('span'));
+    for(let f=month;f<=to;f=shift(f,1)){
+      const count=grouped.get(f)||[];
+      const b=button(String(date(f).getUTCDate()),()=>{
+        selected=f;render();days.querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+      },'cal-day');
+      b.setAttribute('aria-label',full(f)+(count.length?', '+count.length+(count.length===1?' evento':' eventos'):''));
+      b.setAttribute('aria-pressed',f===selected);
+      if(f===now)b.setAttribute('aria-current','date');
+      const marks=document.createElement('span');marks.className='cal-marks';marks.setAttribute('aria-hidden','true');
+      for(const e of count.slice(0,3)){
+        const dot=document.createElement('i');dot.className='cal-dot cal-'+e.c;marks.append(dot);
+      }
+      b.append(marks);
+      if(count.length>3){const more=document.createElement('small');more.textContent='+'+(count.length-3);b.append(more)}
+      days.append(b);
+    }
+    listDay(selected,grouped.get(selected)||[]);
+  }
+  $('calPrev').onclick=()=>move(-1);$('calNext').onclick=()=>move(1);
+  $('calToday').onclick=()=>{selected=today();month=selected.slice(0,7)+'-01';render()};
+  $('calMonth').onclick=()=>{agenda=false;render()};
+  $('calAgenda').onclick=()=>{agenda=true;render()};
+  let touch, swipeAt=0;
+  days.addEventListener('touchstart',e=>{touch=e.touches.length===1?e.touches[0]:null},{passive:true});
+  days.addEventListener('touchcancel',()=>{touch=null},{passive:true});
+  days.addEventListener('touchend',e=>{
+    if(!touch)return;
+    const end=e.changedTouches[0], dx=end.clientX-touch.clientX, dy=end.clientY-touch.clientY;
+    touch=null;
+    if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.4){swipeAt=Date.now();move(dx<0?1:-1)}
+  },{passive:true});
+  days.addEventListener('click',e=>{if(Date.now()-swipeAt<350){e.preventDefault();e.stopPropagation()}},true);
+  let lastDay=today();
+  setInterval(()=>{const now=today();if(now!==lastDay){lastDay=now;render()}},60000);
+  EVS.on(render);render();
 })();
 
 /* ====== Cielo de esa noche ====== */
