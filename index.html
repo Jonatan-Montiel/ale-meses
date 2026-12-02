@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-GFQIV9MEWhp45s3ZIJjZZUODTN0LHPAjwCgEgaLaXV8='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-EWBv/EYfzKe0Arjlh8SSVxhntMbWlEO78jQfmVt62hs='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1367,6 +1367,20 @@
   .sm-bar{height:6px;border-radius:3px;background:var(--borde);cursor:pointer;margin-top:12px;position:relative;touch-action:none}
   .sm-bar i{position:absolute;left:0;top:0;bottom:0;width:100%;border-radius:3px;background:var(--acento);transform-origin:left;transform:scaleX(0)}
   .sm-time{display:block;margin-top:4px;font-size:12px;opacity:.65;font-variant-numeric:tabular-nums}
+  .sm-open{margin:10px 0 0 6px}
+  .sm-dlg{width:min(560px,100%);height:100dvh;max-height:100dvh;max-width:100%;margin:0 auto;padding:0;border:0;color:var(--texto);background:var(--fondo);display:none;flex-direction:column;overflow:hidden}
+  .sm-dlg[open]{display:flex}
+  .sm-dlg::backdrop{background:color-mix(in srgb,var(--fondo) 85%,transparent)}
+  .sm-dhead{flex:none;padding:calc(14px + env(safe-area-inset-top)) 18px 12px;background:var(--superficie);border-bottom:1px solid var(--borde)}
+  .sm-dtop{display:flex;align-items:center;gap:10px}
+  .sm-dtitle{flex:1;min-width:0;font:700 19px var(--f-display);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sm-x{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--borde);background:transparent;color:var(--texto);font-size:17px;cursor:pointer}
+  .sm-x:focus-visible,.sm-skip:focus-visible{outline:2px solid var(--acento);outline-offset:2px}
+  .sm-dctl{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:12px}
+  .sm-dctl .sm-play{display:inline-flex;align-items:center;gap:6px;min-width:112px;justify-content:center}
+  .sm-dlg .sm-time{text-align:center}
+  .sm-dlg .sm-lyr{flex:1;min-height:0;max-height:none;margin:0;border:0;border-radius:0;background:transparent;padding-bottom:45vh}
+  .sm-dlg .sm-lyr p{font-size:19px}
   .sm-lyr{position:relative;margin-top:10px;background:var(--superficie);border:1px solid var(--borde);border-radius:var(--radio-seccion);padding:18px 18px 40vh;max-height:300px;overflow-y:auto;overscroll-behavior:contain;text-align:center;scrollbar-width:none;-webkit-mask-image:linear-gradient(transparent,#000 14%,#000 80%,transparent);mask-image:linear-gradient(transparent,#000 14%,#000 80%,transparent)}
   .sm-lyr[hidden]{display:none}
   .sm-lyr::-webkit-scrollbar{display:none}
@@ -1444,10 +1458,12 @@
   #contador>h2::before{content:'💞'} #racha>h2::before{content:'🔥'} #probable>h2::before{content:'🤔'} #resumen>h2::before{content:'📊'} #distancia>h2::before{content:'📍'} #botella>h2::before{content:'🍾'} #debo>h2::before{content:'😘'} #elige>h2::before{content:'🎲'} #horoscopo>h2::before{content:'🔮'} #corazones>h2::before{content:'💗'} #pizarra>h2::before{content:'🎨'} #fotoreto>h2::before{content:'📸'} #sello>h2::before{content:'🗓️'} #termo>h2::before{content:'🌡️'} #detalles>h2::before{content:'💝'} #insignias>h2::before{content:'🏅'} #animo>h2::before{content:'🌤️'} #pregunta>h2::before{content:'💭'}
   #cancion>h2::before{content:'🎵'} #carta>h2::before{content:'💌'} #cartames>h2::before{content:'✉️'} #abrela>h2::before{content:'📬'}
   #chat>h2::before{content:'💬'}
-  #chat{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))}
+  #chat{padding-top:10px;padding-bottom:0}
+  /* el chat ocupa la pantalla: sin título, solo el cuadro (así solo se hace scroll dentro del chat) */
+  #chat>h2,#chat>.sub,#chat>.for-tag{display:none}
   body.chat-on .zb-fab{display:none}
   #chat .ch-shell{scroll-margin-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
-  #chat .ch-shell{height:min(calc(100dvh - 230px),640px);min-height:320px;display:flex;flex-direction:column;background:var(--superficie);border:1px solid var(--borde);border-radius:16px;overflow:hidden;color:var(--texto);font-family:var(--f-body)}
+  #chat .ch-shell{height:calc(100dvh - 182px - env(safe-area-inset-bottom,0px));min-height:300px;display:flex;flex-direction:column;background:var(--superficie);border:1px solid var(--borde);border-radius:16px;overflow:hidden;color:var(--texto);font-family:var(--f-body)}
   #chat [hidden]{display:none!important}
   #chat .ch-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;overflow-anchor:none;padding:10px}
   #chat .ch-day,#chat .ch-empty,#chat .ch-status{text-align:center;color:var(--texto-suave);font-size:.84rem;padding:6px}
@@ -3818,49 +3834,72 @@ function makeSongPlayer({box,lyrBox:lyr,title,sub,label,load,letra,shared=false}
   box.hidden=false;
   const IP='<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg> Escuchar',IS='<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><rect x="5.5" y="4.5" width="4.5" height="15" rx="1.2" fill="currentColor"/><rect x="14" y="4.5" width="4.5" height="15" rx="1.2" fill="currentColor"/></svg> Pausar';btn.innerHTML=IP;
   const au=new Audio(); au.preload='none'; let ready=false, first=true, pendingT=null, loading=false;
-  function stop(){au.pause();pendingT=null;if(shared)lyr.hidden=true}
-  function play(){
-    claimSongAudio(stop);
-    if(shared&&lyr.childElementCount)lyr.hidden=false;
-    return au.play();
-  }
+  /* los controles de la tarjeta y los de la ventana de la letra se pintan juntos */
+  const btns=[btn],bars=[bar],fills=[fill],tms=[tm];
+  function stop(){au.pause();pendingT=null}
+  function play(){claimSongAudio(stop);return au.play()}
   au.addEventListener('playing',()=>{if(pendingT!=null){au.currentTime=pendingT;pendingT=null}});
   const mmss=s=>{s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
-  const paint=()=>{const d=au.duration||0,p=d?au.currentTime/d:0;fill.style.transform='scaleX('+p+')';bar.setAttribute('aria-valuenow',String(Math.round(p*100)));tm.textContent=d?mmss(au.currentTime)+' / '+mmss(d):''};
-  const state=()=>{const on=!au.paused;btn.innerHTML=on?IS:IP;vin.classList.toggle('playing',on)};
+  const msg=t=>tms.forEach(x=>x.textContent=t);
+  const paint=()=>{const d=au.duration||0,p=d?au.currentTime/d:0;fills.forEach(f=>f.style.transform='scaleX('+p+')');bars.forEach(b=>b.setAttribute('aria-valuenow',String(Math.round(p*100))));msg(d?mmss(au.currentTime)+' / '+mmss(d):'')};
+  const state=()=>{const on=!au.paused;btns.forEach(b=>b.innerHTML=on?IS:IP);vin.classList.toggle('playing',on)};
   ['play','pause','ended'].forEach(e=>au.addEventListener(e,state));
   au.addEventListener('timeupdate',paint);au.addEventListener('loadedmetadata',paint);
   au.addEventListener('ended',()=>{au.currentTime=0;paint()});
-  btn.addEventListener('click',async()=>{
+  async function toggle(){
     if(loading)return;
     if(!au.paused){au.pause();return}
     claimSongAudio(stop);
-    if(!ready){loading=true;btn.disabled=true;btn.textContent='Cargando…';tm.textContent='cargando la canción…';
+    if(!ready){loading=true;btns.forEach(b=>{b.disabled=true;b.textContent='Cargando…'});msg('cargando la canción…');
       let u='';try{u=await load()}catch(e){}
-      loading=false;btn.disabled=false;btn.innerHTML=IP;
-      if(!u){pendingT=null;btn.innerHTML=IP;tm.textContent='No se pudo cargar. Revisa tu internet e intenta otra vez.';return}
+      loading=false;btns.forEach(b=>{b.disabled=false;b.innerHTML=IP});
+      if(!u){pendingT=null;msg('No se pudo cargar. Revisa tu internet e intenta otra vez.');return}
       au.src=u;ready=true}
     if(activeSongStop!==stop){paint();return}
     try{await play();if(first){first=false;try{burst(14)}catch(e){}}}
-    catch(e){state();if(activeSongStop===stop)tm.textContent='No se pudo reproducir esta canción.'}
-  });
-  const seek=x=>{if(!ready||!au.duration)return;const r=bar.getBoundingClientRect();au.currentTime=Math.min(1,Math.max(0,(x-r.left)/r.width))*au.duration;paint()};
-  bar.addEventListener('pointerdown',e=>{seek(e.clientX);bar.setPointerCapture&&bar.setPointerCapture(e.pointerId)});
-  bar.addEventListener('pointermove',e=>{if(e.buttons)seek(e.clientX)});
-  bar.addEventListener('keydown',e=>{if(!ready||!au.duration)return;if(e.key==='ArrowRight'){au.currentTime=Math.min(au.duration,au.currentTime+5);e.preventDefault()}else if(e.key==='ArrowLeft'){au.currentTime=Math.max(0,au.currentTime-5);e.preventDefault()}paint()});
+    catch(e){state();if(activeSongStop===stop)msg('No se pudo reproducir esta canción.')}
+  }
+  btn.addEventListener('click',toggle);
+  const skip=d=>{if(!ready||!au.duration)return;au.currentTime=Math.min(au.duration,Math.max(0,au.currentTime+d));paint()};
+  function bindBar(bar){
+    const seek=x=>{if(!ready||!au.duration)return;const r=bar.getBoundingClientRect();au.currentTime=Math.min(1,Math.max(0,(x-r.left)/r.width))*au.duration;paint()};
+    bar.addEventListener('pointerdown',e=>{seek(e.clientX);bar.setPointerCapture&&bar.setPointerCapture(e.pointerId)});
+    bar.addEventListener('pointermove',e=>{if(e.buttons)seek(e.clientX)});
+    bar.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){skip(5);e.preventDefault()}else if(e.key==='ArrowLeft'){skip(-5);e.preventDefault()}});
+  }
+  bindBar(bar);
   /* letra: si las líneas traen tiempo, se ilumina la que va sonando y la caja avanza sola; tocar una línea salta a ella */
-  const L=parseLetra(letra);
+  const L=parseLetra(letra); let dlg=null;
   if(L.some(x=>x.s)){
+    /* ventana de la letra: arriba los controles (regresar, play/pausa, adelantar y la barra), abajo la letra que avanza sola */
+    dlg=h('dialog',{class:'sm-dlg','aria-label':'Letra de '+title});
+    const x=h('button',{class:'sm-x',type:'button','aria-label':'Cerrar la letra'},'✕');
+    const dPlay=h('button',{class:'btn small sm-play',type:'button'});dPlay.innerHTML=IP;
+    const back=h('button',{class:'btn small alt sm-skip',type:'button','aria-label':'Regresar 10 segundos'},'↺ 10');
+    const fwd=h('button',{class:'btn small alt sm-skip',type:'button','aria-label':'Adelantar 10 segundos'},'10 ↻');
+    const dFill=h('i'), dBar=h('div',{class:'sm-bar',role:'slider','aria-label':'Avance de la canción','aria-valuemin':'0','aria-valuemax':'100','aria-valuenow':'0',tabindex:'0'},dFill), dTm=h('span',{class:'sm-time'});
+    dlg.append(h('div',{class:'sm-dhead'},
+      h('div',{class:'sm-dtop'},h('div',{class:'sm-dtitle'},title),x),
+      h('div',{class:'sm-dctl'},back,dPlay,fwd),dBar,dTm),lyr);
+    document.body.append(dlg);
+    btns.push(dPlay);bars.push(dBar);fills.push(dFill);tms.push(dTm);bindBar(dBar);
+    dPlay.addEventListener('click',toggle);back.addEventListener('click',()=>skip(-10));fwd.addEventListener('click',()=>skip(10));
+    const open=h('button',{class:'btn small alt sm-open',type:'button','aria-haspopup':'dialog'},'📜 Ver letra');
+    btn.after(open);
+    open.addEventListener('click',()=>{lyr.hidden=false;paint();state();dlg.showModal();requestAnimationFrame(()=>follow(true))});
+    x.addEventListener('click',()=>dlg.close());
+    dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
+    dlg.addEventListener('close',()=>open.focus());
     const timed=L.filter(x=>x.s&&x.t!=null), sync=shared?timed.length>0:timed.length>=Math.max(2,L.filter(x=>x.s).length*.6);
     lyr.classList.toggle('sync',sync);
     const rows=[];
     L.forEach(x=>{if(x.h){const h=document.createElement('h4');h.textContent=x.h.charAt(0)+x.h.slice(1).toLowerCase();lyr.append(h);return}
       const pp=document.createElement('p');pp.textContent=x.s;lyr.append(pp);if(sync&&x.t!=null){rows.push([x.t,pp]);
         pp.tabIndex=0;pp.setAttribute('role','button');
-        const go=()=>{if(!ready){pendingT=x.t;btn.click();return}au.currentTime=x.t;if(au.paused)play().catch(()=>{});paint();follow(true)};
+        const go=()=>{if(!ready){pendingT=x.t;toggle();return}au.currentTime=x.t;if(au.paused)play().catch(()=>{});paint();follow(true)};
         pp.addEventListener('click',go);pp.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}})}});
-    lyr.hidden=shared;
-    if(shared)rows.sort((a,b)=>a[0]-b[0]);
+    lyr.hidden=false;
+    rows.sort((a,b)=>a[0]-b[0]);
     let cur=-1, userScroll=0;
     lyr.addEventListener('touchstart',()=>{userScroll=Date.now()},{passive:true});lyr.addEventListener('wheel',()=>{userScroll=Date.now()},{passive:true});
     const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -3869,12 +3908,12 @@ function makeSongPlayer({box,lyrBox:lyr,title,sub,label,load,letra,shared=false}
       for(let k=0;k<rows.length;k++){if(rows[k][0]<=t)i=k;else break}
       if(i===cur&&!force)return;
       rows.forEach(([,el],k)=>{el.classList.toggle('on',k===i);el.classList.toggle('past',k<i)});cur=i;
-      if(i>=0&&(force||Date.now()-userScroll>4000)){const el=rows[i][1];lyr.scrollTo({top:el.offsetTop-lyr.clientHeight*.38,behavior:reduce?'auto':'smooth'})}
+      if(i>=0&&dlg.open&&(force||Date.now()-userScroll>4000)){const el=rows[i][1];lyr.scrollTo({top:el.offsetTop-lyr.clientHeight*.38,behavior:reduce?'auto':'smooth'})}
     }
     au.addEventListener('timeupdate',()=>follow(false));au.addEventListener('seeked',()=>follow(true));
     au.addEventListener('ended',()=>{cur=-1;rows.forEach(([,el])=>el.classList.remove('on','past'));lyr.scrollTo({top:0})});
   }
-  return ()=>{stop();if(activeSongStop===stop)activeSongStop=null};
+  return ()=>{stop();if(dlg){if(dlg.open)dlg.close();dlg.remove()}if(activeSongStop===stop)activeSongStop=null};
 }
 const songMia=document.getElementById('songMia');
 const sharedSongCard=songMia.cloneNode(true);
@@ -5448,17 +5487,31 @@ const PJSEC={};DUO.forEach(([id,k])=>PJSEC[k]=id);
   const curM=()=>{let m=0;while(opensAt(m+1)<=MXD().getTime())m++;return m};
   const fecha=t=>new Date(t).toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'});
   const paper=(t,head)=>`<div class="paper">${head?`<p style="font-weight:800;text-align:center">${esc(FILL(head))}</p>`:''}${FILL(t).split(/\n\s*\n/).map(p=>'<p>'+esc(p).replace(/\n/g,'<br>')+'</p>').join('')}<p class="sign">— ${esc(SN())} ${HT()}</p></div>`;
+  /* la campana solo avisa lo NUEVO de cada tipo (desde la última vez que viste esa sección), no todo lo que sigue sin abrir */
+  const PJK=['mes','cartaj','sorpresa','capsula','carta','vale','rasca'];
+  const seenK=k=>'pjv-'+k+'-'+ME(), getSeen=k=>{let v=0;try{v=+localStorage.getItem(seenK(k))||0;if(!v){v=Date.now();if(!PV_MODE)localStorage.setItem(seenK(k),String(v))}}catch(e){}return v};
+  const markK=k=>{if(PV_MODE)return;try{localStorage.setItem(seenK(k),String(Date.now()))}catch(e){}pending()};
+  PJK.forEach(k=>{getSeen(k); /* la marca se crea al abrir la app: lo que llegue después sí avisa, aunque sea el primero de su tipo */
+    const sec=$(PJSEC[k]);if(!sec||!window.IntersectionObserver)return;let t=0;
+    new IntersectionObserver(es=>es.forEach(e=>{clearTimeout(t);const seen=e.isIntersecting&&(e.intersectionRatio>=.3||e.intersectionRect.height>=innerHeight*.5);
+      if(seen&&!document.body.classList.contains('locked'))t=setTimeout(()=>{if((sec.dataset.pane||'a')==='a')markK(k)},1500)}),{threshold:[0,.3,.6]}).observe(sec)});
   function pending(){
-    const me=ME(),sn=OTN(),go=goK,L=k=>live(k,me),now=MXD().getTime(),td=DK(MXD());
-    const cm=L('mes').filter(x=>!x.o&&opensAt(+x.m)<=now).length,cj=L('cartaj').filter(x=>!x.o).length,c=L('carta').filter(x=>!x.o).length,v=L('vale').filter(x=>!x.c).length,r=Math.max(0,L('ticket').length-L('win').length),
-      su=L('sorpresa').filter(x=>!x.o&&x.f&&x.f<=td).length,cp=L('capsula').filter(x=>!x.o&&x.f&&x.f<=td).length;
-    PEND.set('pj-mes',{n:cm,t:cm===1?'✉️ Ya puedes abrir una carta del mes de '+sn:'✉️ '+cm+' cartas del mes de '+sn+' para abrir',go:go('mes')});
-    PEND.set('pj-cartaj',{n:cj,t:'💌 '+sn+' te escribió una carta',go:go('cartaj')});
-    PEND.set('pj-sorpresa',{n:su,t:su===1?'🎁 Ya puedes abrir una sorpresa de '+sn:'🎁 '+su+' sorpresas de '+sn+' para abrir',go:go('sorpresa')});
-    PEND.set('pj-capsula',{n:cp,t:'⏳ Ya se abrió la cápsula del tiempo de '+sn,go:go('capsula')});
-    PEND.set('pj-carta',{n:c,t:c===1?'📬 1 carta de '+sn+' sin abrir':'📬 '+c+' cartas de '+sn+' sin abrir',go:go('carta')});
-    PEND.set('pj-vale',{n:v,t:v===1?'🎟️ 1 vale por canjear':'🎟️ '+v+' vales por canjear',go:go('vale')});
-    PEND.set('pj-rasca',{n:r,t:r===1?'🌠 1 rasca y gana por raspar':'🌠 '+r+' rasca y gana por raspar',go:go('rasca')});
+    const me=ME(),sn=OTN(),go=k=>()=>{markK(k);goK(k)()},L=k=>live(k,me),now=MXD().getTime(),td=DK(MXD());
+    const dayT=f=>new Date(f+'T00:00:00-06:00').getTime(), nw=(k,x,t)=>Math.max(x.a||0,x.u||0,t||0)>getSeen(k);
+    const cm=L('mes').filter(x=>!x.o&&opensAt(+x.m)<=now&&nw('mes',x,opensAt(+x.m))).length,
+      cj=L('cartaj').filter(x=>!x.o&&nw('cartaj',x)).length,
+      c=L('carta').filter(x=>!x.o&&nw('carta',x)).length,
+      v=L('vale').filter(x=>!x.c&&nw('vale',x)).length,
+      r=Math.min(Math.max(0,L('ticket').length-L('win').length),L('ticket').filter(x=>nw('rasca',x)).length),
+      su=L('sorpresa').filter(x=>!x.o&&x.f&&x.f<=td&&nw('sorpresa',x,dayT(x.f))).length,
+      cp=L('capsula').filter(x=>!x.o&&x.f&&x.f<=td&&nw('capsula',x,dayT(x.f))).length;
+    PEND.set('pj-mes',{n:cm,t:cm===1?'✉️ Ya puedes abrir una carta del mes de '+sn:'✉️ '+cm+' cartas del mes de '+sn+' para abrir',go:go('mes'),del:()=>markK('mes')});
+    PEND.set('pj-cartaj',{n:cj,t:'💌 '+sn+' te escribió una carta',go:go('cartaj'),del:()=>markK('cartaj')});
+    PEND.set('pj-sorpresa',{n:su,t:su===1?'🎁 Ya puedes abrir una sorpresa de '+sn:'🎁 Ya puedes abrir '+su+' sorpresas de '+sn,go:go('sorpresa'),del:()=>markK('sorpresa')});
+    PEND.set('pj-capsula',{n:cp,t:'⏳ Ya se abrió la cápsula del tiempo de '+sn,go:go('capsula'),del:()=>markK('capsula')});
+    PEND.set('pj-carta',{n:c,t:c===1?'📬 '+sn+' te dejó una carta nueva':'📬 '+sn+' te dejó '+c+' cartas nuevas',go:go('carta'),del:()=>markK('carta')});
+    PEND.set('pj-vale',{n:v,t:v===1?'🎟️ '+sn+' te regaló un vale nuevo':'🎟️ '+sn+' te regaló '+v+' vales nuevos',go:go('vale'),del:()=>markK('vale')});
+    PEND.set('pj-rasca',{n:r,t:r===1?'🌠 '+sn+' te regaló un rasca y gana':'🌠 '+sn+' te regaló '+r+' rasca y gana',go:go('rasca'),del:()=>markK('rasca')});
   }
   const OPEN={}, SCP={};
   function scUpd(sc){sc.classList.toggle('more',sc.scrollHeight-sc.scrollTop-sc.clientHeight>6)}
@@ -5906,7 +5959,7 @@ const PJSEC={};DUO.forEach(([id,k])=>PJSEC[k]=id);
   ACT_Q.splice(0).forEach(x=>ACT_PUT(...x));
   const ELLA=VIEWER()==='ella', fromOther=x=>ELLA?x.w!=='ella':x.w==='ella';
   // lo que ya tiene su propio pendiente en la campana no se repite
-  const DUP=x=>x.k==='probable'||x.k==='dibujo'||x.k==='fotoreto'||(x.k==='fotocom'&&/comentó/.test(x.t||''))||(x.k==='detalle'&&/te dejó un reto|te propone/.test(x.t||''))||x.k==='nota'||x.k==='voz'||x.k==='pregunta'||(x.k==='like'&&/notita/.test(x.t||'')&&/like/.test(x.t||''));
+  const DUP=x=>x.k==='probable'||x.k==='dibujo'||x.k==='fotoreto'||(x.k==='fotocom'&&/comentó/.test(x.t||''))||(x.k==='detalle'&&/te dejó un reto|te propone/.test(x.t||''))||x.k==='nota'||x.k==='voz'||x.k==='pregunta'||(x.k==='parajon'&&/te dejó una carta: «Ábrela|te escribió una carta$|te regaló un vale|te regaló un rasca/.test(x.t||''))||(x.k==='like'&&/notita/.test(x.t||'')&&/like/.test(x.t||''));
   const SEC={cancion:'cancion',noches:'noches',tregua:'tregua',lista:'lista',bingo:'bingo',historia:'historia',plan:'planes',aprender:'aprender',peli:'pelis',evento:'viene',foto:'momentos',recuerdo:'planes',deseo:'deseos',diario:'diario',reto:'reto',extrano:'extrano',receta:'recetas',animo:'animo',insignia:'insignias',abrazo:'abrazo',racha:'racha',cartames:'cartames',comida:'comida',adivina:'adivina',cumple:ELLA?'cumpleyo':'cumple',especial:'sanvalentin',parajon:'parajon',vale:'vales',ruleta:'ruleta',abrela:'abrela',rasca:'rasca',sorpresa:'sorpresas',capsula:'capsula',like:'voz',secreto:'final',entrada:'inicio',voz:'voz',pregunta:'pregunta',detalle:'detalles',termo:'termo',probable:'probable',fotocom:'momentos',fotoreto:'fotoreto',sello:'sello',dibujo:'pizarra',corazones:'corazones',botella:'botella',debo:'debo'};
   let seen=new Set(); try{seen=new Set(JSON.parse(localStorage.getItem('act-visto')||'[]'))}catch(e){}
   let since=+(localStorage.getItem('act-desde')||0); if(!since){since=Date.now();try{localStorage.setItem('act-desde',String(since))}catch(e){}}
