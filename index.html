@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ahf2LRj5p0t0JWmVN95umJIxzoz79uG/nQzNgwuhFPA='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-GFQIV9MEWhp45s3ZIJjZZUODTN0LHPAjwCgEgaLaXV8='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1240,7 +1240,7 @@
   .cal-rosa{--cal-color:var(--cal-rosa)} .cal-vino{--cal-color:var(--cal-vino)}
   .cal-dorado{--cal-color:var(--cal-dorado)} .cal-azul{--cal-color:var(--cal-azul)}
   .cal-verde{--cal-color:var(--cal-verde)} .cal-lila{--cal-color:var(--cal-lila)}
-  .cal-panel,#calEditor{color:var(--texto);background:var(--superficie);border:1px solid var(--borde);border-radius:var(--radio-tarjeta);padding:12px}
+  .cal-panel,#calEditor,#songEditor{color:var(--texto);background:var(--superficie);border:1px solid var(--borde);border-radius:var(--radio-tarjeta);padding:12px}
   #calendario [hidden]{display:none!important}
   #calendario :is(button,input,select,textarea):focus-visible{outline:2px solid var(--acento);outline-offset:2px}
   .cal-tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
@@ -1267,8 +1267,8 @@
   .cal-entry small{display:block;font-size:.8rem}
   .cal-entry time{font-size:.76rem;flex:none}
   div.cal-entry{cursor:default}
-  #calEditor{width:min(460px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;margin:auto;box-sizing:border-box}
-  #calEditor::backdrop{background:color-mix(in srgb,var(--texto) 55%,transparent)}
+  #calEditor,#songEditor{width:min(460px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;margin:auto;box-sizing:border-box}
+  #calEditor::backdrop,#songEditor::backdrop{background:color-mix(in srgb,var(--texto) 55%,transparent)}
   #calForm{display:grid;gap:9px}
   #calForm h3,#calStatus{margin:0}
   #calForm label{display:grid;gap:3px;font-weight:700;font-size:.85rem;min-width:0}
@@ -1347,11 +1347,23 @@
   .song-mia{margin-top:14px}
   .song-mia[hidden]{display:none}
   .song-mia .song-info{flex:1;min-width:0}
-  .song-mia #smPlay{margin-top:10px;display:inline-flex;align-items:center;gap:6px}
-  .song-mia #smPlay svg{flex:none}
+  .song-mia .sm-play{margin-top:10px;display:inline-flex;align-items:center;gap:6px}
+  .song-mia .sm-play svg{flex:none}
+  #sharedSongs{margin-top:24px}
+  #sharedSongs [hidden]{display:none!important}
+  #sharedSongs .vinyl{flex:0 0 52px;height:52px;align-self:flex-start;margin-top:4px}
+  #sharedSongs>h3{text-align:center;margin:0 0 12px}
+  #sharedSongs>.sub{text-align:center}
+  #sharedSongAdd{display:block;margin:14px auto 0}
+  #sharedSongs .vinyl .label{inset:14px;font-size:8px}
+  #sharedSongs .song-title{overflow-wrap:anywhere}
+  #sharedSongs .cal-tools{margin-top:8px}
+  #songForm fieldset{display:grid;gap:10px;min-width:0;border:0;padding:0;margin:0}
+  #songEditor textarea{resize:vertical;overflow:auto}
+  #songStatus:empty{display:none}
   #cancion .song[hidden]{display:none}
   .sm-bar:focus-visible{outline:2px solid var(--acento);outline-offset:3px}
-  #smPlay[disabled]{opacity:.6;cursor:progress}
+  .sm-play[disabled]{opacity:.6;cursor:progress}
   .sm-bar{height:6px;border-radius:3px;background:var(--borde);cursor:pointer;margin-top:12px;position:relative;touch-action:none}
   .sm-bar i{position:absolute;left:0;top:0;bottom:0;width:100%;border-radius:3px;background:var(--acento);transform-origin:left;transform:scaleX(0)}
   .sm-time{display:block;margin-top:4px;font-size:12px;opacity:.65;font-variant-numeric:tabular-nums}
@@ -1948,7 +1960,7 @@
   </section>
 
   <section id="cancion">
-    <h2>Nuestra canción</h2>
+    <h2>Nuestras canciones</h2>
     <div class="sub">dale play, mi amor</div>
     <div class="song">
       <div class="vinyl" id="vinyl"><div class="label" id="vinylLabel"></div></div>
@@ -1963,12 +1975,39 @@
       <div class="song-info">
         <div class="song-title" id="smTitle"></div>
         <div class="song-artist" id="smSub">una canción que te hice</div>
-        <button class="btn small" id="smPlay" type="button">▶ Escuchar</button>
+        <button class="btn small sm-play" id="smPlay" type="button">▶ Escuchar</button>
         <div class="sm-bar" id="smBar" role="slider" aria-label="Avance de la canción" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"><i id="smFill"></i></div>
         <span class="sm-time" id="smTime"></span>
       </div>
     </div>
     <div class="sm-lyr" id="smLyr" hidden aria-label="Letra de la canción"></div>
+    <div id="sharedSongs">
+      <h3>Las que subimos</h3>
+      <div id="sharedSongList"></div>
+      <p id="sharedSongEmpty" class="sub" hidden>Suban su primera canción para escucharla aquí.</p>
+      <p id="sharedSongOffline" class="sub" hidden>Falta conectar GitHub para subir, editar o quitar canciones.</p>
+      <button id="sharedSongAdd" class="btn small" type="button" hidden>＋ Subir una canción</button>
+    </div>
+    <dialog id="songEditor" aria-labelledby="songEditorTitle">
+      <form id="songForm">
+        <h3 id="songEditorTitle">Subir una canción</h3>
+        <fieldset>
+          <label>Audio (máximo 15 MB)
+            <input class="ed-in" name="audio" type="file" accept="audio/*" required>
+          </label>
+          <label class="ed-lab">Título <input class="ed-in" name="title" maxlength="80" required></label>
+          <label class="ed-lab">Letra
+            <textarea class="ed-in" name="lyrics" maxlength="12000" rows="5" placeholder="[CORO]&#10;Primera línea…"></textarea>
+          </label>
+          <div id="songSyncTools"></div>
+          <div class="cal-tools">
+            <button class="btn small" type="submit">Guardar</button>
+            <button class="btn small alt" type="button" id="songCancel">Cancelar</button>
+          </div>
+        </fieldset>
+        <p id="songStatus" role="status"></p>
+      </form>
+    </dialog>
   </section>
 
   <!-- CARTA -->
@@ -2827,8 +2866,22 @@ const GG=(()=>{
     }
     return cachePhoto(id,new Blob(parts,{type:type||'image/jpeg'}));
   }
+  async function media(id,type){
+    if(PC.has(id))return PC.get(id);
+    const r=await fetch(`https://api.github.com/gists/${id}`,{headers:H(),cache:'no-store'});
+    if(!r.ok)throw ERR(r);
+    const files=(await r.json()).files||{}, parts=[];
+    for(let i=1;;i++){
+      const f=files[i===1?'f.bin':'f-'+i+'.bin'];
+      if(i>1&&!f)break;
+      const t=await text(f);
+      if(!t)throw new Error('Falta una parte del audio');
+      parts.push(await decBuf(unb64(t).buffer));
+    }
+    return cachePhoto(id,new Blob(parts,{type}));
+  }
   const files=async()=>Object.keys((await gist()).files||{});
-  return window.__GG={on,files,pull,push,update,pending,retry,ok,merge,shrink,newPhoto,photo,attachmentText:url=>attachmentTexts.get(url)};
+  return window.__GG={on,files,pull,push,update,pending,retry,ok,merge,shrink,newPhoto,photo,media,attachmentText:url=>attachmentTexts.get(url)};
 })();
 /* ---- Juegos de una sola vez (rasca y gana, ruleta): se guardan y se sincronizan ---- */
 const JUEGOS=(()=>{
@@ -2852,7 +2905,7 @@ const JUEGOS=(()=>{
 })();
 /* ---- Avisos a Jon (notificación con ntfy) ---- */
 const AV=C.avisos||{};
-const AV_TIPOS=window.AV_TIPOS=[['chat','💬 Te escribe en el chat'],['vale','🎟️ Canjea un vale'],['nota','💌 Te deja una notita en el buzón'],['ruleta','🎡 Gira la ruleta de citas'],['abrela','💌 Abre una carta «Ábrela cuando…»'],
+const AV_TIPOS=window.AV_TIPOS=[['cancion','🎵 Sube una canción'],['chat','💬 Te escribe en el chat'],['vale','🎟️ Canjea un vale'],['nota','💌 Te deja una notita en el buzón'],['ruleta','🎡 Gira la ruleta de citas'],['abrela','💌 Abre una carta «Ábrela cuando…»'],
   ['abrazo','🤗 Te manda un abrazo (corazón presionado)'],['rasca','🌠 Raspa el rasca y gana'],['plan','📝 Agrega o cumple un plan'],['aprender','📚 Agrega o aprende algo nuevo'],
   ['evento','🗓️ Agrega algo a «Lo que viene»'],['foto','📷 Sube fotos al carrusel'],['recuerdo','📷 Guarda un recuerdo de algo que hicieron'],['sorpresa','🎁 Abre la sorpresa del mes'],
   ['capsula','⏳ Abre la cápsula del tiempo'],['racha','🔥 Desbloquea un premio de su racha'],['insignia','🏅 Desbloquean una insignia'],['probable','🤔 Vota en «¿Quién es más probable?»'],['botella','🍾 Encuentra tu mensaje en una botella'],['debo','😘 Anota o paga algo en «Me debes…»'],['dibujo','🎨 Te manda un dibujito'],['corazones','💗 Encuentra todos los corazones escondidos'],['fotoreto','📸 Sube su foto del reto de la semana'],['sello','🗓️ Elige el sello de su día'],['fotocom','💬 Comenta o le da ❤️ a una foto'],['detalle','💝 Te deja un detalle (canción, reto, foto o antojo)'],['termo','🌡️ Te dice cuánto te extraña'],['animo','🌤️ Dice cómo se siente'],['voz','🎙️ Te manda un mensaje de voz'],['cartames','✉️ Abre la carta del mes'],['comida','🍽️ Gira la rueda de la comida'],['pregunta','💭 Responde la pregunta del día'],['deseo','🎁 Agrega algo a su lista de deseos'],['diario','📔 Guarda un momento en el diario'],['reto','🎯 Cumplen el reto de la semana'],['extrano','🥺 Te dice que te extraña'],['receta','🍳 Agrega una receta'],['adivina','🔍 Adivina una foto'],['like','❤️ Le da like a tus notitas o audios'],['cumple','🎂 Abre su carta de cumpleaños'],['especial','💝 Fechas especiales (San Valentín, aniversario)'],['parajon','💙 Lo que te deja en «Para Jon» (vales, cartas, rasca…)'],['peli','🍿 Agrega, ve o califica una peli o serie'],['secreto','🤫 Encuentra el mensaje secreto'],['noches','🌙 Te da las buenas noches'],['tregua','🕊️ Usa el botón de tregua'],['lista','🛒 Agrega algo a la lista'],['bingo','🎯 Marca una cita del bingo'],['historia','📜 Agrega un momento a nuestra historia'],['entrada','👀 Entra a la app (cada vez que entra)']];
@@ -2894,7 +2947,7 @@ function avisarElla(txt,tipo){
   ACT_LOG(m,tipo,'yo');
   if(!AV.ntfyElla||MUTE_E.on())return;
   try{if(ELLA_PREF.off()[tipo])return}catch(e){}
-  const title=({chat:'💬 Nuestro chat',zumbido:'📳 ¡Zumbido!',noches:'🌙 Buenas noches',tregua:'🕊️ Botón de tregua',lista:'🛒 Nuestra lista',bingo:'🎯 Bingo de citas',historia:'📜 Nuestra historia',botella:'🍾 Mensaje en una botella',debo:'😘 Me debes…',dibujo:'🎨 Un dibujito',corazones:'💗 Corazones escondidos',insignia:'🏅 ¡Nueva insignia!',fotoreto:'📸 Reto de fotos',sello:'🗓️ El sello del día',probable:'🤔 ¿Quién es más probable?',fotocom:'📸 Nuestras fotos',detalle:'💝 Un detalle de '+C.yo,termo:'🌡️ ¿Cuánto te extraña '+C.yo+'?',nota:'💌 Notita de '+C.yo,voz:'🎙️ Mensaje de voz de '+C.yo,pregunta:'💭 Pregunta del día',animo:'🌤️ ¿Cómo se siente '+C.yo+'?',cartames:'✉️ Carta del mes',plan:'📝 Nuestros planes',aprender:'📚 Cosas que aprender',peli:'🍿 Pelis y series',evento:'🗓️ Lo que viene',foto:'📷 Fotos nuevas',recuerdo:'📷 Un recuerdo nuevo',abrazo:'🤗 Un abrazo de '+C.yo,deseo:'🎁 Lista de deseos',diario:'📔 Nuestro diario',reto:'🎯 Reto de la semana',extrano:'🥺 '+C.yo+' te extraña',receta:'🍳 Nuestro recetario',adivina:'🔍 Adivina la foto',like:'❤️ A '+C.yo+' le gustó',parajon:'💙 '+C.yo}[tipo])||'💗 '+C.yo;
+  const title=({cancion:'🎵 Nuestras canciones',chat:'💬 Nuestro chat',zumbido:'📳 ¡Zumbido!',noches:'🌙 Buenas noches',tregua:'🕊️ Botón de tregua',lista:'🛒 Nuestra lista',bingo:'🎯 Bingo de citas',historia:'📜 Nuestra historia',botella:'🍾 Mensaje en una botella',debo:'😘 Me debes…',dibujo:'🎨 Un dibujito',corazones:'💗 Corazones escondidos',insignia:'🏅 ¡Nueva insignia!',fotoreto:'📸 Reto de fotos',sello:'🗓️ El sello del día',probable:'🤔 ¿Quién es más probable?',fotocom:'📸 Nuestras fotos',detalle:'💝 Un detalle de '+C.yo,termo:'🌡️ ¿Cuánto te extraña '+C.yo+'?',nota:'💌 Notita de '+C.yo,voz:'🎙️ Mensaje de voz de '+C.yo,pregunta:'💭 Pregunta del día',animo:'🌤️ ¿Cómo se siente '+C.yo+'?',cartames:'✉️ Carta del mes',plan:'📝 Nuestros planes',aprender:'📚 Cosas que aprender',peli:'🍿 Pelis y series',evento:'🗓️ Lo que viene',foto:'📷 Fotos nuevas',recuerdo:'📷 Un recuerdo nuevo',abrazo:'🤗 Un abrazo de '+C.yo,deseo:'🎁 Lista de deseos',diario:'📔 Nuestro diario',reto:'🎯 Reto de la semana',extrano:'🥺 '+C.yo+' te extraña',receta:'🍳 Nuestro recetario',adivina:'🔍 Adivina la foto',like:'❤️ A '+C.yo+' le gustó',parajon:'💙 '+C.yo}[tipo])||'💗 '+C.yo;
   NTFY({topic:AV.ntfyElla.trim(),title,message:m,tags:['love_letter'],priority:4,click:location.origin+location.pathname+'?ir='+encodeURIComponent(tipo||'')}).catch(()=>{});
 }
 function avisar(txt,tipo){
@@ -2907,7 +2960,7 @@ function avisar(txt,tipo){
   try{const k='av-last-'+tipo,l=+(localStorage.getItem(k)||AV_LAST[tipo]||0);if(gap&&Date.now()-l<gap)return;AV_LAST[tipo]=Date.now();localStorage.setItem(k,String(Date.now()))}catch(e){}
   const quien=soyYo?C.yo:C.ella;
   if(soyYo){ txt=txt.split(C.ella+' ').join(C.yo+' ').replace(/ te (dejó|mandó)/,' le $1'); }
-  const title=({chat:'💬 Nuestro chat',zumbido:'📳 ¡Zumbido!',noches:'🌙 Buenas noches',tregua:'🕊️ Botón de tregua',lista:'🛒 Nuestra lista',bingo:'🎯 Bingo de citas',historia:'📜 Nuestra historia',botella:'🍾 Mensaje en una botella',debo:'😘 Me debes…',dibujo:'🎨 Un dibujito',corazones:'💗 Corazones escondidos',insignia:'🏅 ¡Nueva insignia!',fotoreto:'📸 Reto de fotos',sello:'🗓️ El sello del día',probable:'🤔 ¿Quién es más probable?',fotocom:'📸 Nuestras fotos',detalle:'💝 Un detalle para ti',termo:'🌡️ ¿Cuánto te extraña?',vale:'🎟️ Vale canjeado',nota:'💌 Notita de '+quien,ruleta:'🎡 Ruleta de citas',abrela:'💌 Abrió una carta',abrazo:'🤗 Un abrazo',rasca:'🌠 Rasca y gana',plan:'📝 Nuestros planes',aprender:'📚 Cosas que aprender',evento:'🗓️ Lo que viene',foto:'📷 Fotos nuevas',recuerdo:'📷 Un recuerdo nuevo',sorpresa:'🎁 Sorpresa del mes',capsula:'⏳ Cápsula del tiempo',secreto:'🤫 Mensaje secreto',racha:'🔥 Racha de visitas',animo:'🌤️ ¿Cómo se siente?',voz:'🎙️ Mensaje de voz',cartames:'✉️ Carta del mes',comida:'🍽️ ¿Qué comemos?',especial:'💝 Fecha especial',parajon:'💙 Para '+C.yo,extrano:'🥺 Te extraña',receta:'🍳 Nuestro recetario',adivina:'🔍 Adivina la foto',like:'❤️ Le gustó',cumple:'🎂 Cumpleaños',pregunta:'💭 Pregunta del día',deseo:'🎁 Lista de deseos',diario:'📔 Nuestro diario',reto:'🎯 Reto de la semana',peli:'🍿 Pelis y series',entrada:'👀 '+quien+' está en la app'}[tipo]||'💗 '+quien); const title2=title.includes(quien)?title:title+' ('+quien+')';
+  const title=({cancion:'🎵 Nuestras canciones',chat:'💬 Nuestro chat',zumbido:'📳 ¡Zumbido!',noches:'🌙 Buenas noches',tregua:'🕊️ Botón de tregua',lista:'🛒 Nuestra lista',bingo:'🎯 Bingo de citas',historia:'📜 Nuestra historia',botella:'🍾 Mensaje en una botella',debo:'😘 Me debes…',dibujo:'🎨 Un dibujito',corazones:'💗 Corazones escondidos',insignia:'🏅 ¡Nueva insignia!',fotoreto:'📸 Reto de fotos',sello:'🗓️ El sello del día',probable:'🤔 ¿Quién es más probable?',fotocom:'📸 Nuestras fotos',detalle:'💝 Un detalle para ti',termo:'🌡️ ¿Cuánto te extraña?',vale:'🎟️ Vale canjeado',nota:'💌 Notita de '+quien,ruleta:'🎡 Ruleta de citas',abrela:'💌 Abrió una carta',abrazo:'🤗 Un abrazo',rasca:'🌠 Rasca y gana',plan:'📝 Nuestros planes',aprender:'📚 Cosas que aprender',evento:'🗓️ Lo que viene',foto:'📷 Fotos nuevas',recuerdo:'📷 Un recuerdo nuevo',sorpresa:'🎁 Sorpresa del mes',capsula:'⏳ Cápsula del tiempo',secreto:'🤫 Mensaje secreto',racha:'🔥 Racha de visitas',animo:'🌤️ ¿Cómo se siente?',voz:'🎙️ Mensaje de voz',cartames:'✉️ Carta del mes',comida:'🍽️ ¿Qué comemos?',especial:'💝 Fecha especial',parajon:'💙 Para '+C.yo,extrano:'🥺 Te extraña',receta:'🍳 Nuestro recetario',adivina:'🔍 Adivina la foto',like:'❤️ Le gustó',cumple:'🎂 Cumpleaños',pregunta:'💭 Pregunta del día',deseo:'🎁 Lista de deseos',diario:'📔 Nuestro diario',reto:'🎯 Reto de la semana',peli:'🍿 Pelis y series',entrada:'👀 '+quien+' está en la app'}[tipo]||'💗 '+quien); const title2=title.includes(quien)?title:title+' ('+quien+')';
   NTFY({topic:AV.ntfy.trim(),title:title2,message:txt,tags:['heart'],priority:4,click:location.origin+location.pathname+'?ir='+encodeURIComponent(tipo||'')}).catch(()=>{});
 }
 /* Quién mira (una sola regla para toda la página): la vista previa siempre es Ale; Jon se reconoce por ?editar,
@@ -2951,11 +3004,11 @@ const MXD=(()=>{let F=null;try{F=new Intl.DateTimeFormat('en-US',{timeZone:'Amer
 const DK=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const UID=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 /* lista compartida y cifrada en el gist (se combina por id) */
-function SHARED(file,field,LK,max,onChange){
+function SHARED(file,field,LK,max,onChange,{readOnly=false}={}){
   let L=[]; try{L=JSON.parse(localStorage.getItem(LK)||'[]')||[]}catch(e){}
   const CUT=(()=>{try{return +((C.resets||{})[file])||0}catch(e){return 0}})();
   const prune=()=>{if(CUT)L=L.filter(x=>(x.a||x.u||0)>CUT)};
-  const keep=()=>{prune();L=L.sort((a,b)=>(a.a||0)-(b.a||0)).slice(-max);try{localStorage.setItem(LK,JSON.stringify(L))}catch(e){}};
+  const keep=()=>{prune();L=L.sort((a,b)=>(a.a||0)-(b.a||0)).slice(-max);if(!readOnly)try{localStorage.setItem(LK,JSON.stringify(L))}catch(e){}};
   prune();
   let busy=false,again=false;
   let sync=async function(){ if(!GG.on)return; if(busy){again=true;return} busy=true;
@@ -2964,11 +3017,11 @@ function SHARED(file,field,LK,max,onChange){
   async function refresh(){ if(!GG.on)return; try{const r=await GG.pull(file)||{}; const b=JSON.stringify(L); L=GG.merge(L,r[field]); keep(); if(JSON.stringify(L)!==b)onChange()}catch(e){} }
   setTimeout(refresh,400); document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
   const DK2=LK+'-pend', mark=v=>{try{v?localStorage.setItem(DK2,'1'):localStorage.removeItem(DK2)}catch(e){}};
-  const sync0=sync; sync=async function(){mark(1);await sync0();};
+  const sync0=sync; sync=async function(){if(readOnly)return;mark(1);await sync0();};
   { let p=false; try{p=localStorage.getItem(DK2)==='1'}catch(e){} if(p)setTimeout(sync,900); }
   const _keep=keep;
   window.addEventListener('online',()=>{let p=false;try{p=localStorage.getItem(DK2)==='1'}catch(e){}if(p)sync()});
-  return {all:()=>L, add(x){L.push(x);keep();onChange();sync()}, save(){keep();onChange();sync()}, _ok:()=>mark(0)};
+  return {all:()=>L, add(x){if(readOnly)return;L.push(x);keep();onChange();sync()}, save(){if(readOnly)return;keep();onChange();sync()}, _ok:()=>mark(0)};
 }
 const PEND=window.PEND=(()=>{const m={},subs=[];return {set(k,v){if(v&&v.n)m[k]=Object.assign({k},v);else delete m[k];subs.forEach(f=>{try{f()}catch(e){}})},all:()=>Object.values(m),on:f=>subs.push(f)}})();
 const ELLA_PREF=(()=>{let off={};const subs=[];
@@ -3215,7 +3268,7 @@ galRender();
   const b=document.getElementById('logoutBtn'); b.style.display=''; b.textContent='🔒 Cerrar sesión en este dispositivo'; let armed=false;
   b.onclick=()=>{
     if(!armed){armed=true;b.textContent='¿Seguro? Tendrás que abrir de nuevo el link especial. Toca otra vez';setTimeout(()=>{armed=false;b.textContent='🔒 Cerrar sesión en este dispositivo'},4000);return}
-    try{Object.keys(localStorage).filter(k=>/^(app-key|planes-cache|aprender-cache|notas-cache|notas-visto|racha-|animo-cache|preguntas-cache|deseos-cache|data-cache|rs-visto|versiones-cache|ver-latest|botella-cache|debo-cache|elige-cache|corazones-cache|dibujos-cache|dw-visto|sellos-cache|fotoreto-cache|probable-cache|fotocom-cache|fc-visto|dt-visto-|detalles-cache|pend-quitados|actividad-cache|act-visto|act-desde|insignias-cache|insig-init|hoy-visto|especiales-cache|sv-av-|an-av-|prefs-cache|voz-visto|like-visto|tip-|parajon-cache|cumpleyo-av-|extrano-cache|recetas-cache|cumple-av-|diario-cache|retos-cache|voz-cache|pelis-cache|cm-av-|eventos-cache|juegos-cache|yo-soy|av-last-|fotos-ale-cache|gh-token|gh-repo|pin-fails|pin-until|vales-ale-|abrela-ale-|lista-ale-)/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}
+    try{Object.keys(localStorage).filter(k=>/^(app-key|planes-cache|aprender-cache|notas-cache|notas-visto|racha-|animo-cache|preguntas-cache|deseos-cache|data-cache|rs-visto|versiones-cache|ver-latest|botella-cache|debo-cache|elige-cache|corazones-cache|dibujos-cache|dw-visto|sellos-cache|fotoreto-cache|probable-cache|fotocom-cache|fc-visto|dt-visto-|detalles-cache|pend-quitados|actividad-cache|act-visto|act-desde|insignias-cache|insig-init|hoy-visto|especiales-cache|sv-av-|an-av-|prefs-cache|voz-visto|like-visto|tip-|parajon-cache|cumpleyo-av-|extrano-cache|recetas-cache|cumple-av-|diario-cache|retos-cache|voz-cache|pelis-cache|cm-av-|eventos-cache|canciones-cache|juegos-cache|yo-soy|av-last-|fotos-ale-cache|gh-token|gh-repo|pin-fails|pin-until|vales-ale-|abrela-ale-|lista-ale-)/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}
     try{sessionStorage.clear()}catch(e){}
     try{if(window.AndroidApp){window.AndroidApp.relink();return}}catch(e){}
     location.replace(location.pathname);
@@ -3756,17 +3809,21 @@ document.addEventListener('pointerdown',e=>{
 
 /* ====== Canción ====== */
 document.getElementById('playSong').addEventListener('click',()=>{document.getElementById('vinyl').classList.add('playing');burst(12)});
-/* la canción que Jon le hizo: MP3 cifrado en fotos/*.bin (se sube desde el editor); se descarga y descifra solo al darle play */
-(function(){
-  const src=C.cancion&&C.cancion.mia; if(!src||!/^fotos\/[0-9a-f]+\.bin$/.test(src))return;
-  const box=document.getElementById('songMia'),btn=document.getElementById('smPlay'),bar=document.getElementById('smBar'),fill=document.getElementById('smFill'),tm=document.getElementById('smTime'),vin=document.getElementById('smVinyl');
-  document.getElementById('smLabel').textContent=document.getElementById('vinylLabel').textContent||'♥';
-  document.getElementById('smTitle').textContent=C.cancion.miaTitulo||'Para ti';
-  document.getElementById('smSub').textContent=VIEWER()==='yo'?'la canción que le hiciste a '+C.ella:'una canción que te hice';
-  if(!C.cancion.titulo){const si=document.querySelector('#cancion .song');if(si)si.hidden=true}
+function makeSongPlayer({box,lyrBox:lyr,title,sub,label,load,letra,shared=false}){
+  const btn=box.querySelector('.sm-play'),bar=box.querySelector('.sm-bar'),fill=bar.firstElementChild;
+  const tm=box.querySelector('.sm-time'),vin=box.querySelector('.vinyl');
+  vin.querySelector('.label').textContent=label;
+  box.querySelector('.song-title').textContent=title;
+  box.querySelector('.song-artist').textContent=sub;
   box.hidden=false;
   const IP='<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg> Escuchar',IS='<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><rect x="5.5" y="4.5" width="4.5" height="15" rx="1.2" fill="currentColor"/><rect x="14" y="4.5" width="4.5" height="15" rx="1.2" fill="currentColor"/></svg> Pausar';btn.innerHTML=IP;
-  const au=new Audio(); au.preload='none'; let ready=false, first=true, pendingT=null;
+  const au=new Audio(); au.preload='none'; let ready=false, first=true, pendingT=null, loading=false;
+  function stop(){au.pause();pendingT=null;if(shared)lyr.hidden=true}
+  function play(){
+    claimSongAudio(stop);
+    if(shared&&lyr.childElementCount)lyr.hidden=false;
+    return au.play();
+  }
   au.addEventListener('playing',()=>{if(pendingT!=null){au.currentTime=pendingT;pendingT=null}});
   const mmss=s=>{s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
   const paint=()=>{const d=au.duration||0,p=d?au.currentTime/d:0;fill.style.transform='scaleX('+p+')';bar.setAttribute('aria-valuenow',String(Math.round(p*100)));tm.textContent=d?mmss(au.currentTime)+' / '+mmss(d):''};
@@ -3775,29 +3832,35 @@ document.getElementById('playSong').addEventListener('click',()=>{document.getEl
   au.addEventListener('timeupdate',paint);au.addEventListener('loadedmetadata',paint);
   au.addEventListener('ended',()=>{au.currentTime=0;paint()});
   btn.addEventListener('click',async()=>{
-    if(!ready){btn.disabled=true;btn.textContent='Cargando…';tm.textContent='cargando la canción…';
-      let u='';try{u=await photoBlobURL(src,'audio/mpeg',60000)}catch(e){}
-      btn.disabled=false;
+    if(loading)return;
+    if(!au.paused){au.pause();return}
+    claimSongAudio(stop);
+    if(!ready){loading=true;btn.disabled=true;btn.textContent='Cargando…';tm.textContent='cargando la canción…';
+      let u='';try{u=await load()}catch(e){}
+      loading=false;btn.disabled=false;btn.innerHTML=IP;
       if(!u){pendingT=null;btn.innerHTML=IP;tm.textContent='No se pudo cargar. Revisa tu internet e intenta otra vez.';return}
       au.src=u;ready=true}
-    if(au.paused){try{await au.play();if(first){first=false;try{burst(14)}catch(e){}}}catch(e){state()}}else au.pause();
+    if(activeSongStop!==stop){paint();return}
+    try{await play();if(first){first=false;try{burst(14)}catch(e){}}}
+    catch(e){state();if(activeSongStop===stop)tm.textContent='No se pudo reproducir esta canción.'}
   });
   const seek=x=>{if(!ready||!au.duration)return;const r=bar.getBoundingClientRect();au.currentTime=Math.min(1,Math.max(0,(x-r.left)/r.width))*au.duration;paint()};
   bar.addEventListener('pointerdown',e=>{seek(e.clientX);bar.setPointerCapture&&bar.setPointerCapture(e.pointerId)});
   bar.addEventListener('pointermove',e=>{if(e.buttons)seek(e.clientX)});
   bar.addEventListener('keydown',e=>{if(!ready||!au.duration)return;if(e.key==='ArrowRight'){au.currentTime=Math.min(au.duration,au.currentTime+5);e.preventDefault()}else if(e.key==='ArrowLeft'){au.currentTime=Math.max(0,au.currentTime-5);e.preventDefault()}paint()});
   /* letra: si las líneas traen tiempo, se ilumina la que va sonando y la caja avanza sola; tocar una línea salta a ella */
-  const L=parseLetra(C.cancion.letra), lyr=document.getElementById('smLyr');
+  const L=parseLetra(letra);
   if(L.some(x=>x.s)){
-    const timed=L.filter(x=>x.s&&x.t!=null), sync=timed.length>=Math.max(2,L.filter(x=>x.s).length*.6);
+    const timed=L.filter(x=>x.s&&x.t!=null), sync=shared?timed.length>0:timed.length>=Math.max(2,L.filter(x=>x.s).length*.6);
     lyr.classList.toggle('sync',sync);
     const rows=[];
     L.forEach(x=>{if(x.h){const h=document.createElement('h4');h.textContent=x.h.charAt(0)+x.h.slice(1).toLowerCase();lyr.append(h);return}
       const pp=document.createElement('p');pp.textContent=x.s;lyr.append(pp);if(sync&&x.t!=null){rows.push([x.t,pp]);
         pp.tabIndex=0;pp.setAttribute('role','button');
-        const go=()=>{if(!ready){pendingT=x.t;btn.click();return}au.currentTime=x.t;if(au.paused)au.play().catch(()=>{});paint();follow(true)};
+        const go=()=>{if(!ready){pendingT=x.t;btn.click();return}au.currentTime=x.t;if(au.paused)play().catch(()=>{});paint();follow(true)};
         pp.addEventListener('click',go);pp.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}})}});
-    lyr.hidden=false;
+    lyr.hidden=shared;
+    if(shared)rows.sort((a,b)=>a[0]-b[0]);
     let cur=-1, userScroll=0;
     lyr.addEventListener('touchstart',()=>{userScroll=Date.now()},{passive:true});lyr.addEventListener('wheel',()=>{userScroll=Date.now()},{passive:true});
     const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -3811,6 +3874,148 @@ document.getElementById('playSong').addEventListener('click',()=>{document.getEl
     au.addEventListener('timeupdate',()=>follow(false));au.addEventListener('seeked',()=>follow(true));
     au.addEventListener('ended',()=>{cur=-1;rows.forEach(([,el])=>el.classList.remove('on','past'));lyr.scrollTo({top:0})});
   }
+  return ()=>{stop();if(activeSongStop===stop)activeSongStop=null};
+}
+const songMia=document.getElementById('songMia');
+const sharedSongCard=songMia.cloneNode(true);
+sharedSongCard.removeAttribute('id');
+sharedSongCard.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
+(function(){
+  const src=C.cancion&&C.cancion.mia;
+  if(!src||!/^fotos\/[0-9a-f]+\.bin$/.test(src))return;
+  if(!C.cancion.titulo)document.querySelector('#cancion .song').hidden=true;
+  makeSongPlayer({box:songMia,lyrBox:document.getElementById('smLyr'),
+    title:C.cancion.miaTitulo||'Para ti',
+    sub:VIEWER()==='yo'?'la canción que le hiciste a '+C.ella:'una canción que te hice',
+    label:document.getElementById('vinylLabel').textContent||'♥',
+    load:()=>photoBlobURL(src,'audio/mpeg',60000),letra:C.cancion.letra});
+})();
+(function(){
+  const list=document.getElementById('sharedSongList'), add=document.getElementById('sharedSongAdd');
+  const empty=document.getElementById('sharedSongEmpty'), offline=document.getElementById('sharedSongOffline');
+  const dialog=document.getElementById('songEditor'), form=document.getElementById('songForm');
+  const file=form.elements.audio, title=form.elements.title, lyrics=form.elements.lyrics;
+  const fields=form.querySelector('fieldset'), status=document.getElementById('songStatus');
+  const cards=new Map(), limit=15*1024*1024, MAXN=60, canWrite=()=>!PV_MODE&&GG.on;
+  let editId=null, localURL='', busy=false, opener=null;
+  /* el audio de una canción quitada se queda en su gist: así una escritura vieja de otro celular nunca deja una canción sin audio */
+  const S=SHARED('canciones.bin','s','canciones-cache',400,render,{readOnly:PV_MODE});
+  const own=id=>S.all().find(it=>it.id===id&&!it.x&&it.de===VIEWER());
+  const sync=makeLetraSync(lyrics,()=>{
+    if(editId){const it=own(editId);return it?()=>GG.media(it.g,it.m):null}
+    return localURL?()=>localURL:null;
+  },()=>{}, {shared:true});
+  document.getElementById('songSyncTools').append(...sync.elements);
+
+  function render(){
+    const items=S.all().filter(it=>!it.x).sort((a,b)=>b.a-a.a);
+    const ids=new Set(items.map(it=>it.id));
+    for(const [id,card] of cards){
+      if(ids.has(id))continue;
+      card.dispose();card.node.remove();cards.delete(id);
+    }
+    items.forEach((it,i)=>{
+      const mine=it.de===VIEWER(), editable=mine&&canWrite();
+      let card=cards.get(it.id);
+      if(!card||card.item.u!==it.u||card.mine!==mine||card.editable!==editable){
+        const box=sharedSongCard.cloneNode(true);
+        const lyr=h('div',{class:'sm-lyr',hidden:true,'aria-label':'Letra de '+it.t});
+        const node=h('div',null,box,lyr);
+        const dispose=makeSongPlayer({box,lyrBox:lyr,title:it.t,
+          sub:mine?'la subiste tú':'la subió '+(it.de==='yo'?C.yo:C.ella),
+          label:document.getElementById('vinylLabel').textContent||'♥',
+          load:()=>GG.media(it.g,it.m),letra:it.l,shared:true});
+        if(editable)box.querySelector('.song-info').append(h('div',{class:'cal-tools'},
+          h('button',{class:'btn small alt',type:'button','aria-label':'Editar '+it.t,onclick:e=>open(it.id,e.currentTarget)},'✏️ Editar'),
+          h('button',{class:'btn small alt',type:'button','aria-label':'Quitar '+it.t,onclick:()=>remove(it.id)},'Quitar')));
+        if(card){card.dispose();card.node.replaceWith(node)}
+        card={item:it,mine,editable,node,dispose};cards.set(it.id,card);
+      }
+      if(list.children[i]!==card.node)list.insertBefore(card.node,list.children[i]||null);
+    });
+    empty.hidden=items.length>0;
+    offline.hidden=PV_MODE||GG.on;
+    add.hidden=!canWrite();
+  }
+
+  function open(id,button){
+    if(!canWrite()||dialog.open)return;
+    const it=id&&own(id);
+    if(id&&!it)return;
+    editId=id;opener=button;
+    form.reset();
+    file.closest('label').hidden=!!it;
+    file.required=!it;
+    title.value=it?it.t:'';
+    lyrics.value=it?it.l||'':'';
+    status.textContent='';
+    document.getElementById('songEditorTitle').textContent=it?'Editar canción':'Subir una canción';
+    dialog.showModal();
+    (it?title:file).focus();
+  }
+
+  function remove(id){
+    const it=canWrite()&&own(id);
+    if(!it||!confirm('¿Quitar «'+it.t+'» de Nuestras canciones?'))return;
+    S.all()[S.all().indexOf(it)]={...it,x:1,u:Math.max(Date.now(),it.u+1)};
+    S.save();
+    add.focus();
+  }
+
+  function clearAudio(){
+    sync.reset();
+    if(localURL){URL.revokeObjectURL(localURL);localURL=''}
+  }
+
+  add.onclick=e=>open(null,e.currentTarget);
+  document.getElementById('songCancel').onclick=()=>dialog.close();
+  dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault()});
+  dialog.addEventListener('close',()=>{
+    clearAudio();
+    (opener&&opener.isConnected?opener:add).focus();
+  });
+  file.addEventListener('change',()=>{
+    clearAudio();
+    const blob=file.files[0];
+    status.textContent='';
+    if(!blob)return;
+    if(!/^audio\//i.test(blob.type)||!blob.size||blob.size>limit){
+      status.textContent='Elige un archivo de audio válido de máximo 15 MB.';
+      file.value='';return;
+    }
+    localURL=URL.createObjectURL(blob);
+    if(!title.value.trim())title.value=blob.name.replace(/\.[^.]+$/,'').slice(0,80);
+  });
+  form.addEventListener('submit',async e=>{
+    e.preventDefault();
+    if(busy||!canWrite())return;
+    const t=title.value.trim(), l=lyrics.value, editing=!!editId, de=VIEWER();
+    if(!t||t.length>80||l.length>12000){status.textContent='Revisa el título (máximo 80 caracteres) y la letra (máximo 12,000).';return}
+    if(editing){
+      const it=own(editId);
+      if(!it){status.textContent='Esta canción ya no está disponible para editar.';return}
+      S.all()[S.all().indexOf(it)]={...it,t,l,u:Math.max(Date.now(),it.u+1)};
+      S.save();dialog.close();return;
+    }
+    const blob=file.files[0];
+    if(!blob||!localURL){status.textContent='Elige un archivo de audio válido de máximo 15 MB.';return}
+    if(S.all().filter(it=>!it.x).length>=MAXN){status.textContent='Ya tienen '+MAXN+' canciones. Quiten una para subir otra.';return}
+    busy=true;fields.disabled=true;sync.reset();status.textContent='Subiendo…';
+    let g;
+    try{g=await GG.newPhoto(blob,700*1024)}
+    catch(e){status.textContent='No se pudo subir el audio. Revisa tu conexión o el acceso a GitHub e intenta de nuevo.'}
+    finally{busy=false;fields.disabled=false}
+    if(!g)return;
+    const a=Date.now();
+    S.add({id:'c'+UID(),t,de,g,m:blob.type,l,a,u:a});
+    dialog.close();
+    avisar(`🎵 ${C.ella} subió una canción: ${t}`,'cancion');
+    burst(14);
+  });
+  addEventListener('storage',e=>{if(e.key==='yo-soy'||e.key==='gh-token')render()});
+  window.addEventListener('viewerchange',render);
+  window.addEventListener('focus',render);
+  render();
 })();
 
 /* ====== Frasco de razones ====== */
@@ -3971,7 +4176,7 @@ const COUPONS=C.vales.map(o=>[o.emoji,FILL(o.titulo),FILL(o.detalle)]);
   function askWho(cb){
     who.hidden=false; who.innerHTML='';
     const q=document.createElement('div'); q.textContent='¿Quién escribe desde este celular?'; who.append(q);
-    [['ella',C.ella],['yo',C.yo]].forEach(([w,n])=>{const b=document.createElement('button');b.textContent='Soy '+n;b.onclick=()=>{try{localStorage.setItem('yo-soy',w)}catch(e){}who.hidden=true;render();cb&&cb()};who.append(b)});
+    [['ella',C.ella],['yo',C.yo]].forEach(([w,n])=>{const b=document.createElement('button');b.textContent='Soy '+n;b.onclick=()=>{try{localStorage.setItem('yo-soy',w)}catch(e){}window.dispatchEvent(new Event('viewerchange'));who.hidden=true;render();cb&&cb()};who.append(b)});
   }
   let timer=null;
   async function sync(){ if(!GG.on)return; st.textContent='Enviando…';
@@ -5524,11 +5729,11 @@ const PJSEC={};DUO.forEach(([id,k])=>PJSEC[k]=id);
 (function(){
   const sec=document.getElementById('misavisos'), box=document.getElementById('maBox');
   if(VIEWER()!=='ella'){sec.remove();return}
-  const LIST=[['chat','💬 Te escribe en el chat'],['nota','💌 Te deja una notita'],['voz','🎙️ Te manda un mensaje de voz'],['like','❤️ Le da like a lo tuyo'],['extrano','🥺 Te dice que te extraña'],['pregunta','💭 Contesta la pregunta del día'],
+  const LIST=[['cancion','🎵 Sube una canción'],['chat','💬 Te escribe en el chat'],['nota','💌 Te deja una notita'],['voz','🎙️ Te manda un mensaje de voz'],['like','❤️ Le da like a lo tuyo'],['extrano','🥺 Te dice que te extraña'],['pregunta','💭 Contesta la pregunta del día'],
     ['animo','🌤️ Dice cómo se siente'],['diario','📔 Guarda un momento en el diario'],['plan','📝 Agrega o cumple un plan'],['aprender','📚 Cosas que aprender'],['peli','🍿 Pelis y series'],
     ['evento','🗓️ Agrega algo a «Lo que viene»'],['deseo','🎁 Lista de deseos'],['receta','🍳 Agrega una receta'],['reto','🎯 Reto de la semana'],['insignia','🏅 Desbloquean una insignia'],['probable','🤔 Vota en «¿Quién es más probable?»'],['botella','🍾 Encuentra tu mensaje en una botella'],['debo','😘 Anota o paga algo en «Me debes…»'],['dibujo','🎨 Te manda un dibujito'],['corazones','💗 Encuentra todos los corazones escondidos'],['fotoreto','📸 Sube su foto del reto de la semana'],['sello','🗓️ Elige el sello de su día'],['fotocom','💬 Comenta o le da ❤️ a una foto'],['detalle','💝 Te deja un detalle (canción, reto, foto o antojo)'],['termo','🌡️ Te dice cuánto te extraña'],['foto','📷 Sube fotos'],['recuerdo','📷 Guarda un recuerdo'],['parajon','💙 Usa lo que le dejas en «Para Jon»'],['zumbido','📳 Te manda un zumbido'],['noches','🌙 Te manda las buenas noches'],['tregua','🕊️ Usa el botón de tregua'],['lista','🛒 Agrega algo a «Nuestra lista»'],['bingo','🎯 Marca algo en el bingo de citas'],['historia','📜 Agrega un momento a «Nuestra historia»']];
   /* solo las opciones de secciones que Ale sí ve */
-  const SEC={chat:['chat'],nota:['buzon'],voz:['voz'],like:['buzon'],extrano:['extrano'],pregunta:['pregunta'],animo:['animo'],diario:['diario'],plan:['planes'],aprender:['aprender'],peli:['pelis'],evento:['viene'],deseo:['deseos'],receta:['recetas'],reto:['reto'],insignia:['insignias'],probable:['probable'],botella:['botella'],debo:['debo'],dibujo:['pizarra'],corazones:['corazones'],fotoreto:['fotoreto'],sello:['sello'],fotocom:['momentos','albumes'],detalle:['detalles'],termo:['termo'],foto:['momentos','albumes','polaroid'],recuerdo:['momentos','albumes','diario'],parajon:['vales','rasca','carta','cartames','abrela','razones','galleta','sorpresas','capsula'],zumbido:['buzon'],noches:['noches'],tregua:['tregua'],lista:['lista'],bingo:['bingo'],historia:['historia']};
+  const SEC={cancion:['cancion'],chat:['chat'],nota:['buzon'],voz:['voz'],like:['buzon'],extrano:['extrano'],pregunta:['pregunta'],animo:['animo'],diario:['diario'],plan:['planes'],aprender:['aprender'],peli:['pelis'],evento:['viene'],deseo:['deseos'],receta:['recetas'],reto:['reto'],insignia:['insignias'],probable:['probable'],botella:['botella'],debo:['debo'],dibujo:['pizarra'],corazones:['corazones'],fotoreto:['fotoreto'],sello:['sello'],fotocom:['momentos','albumes'],detalle:['detalles'],termo:['termo'],foto:['momentos','albumes','polaroid'],recuerdo:['momentos','albumes','diario'],parajon:['vales','rasca','carta','cartames','abrela','razones','galleta','sorpresas','capsula'],zumbido:['buzon'],noches:['noches'],tregua:['tregua'],lista:['lista'],bingo:['bingo'],historia:['historia']};
   const O=(C.ocultas&&typeof C.ocultas==='object')?C.ocultas:{};
   const ve=id=>{const e=document.getElementById(id);return !!e&&!e.hidden&&O[id]!=='ella'&&O[id]!=='dos'};
   const visible=k=>!SEC[k]||SEC[k].some(ve);
@@ -5702,7 +5907,7 @@ const PJSEC={};DUO.forEach(([id,k])=>PJSEC[k]=id);
   const ELLA=VIEWER()==='ella', fromOther=x=>ELLA?x.w!=='ella':x.w==='ella';
   // lo que ya tiene su propio pendiente en la campana no se repite
   const DUP=x=>x.k==='probable'||x.k==='dibujo'||x.k==='fotoreto'||(x.k==='fotocom'&&/comentó/.test(x.t||''))||(x.k==='detalle'&&/te dejó un reto|te propone/.test(x.t||''))||x.k==='nota'||x.k==='voz'||x.k==='pregunta'||(x.k==='like'&&/notita/.test(x.t||'')&&/like/.test(x.t||''));
-  const SEC={noches:'noches',tregua:'tregua',lista:'lista',bingo:'bingo',historia:'historia',plan:'planes',aprender:'aprender',peli:'pelis',evento:'viene',foto:'momentos',recuerdo:'planes',deseo:'deseos',diario:'diario',reto:'reto',extrano:'extrano',receta:'recetas',animo:'animo',insignia:'insignias',abrazo:'abrazo',racha:'racha',cartames:'cartames',comida:'comida',adivina:'adivina',cumple:ELLA?'cumpleyo':'cumple',especial:'sanvalentin',parajon:'parajon',vale:'vales',ruleta:'ruleta',abrela:'abrela',rasca:'rasca',sorpresa:'sorpresas',capsula:'capsula',like:'voz',secreto:'final',entrada:'inicio',voz:'voz',pregunta:'pregunta',detalle:'detalles',termo:'termo',probable:'probable',fotocom:'momentos',fotoreto:'fotoreto',sello:'sello',dibujo:'pizarra',corazones:'corazones',botella:'botella',debo:'debo'};
+  const SEC={cancion:'cancion',noches:'noches',tregua:'tregua',lista:'lista',bingo:'bingo',historia:'historia',plan:'planes',aprender:'aprender',peli:'pelis',evento:'viene',foto:'momentos',recuerdo:'planes',deseo:'deseos',diario:'diario',reto:'reto',extrano:'extrano',receta:'recetas',animo:'animo',insignia:'insignias',abrazo:'abrazo',racha:'racha',cartames:'cartames',comida:'comida',adivina:'adivina',cumple:ELLA?'cumpleyo':'cumple',especial:'sanvalentin',parajon:'parajon',vale:'vales',ruleta:'ruleta',abrela:'abrela',rasca:'rasca',sorpresa:'sorpresas',capsula:'capsula',like:'voz',secreto:'final',entrada:'inicio',voz:'voz',pregunta:'pregunta',detalle:'detalles',termo:'termo',probable:'probable',fotocom:'momentos',fotoreto:'fotoreto',sello:'sello',dibujo:'pizarra',corazones:'corazones',botella:'botella',debo:'debo'};
   let seen=new Set(); try{seen=new Set(JSON.parse(localStorage.getItem('act-visto')||'[]'))}catch(e){}
   let since=+(localStorage.getItem('act-desde')||0); if(!since){since=Date.now();try{localStorage.setItem('act-desde',String(since))}catch(e){}}
   const save=()=>{try{localStorage.setItem('act-visto',JSON.stringify([...seen].slice(-300)))}catch(e){}};
@@ -5973,7 +6178,7 @@ const PJSEC={};DUO.forEach(([id,k])=>PJSEC[k]=id);
     nav.querySelectorAll('button').forEach(b=>b.classList.toggle('dot',tabs.has(b.dataset.k)&&b.dataset.k!==cur));renderSub()}
   window.SEC_OF=sidOf; window.TABNAV={GRP,gOf,setGrp,cur:()=>cur,dots:()=>DOT,refresh:()=>dots()};
   /* etiqueta en cada sección: para quién es */
-  {const FOR={hoy:'cada',cumple:'ella',racha:'ella',cancion:'ella',escribir:'ella',medidor:'ella',adivina:'ella',misavisos:'ella',
+  {const FOR={hoy:'cada',cumple:'ella',racha:'ella',cancion:'dos',escribir:'ella',medidor:'ella',adivina:'ella',misavisos:'ella',
      parajon:'yo',cumpleyo:'yo',calendario:'dos'};
    const E=VIEWER()==='ella';
    const lab=k=>k==='dos'?['dos','💞 De los dos']:k==='cada'?[E?'ella':'yo',E?'💗 Para ti, de '+C.yo:'💙 Para ti, de '+C.ella]
@@ -7871,7 +8076,7 @@ const SCHEMA=[
   {t:'Frase final y mensajitos',sec:'final',f:[['fraseFinal','Frase final (*palabra* para cursiva rosa)','textarea',3],['mensajitos','Mensajitos del botón «un poquito más de amor»','list']]},
   {t:'WhatsApp',sec:'final',f:[['whatsapp.numero','Tu número (con lada, ej. 5255…)','text'],['whatsapp.numeroElla','Número de Ale (para que tú le mandes mensajes; con lada, ej. 5255…)','text'],['whatsapp.mensajes','Botones (los usan los dos: Ale te los manda a ti y tú se los mandas a ella)','objlist',[['emoji','Emoji','text'],['boton','Texto del botón','text'],['mensaje','Mensaje que se envía','textarea',2]]]]},
   {g:'💑 Nosotros'},
-  {t:'Nuestra canción',sec:'cancion',f:[['cancion.titulo','Título','text'],['cancion.artista','Artista','text'],['cancion.link','Link (Spotify, YouTube…)','text'],['cancion.mia','🎙️ Una canción que tú le hiciste (MP3, aparece abajo con su propio reproductor)','audio'],['cancion.miaTitulo','Nombre de tu canción','text'],['cancion.letra','Letra de tu canción (pégala y luego toca «Sincronizar» para que avance con la canción)','letra']]},
+  {t:'Nuestras canciones',sec:'cancion',f:[['cancion.titulo','Título','text'],['cancion.artista','Artista','text'],['cancion.link','Link (Spotify, YouTube…)','text'],['cancion.mia','🎙️ Una canción que tú le hiciste (MP3, aparece abajo con su propio reproductor)','audio'],['cancion.miaTitulo','Nombre de tu canción','text'],['cancion.letra','Letra de tu canción (pégala y luego toca «Sincronizar» para que avance con la canción)','letra']]},
   {t:'Fotos',sec:'momentos',f:[['fotos','Galería (también se usan en el memorama y los créditos)','photos'],['polaroidTexto','Texto al revelar la polaroid (la foto sale al azar)','text'],['fotoRompecabezas','Número de foto para el rompecabezas','number']]},
   {t:'El cielo de esa noche',sec:'cielo',f:[['horaCielo','Hora del cielo (el día que empezó todo)','time']]},
   {t:'Créditos de película',sec:'final',f:[['creditos','Créditos','objlist',[['rol','Rol','text'],['quien','Quién / qué','text']]]]},
@@ -7896,6 +8101,54 @@ function h(tag,attrs,...kids){const e=document.createElement(tag);for(const k in
 function b64utf8(str){const by=new TextEncoder().encode(str);let s='';for(let i=0;i<by.length;i+=0x8000)s+=String.fromCharCode.apply(null,by.subarray(i,i+0x8000));return btoa(s)}
 function b64buf(buf){const by=new Uint8Array(buf);let s='';for(let i=0;i<by.length;i+=0x8000)s+=String.fromCharCode.apply(null,by.subarray(i,i+0x8000));return btoa(s)}
 function autosize(t){t.style.height='auto';if(!t.offsetParent)return;t.style.height=(t.scrollHeight+(t.offsetHeight-t.clientHeight)+1)+'px'}
+
+let activeSongStop=null;
+function claimSongAudio(stop){
+  if(activeSongStop&&activeSongStop!==stop)activeSongStop();
+  activeSongStop=stop;
+}
+function makeLetraSync(ta,getAudioURL,onChange,{shared=false}={}){
+  const missingAudio=shared?'Primero elige un archivo de audio.':'Primero sube la canción (MP3).';
+  const saveHint=shared?'Toca «Guardar» para compartirla.':'Toca «Guardar cambios».';
+  const complete='✅ Letra sincronizada. '+(shared?saveHint:'Toca «Guardar cambios» para que aparezca en la app.');
+  const msg=h('div',{class:'ed-note',role:'status'}), box=h('div',{style:'display:none;margin-top:10px;border:1.5px dashed var(--borde);border-radius:14px;padding:12px'});
+  const au=h('audio',{controls:true,preload:'none',style:'width:100%'});
+  const now=h('div',{style:'margin:10px 0 6px;font-weight:700;text-align:center;min-height:2.6em'}), nxt=h('div',{style:'opacity:.6;text-align:center;font-size:13px;min-height:1.4em'});
+  const tap=h('button',{class:shared?'btn small':'ed-btn',type:'button',style:'width:100%;padding:16px;font-size:16px'},'▶ Empezar');
+  const undo=h('button',{class:shared?'btn small alt':'ed-add',type:'button'},'↩ Deshacer'), done=h('button',{class:shared?'btn small alt':'ed-add',type:'button'},'✕ Cerrar');
+  box.append(au,now,nxt,tap,h('div',{style:'display:flex;gap:8px;margin-top:8px'},undo,done));
+  let lines=[], stamps=[], i=0, snap='', request=0;
+  const fmt=t=>{const cs=Math.round(t*100);return '['+String(Math.floor(cs/6000)).padStart(2,'0')+':'+((cs%6000)/100).toFixed(2).padStart(5,'0')+']'};
+  const show=()=>{now.textContent=i<lines.length?'Toca cuando empiece: «'+lines[i]+'»':'✅ ¡Listo! Ya quedó toda la letra';nxt.textContent=i+1<lines.length?'después: '+lines[i+1]:'';
+    tap.textContent=au.paused&&!stamps.length?'▶ Empezar':(i<lines.length?'👆 Ahora':'Guardar en la letra');undo.disabled=!stamps.length};
+  const write=()=>{let k=0;const out=parseLetra(snap).map(x=>{if(x.h)return '['+x.h+']';const t=k<stamps.length?stamps[k]:x.t;k++;return t!=null?fmt(t)+' '+x.s:x.s});const value=out.join('\n');if(ta.maxLength>=0&&value.length>ta.maxLength){msg.textContent='La letra con tiempos rebasa el límite de '+ta.maxLength+' caracteres.';msg.className='ed-note bad';return false}ta.value=value;onChange();return true};
+  const finish=()=>{au.pause();box.style.display='none';ta.readOnly=false};
+  const stop=()=>au.pause();
+  const start=h('button',{class:shared?'btn small alt':'ed-add',type:'button'},'🎵 Sincronizar la letra con la canción');
+  start.addEventListener('click',async e=>{e.preventDefault();const load=getAudioURL(), current=++request;
+    snap=ta.value;lines=parseLetra(snap).filter(x=>x.s).map(x=>x.s);
+    if(!lines.length){msg.textContent='Primero pega la letra arriba.';msg.className='ed-note bad';return}
+    if(!load){msg.textContent=missingAudio;msg.className='ed-note bad';return}
+    msg.textContent='Cargando la canción…';msg.className='ed-note';
+    start.disabled=true;ta.readOnly=true;
+    let u='';try{u=await load()}catch(e){}if(current!==request)return;
+    start.disabled=false;ta.readOnly=false;if(!u){msg.textContent='No se pudo cargar la canción.';msg.className='ed-note bad';return}
+    msg.textContent='Dale «Empezar» y toca «Ahora» justo cuando empiece cada línea. Si te equivocas, «Deshacer» regresa la canción un poquito.';
+    au.src=u;stamps=[];i=0;ta.readOnly=true;box.style.display='block';show()});
+  tap.addEventListener('click',e=>{e.preventDefault();
+    if(au.paused&&!stamps.length&&i===0){au.currentTime=0;au.play().catch(()=>{});show();return}
+    if(i<lines.length){const t=au.currentTime;if(stamps.length&&t<=stamps[stamps.length-1]+.05){msg.textContent='Ese toque quedó antes que la línea anterior. Deja que avance la canción o usa «Deshacer».';msg.className='ed-note bad';return}
+      stamps.push(t);i++;if(i===lines.length)au.pause();show();return}
+    if(!write())return;finish();msg.textContent=complete;msg.className='ed-note ok'});
+  undo.addEventListener('click',e=>{e.preventDefault();if(!stamps.length)return;const t=stamps.pop();i--;au.currentTime=Math.max(0,t-3);if(au.paused)au.play().catch(()=>{});show()});
+  done.addEventListener('click',e=>{e.preventDefault();finish();if(stamps.length&&write()){msg.textContent=stamps.length<lines.length?'Guardé los tiempos de '+stamps.length+' líneas (las demás conservan los que tenían). '+saveHint:complete;msg.className='ed-note ok'}});
+  au.addEventListener('play',()=>{claimSongAudio(stop);show()});au.addEventListener('pause',show);
+  return {elements:[start,box,msg],reset(){
+    request++;finish();start.disabled=false;au.removeAttribute('src');au.load();
+    if(activeSongStop===stop)activeSongStop=null;
+    msg.textContent='';msg.className='ed-note';
+  }};
+}
 
 function initEditor(){
   // ¿esta entrada se edita dentro de su sección de la página? Siempre que la sección exista, su .sec-ed vive dentro de ella:
@@ -8387,36 +8640,11 @@ function initEditor(){
       wrap.append(lab);
       const ta=h('textarea',{class:'ed-in',rows:8,placeholder:'[VERSO 1]\nPrimera línea…\nSegunda línea…'});ta.value=getP(D,path)||'';
       ta.addEventListener('input',()=>{setP(D,path,ta.value);markDirty();autosize(ta)});setTimeout(()=>autosize(ta));
-      const msg=h('div',{class:'ed-note'}), box=h('div',{style:'display:none;margin-top:10px;border:1.5px dashed var(--borde);border-radius:14px;padding:12px'});
-      const au=h('audio',{controls:true,preload:'none',style:'width:100%'});
-      const now=h('div',{style:'margin:10px 0 6px;font-weight:700;text-align:center;min-height:2.6em'}), nxt=h('div',{style:'opacity:.6;text-align:center;font-size:13px;min-height:1.4em'});
-      const tap=h('button',{class:'ed-btn',type:'button',style:'width:100%;padding:16px;font-size:16px'},'▶ Empezar');
-      const undo=h('button',{class:'ed-add',type:'button'},'↩ Deshacer'), done=h('button',{class:'ed-add',type:'button'},'✕ Cerrar');
-      box.append(au,now,nxt,tap,h('div',{style:'display:flex;gap:8px;margin-top:8px'},undo,done));
-      let lines=[], stamps=[], i=0, snap='';
-      const fmt=t=>{const m=Math.floor(t/60),s=t-m*60;return '['+String(m).padStart(2,'0')+':'+s.toFixed(2).padStart(5,'0')+']'};
-      const show=()=>{now.textContent=i<lines.length?'Toca cuando empiece: «'+lines[i]+'»':'✅ ¡Listo! Ya quedó toda la letra';nxt.textContent=i+1<lines.length?'después: '+lines[i+1]:'';
-        tap.textContent=au.paused&&!stamps.length?'▶ Empezar':(i<lines.length?'👆 Ahora':'Guardar en la letra');undo.disabled=!stamps.length};
-      const write=()=>{let k=0;const out=parseLetra(snap).map(x=>{if(x.h)return '['+x.h+']';const t=k<stamps.length?stamps[k]:x.t;k++;return t!=null?fmt(t)+' '+x.s:x.s});ta.value=out.join('\n');setP(D,path,ta.value);markDirty();autosize(ta)};
-      const finish=()=>{au.pause();box.style.display='none';ta.readOnly=false};
-      const start=h('button',{class:'ed-add',type:'button'},'🎵 Sincronizar la letra con la canción');
-      start.addEventListener('click',async e=>{e.preventDefault();const src=getP(D,'cancion.mia');
-        snap=ta.value;lines=parseLetra(snap).filter(x=>x.s).map(x=>x.s);
-        if(!lines.length){msg.textContent='Primero pega la letra arriba.';msg.className='ed-note bad';return}
-        if(!src){msg.textContent='Primero sube la canción (MP3).';msg.className='ed-note bad';return}
-        msg.textContent='Cargando la canción…';msg.className='ed-note';
-        const u=await photoBlobURL(src,'audio/mpeg',60000).catch(()=>'');if(!u){msg.textContent='No se pudo cargar la canción.';msg.className='ed-note bad';return}
-        msg.textContent='Dale «Empezar» y toca «Ahora» justo cuando empiece cada línea. Si te equivocas, «Deshacer» regresa la canción un poquito.';
-        au.src=u;stamps=[];i=0;ta.readOnly=true;box.style.display='block';show()});
-      tap.addEventListener('click',e=>{e.preventDefault();
-        if(au.paused&&!stamps.length&&i===0){au.currentTime=0;au.play().catch(()=>{});show();return}
-        if(i<lines.length){const t=au.currentTime;if(stamps.length&&t<=stamps[stamps.length-1]+.05){msg.textContent='Ese toque quedó antes que la línea anterior. Deja que avance la canción o usa «Deshacer».';msg.className='ed-note bad';return}
-          stamps.push(t);i++;if(i===lines.length)au.pause();show();return}
-        write();finish();msg.textContent='✅ Letra sincronizada. Toca «Guardar cambios» para que aparezca en la app.';msg.className='ed-note ok'});
-      undo.addEventListener('click',e=>{e.preventDefault();if(!stamps.length)return;const t=stamps.pop();i--;au.currentTime=Math.max(0,t-3);if(au.paused)au.play().catch(()=>{});show()});
-      done.addEventListener('click',e=>{e.preventDefault();finish();if(stamps.length){write();msg.textContent=stamps.length<lines.length?'Guardé los tiempos de '+stamps.length+' líneas (las demás conservan los que tenían). Toca «Guardar cambios».':'✅ Letra sincronizada. Toca «Guardar cambios» para que aparezca en la app.';msg.className='ed-note ok'}});
-      au.addEventListener('play',show);au.addEventListener('pause',show);
-      wrap.append(ta,start,box,msg);
+      const sync=makeLetraSync(ta,()=>{
+        const src=getP(D,'cancion.mia');
+        return src?()=>photoBlobURL(src,'audio/mpeg',60000):null;
+      },()=>{setP(D,path,ta.value);markDirty();autosize(ta)});
+      wrap.append(ta,...sync.elements);
     }else if(type==='audio'){
       wrap.append(lab); const msg=h('div',{class:'ed-note'}), row=h('div',{style:'display:flex;flex-wrap:wrap;gap:8px;align-items:center'});
       const file=h('input',{type:'file',accept:'audio/mpeg,audio/mp3,.mp3',style:'display:none'});
