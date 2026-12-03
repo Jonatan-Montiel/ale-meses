@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-EWBv/EYfzKe0Arjlh8SSVxhntMbWlEO78jQfmVt62hs='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-F2RnCRKqpXycQJI51CICZHzWThjFmuoXCTS7TdC9AAA='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -654,7 +654,9 @@
   .ed-panel .ed-in::placeholder{color:var(--texto-suave)}
   .ed-panel .ed-in:focus{border-color:var(--acento)!important;box-shadow:none!important}
   .ed-tool{background:var(--superficie)!important;border:1px solid var(--borde)!important;color:var(--texto)!important}
-  .ed-tool:last-child{color:var(--acento)!important}
+  .ed-tools .ed-tool{min-width:40px;min-height:40px}
+  .ed-tool:last-child{color:var(--acento)!important;margin-left:6px}
+  .ed-photos{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))!important}
   .ed-card{background:var(--superficie)!important;border:1.5px solid var(--borde)!important}
   .ed-card-tools{color:var(--texto-suave)!important}
   .ed-add{background:var(--superficie-2)!important;border-color:var(--acento)!important;color:var(--acento)!important}
@@ -1244,7 +1246,7 @@
   #calendario [hidden]{display:none!important}
   #calendario :is(button,input,select,textarea):focus-visible{outline:2px solid var(--acento);outline-offset:2px}
   .cal-tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-  .cal-tools button[aria-pressed="true"],#calDelete[data-armed]{box-shadow:inset 0 0 0 2px var(--acento)}
+  .cal-tools button[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--acento)}
   #calToday{margin-inline-start:auto}
   .cal-heading{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center;margin-top:8px}
   .cal-heading h3{margin:0}
@@ -1537,6 +1539,7 @@
   .th-own input{flex:1;border-radius:12px;border:1px solid var(--borde);padding:10px 12px;font:600 16px var(--f-body);background:var(--superficie);color:var(--texto)}
   .th-own button{border:0;border-radius:12px;padding:10px 14px;background:var(--acento-fondo);color:var(--acento-texto);font:800 13px var(--f-body)}
   .th-box{max-height:88vh;overflow-y:auto}
+  .subtabs{mask-image:linear-gradient(to right,transparent,black var(--sub-fade-left,0px),black calc(100% - var(--sub-fade-right,0px)),transparent)}
   .subtabs::-webkit-scrollbar{display:none}
   .subtabs button{flex:none;position:relative;background:var(--superficie);border:1px solid var(--borde);color:var(--texto);border-radius:var(--radio-chip);padding:8px 10px;font:800 12.5px var(--f-body);cursor:pointer;white-space:nowrap}
   .subtabs button.cur{background:var(--acento-fondo);border-color:transparent;color:var(--acento-texto)}
@@ -1576,7 +1579,7 @@
   .tb-h{font:800 15px var(--f-body);margin-bottom:8px}
   .tb-ch{display:flex;flex-wrap:wrap;gap:6px}
   .tb-ch button{border:1px solid var(--borde);background:var(--superficie);color:inherit;border-radius:var(--radio-chip);padding:6px 10px;font:700 12.5px var(--f-body);cursor:pointer}
-  .tb-ch button.ok{opacity:.55;text-decoration:line-through;cursor:default}
+  .tb-ch button.ok{opacity:.65}
   .pr-sheet{position:fixed;inset:0;z-index:45;background:var(--velo);display:none;align-items:flex-end;justify-content:center}.pr-sheet.open{display:flex}
   .pr-sbox{position:relative;width:100%;max-width:520px;max-height:88vh;overflow-y:auto;overscroll-behavior:contain;background:var(--superficie-2);border:1px solid var(--borde);border-bottom:0;border-radius:26px 26px 0 0;padding:14px 16px calc(24px + env(safe-area-inset-bottom));animation:pop .35s}
   .pr-sbox #presencia{padding:0;margin:0;min-height:0}.pr-sbox #presencia>h2{margin-top:6px}.pr-x{position:absolute;top:12px;right:14px;z-index:2}
@@ -1783,6 +1786,13 @@
     .credits.open{overflow-y:auto}
     .cr-roll{position:relative;top:auto;padding:56px 24px 24px}
   }
+  .confirm-actions,.ch-voice-preview{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:8px}
+  .confirm-action{position:fixed;inset:0;margin:auto;height:fit-content;width:fit-content;max-width:min(90vw,28rem);color:var(--texto);background:var(--superficie);border:1px solid var(--borde);border-radius:16px;padding:16px}
+  .confirm-action::backdrop{background:#0008}
+  .confirm-action p{margin:0 0 8px;text-align:center}
+  .ch-voice-preview[hidden]{display:none}
+  .gift-unopened{display:block;font-size:.8rem;font-weight:800;color:var(--acento)}
+  .duo-empty-action{display:block;margin:8px auto 0}
 </style>
 </head>
 <body class="locked">
@@ -1826,7 +1836,7 @@
     <div class="kicker">nuestro lugar ♥</div>
     <div class="together"><span class="big8" id="big8">8</span><span class="meses" id="mesesTxt">meses juntos</span></div>
     <div class="since" id="since"></div>
-    <button class="beat" id="beat" aria-label="Lluvia de corazones">❤️</button>
+    <button class="beat" id="beat" aria-label="Lluvia de corazones" title="Lluvia de corazones">❤️</button>
     <div class="scrollhint">tócalo y desliza hacia abajo</div>
   </section>
 
@@ -2083,6 +2093,11 @@
       <div class="ch-status" role="status" hidden></div>
       <div class="ch-tools">
         <div class="ch-reply" hidden></div>
+        <div class="ch-voice-preview" aria-label="Vista previa de la nota de voz" hidden>
+          <button class="btn small alt" type="button">Escuchar</button>
+          <button class="btn small alt" type="button">Descartar</button>
+          <button class="btn small" type="button">Enviar</button>
+        </div>
         <div class="ch-menu ch-attach" hidden></div>
         <form class="ch-compose" autocomplete="off">
           <button type="button" aria-label="Adjuntar" aria-expanded="false">📎</button>
@@ -2686,6 +2701,23 @@ const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const cssUrl=u=>'url("'+String(u??'').replace(/["\\\n\r()]/g,m=>'\\'+m.charCodeAt(0).toString(16)+' ')+'")';
 /* repetir cada cierto tiempo solo con la página visible (y al volver a verla se actualiza al momento) */
 const everyVis=(f,ms)=>{setInterval(()=>{if(!document.hidden)f()},ms);document.addEventListener('visibilitychange',()=>{if(!document.hidden){try{f()}catch(e){}}})};
+function iconLabel(btn,label){
+  btn.setAttribute('aria-label',label);btn.title=label;
+}
+function confirmAction(btn,label,onOk,detail){
+  if(PV_MODE)return;
+  const dlg=document.createElement('dialog'), actions=document.createElement('div');
+  dlg.className='confirm-action';dlg.setAttribute('aria-label',label);
+  actions.className='confirm-actions';
+  if(detail){const p=document.createElement('p');p.textContent=detail;dlg.append(p)}
+  const ok=h('button',{type:'button',class:'btn small'},label);
+  const cancel=h('button',{type:'button',class:'btn small alt',autofocus:''},'Cancelar');
+  let accepted=false;
+  ok.onclick=()=>{accepted=true;dlg.close()};
+  cancel.onclick=()=>dlg.close();
+  dlg.onclose=()=>{dlg.remove();if(btn.isConnected)btn.focus({preventScroll:true});if(accepted)onOk()};
+  actions.append(ok,cancel);dlg.append(actions);document.body.append(dlg);dlg.showModal();
+}
 /* ---- Accesibilidad sin cambiar el aspecto: nombres para campos/botones de solo ícono, diálogos y avisos de estado ---- */
 (function(){
   const ICON={'📳':'Mandar un zumbido','👀':'Cómo vamos','🎨':'Cambiar tema','✏️':'Editar','🔎':'Buscar','✕':'Cerrar','×':'Cerrar','✖':'Cerrar','‹':'Anterior','›':'Siguiente','＋':'Agregar','+':'Agregar','✓':'Listo','➤':'Enviar','🗑️':'Borrar','↩':'Regresar','✎':'Editar','🔔':'Pendientes'};
@@ -3045,6 +3077,12 @@ const ELLA_PREF=(()=>{let off={};const subs=[];
   {const x=S.all().find(y=>y.id==='ella');off=(x&&x.off)||{}}
   return {off:()=>off,on:f=>subs.push(f),set(o){off=o;const x=S.all().find(y=>y.id==='ella');if(x){x.off=o;x.u=Date.now();S.save()}else S.add({id:'ella',off:o,a:Date.now(),u:Date.now()});subs.forEach(f=>{try{f()}catch(e){}})}};
 })();
+function deleteSharedItem(store,id){
+  const current=store.all().find(x=>x.id===id&&!x.x);
+  if(!current)return;
+  current.x=1;current.u=Date.now();store.save();
+}
+const unopened='<small class="gift-unopened">Sin abrir</small>', unused='<small class="gift-unopened">Sin canjear</small>';
 const fmtDia=t=>new Date(t).toLocaleDateString('es-MX',{day:'numeric',month:'short'});
 const fmtHora=t=>new Date(t).toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit'});
 
@@ -3074,8 +3112,8 @@ function galRender(keep){
   GAL.items.forEach((it,i)=>{
     const s=document.createElement('figure'); s.className='slide'+(i===carIdx?' on':''); s.style.setProperty('--r',tilts[i%tilts.length]+'deg'); if(it.id)s.dataset.id=it.id;
     s.innerHTML=`<div class="ph">${it.src?`<img src="${esc(it.src)}" alt="" loading="lazy">`:'<div class="ph-load">💗</div>'}</div><figcaption>${it.own?('📷 '+esc(fmtShort(it.a))):'&nbsp;'}</figcaption>`;
-    if(GAL.canEdit){const d=document.createElement('button');d.className='del';d.textContent='✕';let armed=false;
-      d.onclick=e=>{e.stopPropagation();if(!armed){armed=true;d.textContent='¿Quitar?';d.classList.add('warn');setTimeout(()=>{armed=false;d.textContent='✕';d.classList.remove('warn')},2500);return}GAL.remove(it.id)};s.append(d)}
+    if(GAL.canEdit){const d=document.createElement('button');d.className='del';d.textContent='✕';
+      d.onclick=e=>{e.stopPropagation();confirmAction(d,'Quitar foto',()=>{GAL.remove(it.id)})};s.append(d)}
     s.addEventListener('click',()=>{const k=galShown().indexOf(it);if(k>=0)openLB(k,false)});
     car.appendChild(s);
   });
@@ -3281,13 +3319,14 @@ galRender();
 
 /* ====== Cerrar sesión en este dispositivo ====== */
 (function(){
-  const b=document.getElementById('logoutBtn'); b.style.display=''; b.textContent='🔒 Cerrar sesión en este dispositivo'; let armed=false;
+  const b=document.getElementById('logoutBtn'); b.style.display=''; b.textContent='🔒 Cerrar sesión en este dispositivo';
   b.onclick=()=>{
-    if(!armed){armed=true;b.textContent='¿Seguro? Tendrás que abrir de nuevo el link especial. Toca otra vez';setTimeout(()=>{armed=false;b.textContent='🔒 Cerrar sesión en este dispositivo'},4000);return}
-    try{Object.keys(localStorage).filter(k=>/^(app-key|planes-cache|aprender-cache|notas-cache|notas-visto|racha-|animo-cache|preguntas-cache|deseos-cache|data-cache|rs-visto|versiones-cache|ver-latest|botella-cache|debo-cache|elige-cache|corazones-cache|dibujos-cache|dw-visto|sellos-cache|fotoreto-cache|probable-cache|fotocom-cache|fc-visto|dt-visto-|detalles-cache|pend-quitados|actividad-cache|act-visto|act-desde|insignias-cache|insig-init|hoy-visto|especiales-cache|sv-av-|an-av-|prefs-cache|voz-visto|like-visto|tip-|parajon-cache|cumpleyo-av-|extrano-cache|recetas-cache|cumple-av-|diario-cache|retos-cache|voz-cache|pelis-cache|cm-av-|eventos-cache|canciones-cache|juegos-cache|yo-soy|av-last-|fotos-ale-cache|gh-token|gh-repo|pin-fails|pin-until|vales-ale-|abrela-ale-|lista-ale-)/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}
-    try{sessionStorage.clear()}catch(e){}
-    try{if(window.AndroidApp){window.AndroidApp.relink();return}}catch(e){}
-    location.replace(location.pathname);
+    confirmAction(b,'Cerrar sesión',()=>{
+      try{Object.keys(localStorage).filter(k=>/^(app-key|planes-cache|aprender-cache|notas-cache|notas-visto|racha-|animo-cache|preguntas-cache|deseos-cache|data-cache|rs-visto|versiones-cache|ver-latest|botella-cache|debo-cache|elige-cache|corazones-cache|dibujos-cache|dw-visto|sellos-cache|fotoreto-cache|probable-cache|fotocom-cache|fc-visto|dt-visto-|detalles-cache|pend-quitados|actividad-cache|act-visto|act-desde|insignias-cache|insig-init|hoy-visto|especiales-cache|sv-av-|an-av-|prefs-cache|voz-visto|like-visto|tip-|parajon-cache|cumpleyo-av-|extrano-cache|recetas-cache|cumple-av-|diario-cache|retos-cache|voz-cache|pelis-cache|cm-av-|eventos-cache|canciones-cache|juegos-cache|yo-soy|av-last-|fotos-ale-cache|gh-token|gh-repo|pin-fails|pin-until|vales-ale-|abrela-ale-|lista-ale-)/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}
+      try{sessionStorage.clear()}catch(e){}
+      try{if(window.AndroidApp){window.AndroidApp.relink();return}}catch(e){}
+      location.replace(location.pathname);
+    },'Tendrás que abrir de nuevo el link especial.');
   };
 })();
 
@@ -3508,9 +3547,9 @@ function makeBoard(B){
     t.addEventListener('blur',()=>{if(t.contentEditable!=='true')return;t.contentEditable='false';const v=t.textContent.trim().slice(0,160);
       if(v&&v!==x.t){x.t=v;x.u=nowT();changed()}else t.textContent=x.t});
     t.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();t.blur()}});
-    const del=document.createElement('button'); del.textContent='✕'; del.title='Borrar'; let armed=false;
-    del.onclick=()=>{if(!armed){armed=true;del.textContent='¿Borrar?';del.className='warn';setTimeout(()=>{armed=false;del.textContent='✕';del.className=''},2500);return}
-      x.x=1;x.u=nowT();changed()};
+    const del=document.createElement('button'); del.textContent='✕'; del.title='Borrar';
+    del.onclick=()=>confirmAction(del,remote?'Borrar para los dos':'Borrar de este celular',()=>{
+      const cur=cards.find(y=>y.id===x.id);if(!cur||cur.x)return;cur.x=1;cur.u=nowT();changed()});
     b.append(mv,ed,del); f.append(d,b); el.append(t,f);
     if(B.rate&&x.c==='d'){const r=x.r||{}, vw=VIEWER(), box=document.createElement('div'); box.className='kb-rate';
       [['ella',C.ella],['yo',C.yo]].forEach(([w,nm])=>{const row=document.createElement('div');row.className='kb-rr';const l=document.createElement('span');l.textContent=nm;row.append(l);
@@ -4205,8 +4244,8 @@ const COUPONS=C.vales.map(o=>[o.emoji,FILL(o.titulo),FILL(o.detalle)]);
       if(x.w===vw&&lk[oth]){const g=document.createElement('span');g.className='lk-got';g.textContent='❤️';g.title='A '+name(oth)+' le gustó';meta.append(g)}
       if(x.w!==vw){const rb=document.createElement('button');rb.className='lk re';rb.textContent=(x.re&&x.re[vw])||'😊';rb.setAttribute('aria-label','Reaccionar');rb.onclick=()=>REACT(rb,x,vw,changed,'notita: “'+String(x.t).slice(0,60)+'”');meta.append(rb)}
       else if(x.re&&x.re[oth]){const g=document.createElement('span');g.className='lk-got';g.textContent=x.re[oth];g.title=name(oth)+' reaccionó';meta.append(g)}
-      if(x.w===m){const b=document.createElement('button');b.textContent='✕';let armed=false;
-        b.onclick=()=>{if(!armed){armed=true;b.textContent='¿Borrar?';setTimeout(()=>{armed=false;b.textContent='✕'},2500);return}x.x=1;x.u=Date.now();changed()};meta.append(b)}
+      if(x.w===m){const b=document.createElement('button');b.textContent='✕';
+        b.onclick=()=>{confirmAction(b,'Borrar para los dos',()=>{const current=notes.find(y=>y.id===x.id&&!y.x);if(!current)return;current.x=1;current.u=Date.now();changed()})};meta.append(b)}
       d.ondblclick=()=>{const h=d.querySelector('.lk');if(h&&h.textContent==='🤍')h.click()};
       d.append(meta); list.append(d);
     });
@@ -4552,7 +4591,7 @@ const COUPONS=C.vales.map(o=>[o.emoji,FILL(o.titulo),FILL(o.detalle)]);
   const live=(k,w)=>S.all().filter(x=>!x.x&&x.k===k&&x.w===w).sort((a,b)=>a.a-b.a);
   const add=o=>S.add(Object.assign({id:UID(),w:me,a:Date.now(),u:Date.now()},o));
   const upd=(x,o)=>{Object.assign(x,o,{u:Date.now()});S.save()};
-  const del=(b,x)=>{let armed=false;b.onclick=()=>{if(!armed){armed=true;b.textContent='¿Borrar?';setTimeout(()=>{armed=false;b.textContent='✕'},2500);return}upd(x,{x:1})}};
+  const del=(b,x)=>{b.onclick=()=>confirmAction(b,'Borrar para los dos',()=>deleteSharedItem(S,x.id))};
   const doy=()=>{const n=MXD();return Math.floor((n-new Date(n.getFullYear(),0,0))/864e5)};
   const el=h=>{const d=document.createElement('div');d.innerHTML=h.trim();return d.firstElementChild};
   const okL=u=>/^https:\/\/[^\s]+$/i.test(u||'');
@@ -4689,7 +4728,7 @@ const COUPONS=C.vales.map(o=>[o.emoji,FILL(o.titulo),FILL(o.detalle)]);
     box.querySelector('input').value=keep;
     const l=box.querySelector('.fc-l');
     coms.forEach(x=>{const d=document.createElement('div');d.className='fc-c';d.innerHTML=`<b>${esc(nm(x.w))}</b>${esc(x.t)}`;
-      if(x.w===me){const b=document.createElement('button');b.className='x';b.textContent='✕';let armed=false;b.onclick=()=>{if(!armed){armed=true;b.textContent='¿Borrar?';setTimeout(()=>{armed=false;b.textContent='✕'},2500);return}x.x=1;x.u=Date.now();S.save()};d.prepend(b)}
+      if(x.w===me){const b=document.createElement('button');b.className='x';b.textContent='✕';b.onclick=()=>{confirmAction(b,'Borrar para los dos',()=>deleteSharedItem(S,x.id))};d.prepend(b)}
       l.append(d)});
     if(!coms.length)l.remove();
     box.querySelector('.fc-lk').onclick=()=>{const id='lk:'+f+':'+me,ex=S.all().find(x=>x.id===id);const on=!(ex&&ex.on);
@@ -4840,7 +4879,7 @@ const COUPONS=C.vales.map(o=>[o.emoji,FILL(o.titulo),FILL(o.detalle)]);
     if(!L.length)g.innerHTML='<div class="kb-empty" style="grid-column:1/-1">todavía no hay dibujitos 🎨</div>';
     L.slice(0,20).forEach(y=>{const f=document.createElement('figure');if(y.w===oth&&y.a>sn)f.className='new';f.innerHTML=`<img alt=""><figcaption>${y.w===me?'Tú':esc(nm(y.w))} el ${fmtDia(y.a)}</figcaption>`;
       (async()=>{try{f.querySelector('img').src=urls[y.g]||(urls[y.g]=await GG.photo(y.g))}catch(e){}})();
-      if(y.w===me){const d=document.createElement('button');d.className='x';d.textContent='✕';let armed=false;d.onclick=()=>{if(!armed){armed=true;d.textContent='¿Borrar?';setTimeout(()=>{armed=false;d.textContent='✕'},2500);return}y.x=1;y.u=Date.now();S.save()};f.append(d)}
+      if(y.w===me){const d=document.createElement('button');d.className='x';d.textContent='✕';d.onclick=()=>{confirmAction(d,'Borrar para los dos',()=>deleteSharedItem(S,y.id))};f.append(d)}
       if(window.SHARE){const sb=SHARE.btn('📤',async()=>{const src=urls[y.g]||(urls[y.g]=await GG.photo(y.g));SHARE.blob(await SHARE.photos([src],'🎨 Un dibujito de '+(y.w==='yo'?C.yo:C.ella)))});sb.style.cssText='position:absolute;top:4px;left:4px;padding:3px 8px;font-size:12px';f.append(sb)}
       g.append(f)});
     const n=L.filter(y=>y.w===oth&&y.a>sn).length;
@@ -4877,21 +4916,24 @@ const COUPONS=C.vales.map(o=>[o.emoji,FILL(o.titulo),FILL(o.detalle)]);
   function render(){
     const now=Date.now(), mine=S.all().filter(x=>!x.x&&x.w===me).sort((a,b)=>b.a-a.a), got=S.all().filter(x=>!x.x&&x.w===oth&&x.at<=now).sort((a,b)=>b.at-a.at);
     const l=$('btList'); l.innerHTML='';
-    mine.slice(0,8).forEach(x=>{const d=document.createElement('div');d.className='ds-i';d.innerHTML=`<div class="ds-t"><span class="dt-tag out">✍️ Tú → ${esc(nm(oth))}</span><br>${esc(x.t)}</div><div class="ds-f"><span>${x.o?'✓ la encontró el '+fmtDia(x.o)+' '+fmtHora(x.o):x.at<=now?'🌊 ya llegó, no la ha abierto':'🌊 va flotando… llega a una hora sorpresa'}</span></div>`;
+    mine.slice(0,8).forEach(x=>{const d=document.createElement('div');d.className='ds-i';d.innerHTML=`<div class="ds-t"><span class="dt-tag out">✍️ Tú → ${esc(nm(oth))}</span><br>${esc(x.t)}</div><div class="ds-f"><span>${x.o?'✓ la encontró el '+fmtDia(x.o)+' '+fmtHora(x.o):x.at<=now?'🌊 ya llegó · Sin abrir':'🌊 va flotando… llega a una hora sorpresa'}</span></div>`;
       // editar o tirar la botella (las tuyas)
       const f=d.querySelector('.ds-f'), bx=document.createElement('span');bx.style.cssText='display:flex;gap:6px';
       const be=document.createElement('button');be.className='ds-b';be.textContent='✏️ Editar';
-      const bd=document.createElement('button');bd.className='ds-b';bd.textContent='🗑️';let armed=false;
+      const bd=document.createElement('button');bd.className='ds-b';bd.textContent='🗑️';
       be.onclick=()=>{const t=d.querySelector('.ds-t');t.innerHTML='';const ta=document.createElement('textarea');ta.className='pq-in';ta.rows=3;ta.maxLength=600;ta.value=x.t;ta.style.width='100%';
         const ok=document.createElement('button');ok.className='ds-b';ok.textContent='💾 Guardar';const no=document.createElement('button');no.className='ds-b';no.textContent='Cancelar';
         const r=document.createElement('div');r.style.cssText='display:flex;gap:6px;margin-top:6px';r.append(ok,no);t.append(ta,r);ta.focus();
         ok.onclick=()=>{const v=ta.value.trim();if(!v)return;x.t=v;x.u=Date.now();S.save();$('btSt').textContent='✏️ Botella editada'};no.onclick=()=>render()};
-      bd.onclick=()=>{if(!armed){armed=true;bd.textContent='¿Tirarla?';setTimeout(()=>{armed=false;bd.textContent='🗑️'},2500);return}
-        x.x=1;x.u=Date.now();S.save();$('btSt').textContent='🗑️ Botella eliminada';
-        if(x.nid&&!x.o&&x.at>Date.now()){const tp=topic(oth);if(tp)fetch('https://ntfy.sh/'+encodeURIComponent(tp.trim())+'/'+encodeURIComponent(x.nid),{method:'DELETE'}).catch(()=>{})}};
+      const id=x.id;
+      bd.onclick=()=>{confirmAction(bd,'Tirar la botella',()=>{
+        const x=S.all().find(item=>item.id===id&&!item.x);if(!x)return;
+        deleteSharedItem(S,x.id);$('btSt').textContent='🗑️ Botella eliminada';
+        if(x.nid&&!x.o&&x.at>Date.now()){const tp=topic(oth);if(tp)fetch('https://ntfy.sh/'+encodeURIComponent(tp.trim())+'/'+encodeURIComponent(x.nid),{method:'DELETE'}).catch(()=>{})}
+      })};
       bx.append(be,bd);f.append(bx);
       l.append(d)});
-    got.slice(0,8).forEach(x=>{const d=document.createElement('div');d.className='ds-i';d.innerHTML=`<div class="ds-t"><span class="dt-tag in">💌 De ${esc(nm(oth))} para ti</span><br>${x.o?esc(x.t):'🍾 ¡Te llegó! Toca la botella para abrirla'}</div><div class="ds-f"><span>${fmtDia(x.at)} ${fmtHora(x.at)}</span></div>`;if(!x.o)d.onclick=()=>openB(x);l.append(d)});
+    got.slice(0,8).forEach(x=>{const d=document.createElement('div');d.className='ds-i';d.innerHTML=`<div class="ds-t"><span class="dt-tag in">💌 De ${esc(nm(oth))} para ti</span><br>${x.o?esc(x.t):'🍾 ¡Te llegó! Toca la botella para abrirla'+unopened}</div><div class="ds-f"><span>${fmtDia(x.at)} ${fmtHora(x.at)}</span></div>`;if(!x.o)d.onclick=()=>openB(x);l.append(d)});
     if(!mine.length&&!got.length)l.innerHTML='<div class="kb-empty">todavía no hay botellas en el mar 🌊</div>';
     float();
   }
@@ -5156,7 +5198,7 @@ const COUPONS=C.vales.map(o=>[o.emoji,FILL(o.titulo),FILL(o.detalle)]);
 /* ====== Selector de tema ====== */
 (function(){
   const hero=document.getElementById('inicio'); if(!hero)return;
-  const b=document.createElement('button'); b.className='th-btn'; b.textContent='🎨'; b.setAttribute('aria-label','Cambiar tema'); hero.append(b);
+  const b=document.createElement('button'); b.className='th-btn'; b.textContent='🎨'; iconLabel(b,'Cambiar tema'); hero.append(b);
   const sh=document.createElement('div'); sh.className='th-sheet';
   sh.innerHTML='<div class="th-box"><h3>Elige un tema 🎨</h3><p>se queda guardado en este celular</p><div class="th-grid"></div><div class="th-sub">✨ Lo que flota en el fondo</div><div class="th-emo"></div><form class="th-own"><input maxlength="40" placeholder="o escribe tus emojis, ej. 🐻🍕💗"><button>Usar</button></form><div class="th-sub">⚙️ Este celular</div><label class="th-lite"><span><b>⚡ Modo ligero</b><small>más rápido en celulares sencillos: menos efectos y animaciones</small></span><input type="checkbox"></label><div class="th-out"></div><button class="btn small" style="margin-top:16px">Listo ♥</button></div>';
   {const vb=document.getElementById('verBox'),w=sh.querySelector('.th-out');if(vb&&w&&!vb.classList.contains('oculta'))w.before(vb)}
@@ -5197,8 +5239,8 @@ try{if(window.AndroidApp){const E=VIEWER()==='ella';window.AndroidApp.setTopic(E
     const own=x.w===me(), el=document.createElement('div'); el.className='ds-i'+(!own&&x.b?' got':'');
     el.innerHTML=`<div class="ds-t">${esc(x.t)}</div><div class="ds-f"><span>${fmtDia(x.a)}${okURL(x.l)?`. <a href="${esc(x.l)}" target="_blank" rel="noopener noreferrer">🔗 ver</a>`:''}</span></div>`;
     const f=el.querySelector('.ds-f');
-    if(own){const d=document.createElement('button');d.className='ds-b';d.textContent='✕';let armed=false;
-      d.onclick=()=>{if(!armed){armed=true;d.textContent='¿Borrar?';setTimeout(()=>{armed=false;d.textContent='✕'},2500);return}x.x=1;x.u=Date.now();S.save()};f.append(d)}
+    if(own){const d=document.createElement('button');d.className='ds-b';d.textContent='✕';
+      d.onclick=()=>{confirmAction(d,'Borrar para los dos',()=>deleteSharedItem(S,x.id))};f.append(d)}
     else{const g=document.createElement('button');g.className='ds-b buy';g.textContent=x.b?'✅ Ya lo tienes (solo tú lo ves)':'🛍️ Ya lo compré';
       g.onclick=()=>{x.b=x.b?0:1;x.u=Date.now();S.save();if(x.b)burst(10)};f.append(g)}
     return el;
@@ -5239,8 +5281,8 @@ try{if(window.AndroidApp){const E=VIEWER()==='ella';window.AndroidApp.setTopic(E
       const el=document.createElement('div');el.className='di-e';
       el.innerHTML=`<div class="di-d"><b>${d}</b><span>${MESN[m-1].slice(0,3)}</span></div><div class="di-c">${x.ph?'<div class="di-ph">💗</div>':''}<div class="di-t">${esc(x.t).replace(/\n/g,'<br>')}</div><div class="di-w">${esc(nm(x.w))}</div></div>`;
       if(x.ph){const ph=el.querySelector('.di-ph');GG.photo(x.ph).then(u=>{ph.style.backgroundImage=`url("${u}")`;ph.textContent=''}).catch(()=>{})}
-      if(x.w===me()){const del=document.createElement('button');del.className='ds-b di-x';del.textContent='✕';let armed=false;
-        del.onclick=()=>{if(!armed){armed=true;del.textContent='¿Borrar?';setTimeout(()=>{armed=false;del.textContent='✕'},2500);return}x.x=1;x.u=Date.now();S.save()};el.querySelector('.di-c').append(del)}
+      if(x.w===me()){const del=document.createElement('button');del.className='ds-b di-x';del.textContent='✕';
+        del.onclick=()=>{confirmAction(del,'Borrar para los dos',()=>deleteSharedItem(S,x.id))};el.querySelector('.di-c').append(del)}
       list.append(el);
     });
     if(live.length>8){const b=document.createElement('button');b.className='pq-ed';b.textContent=showAll?'Ver menos':`Ver todo (${live.length})`;b.onclick=()=>{showAll=!showAll;render()};list.append(b)}
@@ -5317,12 +5359,14 @@ try{if(window.AndroidApp){const E=VIEWER()==='ella';window.AndroidApp.setTopic(E
   document.body.classList.add('bday');
   const h=document.getElementById('inicio'), bn=document.createElement('div'); bn.className='cu-banner'; bn.textContent=ella?'🎂 ¡Hoy es tu cumpleaños, mi amor! 🎉':'🎂 Hoy es el cumpleaños de '+C.ella+' 🎉'; h.prepend(bn);
   let open=false;
+  const seenKey='cumple-av-'+now.getFullYear();
+  let seen=LS.get(seenKey)==='1';
   const body=t=>FILL(t).split(/\n\s*\n/).map(p=>'<p>'+esc(p).replace(/\n/g,'<br>')+'</p>').join('');
   function render(){
-    box.innerHTML=`<div class="card cu today"><div class="cu-e">🎂</div><h3 class="cu-h">¡Feliz cumpleaños, ${esc(C.ella)}!</h3><div class="cu-t">hoy todo es para ti 🎈🎁</div><button class="btn small" id="cuBtn">${open?'💌 Guardar carta':'💌 Abrir mi carta de cumpleaños'}</button></div>${open?'<div class="paper">'+body(C.cartaCumple||'')+'<p class="sign">'+esc(SIGN)+'</p></div>':''}`;
-    document.getElementById('cuBtn').onclick=()=>{open=!open;render();if(open){burst(30);if(window.confetti)confetti(120);
-      let done=false;try{const k='cumple-av-'+now.getFullYear();done=localStorage.getItem(k)==='1';localStorage.setItem(k,'1')}catch(e){}
-      if(!done&&ella)avisar(`🎂 ${C.ella} abrió su carta de cumpleaños`,'cumple')}};
+    box.innerHTML=`<div class="card cu today"><div class="cu-e">🎂</div><h3 class="cu-h">¡Feliz cumpleaños, ${esc(C.ella)}!</h3><div class="cu-t">hoy todo es para ti 🎈🎁</div><button class="btn small" id="cuBtn">${open?'💌 Guardar carta':'💌 Abrir mi carta de cumpleaños'}</button>${seen?'':unopened}</div>${open?'<div class="paper">'+body(C.cartaCumple||'')+'<p class="sign">'+esc(SIGN)+'</p></div>':''}`;
+    document.getElementById('cuBtn').onclick=()=>{open=!open;if(open){burst(30);if(window.confetti)confetti(120);
+      if(!seen&&ella)avisar(`🎂 ${C.ella} abrió su carta de cumpleaños`,'cumple');
+      seen=true;LS.set(seenKey,'1')}render()};
   }
   render();
   window.addEventListener('hoyClosed',()=>{setTimeout(()=>{if(window.confetti)confetti(120);burst(40)},300)});
@@ -5367,8 +5411,8 @@ try{if(window.AndroidApp){const E=VIEWER()==='ella';window.AndroidApp.setTopic(E
         ${x.ing?`<button class="pq-ed rc-tg">${openId===x.id?'Ocultar ingredientes':'🥕 Ver ingredientes'}</button>${openId===x.id?'<div class="rc-ing">'+esc(x.ing).replace(/\n/g,'<br>')+'</div>':''}`:''}</div>`;
       if(x.ph){const ph=el.querySelector('.di-ph');GG.photo(x.ph).then(u=>{ph.style.backgroundImage=`url("${u}")`;ph.textContent=''}).catch(()=>{})}
       const tg=el.querySelector('.rc-tg'); if(tg)tg.onclick=()=>{openId=openId===x.id?null:x.id;render()};
-      if(x.w===me()){const del=document.createElement('button');del.className='ds-b di-x';del.textContent='✕';let armed=false;
-        del.onclick=()=>{if(!armed){armed=true;del.textContent='¿Borrar?';setTimeout(()=>{armed=false;del.textContent='✕'},2500);return}x.x=1;x.u=Date.now();S.save()};el.append(del)}
+      if(x.w===me()){const del=document.createElement('button');del.className='ds-b di-x';del.textContent='✕';
+        del.onclick=()=>{confirmAction(del,'Borrar para los dos',()=>deleteSharedItem(S,x.id))};el.append(del)}
       list.append(el);
     });
   }
@@ -5415,7 +5459,7 @@ try{if(window.AndroidApp){const E=VIEWER()==='ella';window.AndroidApp.setTopic(E
   nuevo();
 })();
 
-/* ====== Secciones de los dos: «Para ti» / «Para el otro» ======
+/* ====== Secciones de los dos: «De [otro]» / «Para [otro]» ======
    Lo que Jon le deja a Ale (editor) y lo que Ale le deja a Jon (antes «Para Jon») viven en la misma sección.
    Cada quien solo puede abrir/canjear lo suyo; lo del otro se ve con candado (o para configurarlo). */
 const DUO=[['vales','vale'],['rasca','rasca'],['carta','cartaj'],['cartames','mes'],['abrela','carta'],['razones','razon'],['galleta','fortuna'],['sorpresas','sorpresa'],['capsula','capsula'],['hoy','msg']];
@@ -5424,7 +5468,7 @@ const PJSEC={};DUO.forEach(([id,k])=>PJSEC[k]=id);
   const $=id=>document.getElementById(id), ME=VIEWER(), E=ME==='ella', OTH=E?'yo':'ella';
   {const pj=$('parajon');if(pj){pj.classList.add('oculta');pj.hidden=true}}
   const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
-  const setPane=(s,p)=>{s.dataset.pane=p;s.querySelectorAll(':scope>.dp-chips button').forEach(b=>b.classList.toggle('cur',b.dataset.p===p));
+  const setPane=(s,p)=>{s.dataset.pane=p;s.querySelectorAll(':scope>.dp-chips button').forEach(b=>{const on=b.dataset.p===p;b.classList.toggle('cur',on);b.setAttribute('aria-pressed',String(on))});
     s.querySelector(':scope>.dp-a').classList.toggle('dp-off',p!=='a');s.querySelector(':scope>.dp-b').classList.toggle('dp-off',p!=='b');
     window.dispatchEvent(new CustomEvent('duo',{detail:{id:s.id,p}}));window.dispatchEvent(new Event('resize'))};
   /* pane «a» = lo que recibo (para mí) · pane «b» = lo que le dejo al otro */
@@ -5437,7 +5481,7 @@ const PJSEC={};DUO.forEach(([id,k])=>PJSEC[k]=id);
     if(id==='hoy')a.append(...old); // su tarjeta del día sigue siendo la de siempre (la llena «myDaily»)
     else{const lg=mk('div','dp-legacy');lg.hidden=true;lg.style.display='none';lg.append(...old);a.append(lg,sa)}
     const ch=mk('div','dp-chips'), OT=E?C.yo:C.ella;
-    [['a',(E?'💗':'💙')+' Para ti'],['b',(E?'💙':'💗')+' Para '+OT]].forEach(([p,l])=>{const bt=mk('button',null,l);bt.type='button';bt.dataset.p=p;bt.onclick=()=>setPane(s,p);ch.append(bt)});
+    [['a',(E?'💗':'💙')+' De '+OT],['b',(E?'💙':'💗')+' Para '+OT]].forEach(([p,l])=>{const bt=mk('button',null,l);bt.type='button';bt.dataset.p=p;bt.onclick=()=>setPane(s,p);ch.append(bt)});
     b.append(mk('div','pj-note',E?'💙 Esto es para '+C.yo+': tú se lo dejas y solo él lo puede abrir':'💗 Esto es para '+C.ella+': tú se lo dejas y solo ella lo puede abrir'),sb);
     s.append(ch,a,b); s.classList.add('duo'); setPane(s,'a');
   });
@@ -5448,20 +5492,20 @@ const PJSEC={};DUO.forEach(([id,k])=>PJSEC[k]=id);
   const $=id=>document.getElementById(id), sec=$('parajon'), tabs=$('pjTabs'), cs=$('cumpleyo'), cb=$('cyBox'); let box=$('pjBox');
   const SLOTS=()=>[...document.querySelectorAll('.pj-slot')];
   const goK=k=>()=>window.DUO_GO&&DUO_GO(PJSEC[k]||'vales','a');
-  const S=SHARED('parajon.bin','p','parajon-cache',600,render);
+  const S=SHARED('parajon.bin','p','parajon-cache',600,render,{readOnly:PV_MODE});
   const soyJon=()=>VIEWER()==='yo';
   /* cada registro es para alguien: para:'yo' (Jon) o 'ella' (Ale); los viejos no traen «para» = Jon */
   const P=x=>x.para||'yo', ME=()=>VIEWER(), RC=()=>ME()==='yo'?'ella':'yo', NM=w=>w==='yo'?C.yo:C.ella, OTN=()=>NM(RC()), HRT=()=>RC()==='ella'?'💙':'💗';
   const live=(k,para)=>S.all().filter(x=>!x.x&&x.k===k&&P(x)===para&&NEWER(x,'rpj')).sort((a,b)=>a.a-b.a);
   const add=o=>S.add(Object.assign({id:UID(),a:Date.now(),u:Date.now(),para:RC()},o));
   const upd=(x,o)=>{Object.assign(x,o,{u:Date.now()});S.save()};
-  const del=(btn,x)=>{let armed=false;btn.onclick=()=>{if(!armed){armed=true;btn.textContent='¿Borrar?';setTimeout(()=>{armed=false;btn.textContent='✕'},2500);return}upd(x,{x:1})}};
+  const del=(btn,x)=>{btn.onclick=()=>{confirmAction(btn,'Borrar para los dos',()=>{const current=live(x.k,P(x)).find(y=>y.id===x.id);if(current)upd(current,{x:1})})}};
   let scratching=false, mesSel=0;
   /* vista del receptor: RV = quien recibe; PV = vista previa del creador (sin efectos); estado local separado real/previa */
   let RV=ME_(), PV=false; const rS={}, pvS={}, pvm={};
   function ME_(){return VIEWER()}
   const SN=()=>NM(RV==='yo'?'ella':'yo'), HT=()=>RV==='yo'?'💙':'💗';
-  const CX=()=>{const pv=PV;return{pv,s:pv?pvS:rS,upd:(x,o)=>pv||upd(x,o),add:o=>pv||add(o),avisar:(...a)=>pv||avisar(...a)}};
+  const CX=()=>{const pv=PV||PV_MODE;return{pv,s:PV?pvS:rS,upd:(x,o)=>pv||upd(x,o),add:o=>pv||add(o),avisar:(...a)=>pv||avisar(...a)}};
   function pjReset(){let ch=false;const now=Date.now(),K={yo:['rpjv','rpjr','rpjc'],ella:['rpev','rper','rpec']};
     S.all().forEach(x=>{if(x.x)return;const [cv,cr,cc]=K[P(x)].map(CUTOF);
       if(cv&&x.k==='vale'&&x.c&&x.c<=cv){delete x.c;x.u=now;ch=true}
@@ -5478,6 +5522,8 @@ const PJSEC={};DUO.forEach(([id,k])=>PJSEC[k]=id);
     pending(); const me=ME(), m=todayMsg(me), sn=OTN(), Lm=live('msg',me).map(x=>FILL(x.t));
     try{if(window.AndroidApp&&AndroidApp.setWidget&&(Lm.length||me==='yo'))AndroidApp.setWidget(JSON.stringify({inicio:C.inicio,msgs:Lm.length?Lm:['Que tengas un día bonito, '+C.yo+' 💙']}))}catch(e){}
     if(me==='yo'){$('hoyFix').style.display='none'; $('hoyFix').previousElementSibling.style.display='none'}
+    $('hoy').querySelector('.dp-a > .duo-empty-action')?.remove();
+    if(!m&&!Lm.length&&(me==='yo'||!C.mensajesDia.length))$('hoy').querySelector('.dp-a').append(giftAction('hoy'));
     if(!m){if(me==='yo'){$('hoyMsg').textContent='Que tengas un día bonito, '+C.yo+' 💙';$('hoySign').textContent=''}return}
     $('hoyMsg').textContent=FILL(m.t); $('daily').textContent=FILL(m.t);
     $('hoySign').textContent='— '+sn+' '+HRT();
@@ -5614,7 +5660,7 @@ const PJSEC={};DUO.forEach(([id,k])=>PJSEC[k]=id);
       box.append(el(`<div class="pj-note">Una carta para ${esc(OTN())}, como «Una carta para ti». Le aparece en un sobre para abrir 💌${cur?'. Si la cambias, le vuelve a llegar como nueva':''}</div>`));
       const f=form([['t','Escribe tu carta para '+OTN(),'ta',4000]],cur?'💌 Guardar cambios':'💌 Guardar carta',v=>{if(cur){if(nz(cur.t)!==v.t){upd(cur,{t:v.t,o:0});avisar(`✏️ ${C.ella} cambió su carta «Una carta para ti»`,'parajon')}}else{add({k:'cartaj',t:v.t});avisar(`💌 ${C.ella} te escribió una carta`,'parajon')}},true);
       if(cur){const ta=f.querySelector('textarea');ta.value=cur.t;ta.dataset.fresh='1';ta.rows=8}
-      box.append(f); if(cur)box.append(el(`<div class="pj-note">${cur.o?`✓ ${esc(OTN())} la abrió el ${fmtDia(cur.o)}. Si la cambias le aparece como nueva`:`${esc(OTN())} todavía no la abre`}</div>`))},
+      box.append(f); if(cur)box.append(el(`<div class="pj-note">${cur.o?`✓ ${esc(OTN())} la abrió el ${fmtDia(cur.o)}. Si la cambias le aparece como nueva`:'Sin abrir'}</div>`))},
     mes(){const L=live('mes',RC()),cm=curM(),have=new Set(L.map(x=>+x.m));
       const opts=[];for(let m=cm;m<=cm+12;m++){if(m<1)continue;if(opensAt(m)<MXD().getTime()-864e5*20&&m===cm)continue;opts.push(m)}
       box.append(el(`<div class="pj-note">Cada mes que cumplen se abre una carta tuya para ${esc(OTN())} ✉️ (igual que la tuya de cada mes)</div>`));
@@ -5623,13 +5669,13 @@ const PJSEC={};DUO.forEach(([id,k])=>PJSEC[k]=id);
       const fillSel=()=>{mesSel=+f.elements.m.value;const x=L.find(y=>+y.m===mesSel);f.elements.t.value=x?x.t:'';f.elements.h.value=x?x.h||'':'';f.elements.t.dataset.fresh=f.elements.h.dataset.fresh='1'};f.elements.m.onchange=fillSel;fillSel();
       f.onsubmit=e=>{e.preventDefault();const m=+f.elements.m.value,t=f.elements.t.value.trim(),h=f.elements.h.value.trim();if(!t)return f.elements.t.focus();
         const x=L.find(y=>+y.m===m);if(x){const ch=nz(x.t)!==t||nz(x.h)!==h;if(ch){upd(x,{t,h,o:0});avisar(`✏️ ${C.ella} cambió la carta de los ${m} meses`,'parajon')}}else{add({k:'mes',m,t,h});avisar(`✉️ ${C.ella} te dejó la carta de los ${m} meses (se abre el ${fecha(opensAt(m))})`,'parajon')}burst(10)};
-      box.append(fold(f,'✉️ Guardar carta del mes'),listAle(L.slice().sort((a,b)=>a.m-b.m),x=>`✉️ Carta de los ${x.m} meses${x.h?': '+esc(x.h):''}<br><small>se abre el ${fecha(opensAt(+x.m))}</small>`+(x.o?` <b style="color:var(--exito-texto)">✓ la abrió el ${fmtDia(x.o)}</b>`:''),EDS.mes))},
+      box.append(fold(f,'✉️ Guardar carta del mes'),listAle(L.slice().sort((a,b)=>a.m-b.m),x=>`✉️ Carta de los ${x.m} meses${x.h?': '+esc(x.h):''}<br><small>se abre el ${fecha(opensAt(+x.m))}</small>`+(x.o?` <b style="color:var(--exito-texto)">✓ la abrió el ${fmtDia(x.o)}</b>`:unopened),EDS.mes))},
     carta(){box.append(el(`<div class="pj-note">Cartas para que ${esc(OTN())} las abra cuando las necesite 📬</div>`),
       form([['w','Ábrela cuando… (ej. estés triste)','in',80],['t','Escribe la carta','ta',2000]],'📬 Guardar carta',v=>{if(!v.t)return;add({k:'carta',w:v.w,t:v.t});avisar(`📬 ${C.ella} te dejó una carta: «Ábrela cuando ${v.w}»`,'parajon')}),
-      listAle(live('carta',RC()),x=>'Ábrela cuando '+esc(x.w)+(x.o?` <b style="color:var(--exito-texto)">✓ la abrió el ${fmtDia(x.o)}</b>`:''),EDS.carta))},
+      listAle(live('carta',RC()),x=>'Ábrela cuando '+esc(x.w)+(x.o?` <b style="color:var(--exito-texto)">✓ la abrió el ${fmtDia(x.o)}</b>`:unopened),EDS.carta))},
     vale(){box.append(el(`<div class="pj-note">Vales que ${esc(OTN())} puede canjear cuando quiera 🎟️</div>`),
       form([['t','Vale por… (ej. un masaje)','in',80],['d','Detalle (opcional)','in',120],['e','Emoji (opcional)','in',4]],'🎟️ Regalar vale',v=>{add({k:'vale',t:v.t,d:v.d,e:v.e||'🎟️'});avisar(`🎟️ ${C.ella} te regaló un vale: ${v.t}`,'parajon')}),
-      listAle(live('vale',RC()),x=>esc(x.e||'🎟️')+' Vale por: '+esc(x.t)+(x.c?` <b style="color:var(--exito-texto)">✓ canjeado el ${fmtDia(x.c)}</b>`:''),EDS.vale))},
+      listAle(live('vale',RC()),x=>esc(x.e||'🎟️')+' Vale por: '+esc(x.t)+(x.c?` <b style="color:var(--exito-texto)">✓ canjeado el ${fmtDia(x.c)}</b>`:unused),EDS.vale))},
     rasca(){const P=live('premio',RC()), tk=live('ticket',RC()).length, w=live('win',RC());
       const g=document.createElement('div');g.className='card pj-tk';
       g.innerHTML=`<div class="daily-l">Rasca y gana de ${esc(OTN())}</div><div>${tk-w.length>0?`Tiene <b>${tk-w.length}</b> por raspar 🌠`:'No tiene ninguno pendiente'}</div>`;
@@ -5643,40 +5689,47 @@ const PJSEC={};DUO.forEach(([id,k])=>PJSEC[k]=id);
       listAle(live('fortuna',RC()),x=>esc(x.t),EDS.fortuna))},
     sorpresa(){box.append(el(`<div class="pj-note">Sorpresas para ${esc(OTN())} que se abren en la fecha que elijas 🎁</div>`),
       form([['n','Nombre de la sorpresa (ej. 9 meses)','in',60],['f','Se abre el','date'],['t','Lo que le quieres decir','ta',1500],['e','Emoji (opcional)','in',4]],'🎁 Guardar sorpresa',v=>{if(!v.t||!v.f)return;add({k:'sorpresa',e:v.e||'🎁',n:v.n,f:v.f,t:v.t});avisar(`🎁 ${C.ella} te dejó una sorpresa (se abre el ${fecha(new Date(v.f+'T12:00:00'))})`,'parajon')}),
-      listAle(live('sorpresa',RC()).slice().sort((a,b)=>String(a.f).localeCompare(String(b.f))),x=>esc(x.e||'🎁')+' '+esc(x.n||'Sorpresa')+`<br><small>se abre el ${x.f?fecha(new Date(x.f+'T12:00:00')):'?'}</small>`+(x.o?` <b style="color:var(--exito-texto)">✓ la abrió el ${fmtDia(x.o)}</b>`:''),EDS.sorpresa))},
+      listAle(live('sorpresa',RC()).slice().sort((a,b)=>String(a.f).localeCompare(String(b.f))),x=>esc(x.e||'🎁')+' '+esc(x.n||'Sorpresa')+`<br><small>se abre el ${x.f?fecha(new Date(x.f+'T12:00:00')):'?'}</small>`+(x.o?` <b style="color:var(--exito-texto)">✓ la abrió el ${fmtDia(x.o)}</b>`:unopened),EDS.sorpresa))},
     capsula(){const L=live('capsula',RC()),cur=L[L.length-1];
       box.append(el(`<div class="pj-note">Un mensaje para ${esc(OTN())} que no podrá abrir hasta la fecha que elijas ⏳</div>`));
       const f=form([['f','Se abre el','date'],['t','Tu mensaje para el futuro','ta',4000]],cur?'⏳ Guardar cambios':'⏳ Guardar cápsula',v=>{if(!v.t||!v.f)return;if(cur){if(nz(cur.t)!==v.t||nz(cur.f)!==v.f){upd(cur,{f:v.f,t:v.t,o:0});avisar(`✏️ ${C.ella} cambió la cápsula del tiempo (se abre el ${fecha(new Date(v.f+'T12:00:00'))})`,'parajon')}}else{add({k:'capsula',f:v.f,t:v.t});avisar(`⏳ ${C.ella} te dejó una cápsula del tiempo (se abre el ${fecha(new Date(v.f+'T12:00:00'))})`,'parajon')}},true);
       if(cur){f.elements.f.value=cur.f||'';f.elements.t.value=cur.t;f.elements.f.dataset.fresh=f.elements.t.dataset.fresh='1';f.elements.t.rows=6}
-      box.append(f);if(cur)box.append(el(`<div class="pj-note">${cur.o?`✓ ${esc(OTN())} la abrió el ${fmtDia(cur.o)}`:`Se abre el ${cur.f?fecha(new Date(cur.f+'T12:00:00')):'?'}`}</div>`))}
+      box.append(f);if(cur)box.append(el(`<div class="pj-note">${cur.o?`✓ ${esc(OTN())} la abrió el ${fmtDia(cur.o)}`:`Se abre el ${cur.f?fecha(new Date(cur.f+'T12:00:00')):'?'}${unopened}`}</div>`))}
   };
   const peek=(fn,t)=>{const a=el(`<button class="pj-peek">👀 Leer ahora (solo tú): ${esc(t)}</button>`);a.onclick=fn;return a};
   function alertBox(t){const n=el(`<div class="zb-toast">${esc(t)}</div>`);document.body.append(n);setTimeout(()=>n.remove(),2600)}
   const scr=(g,n)=>n>4?scrollBox(g,'rv'):g;
-  const empty=t=>el(`<div class="nb-empty">${t}</div>`);
+  const empty=t=>{
+    const d=el(`<div class="nb-empty">${t}</div>`);
+    if(!PV&&box.closest('.dp-a'))d.append(giftAction(box.closest('section').id));
+    return d;
+  };
+  function giftAction(id){
+    return h('button',{type:'button',class:'btn small alt duo-empty-action',onclick:()=>DUO_GO(id,'b')},'＋ Dejarle algo a '+OTN());
+  }
   const JON={
     msg(){const {pv,s,upd,add,avisar}=CX();const m=todayMsg(RV); box.append(m?el(`<div class="card"><div class="daily-l">Mensaje de hoy de ${esc(SN())}</div><div class="daily">${esc(FILL(m.t))}</div><div class="cu-t">— ${esc(SN())} ${HT()}</div></div>`):empty(esc(SN())+' todavía no te escribe mensajes del día 💭'))},
     razon(){const {pv,s,upd,add,avisar}=CX();const L=live('razon',RV); if(!L.length){box.append(empty('tu frasco todavía está vacío… '+esc(SN())+' lo irá llenando 🫙'));return}
       box.append(JARBOX(L.map(x=>FILL(x.t))))},
     cartaj(){const {pv,s,upd,add,avisar}=CX();const L=live('cartaj',RV),x=L[L.length-1]; if(!x){box.append(empty(esc(SN())+' todavía no te escribe una carta 💌'));return}
-      if(!s.cjOpen){const b=el(`<button class="pj-env" aria-label="Abrir carta"><div class="pj-env-e">💌</div><div>Una carta de ${esc(SN())} para ti</div><small>toca para abrirla</small></button>`);
+      if(!s.cjOpen||(!x.o&&!pv)){const b=el(`<button class="pj-env" aria-label="Abrir carta"><div class="pj-env-e">💌</div><div>Una carta de ${esc(SN())} para ti</div><small>toca para abrirla</small>${!x.o?unopened:''}</button>`);
         b.onclick=()=>{s.cjOpen=true;if(!x.o&&!pv){upd(x,{o:Date.now()});avisar(`💌 ${C.ella} abrió la carta que le escribiste`,'parajon')}else render();burst(16)};box.append(b);return}
       box.append(el(paper(x.t)))},
     mes(){const {pv,s,upd,add,avisar}=CX();const L=live('mes',RV).slice().sort((a,b)=>a.m-b.m).sort((a,b)=>!!(a.o&&!PV)-!!(b.o&&!PV)),now=MXD().getTime(); if(!L.length){box.append(empty('cuando '+esc(SN())+' te escriba cartas del mes aparecerán aquí ✉️'));return}
       const g=document.createElement('div');g.className='whens';
-      L.forEach(x=>{const ok=opensAt(+x.m)<=now,b=el(`<button class="when${x.o&&!pv?' read':''}"><div class="when-e">${ok?'✉️':'🔒'}</div><div class="when-t">Carta de los ${x.m} meses</div><small style="opacity:.7">${ok?(x.h?esc(FILL(x.h)):'ya la puedes abrir'):'se abre el '+fecha(opensAt(+x.m))}</small></button>`);
+      L.forEach(x=>{const ok=opensAt(+x.m)<=now,b=el(`<button class="when${x.o&&!pv?' read':''}"><div class="when-e">${ok?'✉️':'🔒'}</div><div class="when-t">Carta de los ${x.m} meses</div><small style="opacity:.7">${ok?(x.h?esc(FILL(x.h)):'ya la puedes abrir'):'se abre el '+fecha(opensAt(+x.m))}</small>${ok&&!x.o&&!pv?unopened:''}</button>`);
         b.onclick=()=>{if(!ok){alertBox('🔒 Esta carta se abre el '+fecha(opensAt(+x.m)));return}s.mesOpen=s.mesOpen===x?null:x;if(!x.o&&!pv){upd(x,{o:Date.now()});avisar(`✉️ ${C.ella} abrió la carta de los ${x.m} meses que le escribiste`,'parajon');burst(14)}else render()};g.append(b)});
-      box.append(scr(g,L.length));if(pv)L.filter(x=>opensAt(+x.m)>now).forEach(x=>box.append(peek(()=>{s.mesOpen=s.mesOpen===x?null:x;render()},'Carta de los '+x.m+' meses')));if(s.mesOpen)box.append(el(paper(s.mesOpen.t,s.mesOpen.h||('Carta de los '+s.mesOpen.m+' meses'))))},
+      box.append(scr(g,L.length));if(PV)L.filter(x=>opensAt(+x.m)>now).forEach(x=>box.append(peek(()=>{s.mesOpen=s.mesOpen===x?null:x;render()},'Carta de los '+x.m+' meses')));if(s.mesOpen)box.append(el(paper(s.mesOpen.t,s.mesOpen.h||('Carta de los '+s.mesOpen.m+' meses'))))},
     carta(){const {pv,s,upd,add,avisar}=CX();const L=live('carta',RV).sort((a,b)=>!!(a.o&&!PV)-!!(b.o&&!PV)); if(!L.length){box.append(empty('aquí aparecerán las cartas que te deje '+esc(SN())+' 📬'));return}
       const g=document.createElement('div');g.className='whens';
-      L.forEach(x=>{const b=el(`<button class="when${x.o&&!pv?' read':''}"><div class="when-e">💌</div><div class="when-t">Ábrela cuando ${esc(x.w)}</div></button>`);
+      L.forEach(x=>{const b=el(`<button class="when${x.o&&!pv?' read':''}"><div class="when-e">💌</div><div class="when-t">Ábrela cuando ${esc(x.w)}</div>${!x.o&&!pv?unopened:''}</button>`);
         b.onclick=()=>{s.carta=s.carta===x?null:x;if(!x.o&&!pv){upd(x,{o:Date.now()});avisar(`📬 ${C.ella} abrió tu carta «Ábrela cuando ${x.w}»`,'parajon');burst(14)}else render()};g.append(b)});
       box.append(scr(g,L.length)); if(s.carta)box.append(el(`<div class="paper">${FILL(s.carta.t).split(/\n\s*\n/).map(p=>'<p>'+esc(p).replace(/\n/g,'<br>')+'</p>').join('')}<p class="sign">— ${esc(SN())} ${HT()}</p></div>`))},
     vale(){const {pv,s,upd,add,avisar}=CX();const L=live('vale',RV).sort((a,b)=>!!(a.c&&!pv)-!!(b.c&&!pv)); if(!L.length){box.append(empty('cuando '+esc(SN())+' te regale vales aparecerán aquí 🎟️'));return}
       const g=document.createElement('div');g.className='coupons';
-      L.forEach(x=>{const c=el(`<div class="coupon${x.c&&!pv?' used':''}"><div class="c-emoji">${esc(x.e||'🎟️')}</div><div class="c-txt"><b>Vale por: ${esc(String(FILL(x.t)).replace(/^\s*vale\s+por:?\s*/i,''))}</b><small>${esc(FILL(x.d||''))}</small>${x.c&&!pv?`<div class="c-when">Canjeado el ${fmtDia(x.c)} ✓</div>`:''}</div></div>`);
-        if(pv)c.querySelector('.c-txt').append(el(`<div class="c-when">solo ${esc(NM(RV))} lo puede canjear</div>`));else if(!x.c){const b=document.createElement('button');b.className='c-btn';b.textContent='Canjear';let armed=false;
-          b.onclick=()=>{if(!armed){armed=true;b.textContent='¿Seguro?';setTimeout(()=>{armed=false;b.textContent='Canjear'},2500);return}upd(x,{c:Date.now()});burst(20);avisar(`🎟️ ${C.ella} canjeó tu vale: ${x.t}`,'parajon')};c.append(b)}
+      L.forEach(x=>{const c=el(`<div class="coupon${x.c&&!pv?' used':''}"><div class="c-emoji">${esc(x.e||'🎟️')}</div><div class="c-txt"><b>Vale por: ${esc(String(FILL(x.t)).replace(/^\s*vale\s+por:?\s*/i,''))}</b><small>${esc(FILL(x.d||''))}</small>${x.c&&!pv?`<div class="c-when">Canjeado el ${fmtDia(x.c)} ✓</div>`:!x.c&&!pv?unused:''}</div></div>`);
+        if(pv)c.querySelector('.c-txt').append(el(`<div class="c-when">solo ${esc(NM(RV))} lo puede canjear</div>`));else if(!x.c){const b=document.createElement('button');b.className='c-btn';b.textContent='Canjear';
+          b.onclick=()=>{confirmAction(b,'Canjear vale',()=>{const current=live('vale',ME()).find(y=>y.id===x.id);if(!current||current.c)return;upd(current,{c:Date.now()});burst(20);avisar(`🎟️ ${C.ella} canjeó tu vale: ${x.t}`,'parajon')})};c.append(b)}
         g.append(c)}); box.append(scr(g,L.length))},
     rasca(){const {pv,s,upd,add,avisar}=CX();const tk=live('ticket',RV).length, W=live('win',RV), P=live('premio',RV).filter(p=>!p.used);
       if(tk>W.length&&P.length){
@@ -5691,14 +5744,14 @@ const PJSEC={};DUO.forEach(([id,k])=>PJSEC[k]=id);
       if(s.fortuna)box.append(el(`<div class="paper"><p style="text-align:center;font-size:18px">«${esc(FILL(s.fortuna.t))}»</p><p class="sign">— ${esc(SN())} ${HT()}</p></div>`))},
     sorpresa(){const {pv,s,upd,add,avisar}=CX();const L=live('sorpresa',RV).slice().sort((a,b)=>String(a.f).localeCompare(String(b.f))).sort((a,b)=>!!(a.o&&!PV)-!!(b.o&&!PV)),td=DK(MXD());if(!L.length){box.append(empty('aquí aparecerán las sorpresas que te deje '+esc(SN())+' 🎁'));return}
       const g=document.createElement('div');g.className='whens';
-      L.forEach(x=>{const ok=x.f&&x.f<=td,b=el(`<button class="when${x.o&&!pv?' read':''}"><div class="when-e">${ok?esc(x.e||'🎁'):'🔒'}</div><div class="when-t">${esc(x.n||'Sorpresa')}</div><small style="opacity:.7">${ok?'ya la puedes abrir':'se abre el '+fecha(new Date(x.f+'T12:00:00'))}</small></button>`);
+      L.forEach(x=>{const ok=x.f&&x.f<=td,b=el(`<button class="when${x.o&&!pv?' read':''}"><div class="when-e">${ok?esc(x.e||'🎁'):'🔒'}</div><div class="when-t">${esc(x.n||'Sorpresa')}</div><small style="opacity:.7">${ok?'ya la puedes abrir':'se abre el '+fecha(new Date(x.f+'T12:00:00'))}</small>${ok&&!x.o&&!pv?unopened:''}</button>`);
         b.onclick=()=>{if(!ok){alertBox('🔒 Esta sorpresa se abre el '+fecha(new Date(x.f+'T12:00:00')));return}s.surOpen=s.surOpen===x?null:x;if(!x.o&&!pv){upd(x,{o:Date.now()});avisar(`🎁 ${C.ella} abrió la sorpresa «${x.n||'Sorpresa'}» que le dejaste`,'parajon');burst(20)}else render()};g.append(b)});
-      box.append(scr(g,L.length));if(pv)L.filter(x=>!(x.f&&x.f<=td)).forEach(x=>box.append(peek(()=>{s.surOpen=s.surOpen===x?null:x;render()},x.n||'Sorpresa')));if(s.surOpen)box.append(el(paper(s.surOpen.t,(s.surOpen.e||'🎁')+' '+(s.surOpen.n||'Sorpresa'))))},
+      box.append(scr(g,L.length));if(PV)L.filter(x=>!(x.f&&x.f<=td)).forEach(x=>box.append(peek(()=>{s.surOpen=s.surOpen===x?null:x;render()},x.n||'Sorpresa')));if(s.surOpen)box.append(el(paper(s.surOpen.t,(s.surOpen.e||'🎁')+' '+(s.surOpen.n||'Sorpresa'))))},
     capsula(){const {pv,s,upd,add,avisar}=CX();const L=live('capsula',RV),x=L[L.length-1],td=DK(MXD());if(!x){box.append(empty(esc(SN())+' todavía no te deja una cápsula del tiempo ⏳'));return}
-      if(!(x.f&&x.f<=td)&&!(pv&&s.capOpen)){box.append(el(`<div class="pj-env" style="cursor:default"><div class="pj-env-e">🔒</div><div>Cápsula del tiempo de ${esc(SN())}</div><small>se abre el ${fecha(new Date(x.f+'T12:00:00'))}</small></div>`));if(pv)box.append(peek(()=>{s.capOpen=true;render()},'Cápsula del tiempo'));return}
-      if(!s.capOpen){const b=el(`<button class="pj-env" aria-label="Abrir cápsula"><div class="pj-env-e">⏳</div><div>Ya puedes abrir la cápsula de ${esc(SN())}</div><small>toca para abrirla</small></button>`);
+      if(!(x.f&&x.f<=td)&&!(PV&&s.capOpen)){box.append(el(`<div class="pj-env" style="cursor:default"><div class="pj-env-e">🔒</div><div>Cápsula del tiempo de ${esc(SN())}</div><small>se abre el ${fecha(new Date(x.f+'T12:00:00'))}</small></div>`));if(PV)box.append(peek(()=>{s.capOpen=true;render()},'Cápsula del tiempo'));return}
+      if(!s.capOpen||(!x.o&&!pv)){const b=el(`<button class="pj-env" aria-label="Abrir cápsula"><div class="pj-env-e">⏳</div><div>Ya puedes abrir la cápsula de ${esc(SN())}</div><small>toca para abrirla</small>${!x.o?unopened:''}</button>`);
         b.onclick=()=>{s.capOpen=true;if(!x.o&&!pv){upd(x,{o:Date.now()});avisar(`⏳ ${C.ella} abrió la cápsula del tiempo que le dejaste`,'parajon')}else render();burst(30)};box.append(b);return}
-      box.append(el(paper(x.t,'⏳ Cápsula del tiempo')));if(pv&&!(x.f&&x.f<=td))box.append(peek(()=>{s.capOpen=false;render()},'ocultar'))}
+      box.append(el(paper(x.t,'⏳ Cápsula del tiempo')));if(PV&&!(x.f&&x.f<=td))box.append(peek(()=>{s.capOpen=false;render()},'ocultar'))}
   };
   function scratch(cv,done){
     const go=()=>{if(!cv.isConnected)return;const r=cv.getBoundingClientRect(); if(r.width<2||r.height<2){setTimeout(go,400);return} /* oculto: reintenta hasta que tenga tamaño */
@@ -5727,8 +5780,9 @@ const PJSEC={};DUO.forEach(([id,k])=>PJSEC[k]=id);
     const L=S.all().find(x=>x.id==='cumpleyo'&&!x.x&&NEWER(x,'rpj'));
     if(isB&&!cyBanner){cyBanner=true;const h=$('inicio'),bn=document.createElement('div');bn.className='cu-banner';bn.textContent=soyJon()?'🎂 ¡Feliz cumpleaños, '+C.yo+'! 💙':'🎂 Hoy es el cumpleaños de '+C.yo+' 🎉';h.prepend(bn);
       window.addEventListener('hoyClosed',()=>setTimeout(()=>{if(window.confetti)confetti(120);burst(40)},300))}
+    const seenKey='cumpleyo-av-'+now.getFullYear(), seen=LS.get(seenKey)==='1';
     let h='';
-    if(isB&&soyJon())h=`<div class="card cu today"><div class="cu-e">🎂</div><h3 class="cu-h">¡Feliz cumpleaños, ${esc(C.yo)}!</h3><div class="cu-t">hoy todo es para ti 💙🎁</div>${L?`<button class="btn small" id="cyBtn">${cyOpen?'💌 Guardar carta':'💌 Abrir la carta de '+esc(C.ella)}</button>`:''}</div>${cyOpen&&L?`<div class="paper">${esc(L.t).split(/\n\s*\n/).map(p=>'<p>'+p.replace(/\n/g,'<br>')+'</p>').join('')}<p class="sign">— ${esc(C.ella)} 💙</p></div>`:''}`;
+    if(isB&&soyJon())h=`<div class="card cu today"><div class="cu-e">🎂</div><h3 class="cu-h">¡Feliz cumpleaños, ${esc(C.yo)}!</h3><div class="cu-t">hoy todo es para ti 💙🎁</div>${L?`<button class="btn small" id="cyBtn">${cyOpen?'💌 Guardar carta':'💌 Abrir la carta de '+esc(C.ella)}</button>${seen||cyOpen?'':unopened}`:''}</div>${cyOpen&&L?`<div class="paper">${esc(L.t).split(/\n\s*\n/).map(p=>'<p>'+p.replace(/\n/g,'<br>')+'</p>').join('')}<p class="sign">— ${esc(C.ella)} 💙</p></div>`:''}`;
     else h=`<div class="card cu${isB?' today':''}"><div class="cu-e">${isB?'🎂':days<=7?'🎉':'🎂'}</div><div class="daily-l">${soyJon()?'Tu cumpleaños':'El cumpleaños de '+esc(C.yo)} el ${fecha}</div>
       ${isB?`<h3 class="cu-h">¡Hoy es el cumpleaños de ${esc(C.yo)}! 🎉</h3><div class="cu-t">no olvides felicitarlo 💙</div>`:`<div class="cu-n"><b>${days}</b><span>${days===1?'día':'días'}</span></div><div class="cu-t">${CUMPLE_TXT(days,soyJon(),'💙')}</div>${soyJon()?(L?`<div class="cu-x">${esc(C.ella)} te está preparando algo para ese día 🤫</div>`:''):'<div class="cu-x">escríbele su carta abajo y se la mostramos ese día 🤫</div>'}`}</div>`;
     cb.innerHTML=h;
@@ -5741,8 +5795,8 @@ const PJSEC={};DUO.forEach(([id,k])=>PJSEC[k]=id);
       cb.append(f);
     }
     const ob=$('cyBtn'); if(ob)ob.onclick=()=>{cyOpen=!cyOpen;cumple();if(cyOpen){if(window.confetti)confetti(120);burst(30);
-      let d=false;try{const k='cumpleyo-av-'+now.getFullYear();d=localStorage.getItem(k)==='1';localStorage.setItem(k,'1')}catch(e){}
-      if(!d)avisar(`🎂 ${C.ella} abrió la carta de cumpleaños que le escribiste`,'parajon')}};
+      LS.set(seenKey,'1');
+      if(!seen)avisar(`🎂 ${C.ella} abrió la carta de cumpleaños que le escribiste`,'parajon')}};
   }
   window.addEventListener('duo',()=>render());
   render();
@@ -5994,7 +6048,7 @@ const PJSEC={};DUO.forEach(([id,k])=>PJSEC[k]=id);
 /* ====== Pendientes en la pantalla del mensaje + campana ====== */
 (function(){
   const P=document.getElementById('hoyPend'), ov=document.getElementById('hoyOv');
-  const bell=document.createElement('button'); bell.className='bell'; bell.setAttribute('aria-label','Pendientes'); bell.innerHTML='🔔<b></b>'; document.body.append(bell);
+  const bell=document.createElement('button'); bell.className='bell'; iconLabel(bell,'Pendientes'); bell.innerHTML='🔔<b></b>'; document.body.append(bell);
   {const mk=()=>bell.classList.toggle('muted',VIEWER()==='yo'&&MUTE_E.on());mk();window.addEventListener('muteElla',mk);setInterval(mk,6e4)}
   const ps=document.createElement('div'); ps.className='pend-ov'; document.body.append(ps);
   let dis=new Set(); try{dis=new Set(JSON.parse(localStorage.getItem('pend-quitados')||'[]'))}catch(e){}
@@ -6018,7 +6072,7 @@ const PJSEC={};DUO.forEach(([id,k])=>PJSEC[k]=id);
     const L=VIS(), p=ps.querySelector('.pend-h p'), l=ps.querySelector('.pend-l'); if(!p||!l)return;
     p.textContent=L.length?(L.length===1?'tienes 1 cosa esperándote':'tienes '+L.length+' cosas esperándote'):'todo al día';
     if(!L.some(v=>v.act)){const a=l.querySelector('.pend-all');if(a)a.remove()}
-    if(!L.length)l.innerHTML='<div class="pend-empty" style="animation:fadeIn .3s"><div>💗</div>No tienes nada pendiente.<br>Todo está al día.</div>';
+    if(!L.length)l.innerHTML='<div class="pend-empty" style="animation:fadeIn .3s"><div>💗</div>Sin avisos nuevos</div>';
   }
   function openList(){
     const L=VIS();
@@ -6032,7 +6086,7 @@ const PJSEC={};DUO.forEach(([id,k])=>PJSEC[k]=id);
           const tom=()=>{const d=new Date();d.setDate(d.getDate()+1);d.setHours(8,0,0,0);return d.getTime()};
           [['1 hora',()=>Date.now()+36e5],['3 horas',()=>Date.now()+108e5],['Hasta mañana',tom],['Hasta que los active',()=>9e15]].forEach(([n,f])=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.onclick=()=>{MUTE_E.set(f());draw()};mb.append(b)})}};
       draw()}
-    if(!L.length)l.innerHTML='<div class="pend-empty"><div>💗</div>No tienes nada pendiente.<br>Todo está al día.</div>';
+    if(!L.length)l.innerHTML='<div class="pend-empty"><div>💗</div>Sin avisos nuevos</div>';
     else{const tip=document.createElement('div');tip.className='pend-tip';tip.textContent='desliza a un lado para quitar ↔';l.append(tip)}
     L.forEach(v=>{const b=document.createElement('button');b.className='pend-i';const t=String(v.t||'');const m=t.match(/^(\S+)\s(.*)$/);
       b.innerHTML=`<span class="pend-e">${esc(m?m[1]:'🔔')}</span><span class="pend-t">${esc(m?m[2]:t)}</span><span class="pend-go">Ver →</span>`;
@@ -6116,11 +6170,11 @@ const PJSEC={};DUO.forEach(([id,k])=>PJSEC[k]=id);
     let h='';
     if(!day)h=`<div class="card cu"><div class="cu-e">💝</div><div class="daily-l">San Valentín, el 14 de febrero</div><div class="cu-n"><b>${left}</b><span>${left===1?'día':'días'}</span></div><div class="cu-t">${left===1?'¡mañana es nuestro día! 💘':enFeb?'ya casi es nuestro día 💕':'faltan '+left+' días para San Valentín 💝'}</div></div>`;
     else h=`<div class="card cu today"><div class="cu-e">💝</div><h3 class="cu-h">¡Feliz San Valentín, ${esc(J?C.yo:C.ella)}!</h3><div class="cu-t">hoy y siempre, tú 💘</div>
-      ${(!J&&C.cartaSanValentin)?'<button class="btn small" id="svOpen">💌 Abrir mi carta de San Valentín</button>':''}${(J&&mine)?'<button class="btn small" id="svOpen">💌 Abrir la carta de '+esc(C.ella)+'</button>':''}</div>`;
+      ${(!J&&C.cartaSanValentin)?'<button class="btn small" id="svOpen">💌 Abrir mi carta de San Valentín</button>':''}${(J&&mine)?'<button class="btn small" id="svOpen">💌 Abrir la carta de '+esc(C.ella)+'</button>':''}${(J?mine:C.cartaSanValentin)&&LS.get('sv-av-'+Y)!=='1'?unopened:''}</div>`;
     svb.innerHTML=h;
     const op=document.getElementById('svOpen');
     if(op)op.onclick=()=>{const txt=J?mine.t:FILL(C.cartaSanValentin);const p=document.createElement('div');p.className='paper';p.innerHTML=String(txt).split(/\n\s*\n/).map(x=>'<p>'+esc(x).replace(/\n/g,'<br>')+'</p>').join('')+`<p class="sign">${J?'— '+esc(C.ella)+' 💙':esc(SIGN)}</p>`;
-      op.replaceWith(p);if(window.confetti)confetti(90);burst(30);
+      svb.querySelector('.gift-unopened')?.remove();op.replaceWith(p);if(window.confetti)confetti(90);burst(30);
       let d=false;try{const k='sv-av-'+Y;d=localStorage.getItem(k)==='1';localStorage.setItem(k,'1')}catch(e){}
       if(!d)avisar(J?`💝 ${C.ella} abrió la carta de San Valentín que le escribiste`:`💝 ${C.ella} abrió su carta de San Valentín`,'especial')};
     if(!J){ // Ale le puede escribir una carta a Jon para ese día
@@ -6205,24 +6259,39 @@ const PJSEC={};DUO.forEach(([id,k])=>PJSEC[k]=id);
     planes:[['pl','📝 Planes',['planes','calendario','viene','lista','bingo']],['ideas','💡 Ideas',['aprender','pelis','recetas','reto','deseos']]]};
   Object.entries(GRP).forEach(([t,gs])=>{const def=gs.find(g=>!g[2])||gs[0];document.querySelectorAll('main section').forEach(s=>{if(s.dataset.tab!==t)return;const g=gs.find(g=>g[2]&&g[2].includes(s.id));s.dataset.grp=(g||def)[0]})});
   const curG={}; try{Object.assign(curG,JSON.parse(sessionStorage.getItem('grp')||'{}'))}catch(e){}
-  const saveG=()=>{try{sessionStorage.setItem('grp',JSON.stringify(curG))}catch(e){}};
+  const saveG=()=>{if(PV_MODE)return;try{sessionStorage.setItem('grp',JSON.stringify(curG))}catch(e){}};
   const isOff=s=>s.hidden||s.classList.contains('oculta')||s.classList.contains('fuera');
   const gVis=(t,k)=>[...document.querySelectorAll('main section')].some(s=>s.dataset.tab===t&&s.dataset.grp===k&&!isOff(s));
   const gOf=t=>{const gs=GRP[t];if(!gs)return null;if(gs.some(g=>g[0]===curG[t])&&gVis(t,curG[t]))return curG[t];const v=gs.find(g=>gVis(t,g[0]));return (v||gs[0])[0]};
   const subBar=document.createElement('div'); subBar.className='subtabs'; document.querySelector('main').prepend(subBar);
   /* zumbido: botón flotante abajo a la derecha, a la mano del pulgar (antes iba entre los íconos de arriba) */
-  {const zb=document.createElement('button');zb.type='button';zb.className='zb-b zb-fab';zb.innerHTML='<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 17.5h2"/><path d="M3 9v6M21 9v6"/></svg>';zb.setAttribute('aria-label','Mandar un zumbido');zb.onclick=()=>window.ZUMBIDO&&ZUMBIDO();document.body.append(zb);window.ZB_PAINT&&setTimeout(ZB_PAINT)}
+  {const zb=document.createElement('button');zb.type='button';zb.className='zb-b zb-fab';zb.innerHTML='<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 17.5h2"/><path d="M3 9v6M21 9v6"/></svg>';iconLabel(zb,'Mandar un zumbido');zb.onclick=()=>window.ZUMBIDO&&ZUMBIDO();document.body.append(zb);window.ZB_PAINT&&setTimeout(ZB_PAINT)}
   {let on=null,q=false;const sc=()=>{q=false;const v=window.scrollY>4;if(v!==on){on=v;subBar.classList.toggle('sc',v)}};window.addEventListener('scroll',()=>{if(!q){q=true;requestAnimationFrame(sc)}},{passive:true});sc()}
   const PK={botella:'botella',cartames:'cartames',dibujo:'pizarra',fotocom:'momentos',fotoreto:'fotoreto',likes:'buzon',notas:'buzon',pregunta:'pregunta',probable:'probable',resumen:'resumen',reto:'reto',voz:'voz'};
   const sidOf=x=>x.sid||PK[x.k]||(/^dt-/.test(x.k)?'detalles':/^pj-/.test(x.k)?(PJSEC[x.k.slice(3)]||'vales'):(!x.act&&document.getElementById(x.k))?x.k:null);
-  let DOT=new Set();
+  let DOT=new Set(), activeSub=null, subFrame=0;
+  function paintSubEdges(){
+    subBar.style.setProperty('--sub-fade-left',subBar.scrollLeft>1?'36px':'0px');
+    subBar.style.setProperty('--sub-fade-right',subBar.scrollWidth-subBar.clientWidth-subBar.scrollLeft>1?'36px':'0px');
+  }
+  subBar.addEventListener('scroll',paintSubEdges,{passive:true});
+  function fitSub(keepActive){
+    cancelAnimationFrame(subFrame);
+    subFrame=requestAnimationFrame(()=>{
+      subBar.classList.remove('tight');
+      subBar.classList.toggle('tight',subBar.scrollWidth>subBar.clientWidth+1);
+      if(keepActive){subBar.querySelector('.cur')?.scrollIntoView({inline:'nearest',block:'nearest'});activeSub=cur+':'+gOf(cur)}
+      paintSubEdges();
+    });
+  }
+  window.addEventListener('resize',()=>fitSub(true));
   function renderSub(){
     subBar.innerHTML=''; const gs=GRP[cur]||[], g=gOf(cur);
     gs.filter(([k])=>[...document.querySelectorAll('main section')].some(s=>s.dataset.tab===cur&&s.dataset.grp===k&&!isOff(s))).forEach(([k,l])=>{const b=document.createElement('button');b.type='button';b.textContent=l;b.className=(k===g?'cur':'')+([...DOT].some(id=>{const s=document.getElementById(id);return s&&s.dataset.tab===cur&&s.dataset.grp===k})&&k!==g?' dot':'');b.onclick=()=>setGrp(cur,k);subBar.append(b)});
-    const ix=document.createElement('button');ix.type='button';ix.className='st-idx';ix.textContent='🔎';ix.setAttribute('aria-label','Todas las secciones');ix.onclick=()=>window.IDX_OPEN&&IDX_OPEN();subBar.append(ix);
-    if(window.PR_ON){const pb=document.createElement('button');pb.type='button';pb.className='st-idx pr-b'+(window.PR_LIVE?' live':'');pb.textContent='👀';pb.setAttribute('aria-label','Cómo vamos');pb.onclick=()=>window.PR_OPEN&&PR_OPEN();subBar.append(pb)}
-    const tb=document.createElement('button');tb.type='button';tb.className='st-idx';tb.textContent='🎨';tb.setAttribute('aria-label','Cambiar tema');tb.onclick=()=>window.TEMA_OPEN&&TEMA_OPEN();subBar.append(tb);
-    subBar.classList.remove('tight');requestAnimationFrame(()=>{if(subBar.scrollWidth>subBar.clientWidth+1)subBar.classList.add('tight')});
+    const ix=document.createElement('button');ix.type='button';ix.className='st-idx';ix.textContent='🔎';iconLabel(ix,'Todas las secciones');ix.onclick=()=>window.IDX_OPEN&&IDX_OPEN();subBar.append(ix);
+    if(window.PR_ON){const pb=document.createElement('button');pb.type='button';pb.className='st-idx pr-b'+(window.PR_LIVE?' live':'');pb.textContent='👀';iconLabel(pb,'Cómo vamos');pb.onclick=()=>window.PR_OPEN&&PR_OPEN();subBar.append(pb)}
+    const tb=document.createElement('button');tb.type='button';tb.className='st-idx';tb.textContent='🎨';iconLabel(tb,'Cambiar tema');tb.onclick=()=>window.TEMA_OPEN&&TEMA_OPEN();subBar.append(tb);
+    const key=cur+':'+g;fitSub(key!==activeSub);
   }
   function apply(){const g=gOf(cur);document.querySelectorAll('main section').forEach(s=>s.classList.toggle('tab-off',s.dataset.tab!==cur||(!!g&&!!s.dataset.grp&&s.dataset.grp!==g)));renderSub()}
   function setGrp(t,k,keep){curG[t]=k;saveG();if(t===cur){apply();if(!keep)window.scrollTo(0,0);window.dispatchEvent(new Event('resize'))}}
@@ -6246,7 +6315,7 @@ const PJSEC={};DUO.forEach(([id,k])=>PJSEC[k]=id);
     if(k===cur)return; cur=k;
     apply();
     nav.querySelectorAll('button').forEach(b=>b.classList.toggle('cur',b.dataset.k===k));
-    try{sessionStorage.setItem('tab',k)}catch(e){}
+    if(!PV_MODE)try{sessionStorage.setItem('tab',k)}catch(e){}
     if(!keep)window.scrollTo(0,0);
     window.dispatchEvent(new Event('resize'));
     dots();
@@ -6339,8 +6408,8 @@ const PJSEC={};DUO.forEach(([id,k])=>PJSEC[k]=id);
       else if(lk[oth]){const g=document.createElement('span');g.className='lk-got';g.textContent='❤️';d.append(g)}
       if(x.w!==me){const rb=document.createElement('button');rb.className='lk re';rb.textContent=(x.re&&x.re[me])||'😊';rb.setAttribute('aria-label','Reaccionar');rb.onclick=()=>REACT(rb,x,me,()=>S.save(),'mensaje de voz');d.append(rb)}
       else if(x.re&&x.re[oth]){const g=document.createElement('span');g.className='lk-got';g.textContent=x.re[oth];d.append(g)}
-      if(x.w===me){const del=document.createElement('button');del.className='vz-x';del.textContent='✕';let armed=false;
-        del.onclick=()=>{if(!armed){armed=true;del.textContent='¿Borrar?';setTimeout(()=>{armed=false;del.textContent='✕'},2500);return}x.x=1;x.u=Date.now();S.save()};d.append(del)}
+      if(x.w===me){const del=document.createElement('button');del.className='vz-x';del.textContent='✕';
+        del.onclick=()=>{confirmAction(del,'Borrar para los dos',()=>deleteSharedItem(S,x.id))};d.append(del)}
       list.append(d);
     });
     list.scrollTop=list.scrollHeight;
@@ -6851,8 +6920,8 @@ const PJSEC={};DUO.forEach(([id,k])=>PJSEC[k]=id);
   function add(k,t,blob,extra={}){
     if(!editable||!GG.on)return;
     const a=Date.now(), m=month(a), message={id:m+':'+UID(),w:VIEWER(),a,u:a,k,t,...extra};
-    if(reply)message.rp=reply;
-    reply=null;renderReply();shown.add(m);info='';
+    const rp='rp' in extra?extra.rp:reply;delete message.rp;if(rp)message.rp=rp;
+    if(!('rp' in extra)){reply=null;renderReply()}shown.add(m);info='';
     if(blob){
       const task={message,blob,failed:false,busy:false};uploads.set(message.id,task);upload(task);
     }else change(m,message,summary(message));
@@ -6906,12 +6975,36 @@ const PJSEC={};DUO.forEach(([id,k])=>PJSEC[k]=id);
     };
   }
 
+  const voicePreview=$('.ch-voice-preview'), [listenVoice,discardVoice,sendVoice]=voicePreview.querySelectorAll('button');
+  const voiceAudio=new Audio();
+  let voiceDraft=null;
+  function clearVoiceDraft(){
+    if(!voiceDraft)return;
+    voiceAudio.pause();voiceAudio.removeAttribute('src');voiceAudio.load();
+    URL.revokeObjectURL(voiceDraft.url);voiceDraft=null;voicePreview.hidden=true;
+    listenVoice.textContent='Escuchar';mic.disabled=!editable;
+  }
+  voiceAudio.onended=()=>{listenVoice.textContent='Escuchar'};
+  listenVoice.onclick=()=>{
+    if(!voiceDraft)return;
+    if(!voiceAudio.paused){voiceAudio.pause();listenVoice.textContent='Escuchar';return}
+    const draft=voiceDraft;
+    voiceAudio.play().then(()=>{if(voiceDraft===draft&&!voiceAudio.paused)listenVoice.textContent='Pausar'})
+      .catch(()=>{if(voiceDraft===draft){info='No se pudo reproducir la nota';statusLine()}});
+  };
+  discardVoice.onclick=()=>{clearVoiceDraft();mic.focus()};
+  sendVoice.onclick=()=>{
+    if(!voiceDraft||!editable||!isActive())return;
+    const {blob,dur,rp}=voiceDraft;clearVoiceDraft();
+    add('voz','',blob,{mt:blob.type,s:blob.size,dur,rp:rp||null});
+    if(reply&&reply===rp){reply=null;renderReply()}
+  };
   let micGesture=null;
   function finishRecording(){
     if(recording?.rec.state==='recording')recording.rec.stop();
   }
   async function startRecording(gesture){
-    if(!editable||requestingMic||recording)return;
+    if(!editable||requestingMic||recording||voiceDraft)return;
     if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){
       info='Este celular no deja grabar audio desde aquí';statusLine();return;
     }
@@ -6933,7 +7026,12 @@ const PJSEC={};DUO.forEach(([id,k])=>PJSEC[k]=id);
         const type=mime(rec.mimeType||mt||'audio/webm'), blob=new Blob(chunks,{type});
         cleanup();
         if(blob.size>limit){info='La nota de voz supera el límite de 8 MB';statusLine();return}
-        if(isActive()&&blob.size&&Date.now()-start>=300)add('voz','',blob,{mt:type,s:blob.size,dur:Math.round((Date.now()-start)/1000)});
+        const elapsed=Date.now()-start;
+        if(isActive()&&blob.size&&elapsed>=300){
+          voiceDraft={blob,dur:Math.round(elapsed/1000),url:URL.createObjectURL(blob),rp:reply};
+          voiceAudio.src=voiceDraft.url;voicePreview.hidden=false;
+          listenVoice.focus({preventScroll:true});mic.disabled=true;
+        }
       };
       rec.start();
       recording={rec,limit:setTimeout(finishRecording,60000)};
@@ -6982,7 +7080,7 @@ const PJSEC={};DUO.forEach(([id,k])=>PJSEC[k]=id);
       },8000);
     }else{
       clearInterval(poll);clearTimeout(seenTimer);seenTimer=null;
-      audioRequest++;audio.pause();finishRecording();
+      audioRequest++;audio.pause();voiceAudio.pause();listenVoice.textContent='Escuchar';finishRecording();
       if(viewer.open)viewer.close();
       if(actions.open)actions.close();
     }
@@ -7235,8 +7333,8 @@ const CAL=(()=>{
       d.innerHTML=`<div class="ev-n"><b>${esc(n)}</b><span>${esc(u)}</span></div><div class="ev-b"><div class="ev-t"></div><div class="ev-d"></div></div>`;
       d.querySelector('.ev-t').textContent=x.t;
       d.querySelector('.ev-d').textContent=CAL.format(x.f,{weekday:'long',day:'numeric',month:'long'})+(x.h?' a las '+hour(x):'');
-      const b=document.createElement('button'); b.className='ev-x'; b.textContent='✕'; b.title='Quitar'; let armed=false;
-      b.onclick=()=>{if(!armed){armed=true;b.textContent='¿Quitar?';b.classList.add('warn');setTimeout(()=>{armed=false;b.textContent='✕';b.classList.remove('warn')},2500);return}if(!EVS.remove(x.id)&&PV_MODE)st.textContent=EVS.preview};
+      const b=document.createElement('button'); b.className='ev-x'; b.textContent='✕'; b.title='Quitar';
+      b.onclick=()=>{confirmAction(b,'Eliminar evento para los dos',()=>{EVS.remove(x.id)})};
       d.append(b); list.append(d);
     });
     if(past){const p=document.createElement('div');p.className='ev-past';p.textContent=past===1?'1 evento ya pasó 💗':past+' eventos ya pasaron 💗';list.append(p)}
@@ -7260,7 +7358,7 @@ const CAL=(()=>{
   const days=$('calDays'), entries=$('calEntries'), dlg=$('calEditor'), form=$('calForm');
   const field=k=>form.elements.namedItem(k);
   const full=f=>format(f,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-  let selected=today(), month=selected.slice(0,7)+'-01', agenda=false, editing=null, chosen, confirmTimer;
+  let selected=today(), month=selected.slice(0,7)+'-01', agenda=false, editing=null, chosen;
   function button(text,fn,cls){
     const b=document.createElement('button');
     b.type='button';b.textContent=text;b.className=cls;b.onclick=fn;return b;
@@ -7281,13 +7379,8 @@ const CAL=(()=>{
     field('h').disabled=field('hf').disabled=all;
     field('h').required=!all;
   }
-  function disarm(){
-    clearTimeout(confirmTimer);
-    delete $('calDelete').dataset.armed;
-    $('calDelete').textContent='Eliminar';
-  }
   function open(f,e){
-    editing=e||null;form.reset();report('');disarm();
+    editing=e||null;form.reset();report('');
     $('calEditorTitle').textContent=e?'Editar evento':'Nuevo evento';
     $('calDelete').hidden=!e;
     for(const k of ['t','f','h','ff','hf','r','n'])field(k).value=e?.[k]||(k==='f'?f:'');
@@ -7300,7 +7393,6 @@ const CAL=(()=>{
     const r=dlg.getBoundingClientRect();
     if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dlg.close();
   }});
-  dlg.addEventListener('close',disarm);
   form.onsubmit=e=>{
     e.preventDefault();
     if(PV_MODE){report(EVS.preview);return}
@@ -7321,11 +7413,8 @@ const CAL=(()=>{
   };
   $('calDelete').onclick=()=>{
     if(PV_MODE){report(EVS.preview);return}
-    const b=$('calDelete');
-    if(!b.dataset.armed){
-      b.dataset.armed='1';b.textContent='¿Eliminar?';confirmTimer=setTimeout(disarm,2500);return;
-    }
-    EVS.remove(editing.id);dlg.close();
+    const id=editing.id;
+    confirmAction($('calDelete'),'Eliminar evento para los dos',()=>{EVS.remove(id);dlg.close()});
   };
   function nextMonth(n){
     const d=date(month);d.setUTCMonth(d.getUTCMonth()+n);
@@ -7604,19 +7693,25 @@ function REACT(btn,x,w,save,what){
       extrano:()=>{const n=LSA('extrano-cache').filter(x=>!x.x&&x.w===OT()&&dayOf(x.a)===td()).length;return n?[NM(OT())+' te extrañó '+(n===1?'1 vez':n+' veces')+' hoy','']:['toca si me extrañas','']},
       horoscopo:()=>['lo que dicen los astros hoy',''],
     };
+    const vis=id=>{const s=$(id);return !!s&&!s.hidden&&!s.classList.contains('oculta')};
+    const noteTarget=()=>vis('buzon')?'buzon':'voz';
     const notaHoy=()=>!!(lastBy('notas-cache',ME())||lastBy('voz-cache',ME()));
+    function todayShortcut(id){
+      if(id==='entrar')return;
+      if(id==='buzon'){GOTO(noteTarget());return}
+      DASH_OPEN(id);
+    }
     const P=[['entrar','👋','Entrar',()=>true],['animo','🌤️','Ánimo',()=>!!lastBy('animo-cache',ME())],['termo','🌡️','Termómetro',()=>!!tm(ME())],
       ['sello','🗓️','Sello',()=>!!sl(ME())],['pregunta','💭','Pregunta',()=>!!pq(ME())],['buzon','💌','Notita o voz',notaHoy]];
     function render(){
       const g=$('tbGrid'); g.innerHTML='';
       D.forEach(([id,ic,tt])=>{const s=$(id);if(!s||s.hidden||s.classList.contains('oculta'))return;let r=['',''];try{r=ST[id]()}catch(e){}
         const b=mk('button','tb-t'+(r[1]?' '+r[1]:''));b.type='button';b.append(mk('span','tb-i',ic),mk('b',null,tt),mk('small',null,r[0]));b.onclick=()=>DASH_OPEN(id);g.append(b)});
-      const vis=id=>{const s=$(id);return !s||(!s.hidden&&!s.classList.contains('oculta'))};
-      const it=P.filter(p=>p[0]==='entrar'||vis(p[0])).map(p=>{let ok=false;try{ok=p[3]()}catch(e){}return [p,ok]}), done=it.filter(x=>x[1]).length, pct=Math.round(done/it.length*100);
+      const it=P.filter(p=>p[0]==='entrar'||vis(p[0]==='buzon'?noteTarget():p[0])).map(p=>{let ok=false;try{ok=p[3]()}catch(e){}return [p,ok]}), done=it.filter(x=>x[1]).length, pct=Math.round(done/it.length*100);
       const pr=$('tbProg'); pr.innerHTML='';
       const ring=mk('div','tb-ring'); ring.style.background=`conic-gradient(var(--acento) ${pct}%, var(--borde) 0)`; ring.append(mk('b',null,done+'/'+it.length));
       const r=mk('div','tb-r'); r.append(mk('div','tb-h',done===it.length?'¡Todo listo por hoy! 💞':'Hoy te falta…'));
-      const ch=mk('div','tb-ch'); it.forEach(([p,ok])=>{const c=mk('button',ok?'ok':'',(ok?'✓ ':p[1]+' ')+p[2]);c.type='button';if(ok)c.disabled=true;else c.onclick=()=>p[0]==='buzon'?GOTO('buzon'):DASH_OPEN(p[0]);ch.append(c)});
+      const ch=mk('div','tb-ch'); it.forEach(([p,ok])=>{const c=mk('button',ok?'ok':'',(ok?'✓ ':p[1]+' ')+p[2]);c.type='button';c.onclick=()=>todayShortcut(p[0]);ch.append(c)});
       r.append(ch); pr.append(ring,r);
     }
     render(); window.TB_RENDER=render;
@@ -7789,7 +7884,7 @@ function REACT(btn,x,w,save,what){
       const l=mk('div','hi-l'); (all?E:E.slice(0,10)).forEach(x=>{
         const r=mk('div','hi-e'+(x.sm?' sm':'')), c=mk('div','card');
         c.append(mk('small',null,new Date(x.d+'T12:00:00').toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'})),mk('div',null,x.t));
-        if(x.own&&x.own.w===ME()){const del=mk('button','hi-x','✕');del.type='button';let armed=false;del.onclick=()=>{if(!armed){armed=true;del.textContent='¿Borrar?';setTimeout(()=>{armed=false;del.textContent='✕'},2500);return}x.own.x=1;x.own.u=Date.now();S.save()};c.prepend(del)}
+        if(x.own&&x.own.w===ME()){const del=mk('button','hi-x','✕');del.type='button';del.onclick=()=>{confirmAction(del,'Borrar para los dos',()=>deleteSharedItem(S,x.own.id))};c.prepend(del)}
         if(x.g){const im=mk('img');im.alt='';pic(x.g,u=>im.src=u);c.append(im)}
         r.append(mk('span',null,x.e),c); l.append(r)});
       box.append(l);
@@ -7886,7 +7981,7 @@ function REACT(btn,x,w,save,what){
       c.append(g);
       if(sel!=null){const t=L[sel], m=mark(r,sel), s=mk('div','bg-s');s.append(mk('div','t',(m?'✓ ':'')+t));
         if(m){if(m.g){const im=mk('img');im.alt='';pic(m.g,u=>im.src=u);s.append(im)}s.append(mk('div','tr-w','La marcó '+NM(m.w)+' el '+fmtDia(m.a)));
-          const un=mk('button','pq-ed','Desmarcar');un.type='button';let armed=false;un.onclick=()=>{if(!armed){armed=true;un.textContent='¿Seguro?';setTimeout(()=>{armed=false;un.textContent='Desmarcar'},2500);return}m.x=1;m.u=Date.now();S.save()};s.append(un)}
+          const un=mk('button','pq-ed','Desmarcar');un.type='button';un.onclick=()=>{confirmAction(un,'Desmarcar',()=>deleteSharedItem(S,m.id))};s.append(un)}
         else{const fi=mk('input');fi.type='file';fi.accept='image/*';fi.hidden=true;
           const bp=mk('button','btn small',busy?'Subiendo… 📷':'📷 Marcar con foto'), bn=mk('button','btn small alt','✓ Marcar sin foto');bp.type=bn.type='button';bp.disabled=busy;
           bp.onclick=()=>fi.click(); bn.onclick=()=>{setMark(r,sel,t,'');sel=null;render()};
@@ -7905,6 +8000,8 @@ function REACT(btn,x,w,save,what){
 /* ---------- Índice: todas las secciones ---------- */
 (function(){
   const TN={inicio:'🏠 Inicio',nosotros:'💑 Nosotros',cartas:'💌 Cartas',juegos:'🎮 Juegos',planes:'📝 Planes',parajon:VIEWER()==='yo'?'💙 De '+C.ella:'💙 Para '+C.yo,avisos:'🔔 Avisos'};
+  const aliases={chat:'mensajes chat platicar',vales:'vales cupones',cancion:'música canciones canción',
+    momentos:'fotos galería',carta:'cartas',cartames:'cartas',abrela:'cartas',avisos:'avisos campana'};
   const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
   window.IDX_OPEN=()=>{
     const ov=document.createElement('div');ov.className='idx-ov';const p=document.createElement('div');p.className='idx-p';
@@ -7915,11 +8012,15 @@ function REACT(btn,x,w,save,what){
     const G=(window.TABNAV&&TABNAV.GRP)||{};
     function draw(){l.innerHTML='';const q=norm(i.value.trim());let last='';
       secs.forEach(s=>{const h=s.querySelector(':scope>h2').textContent.trim(),sub=(s.querySelector(':scope>.sub')||{}).textContent||'';
-        if(q&&!norm(h+' '+sub).includes(q))return;
+        if(q&&!norm(h+' '+sub+' '+(aliases[s.id]||'')).includes(q))return;
         const t=s.dataset.tab||'inicio';if(t!==last){last=t;const g=document.createElement('div');g.className='idx-g';g.textContent=TN[t]||t;l.append(g)}
         const gl=((G[t]||[]).find(g=>g[0]===s.dataset.grp)||[])[1];
         const b=document.createElement('button');b.type='button';b.textContent=h;if(gl&&(G[t]||[]).length>1){const sm=document.createElement('small');sm.textContent=gl;b.append(sm)}
         b.onclick=()=>{ov.remove();setTimeout(()=>GOTO(s.id),30)};l.append(b)});
+      if(!q||norm(aliases.avisos).includes(q)){
+        const b=h('button',{type:'button',onclick:()=>{ov.remove();document.querySelector('.bell')?.click()}},'🔔 Avisos');
+        l.append(b);
+      }
       if(!l.children.length){const e=document.createElement('div');e.className='idx-g';e.textContent='No encontré nada con eso';l.append(e)}}
     i.oninput=draw; draw();
     ov.onclick=e=>{if(e.target===ov)ov.remove()};
@@ -8162,8 +8263,8 @@ function claimSongAudio(stop){
 }
 function makeLetraSync(ta,getAudioURL,onChange,{shared=false}={}){
   const missingAudio=shared?'Primero elige un archivo de audio.':'Primero sube la canción (MP3).';
-  const saveHint=shared?'Toca «Guardar» para compartirla.':'Toca «Guardar cambios».';
-  const complete='✅ Letra sincronizada. '+(shared?saveHint:'Toca «Guardar cambios» para que aparezca en la app.');
+  const saveHint=shared?'Toca «Guardar» para compartirla.':'Toca «Publicar cambios».';
+  const complete='✅ Letra sincronizada. '+(shared?saveHint:'Toca «Publicar cambios» para que aparezca en la app.');
   const msg=h('div',{class:'ed-note',role:'status'}), box=h('div',{style:'display:none;margin-top:10px;border:1.5px dashed var(--borde);border-radius:14px;padding:12px'});
   const au=h('audio',{controls:true,preload:'none',style:'width:100%'});
   const now=h('div',{style:'margin:10px 0 6px;font-weight:700;text-align:center;min-height:2.6em'}), nxt=h('div',{style:'opacity:.6;text-align:center;font-size:13px;min-height:1.4em'});
@@ -8223,7 +8324,7 @@ function initEditor(){
   }
   function grpShown(i){for(let j=i+1;j<SCHEMA.length&&!SCHEMA[j].g;j++){if(!inlineEl(SCHEMA[j])||emptyEnt(SCHEMA[j]))return true}return false}
   let D=JSON.parse(JSON.stringify(CUR)), dirty=false;
-  const markDirty=()=>{dirty=true;saveBtn.textContent='Guardar cambios •'};
+  const markDirty=()=>{dirty=true;saveBtn.textContent='Publicar cambios •'};
   document.body.classList.add('editing');
   document.body.append(h('div',{class:'ed-bar'},'✏️ Modo edición. Tus cambios van directo a la página publicada'));
   /* alto real de la barra (con la página inactiva ocupa dos renglones): lo de arriba se acomoda debajo */
@@ -8234,7 +8335,7 @@ function initEditor(){
     document.body.append(pw);
   }
   const status=h('div',{class:'ed-status'});
-  const saveBtn=h('button',{class:'ed-save',onclick:()=>save()},'Guardar cambios');
+  const saveBtn=h('button',{class:'ed-save',onclick:()=>save()},'Publicar cambios');
   const body=h('div',{class:'ed-body'});
   const panel=h('aside',{class:'ed-panel'},
     h('div',{class:'ed-head'},h('div',null,h('div',{class:'ed-title'},'Editar tu página'),h('div',{class:'ed-subt'},'Al guardar, Ale ve los cambios en cuanto abre o recarga la app.'),
@@ -8317,7 +8418,7 @@ function initEditor(){
       if(host){
         const key='sec-ed-'+sec.t; let open=false; try{open=sessionStorage.getItem(key)==='1'}catch(e){}
         const st=h('div',{class:'ed-status'},'Se aplica al guardar. La app se recarga');
-        const sb=h('button',{class:'ed-btn',onclick:()=>save(sec.sec)},'💾 Guardar cambios');
+        const sb=h('button',{class:'ed-btn',title:'Publica todos los cambios del borrador, incluidos los de otras secciones',onclick:()=>save(sec.sec)},'💾 Publicar todos los cambios');
         inSt.push(st); inBtn.push(sb);
         const pvb=h('button',{class:'ed-btn pv-b',type:'button',onclick:()=>openPV(sec.sec,sec.t)},'👁️ Ver como lo ve '+(CUR.ella||'Ale'));
         const card=h('div',{class:'sec-ed'+(open?' open':'')});
@@ -8340,7 +8441,7 @@ function initEditor(){
         desinstalar.disabled=!D.inactiva;
         desinstalar.checked=!!(D.inactiva&&D.inactivaDesinstalar);
         document.body.classList.toggle('ed-inactiva',!!D.inactiva)};
-      const changed=()=>{markDirty();paint();st.textContent+=' Se aplica cuando toques «Guardar cambios».'};
+      const changed=()=>{markDirty();paint();st.textContent+=' Se aplica cuando toques «Publicar cambios».'};
       tg.onclick=()=>{D.inactiva=!D.inactiva;if(!D.inactiva)D.inactivaDesinstalar=false;changed()};
       desinstalar.onchange=()=>{if(!D.inactiva)return;D.inactivaDesinstalar=desinstalar.checked;changed()};
       const t1=h('input',{class:'ed-in',value:D.inactivaTitulo||'Página inactiva'});t1.addEventListener('input',()=>{D.inactivaTitulo=t1.value;markDirty()});
@@ -8359,7 +8460,7 @@ function initEditor(){
       const cb=(f,w)=>{const c=h('input',{type:'checkbox'});const o=A[f]||{};c.checked=w==='yo'?o.yo!==false:o.ella===true;c.addEventListener('change',()=>{A[f]=A[f]||{};A[f][w]=c.checked;markDirty()});return h('label',{style:'display:flex;gap:6px;align-items:center;font-size:13px;font-weight:600'},c,w==='yo'?'Yo veo lo de '+E:E+' ve lo mío')};
       const list=h('div',null); rows.forEach(([f,t,d])=>list.append(h('div',{style:'padding:10px 0;border-top:1px solid rgba(247,198,211,.15)'},h('div',{style:'font-weight:800;font-size:14.5px'},t),h('div',{class:'ed-note',style:'margin:2px 0 6px'},d),h('div',{style:'display:flex;flex-wrap:wrap;gap:6px 16px'},cb(f,'yo'),cb(f,'ella')))));
       const di=h('input',{class:'ed-in',type:'number',min:'1',max:'30',value:String((A.inactiva||{}).dias||3),style:'max-width:90px'}); di.addEventListener('input',()=>{A.inactiva=A.inactiva||{};A.inactiva.dias=Math.max(1,Math.min(30,parseInt(di.value)||3));markDirty()});
-      body.append(section('👀 '+sec.t,[h('div',{class:'ed-note'},'Activa o apaga cada cosa por separado. «Yo veo lo de '+E+'» es lo que tú ves de ella; «'+E+' ve lo mío» es lo que ella ve de ti. Lo de cada quien solo se guarda si al otro le toca verlo, y todo va cifrado. Se aplica cuando toques «Guardar cambios».'),list,
+      body.append(section('👀 '+sec.t,[h('div',{class:'ed-note'},'Activa o apaga cada cosa por separado. «Yo veo lo de '+E+'» es lo que tú ves de ella; «'+E+' ve lo mío» es lo que ella ve de ti. Lo de cada quien solo se guarda si al otro le toca verlo, y todo va cifrado. Se aplica cuando toques «Publicar cambios».'),list,
         h('div',{style:'display:flex;align-items:center;gap:10px;margin-top:8px'},h('span',{style:'font-weight:700;font-size:14px'},'Avisar cuando lleve estos días sin entrar:'),di)]));
       return;
     }
@@ -8371,7 +8472,7 @@ function initEditor(){
       D.fechasVer=(D.fechasVer&&typeof D.fechasVer==='object'&&!Array.isArray(D.fechasVer))?D.fechasVer:{};
       const FECHAS=['cumple','cumpleyo','aniversario','sanvalentin'];
       const cnt=h('div',{class:'ed-note'}), list=h('div',null);
-      const paintC=ch=>{const n=Object.values(D.ocultas).filter(Boolean).length;cnt.textContent=(n?('Tienes '+n+(n===1?' sección oculta.':' secciones ocultas.')):'Todas las secciones están visibles.')+(ch?' Se aplica cuando toques «Guardar cambios».':'')};
+      const paintC=ch=>{const n=Object.values(D.ocultas).filter(Boolean).length;cnt.textContent=(n?('Tienes '+n+(n===1?' sección oculta.':' secciones ocultas.')):'Todas las secciones están visibles.')+(ch?' Se aplica cuando toques «Publicar cambios».':'')};
       let last='';
       const rows=secs.map(x=>({id:x.id,t:x.dataset.tab||'inicio',n:x.id==='tablero'?'☀️ Hoy (tablero y «Hoy te falta»)':x.querySelector(':scope>h2').textContent.trim()}));
       const hoyI=rows.findIndex(r=>r.t==='inicio'); rows.splice(Math.max(0,hoyI),0,{id:'hoy',t:'inicio',n:'💬 Mensaje del día'});
@@ -8409,7 +8510,7 @@ function initEditor(){
           const gen=h('button',{class:'ed-btn',style:'background:#7a6168',onclick:()=>{const r=[...crypto.getRandomValues(new Uint8Array(15))].map(x=>'abcdefghijkmnpqrstuvwxyz23456789'[x%32]).join('');t.value='nl-'+r;A.ntfy=t.value;markDirty()}},'Generar nombre secreto');
           return h('div',null,h('label',{class:'ed-lab'},h('span',null,'🔔 Nombre secreto para la notificación en tu celular (app ntfy)'),t),gen,
             h('details',{class:'ed-how',open:!A.ntfy},h('summary',null,'¿Cómo activo las notificaciones?'),h('ol',{html:
-              '<li>Toca <b>Generar nombre secreto</b> y luego <b>Guardar cambios</b>.</li>'+
+              '<li>Toca <b>Generar nombre secreto</b> y luego <b>Publicar cambios</b>.</li>'+
               '<li>Instala la app <b>ntfy</b> en tu celular (Play Store o App Store, es gratis y no pide cuenta).</li>'+
               '<li>En ntfy toca <b>＋</b> (Subscribe to topic) y escribe <b>exactamente</b> el nombre secreto de arriba. Deja el servidor como viene (ntfy.sh).</li>'+
               '<li>Regresa aquí y toca <b>Enviar prueba</b>: te debe llegar una notificación.</li>'+
@@ -8424,7 +8525,7 @@ function initEditor(){
         h('div',{class:'ed-note',html:'Nota: el texto del aviso (ej. «Ale canjeó un vale: Un masaje») pasa por el servidor de ntfy; el resto de la app sigue cifrado.'}),
         (()=>{const t=inp('ntfyElla','toca «Generar» abajo'); const m2=h('div',{class:'ed-note'});
           const ok=(x,good)=>{m2.textContent=x;m2.className='ed-note '+(good?'ok':'bad')};
-          const gen=h('button',{class:'ed-btn',style:'background:#7a6168',onclick:()=>{const r=[...crypto.getRandomValues(new Uint8Array(15))].map(x=>'abcdefghijkmnpqrstuvwxyz23456789'[x%32]).join('');t.value='al-'+r;A.ntfyElla=t.value;markDirty();ok('Listo. Toca «Guardar cambios»: su app lo toma sola la próxima vez que la abra.',true)}},'Generar');
+          const gen=h('button',{class:'ed-btn',style:'background:#7a6168',onclick:()=>{const r=[...crypto.getRandomValues(new Uint8Array(15))].map(x=>'abcdefghijkmnpqrstuvwxyz23456789'[x%32]).join('');t.value='al-'+r;A.ntfyElla=t.value;markDirty();ok('Listo. Toca «Publicar cambios»: su app lo toma sola la próxima vez que la abra.',true)}},'Generar');
           const send=async(title,message)=>{if(!A.ntfyElla){ok('Primero toca «Generar» y guarda.',false);return}
             try{const r=await NTFY({topic:A.ntfyElla,title,message,tags:['love_letter'],priority:4,claro:true});ok(r.ok?'✅ Enviado a su celular.':'No se pudo enviar.',r.ok)}catch(e){ok('No se pudo enviar.',false)}};
           const cm=h('input',{class:'ed-in',placeholder:'Ej. Te dejé algo en nuestro lugar 💌',maxlength:200});
@@ -8481,7 +8582,7 @@ function initEditor(){
             gist=(await r.json()).id;
           }
           D.kanban={gist,token:t};if(prevVence)D.kanban.vence=prevVence;markDirty();
-          msg.textContent='✅ Listo. Toca «Guardar cambios» para activarlo en el celular de Ale.';msg.className='ed-note ok';
+          msg.textContent='✅ Listo. Toca «Publicar cambios» para activarlo en el celular de Ale.';msg.className='ed-note ok';
         }catch(e){msg.textContent='No se pudo activar: '+e.message+'.';msg.className='ed-note bad'}
       }
       body.append(section('📝 '+sec.t,[
@@ -8558,12 +8659,11 @@ function initEditor(){
     if(sec.special==='reset'){
       const E=D.ella||'Ale', Y=D.yo||'Jon';
       const msg=h('div',{class:'ed-note'});
-      const done=(wrap,note)=>{markDirty();msg.textContent='Listo: '+note+' Se aplicará cuando toques «Guardar cambios».';msg.className='ed-note ok';wrap.after(msg)};
+      const done=(wrap,note)=>{markDirty();msg.textContent='Listo: '+note+' Se aplicará cuando toques «Publicar cambios».';msg.className='ed-note ok';wrap.after(msg)};
       const item=(b,note)=>h('div',{class:'rs-i'},b,h('div',{class:'rs-n'},note));
       const bt=(label,fn,note)=>{let w;const b=h('button',{class:'ed-btn rs-b',onclick:()=>{fn();done(w,note)}},label);w=item(b,note);return w};
-      const btD=(label,fn,note,cls)=>{let armed=false,w;const b=h('button',{class:'ed-btn rs-b del'+(cls?' '+cls:''),onclick:()=>{
-          if(!armed){armed=true;b.textContent='¿Seguro? Toca otra vez para confirmar';setTimeout(()=>{armed=false;b.textContent=label},3000);return}
-          armed=false;b.textContent=label;fn();done(w,note)}},label);w=item(b,note);return w};
+      const btD=(label,fn,note,cls)=>{const b=h('button',{class:'ed-btn rs-b del'+(cls?' '+cls:'')},label),w=item(b,note);
+        b.onclick=()=>confirmAction(b,label,()=>{fn();done(w,note)},note);return w};
       const rs=(k,v)=>()=>{D[k]=Date.now()};
       const file=f=>()=>{D.resets=Object.assign({},D.resets,{[f]:Date.now()})};
       const R=(l,k,n)=>bt('↺ '+l,rs(k),n);
@@ -8624,7 +8724,7 @@ function initEditor(){
         h('div',{class:'ed-flab'},'⚠️ Reiniciar todo'),
         btD('⚠️ Reiniciar todo',()=>{D.reinicio=String(Date.now());D.rpev=D.rper=D.rpec=Date.now()},'vales sin usar, cartas sin abrir, rasca y gana, ruleta y «¿Cómo te sientes hoy?» listos para usarse otra vez (planes, notitas, eventos y fotos no se borran).','all'));
       body.append(section('🔄 '+sec.t,[
-        h('div',{class:'ed-note'},'Hay dos tipos de botón: ↺ Reiniciar deja algo como nuevo sin borrar lo que escribieron (vales sin canjear, cartas sin abrir…). 🗑️ Borrar quita lo que hay en esa sección para los dos y pide tocar dos veces. Nada se aplica hasta que toques «Guardar cambios».'),
+        h('div',{class:'ed-note'},'Hay dos tipos de botón: ↺ Reiniciar deja algo como nuevo sin borrar lo que escribieron (vales sin canjear, cartas sin abrir…). 🗑️ Borrar quita lo que hay en esa sección para los dos y pide confirmación. Nada se aplica hasta que toques «Publicar cambios».'),
         ...groups,danger]));
       return;
     }
@@ -8722,7 +8822,7 @@ function initEditor(){
           if(!r.ok)throw new Error('GitHub respondió '+r.status);
           const u=URL.createObjectURL(new Blob([bytes],{type:'audio/mpeg'}));PHOTO_CACHE.set(name,u);clearPrev();prev.src=u;prev.hidden=false;
           setP(D,path,name);markDirty();render();
-          msg.textContent='✅ Canción subida. Toca «Guardar cambios» para que aparezca en la app.';msg.className='ed-note ok';
+          msg.textContent='✅ Canción subida. Toca «Publicar cambios» para que aparezca en la app.';msg.className='ed-note ok';
         }catch(e){msg.textContent='No pude subir la canción: '+e.message;msg.className='ed-note bad'}
       });
       render(); wrap.append(row,prev,file,msg);
@@ -8753,17 +8853,17 @@ function initEditor(){
             D.fotos.push(name);markDirty();render();
           }catch(e){msg.textContent='No pude subir «'+files[k].name+'»: '+e.message+'. Si es HEIC, conviértela a JPG.';msg.className='ed-note bad';return}
         }
-        msg.textContent='✅ Fotos subidas. Toca «Guardar cambios» para que aparezcan en la app.';msg.className='ed-note ok';
+        msg.textContent='✅ Fotos subidas. Toca «Publicar cambios» para que aparezcan en la app.';msg.className='ed-note ok';
       }
       render(); wrap.append(grid,file,msg);
     }
     return wrap;
   }
   function tools(arr,i,render){
-    const b=(t,fn,title)=>h('button',{class:'ed-tool',title,onclick:e=>{e.preventDefault();fn();markDirty();render()}},t);
+    const b=(t,fn,title)=>h('button',{type:'button',class:'ed-tool',title,'aria-label':title,onclick:e=>{e.preventDefault();fn();markDirty();render()}},t);
     return h('div',{class:'ed-tools'},
-      b('↑',()=>{if(i>0)[arr[i-1],arr[i]]=[arr[i],arr[i-1]]},'Subir'),
-      b('↓',()=>{if(i<arr.length-1)[arr[i+1],arr[i]]=[arr[i],arr[i+1]]},'Bajar'),
+      b('↑',()=>{if(i>0)[arr[i-1],arr[i]]=[arr[i],arr[i-1]]},'Mover arriba'),
+      b('↓',()=>{if(i<arr.length-1)[arr[i+1],arr[i]]=[arr[i],arr[i+1]]},'Mover abajo'),
       b('✕',()=>{arr.splice(i,1)},'Quitar'));
   }
   async function shrink(f){
