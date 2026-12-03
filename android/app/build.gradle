@@ -7,7 +7,7 @@ android {
     minSdk 24
     targetSdk 34
     versionCode Integer.parseInt(System.getenv('VC') ?: '1')
-    versionName '1.' + (System.getenv('VC') ?: '1')
+    versionName (System.getenv('VN') ?: ('1.' + (System.getenv('VC') ?: '1')))
   }
   signingConfigs {
     // La llave vive SOLO en los secretos de GitHub (NL_SIGN); nunca en el repo

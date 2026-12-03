@@ -645,6 +645,18 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public int appVersion() { if (!fromOurPage()) { return 0; } try { android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0); return (int) (Build.VERSION.SDK_INT >= 28 ? pi.getLongVersionCode() : pi.versionCode); } catch (Exception e) { return 0; } }
 
+        @JavascriptInterface
+        public String appVersionName() {
+            return fromOurPage() ? BuildConfig.VERSION_NAME : "";
+        }
+
+        @JavascriptInterface
+        public boolean startManualUpdate(int vc) {
+            if (!fromOurPage()) return false;
+            runOnUiThread(() -> Updater.checkManual(MainActivity.this, vc));
+            return true;
+        }
+
         /* ---- Widgets: distancia, cómo está y cuenta regresiva ---- */
 
         @JavascriptInterface

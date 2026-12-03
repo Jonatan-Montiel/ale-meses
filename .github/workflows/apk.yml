@@ -32,12 +32,29 @@ jobs:
           P="${NL_SIGN%%:*}"; echo "::add-mask::$P"
           printf %s "${NL_SIGN#*:}" | tr -d ' \n\r' | base64 -d > "$RUNNER_TEMP/nl.jks"
           echo "NL_KEY_PASS=$P" >> "$GITHUB_ENV"
+      - name: Calcular nombre de la próxima APK
+        env:
+          VC: ${{ github.run_number }}
+        run: |
+          git fetch -q origin +refs/heads/main:refs/remotes/origin/main
+          git show origin/main:dl/version.json | python3 -c '
+          import json, os, re, sys
+
+          published = json.load(sys.stdin)
+          if int(os.environ["VC"]) <= published["vc"]:
+              sys.exit("El código de esta ejecución ya se publicó o quedó atrás")
+          previous = re.fullmatch(r"1\.0\.0\.([0-9]+)", published.get("vn", ""))
+          number = int(previous[1]) + 1 if previous else 1
+          print(f"VN=1.0.0.{number}")
+          ' >> "$GITHUB_ENV"
       - name: Construir APK
         working-directory: android
         env:
           VC: ${{ github.run_number }}
           NL_KS: ${{ runner.temp }}/nl.jks
-        run: gradle assembleAleRelease assembleJonRelease --no-daemon --stacktrace 2>&1 | tee build.log
+        run: |
+          set -o pipefail
+          gradle assembleAleRelease assembleJonRelease --no-daemon --stacktrace 2>&1 | tee build.log
       - name: Preparar archivo
         run: |
           cp android/app/build/outputs/apk/ale/release/app-ale-release.apk nuestro-lugar.apk
@@ -83,8 +100,10 @@ jobs:
         uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:
           tag_name: apk
-          name: Nuestro lugar (Android)
-          body: "App de Android de nuestro lugar 💗 (vc=${{ github.run_number }})"
+          name: Nuestro lugar (Android) ${{ env.VN }}
+          body: |
+            App ${{ env.VN }} lista para descargar (vc ${{ github.run_number }})
+            <!-- vc=${{ github.run_number }} -->
           files: |
             nuestro-lugar.apk
             nuestro-lugar-jon.apk
@@ -94,11 +113,18 @@ jobs:
       - name: Publicar copia para descargar desde Vercel (dl/)
         run: |
           git config user.name ci && git config user.email ci@users.noreply.github.com
-          git fetch -q origin main && git checkout -q -B pub origin/main
+          git fetch -q origin +refs/heads/main:refs/remotes/origin/main
+          git checkout -q -B pub origin/main
           mkdir -p dl && cp nuestro-lugar.apk nuestro-lugar-jon.apk nuestro-lugar.apk.sha256 nuestro-lugar-jon.apk.sha256 dl/
-          # version.json: "vc" como siempre (la página y las apps viejas solo leen ese campo) + "sha" (aditivo)
+          # "vn" es aditivo. Las apps anteriores siguen leyendo "vc" y "sha".
           SA=$(cut -d' ' -f1 nuestro-lugar.apk.sha256); SJ=$(cut -d' ' -f1 nuestro-lugar-jon.apk.sha256)
-          printf '{"vc":%s,"sha":{"nuestro-lugar.apk":"%s","nuestro-lugar-jon.apk":"%s"}}\n' "${{ github.run_number }}" "$SA" "$SJ" > dl/version.json
-          git add dl && git commit -qm "App v${{ github.run_number }} lista para descargar"
-          for i in 1 2 3 4; do git push -q origin pub:main && break; sleep 5; git fetch -q origin main && git rebase -q origin/main; done
-          git checkout -q ${{ github.sha }}
+          printf '{"vc":%s,"vn":"%s","sha":{"nuestro-lugar.apk":"%s","nuestro-lugar-jon.apk":"%s"}}\n' "${{ github.run_number }}" "$VN" "$SA" "$SJ" > dl/version.json
+          git add dl
+          git commit -qm "App $VN lista para descargar (vc ${{ github.run_number }})"
+          for i in 1 2 3 4; do
+            if git push -q origin pub:main; then exit 0; fi
+            sleep 5
+            git fetch -q origin +refs/heads/main:refs/remotes/origin/main
+            git rebase -q origin/main
+          done
+          exit 1

@@ -78,11 +78,16 @@ class Updater {
     static final AtomicBoolean busy = new AtomicBoolean(false);
     /** Flujo manual («Actualizar»): hay uno en curso / se espera la respuesta del instalador / diálogo de avance. */
     static final AtomicBoolean manualBusy = new AtomicBoolean(false);
+    static volatile boolean manualGuideOpen = false;
     static volatile boolean awaiting = false;
     static volatile AlertDialog prog = null;
     static volatile String lastInstallErr = "";
 
-    static class Remote { long vc = -1; String url, sha, src; }
+    static class Remote { long vc = -1; String url, sha, src, vn; }
+
+    static String versionLabel(long vc, String vn) {
+        return vn == null || vn.isEmpty() ? "v" + vc : vn;
+    }
 
     interface Step { void on(String s); }
 
@@ -197,7 +202,7 @@ class Updater {
         for (String s : SRC) {
             try {
                 JSONObject o = new JSONObject(get(s));
-                r.vc = o.getLong("vc"); r.url = s.replace("version.json", apk); r.src = s;
+                r.vc = o.getLong("vc"); r.url = s.replace("version.json", apk); r.src = s; r.vn = o.optString("vn", "");
                 JSONObject h = o.optJSONObject("sha"); // campo aditivo del CI: {"nuestro-lugar.apk":"<sha256>", ...}
                 if (h != null) { String x = h.optString(apk, ""); if (x.matches("[0-9a-fA-F]{64}")) r.sha = x.toLowerCase(Locale.ROOT); }
                 break;
@@ -207,8 +212,11 @@ class Updater {
         if (r.vc < 0) {
             try {
                 JSONObject o = new JSONObject(get(API, false));
-                Matcher m = Pattern.compile("vc=(\\d+)").matcher(o.optString("body", ""));
+                String body = o.optString("body", "");
+                Matcher m = Pattern.compile("vc=(\\d+)").matcher(body);
                 if (m.find()) r.vc = Long.parseLong(m.group(1));
+                Matcher name = Pattern.compile("App (1\\.0\\.0\\.[0-9]+) ").matcher(body);
+                if (name.find()) r.vn = name.group(1);
                 JSONArray as = o.optJSONArray("assets");
                 for (int i = 0; as != null && i < as.length(); i++) if (apk.equals(as.getJSONObject(i).optString("name"))) r.url = as.getJSONObject(i).optString("browser_download_url");
                 r.src = API; viaApi = true;
@@ -253,7 +261,7 @@ class Updater {
 
     static void cleanup(Context c) {
         try { File[] fs = dir(c).listFiles(); if (fs != null) for (File f : fs) f.delete(); } catch (Exception ignored) { }
-        try { Loc.sp(c).edit().remove("upd-staged").remove("upd-sha").apply(); } catch (Exception ignored) { }
+        try { Loc.sp(c).edit().remove("upd-staged").remove("upd-staged-vn").remove("upd-sha").apply(); } catch (Exception ignored) { }
     }
 
     static String hex(byte[] b) { StringBuilder s = new StringBuilder(); for (byte x : b) s.append(String.format("%02x", x)); return s.toString(); }
@@ -403,17 +411,17 @@ class Updater {
         }
     }
 
-    static void commitSilent(Context c, File f, long vc) {
+    static void commitSilent(Context c, File f, long vc, String vn) {
         SharedPreferences sp = Loc.sp(c);
         sp.edit().putInt("upd-n", sp.getInt("upd-n", 0) + 1).apply(); // intentos; con 2 se pasa al aviso con un toque
         Log.i(T, "instalando v" + vc + " sin preguntar");
-        rec(c, "instalando sin preguntar (v" + vc + ")", null);
+        rec(c, "instalando sin preguntar (" + versionLabel(vc, vn) + ")", null);
         if (!installApk(c, f, true)) rec(c, "falló la instalación automática", lastInstallErr);
     }
 
     /** Al salir de la app (pantalla apagada, inicio…): si ya hay una versión lista y verificada, se instala sin molestar. */
     static void onLeave(final Context c) {
-        if (isEmulator() || !canSilent(c)) return;
+        if (manualGuideOpen || manualBusy.get() || isEmulator() || !canSilent(c)) return;
         final SharedPreferences sp = Loc.sp(c);
         final long sv = sp.getLong("upd-staged", 0);
         if (sv <= Beat.vc(c) || sp.getLong("upd-cv", 0) != sv || sp.getInt("upd-n", 0) >= 2) return;
@@ -422,8 +430,8 @@ class Updater {
             try {
                 File f = staged(c, sv);
                 Remote r = new Remote(); r.vc = sv; String x = sp.getString("upd-sha", ""); r.sha = x.isEmpty() ? null : x;
-                if (Notif.appVisible || !batteryOk(c)) return;
-                if (verify(c, f, r) == null) commitSilent(c, f, sv);
+                if (Notif.appVisible || manualGuideOpen || !batteryOk(c)) return;
+                if (verify(c, f, r) == null) commitSilent(c, f, sv, sp.getString("upd-staged-vn", ""));
             } catch (Throwable t) { Log.i(T, "onLeave: " + t); }
             finally { busy.set(false); }
         }).start();
@@ -450,13 +458,35 @@ class Updater {
         }).start();
     }
 
+    /** Desde el botón «Buscar actualización»: usa las fuentes y verificaciones nativas. */
+    static void checkManual(final Activity a, final int expectedVc) {
+        if (isEmulator() || a.isFinishing() || a.isDestroyed()) return;
+        if (!busy.compareAndSet(false, true)) {
+            Toast.makeText(a, "Ya se está revisando una actualización. Intenta en un momento.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        new Thread(() -> {
+            Remote r;
+            try { r = fetchRemote(); }
+            finally { busy.set(false); }
+            a.runOnUiThread(() -> {
+                if (a.isFinishing() || a.isDestroyed()) return;
+                if (r == null || r.url == null || r.vc < expectedVc) {
+                    Toast.makeText(a, "No pude encontrar la actualización. Intenta de nuevo en un momento.", Toast.LENGTH_LONG).show();
+                } else if (r.vc > Beat.vc(a)) {
+                    manual(a, r);
+                }
+            });
+        }).start();
+    }
+
     /** Desde PollJob (ya en un hilo aparte): máximo cada 6 h, o en cada vuelta si ya hay una versión descargada esperando para instalarse. */
     static void background(Context c) {
         SharedPreferences sp = Loc.sp(c);
         long now = System.currentTimeMillis();
         boolean waiting = sp.getLong("upd-staged", 0) > Beat.vc(c) && sp.getInt("upd-n", 0) < 2;
         if (!waiting && now - sp.getLong("upd-bg", 0) < BG_EVERY) return;
-        if (Notif.appVisible) return;
+        if (Notif.appVisible || manualGuideOpen || manualBusy.get()) return;
         if (!busy.compareAndSet(false, true)) return;
         try {
             sp.edit().putLong("upd-bg", now).apply();
@@ -474,17 +504,17 @@ class Updater {
         if (r == null) return false;
         if (r.vc <= local || r.url == null) { if (sp.getLong("upd-staged", 0) != 0) cleanup(c); return true; }
         if (isEmulator()) { Log.i(T, "emulador: no se descarga ni se instala"); return true; }
-        if (sp.getLong("upd-cv", 0) != r.vc) sp.edit().putLong("upd-cv", r.vc).putInt("upd-n", 0).putInt("upd-d", 0).remove("upd-staged").remove("upd-sha").apply();
+        if (sp.getLong("upd-cv", 0) != r.vc) sp.edit().putLong("upd-cv", r.vc).putInt("upd-n", 0).putInt("upd-d", 0).remove("upd-staged").remove("upd-staged-vn").remove("upd-sha").apply();
         boolean silent = canSilent(c) && sp.getInt("upd-n", 0) < 2 && sp.getInt("upd-d", 0) < 3;
         Log.i(T, "instalación sin preguntar " + (silent ? "disponible" : "NO disponible (se avisará)"));
         if (silent) {
-            if (!online(c) || (!fg && !batteryOk(c))) return true;
+            if (manualGuideOpen || manualBusy.get() || !online(c) || (!fg && !batteryOk(c))) return true;
             try {
                 File f = stageAny(c, r, !fg, null);
-                rec(c, "descargada y verificada (v" + r.vc + ")", null);
-                sp.edit().putLong("upd-staged", r.vc).putString("upd-sha", r.sha == null ? "" : r.sha).apply();
+                rec(c, "descargada y verificada (" + versionLabel(r.vc, r.vn) + ")", null);
+                sp.edit().putLong("upd-staged", r.vc).putString("upd-staged-vn", r.vn == null ? "" : r.vn).putString("upd-sha", r.sha == null ? "" : r.sha).apply();
                 // con la app a la vista no se instala (cerraría la app en la cara de Ale): se instala al salir (onLeave) o desde el job
-                if (!Notif.appVisible) commitSilent(c, f, r.vc);
+                if (!Notif.appVisible && !manualGuideOpen) commitSilent(c, f, r.vc, r.vn);
             } catch (Exception e) {
                 Log.i(T, "descarga/verificación: " + e);
                 rec(c, "falló la descarga automática", why(e));
@@ -493,7 +523,7 @@ class Updater {
             return true;
         }
         if (fg && a != null) showDialog(a, r, local);
-        else notifyAvailable(c, r.vc);
+        else notifyAvailable(c, r);
         return true;
     }
 
@@ -506,7 +536,7 @@ class Updater {
             boolean sinPermiso = Build.VERSION.SDK_INT >= 31 && !a.getPackageManager().canRequestPackageInstalls();
             AlertDialog.Builder b = new AlertDialog.Builder(a)
                     .setTitle("Hay una versión nueva 💗")
-                    .setMessage("Versión " + r.vc + " (tienes la " + local + "). Se descarga y la instalas encima; no se borra nada."
+                    .setMessage("Versión " + versionLabel(r.vc, r.vn) + " (tienes la " + versionLabel(local, BuildConfig.VERSION_NAME) + "). Se descarga y la instalas encima; no se borra nada."
                             + (sinPermiso ? "\n\nSi activas «Instalar apps desconocidas» para esta app, las próximas se instalan solas." : ""))
                     .setPositiveButton("Actualizar", (d, w) -> manual(a, r))
                     .setNegativeButton("Después", null)
@@ -593,8 +623,14 @@ class Updater {
         return false;
     }
 
-    /** Abre la pantalla de seguridad de Ajustes (y si no existe, Ajustes a secas). */
+    /** Intenta abrir el Bloqueador y, si el equipo no lo permite, abre Ajustes. */
     static void openSecuritySettings(Activity a) {
+        try {
+            a.startActivity(new Intent(Intent.ACTION_MAIN)
+                    .addCategory(Intent.CATEGORY_LAUNCHER)
+                    .setPackage("com.samsung.android.rampart"));
+            return;
+        } catch (Exception ignored) { }
         try { a.startActivity(new Intent(Settings.ACTION_SECURITY_SETTINGS)); }
         catch (Throwable e) {
             try { a.startActivity(new Intent(Settings.ACTION_SETTINGS)); }
@@ -609,9 +645,9 @@ class Updater {
                 if (a.isFinishing() || showing) return;
                 showing = true;
                 new AlertDialog.Builder(a)
-                        .setTitle("Hay que desactivar un bloqueo 🔒")
+                        .setTitle("Hay que desactivar un bloqueo")
                         .setMessage(BLK_TEXT)
-                        .setPositiveButton("Abrir Ajustes", (d, w) -> openSecuritySettings(a))
+                        .setPositiveButton("Abrir ajustes", (d, w) -> openSecuritySettings(a))
                         .setNegativeButton("Ahora no", null)
                         .setOnDismissListener(d -> showing = false)
                         .show();
@@ -644,12 +680,41 @@ class Updater {
         MainActivity a = MainActivity.cur;
         if (a != null) { samsungDialog(a); return; }
         Intent it = new Intent(c, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP).putExtra("blk", 1);
-        note(c, 4104, "No se pudo actualizar 🔒", "Tu Samsung tiene activado el Bloqueador automático y no deja instalar la actualización. Toca para ver cómo quitarlo.",
+        note(c, 4104, "No se pudo actualizar", "Tu Samsung tiene activado el Bloqueador automático y no deja instalar la actualización. Toca para ver cómo quitarlo.",
                 PendingIntent.getActivity(c, 4104, it, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+    }
+
+    /** La guía preventiva se muestra una vez por código, antes de cualquier descarga manual. */
+    static boolean showManualBlockerGuide(final Activity a, final Remote r) {
+        if (!isSamsung() || Build.VERSION.SDK_INT < 33) return false;
+        if (manualGuideOpen) return true;
+        try {
+            SharedPreferences sp = Loc.sp(a);
+            if (sp.getLong("upd-blk-manual", 0) == r.vc) return false;
+            AlertDialog guide = new AlertDialog.Builder(a)
+                    .setTitle("Bloqueador automático de Samsung")
+                    .setMessage("Si está activo: Ajustes → Seguridad y privacidad → Bloqueador automático → Desactivar. Instala la actualización y luego lo puedes volver a activar.")
+                    .setNegativeButton("Abrir ajustes", null)
+                    .setPositiveButton("Ya está, continuar", (d, w) -> downloadManual(a, r))
+                    .setOnDismissListener(d -> manualGuideOpen = false)
+                    .create();
+            guide.show();
+            manualGuideOpen = true;
+            guide.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(v -> openSecuritySettings(a));
+            sp.edit().putLong("upd-blk-manual", r.vc).apply();
+            return true;
+        } catch (Exception e) {
+            Log.i(T, "guía del Bloqueador automático: " + e);
+            return manualGuideOpen;
+        }
     }
 
     /** «Actualizar»: baja y verifica el APK y lo instala con la confirmación del sistema; cada paso se ve y si algo falla se explica y se ofrece el navegador. */
     static void manual(final Activity a, final Remote r) {
+        if (!showManualBlockerGuide(a, r)) downloadManual(a, r);
+    }
+
+    static void downloadManual(final Activity a, final Remote r) {
         final Context c = a.getApplicationContext();
         if (Build.VERSION.SDK_INT >= 26 && !c.getPackageManager().canRequestPackageInstalls()) {
             rec(c, "sin permiso de instalar", "se abrió la descarga en el navegador");
@@ -658,7 +723,7 @@ class Updater {
             return;
         }
         if (!manualBusy.compareAndSet(false, true)) { try { Toast.makeText(a, "Ya se está actualizando…", Toast.LENGTH_SHORT).show(); } catch (Exception ignored) { } return; }
-        rec(c, "descargando (v" + r.vc + ")", null);
+        rec(c, "descargando (" + versionLabel(r.vc, r.vn) + ")", null);
         progress(a, "Descargando…");
         new Thread(() -> {
             try {
@@ -709,12 +774,13 @@ class Updater {
     }
 
     /** Segundo plano y sin instalación silenciosa: una sola notificación por versión; al tocarla sale el diálogo «Actualizar». */
-    static void notifyAvailable(Context c, long vc) {
+    static void notifyAvailable(Context c, Remote r) {
+        long vc = r.vc;
         SharedPreferences sp = Loc.sp(c);
         if (sp.getLong("upd-notified", 0) == vc || sp.getLong("upd-blk", 0) == vc) return;
         sp.edit().putLong("upd-notified", vc).apply();
         Intent i = new Intent(c, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP).putExtra("upd", 1);
-        note(c, 4103, "Hay una versión nueva 💗", "Toca para actualizar Nuestro lugar (versión " + vc + ").",
+        note(c, 4103, "Hay una versión nueva 💗", "Toca para actualizar Nuestro lugar (versión " + versionLabel(vc, r.vn) + ").",
                 PendingIntent.getActivity(c, 4103, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
     }
 
@@ -734,7 +800,7 @@ class Updater {
         sp.edit().putLong("last-vc", v).apply();
         boolean linked = sp.getBoolean("linked", false);
         if (last > 0 && v > last && linked) {
-            try { Toast.makeText(a, "Se actualizó a la v" + v + " 💗", Toast.LENGTH_LONG).show(); } catch (Exception ignored) { }
+            try { Toast.makeText(a, "Se actualizó a la versión " + versionLabel(v, BuildConfig.VERSION_NAME) + " 💗", Toast.LENGTH_LONG).show(); } catch (Exception ignored) { }
             try { NotificationManager nm = a.getSystemService(NotificationManager.class); if (nm != null) { nm.cancel(4102); nm.cancel(4103); } } catch (Exception ignored) { }
         }
         if (Build.VERSION.SDK_INT >= 31 && linked && !isEmulator() && !sp.getBoolean("auto-ask", false) && !a.getPackageManager().canRequestPackageInstalls()) {
