@@ -11,6 +11,15 @@ if(PV_MODE){try{
 {const f=document.getElementById('fontCss');if(f)f.rel='stylesheet'}
 const b64=u=>{let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* fecha de publicación según la hora de la Ciudad de México (como el resto de la app) */
+function pubOk(x){
+  if(!x?.desde)return true;
+  let hoy;
+  try{hoy=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}catch(e){}
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(hoy||'')){const d=new Date();hoy=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+  return x.desde<=hoy;
+}
+const pubTexto=x=>typeof x==='string'?x:(x?.t??x?.texto??'');
 /* url(...) seguro para CSS (escapa comillas, barras y saltos de línea) */
 const cssUrl=u=>'url("'+String(u??'').replace(/["\\\n\r()]/g,m=>'\\'+m.charCodeAt(0).toString(16)+' ')+'")';
 /* repetir cada cierto tiempo solo con la página visible (y al volver a verla se actualiza al momento) */

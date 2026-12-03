@@ -61,9 +61,11 @@
       ${hbl}
       ${latest?row('La más nueva',`<b>${esc(VER_NAME(latest,latestName))}</b>`):''}
       ${A&&latest&&num(mv)<latest?`<a class="ver-upd" href="${url(me)}" target="_blank" rel="noopener">Actualizar mi app</a>`:''}
-      <div class="ver-btns">${A?'<button type="button" class="ver-chk">Buscar actualización</button>':''}<button type="button" class="ver-ask">Pedirle a ${esc(nm(oth))} que actualice</button></div>
+      <div class="ver-btns">${A?'<button type="button" class="ver-chk">Buscar actualización</button>':''}${!PV_MODE?'<button type="button" class="ver-estado">Estado</button>':''}<button type="button" class="ver-ask">Pedirle a ${esc(nm(oth))} que actualice</button></div>
       ${A?'<div class="ver-msg"></div>'+lastUpd():''}<div class="ver-ask-msg ver-msg">${askMsg}</div></div>`;
     const ck=box.querySelector('.ver-chk'); if(ck)ck.onclick=()=>chk(true);
+    const estado=box.querySelector('.ver-estado');
+    if(estado)estado.onclick=()=>abrirEstado(()=>S.all().find(x=>x.id==='ella'&&!x.x));
     const ak=box.querySelector('.ver-ask'); if(ak){ak.onclick=ask;askTick()}
     if(A&&latest&&num(mv)<latest)showUpdate();
   }

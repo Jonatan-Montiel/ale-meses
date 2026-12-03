@@ -270,13 +270,11 @@ function leerArranques(){
 const duracionArranque=x=>x.boot+x.listo;
 let terminarArranque;
 const arranqueListo=new Promise(resolve=>{terminarArranque=resolve});
-const NOVEDADES_V=1;
 // Revisar antes de que la carga inicial cree su propio caché.
 const estadoNovedades=(()=>{
   if(PV_MODE||EDIT)return 'omitir';
   try{
     const visto=localStorage.getItem('novedades-v');
-    if(Number(visto)>=NOVEDADES_V)return 'omitir';
     const usoPrevio=Array.from({length:localStorage.length},(_,i)=>localStorage.key(i))
       .some(k=>k==='tema'||k==='hoy-visto'||k==='arranque-ms'||k?.endsWith('-cache'));
     return visto===null&&!usoPrevio?'primera':'mostrar';
@@ -296,6 +294,12 @@ let CUR=null;
   const PH=i=>'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7#nlf-'+i+'-';
   const paths=(CUR.fotos||[]).slice();
   const VIEW=Object.assign({},CUR,{fotos:paths.map((p,i)=>/\.bin$/.test(p)?(PHOTO_CACHE.get(p)||PH(i)):p),fotoPaths:paths});
+  VIEW.programados=(Array.isArray(CUR.programados)?CUR.programados:[])
+    .filter(x=>x?.desde&&pubOk(x)&&typeof x.t==='string'&&
+      (x.campo==='mensajesDia'||x.campo==='mensajitos'));
+  for(const campo of ['mensajesDia','mensajitos']){
+    VIEW[campo]=CUR[campo].map(pubTexto).concat(VIEW.programados.filter(x=>x.campo===campo).map(x=>x.t));
+  }
   const queued=paths.flatMap((path,i)=>{
     if(!/\.bin$/.test(path)||PHOTO_CACHE.has(path))return [];
     const ph=PH(i);repoPhotoStates.set(ph,{path});return [ph];

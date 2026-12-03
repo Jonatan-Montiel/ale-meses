@@ -122,7 +122,7 @@ let indexChat=()=>[];
     const failed=[...months.values()].some(s=>s.failed&&s.pending.size)||[...uploads.values()].some(x=>x.failed);
     const sending=writing||[...months.values()].some(s=>s.pending.size)||uploads.size;
     const text=PV_MODE?'Vista previa: no se envía nada':navigator.onLine===false?
-      'Sin conexión. Lo que hagas se guardará cuando vuelva el internet':
+      (sending||failed?PENDIENTE_SIN_RED:''):
       failed?'No se pudo enviar ahorita, lo intento de nuevo en un momento':
       info||(loading?'Cargando mensajes…':pullError?'No se pudieron cargar los mensajes':sending?'Enviando…':'');
     status.hidden=!text;

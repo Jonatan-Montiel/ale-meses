@@ -58,13 +58,7 @@ const GG=(()=>{
   window.addEventListener('online',()=>{Object.keys(RN).forEach(k=>RN[k]=0)});
   document.addEventListener('visibilitychange',()=>{if(document.hidden||authDead)return;const p=Object.assign({},RP);Object.keys(p).forEach(k=>{delete RP[k];p[k]()})});
   const merge=(a,b)=>{const m={};[...(a||[]),...(b||[])].forEach(x=>{if(x&&x.id&&(!m[x.id]||(x.u||0)>(m[x.id].u||0)))m[x.id]=x});return Object.values(m)};
-  async function shrink(f,max=1200){
-    let bmp; try{bmp=await createImageBitmap(f,{imageOrientation:'from-image'})}catch(e){
-      bmp=await new Promise((ok,ko)=>{const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{ok(im);URL.revokeObjectURL(u)};im.onerror=()=>{URL.revokeObjectURL(u);ko(new Error('formato'))};im.src=u})}
-    const sc=Math.min(1,max/Math.max(bmp.width,bmp.height)), cv=document.createElement('canvas');
-    cv.width=Math.round(bmp.width*sc);cv.height=Math.round(bmp.height*sc);cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height);
-    return await new Promise(ok=>cv.toBlob(ok,'image/jpeg',.8));
-  }
+  const shrink=(file,max=1200)=>jpegFoto(file,Math.min(max,1600));
   const PC=lruBlobs(), attachmentTexts=new Map();
   function cachePhoto(id,blob){
     if(PC.has(id))return PC.get(id);

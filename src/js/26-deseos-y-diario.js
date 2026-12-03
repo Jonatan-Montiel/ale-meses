@@ -26,7 +26,7 @@
   }
   form.addEventListener('submit',e=>{e.preventDefault();const t=$('dsIn').value.trim().slice(0,160), l=$('dsLink').value.trim().slice(0,400); if(!t)return;
     S.add({id:UID(),w:me(),t,l:okURL(l)?l:'',a:Date.now(),u:Date.now()}); $('dsIn').value='';$('dsLink').value=''; burst(8);
-    avisar(`🎁 ${C.ella} agregó a su lista de deseos: ${t}`,'deseo'); st.textContent=GG.on?'Guardado':'Guardado en este celular'});
+    avisar(`🎁 ${C.ella} agregó a su lista de deseos: ${t}`,'deseo'); st.textContent=GG.on?(navigator.onLine===false?PENDIENTE_SIN_RED:'Guardado'):'Guardado en este celular'});
   render();
 })();
 
@@ -62,7 +62,7 @@
     try{let ph='';if(blob&&GG.on)ph=await GG.newPhoto(blob);
       S.add({id:UID(),w:me(),t,d,ph,a:Date.now(),u:Date.now()});
       avisar(`📔 ${C.ella} guardó un momento en nuestro diario${t?': '+t.slice(0,90):''}`,'diario');
-      $('diIn').value='';blob=null;prev.hidden=true;pick.textContent='Agregar foto';$('diF').value=DK(MXD());st.textContent='Guardado';burst(14)}
+      $('diIn').value='';blob=null;prev.hidden=true;pick.textContent='Agregar foto';$('diF').value=DK(MXD());st.textContent=GG.on&&navigator.onLine===false?PENDIENTE_SIN_RED:'Guardado';burst(14)}
     catch(err){st.textContent='No se pudo guardar, intenta de nuevo'}
     btn.disabled=false;
   });

@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ODtoo7eRV79LYiMb0DJ9e5WP7iSHm0jObbV9gPEoHC8=' 'sha256-ldv/wkZaQVaRCTMqCvamnkEkxYghEtJ0QluxB7eJpig='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ODtoo7eRV79LYiMb0DJ9e5WP7iSHm0jObbV9gPEoHC8=' 'sha256-UQdEyICsgfGuLBJGS7VrIhw8k3/IimMFMl5m2Zvf+NU='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -685,6 +685,10 @@
   .ed-fab{background:var(--acento-fondo)!important;color:var(--acento-texto)!important}
   .ed-save{width:100%;background:var(--superficie);color:var(--texto);border:0;border-radius:var(--radio-chip);padding:15px;font:800 16px var(--f-body);cursor:pointer;box-shadow:none}
 
+
+  .ed-publish h3{margin:0 0 10px}
+  .ed-publish ul{padding-inline-start:20px;max-height:48vh;overflow:auto}
+  .ed-publish li+li{margin-top:6px}
   /* Kanban */
   .kb-add{display:flex;gap:8px;margin-bottom:14px}
   .kb-add input{flex:1;min-width:0;border:1px solid var(--borde);background:var(--superficie);color:var(--texto);border-radius:14px;padding:13px 14px;font:16px var(--f-body);outline:none;-webkit-user-select:text;user-select:text}
@@ -1522,6 +1526,18 @@
   #novedades::backdrop{background:var(--velo)}
   #novedades ul{margin:14px 0 18px;padding-left:1.25em;text-align:left}
   #novedades li+li{margin-top:8px}
+
+  .hoja-local{position:fixed;inset:auto 0 0;margin:0 auto;border:1px solid var(--borde);
+    padding-bottom:calc(28px + env(safe-area-inset-bottom,0px))}
+  .hoja-local::backdrop{background:var(--velo)}
+  .hoja-local-botones{display:flex;justify-content:center;gap:8px;margin-top:14px}
+  .estado-filas{margin:12px 0;text-align:left}
+  .estado-filas>div{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:8px 0;border-bottom:1px solid var(--borde)}
+  .estado-filas dt{font-weight:700}
+  .estado-filas dd{margin:0;overflow-wrap:anywhere}
+  .estado-problema{color:color-mix(in srgb, #e05c68 72%, var(--texto))}
+  .recuerdo-contenido img{max-width:100%;max-height:42vh;object-fit:contain;border-radius:var(--radio-tarjeta)}
+  .recuerdo-contenido p{margin:8px 0 0;overflow-wrap:anywhere}
   /* ===== Orden: sub-pestañas, puntitos, índice, temporadas ===== */
   .fuera,.oculta{display:none!important}
   .subtabs{position:sticky;top:0;z-index:40;display:flex;gap:5px;align-items:center;overflow-x:auto;scrollbar-width:none;padding:calc(22px + var(--sat,0px)) 62px 12px;min-height:calc(78px + var(--sat,0px));margin:0 calc(50% - 50vw);background:transparent;transition:background-color .25s}
@@ -2825,6 +2841,15 @@ if(PV_MODE){try{
 {const f=document.getElementById('fontCss');if(f)f.rel='stylesheet'}
 const b64=u=>{let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* fecha de publicación según la hora de la Ciudad de México (como el resto de la app) */
+function pubOk(x){
+  if(!x?.desde)return true;
+  let hoy;
+  try{hoy=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}catch(e){}
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(hoy||'')){const d=new Date();hoy=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+  return x.desde<=hoy;
+}
+const pubTexto=x=>typeof x==='string'?x:(x?.t??x?.texto??'');
 /* url(...) seguro para CSS (escapa comillas, barras y saltos de línea) */
 const cssUrl=u=>'url("'+String(u??'').replace(/["\\\n\r()]/g,m=>'\\'+m.charCodeAt(0).toString(16)+' ')+'")';
 /* repetir cada cierto tiempo solo con la página visible (y al volver a verla se actualiza al momento) */
@@ -3085,6 +3110,48 @@ document.getElementById('skySub').textContent=fdate(C.inicio)+' en Ciudad de Mé
 document.getElementById('capTxt').textContent='Se abre el '+fdate(C.capsula.fecha);
 document.getElementById('finalQ').innerHTML=RICH(C.fraseFinal);
 const photoURL=p=>/^(https?:|data:|blob:)/.test(p)?p:p;
+const PENDIENTE_SIN_RED='Pendiente, se manda al volver internet';
+
+async function jpegFoto(source,max,quality=.82){
+  let bitmap, url;
+  try{
+    if(typeof source!=='string'&&typeof createImageBitmap==='function'){
+      try{bitmap=await createImageBitmap(source,{imageOrientation:'from-image'})}catch(e){}
+    }
+    if(!bitmap){
+      url=typeof source==='string'?source:URL.createObjectURL(source);
+      const img=new Image();
+      await new Promise((resolve,reject)=>{
+        img.onload=resolve;
+        img.onerror=()=>reject(new Error('formato'));
+        img.src=url;
+      });
+      bitmap=img;
+    }
+    const width=bitmap.naturalWidth||bitmap.width, height=bitmap.naturalHeight||bitmap.height;
+    const scale=Math.min(1,max/Math.max(width,height)), canvas=document.createElement('canvas');
+    canvas.width=Math.max(1,Math.round(width*scale));
+    canvas.height=Math.max(1,Math.round(height*scale));
+    canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
+    return await new Promise((resolve,reject)=>{
+      canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('formato')),'image/jpeg',quality);
+    });
+  }finally{
+    bitmap?.close?.();
+    if(url&&typeof source!=='string')URL.revokeObjectURL(url);
+  }
+}
+
+function datosLocales(key){
+  try{
+    const items=JSON.parse(LS.get(key)||'[]');
+    return Array.isArray(items)?items:[];
+  }catch(e){return []}
+}
+
+function publicadoHoy(item,today){
+  return (typeof pubOk==='function'?pubOk(item):true)&&!(item.desde&&item.desde>today);
+}
 /* ---- Datos compartidos (gist privado y cifrado) ---- */
 const GG=(()=>{
   const K=C.kanban||{}, on=!!(K.gist&&K.token); window.__planesTok=K.token||'';
@@ -3145,13 +3212,7 @@ const GG=(()=>{
   window.addEventListener('online',()=>{Object.keys(RN).forEach(k=>RN[k]=0)});
   document.addEventListener('visibilitychange',()=>{if(document.hidden||authDead)return;const p=Object.assign({},RP);Object.keys(p).forEach(k=>{delete RP[k];p[k]()})});
   const merge=(a,b)=>{const m={};[...(a||[]),...(b||[])].forEach(x=>{if(x&&x.id&&(!m[x.id]||(x.u||0)>(m[x.id].u||0)))m[x.id]=x});return Object.values(m)};
-  async function shrink(f,max=1200){
-    let bmp; try{bmp=await createImageBitmap(f,{imageOrientation:'from-image'})}catch(e){
-      bmp=await new Promise((ok,ko)=>{const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{ok(im);URL.revokeObjectURL(u)};im.onerror=()=>{URL.revokeObjectURL(u);ko(new Error('formato'))};im.src=u})}
-    const sc=Math.min(1,max/Math.max(bmp.width,bmp.height)), cv=document.createElement('canvas');
-    cv.width=Math.round(bmp.width*sc);cv.height=Math.round(bmp.height*sc);cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height);
-    return await new Promise(ok=>cv.toBlob(ok,'image/jpeg',.8));
-  }
+  const shrink=(file,max=1200)=>jpegFoto(file,Math.min(max,1600));
   const PC=lruBlobs(), attachmentTexts=new Map();
   function cachePhoto(id,blob){
     if(PC.has(id))return PC.get(id);
@@ -3459,7 +3520,7 @@ galRender();
     const hid=new Set(idx.filter(x=>x.x&&String(x.id).startsWith('r:')).map(x=>x.id));
     const old={}; GAL.items.filter(x=>x.own).forEach(x=>old[x.id]=x.src);
     const keepIds=new Set(own.map(x=>x.id)); Object.keys(old).forEach(k=>{if(!keepIds.has(k))dropUrl(old[k])});
-    GAL.items=[...own.map(x=>({own:true,id:x.id,a:x.a,src:old[x.id]||''})),...GAL.repo.filter(x=>!hid.has(x.id))];
+    GAL.items=[...own.map(x=>({...x,own:true,src:old[x.id]||''})),...GAL.repo.filter(x=>!hid.has(x.id))];
     carIdx=Math.min(carIdx,Math.max(0,GAL.items.length-1));
     galRender(true); own.forEach(x=>{if(!old[x.id])load(x.id)});
   }
@@ -3485,20 +3546,13 @@ galRender();
     x.x=1;x.u=Date.now(); apply();
     try{await pushIdx();st.textContent='Foto quitada';if(!isRepo)fetch(`https://api.github.com/gists/${id}`,{method:'DELETE',headers:H()}).catch(()=>{})}catch(e){st.textContent='No se pudo quitar ahorita, intenta de nuevo'}
   };
-  async function shrinkImg(f){
-    let bmp; try{bmp=await createImageBitmap(f,{imageOrientation:'from-image'})}catch(e){
-      bmp=await new Promise((ok,ko)=>{const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{ok(im);URL.revokeObjectURL(u)};im.onerror=()=>{URL.revokeObjectURL(u);ko(new Error('formato'))};im.src=u})}
-    const sc=Math.min(1,1200/Math.max(bmp.width,bmp.height)), cv=document.createElement('canvas');
-    cv.width=Math.round(bmp.width*sc);cv.height=Math.round(bmp.height*sc);cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height);
-    return await new Promise(ok=>cv.toBlob(ok,'image/jpeg',.8));
-  }
   add.onclick=()=>file.click();
   file.onchange=()=>{const fs=[...file.files]; file.value=''; upFiles(fs)};
   window.__sharePhotos=list=>{const fs=(list||[]).map(d=>{const b=atob(String(d).split(',')[1]||'');const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new Blob([u],{type:'image/jpeg'})});if(!fs.length)return;GOTO('momentos');
     // otra app puede mandar fotos: se suben solo si tú confirmas
     const q=document.createElement('div');q.className='sh-ask';const n=fs.length;
     q.innerHTML=`<b>¿Subir ${n} ${n===1?'foto compartida':'fotos compartidas'} a nuestras fotos?</b><div class="sh-th"></div><div class="sh-b"><button class="no">Cancelar</button><button class="si">Subir</button></div>`;
-    const th=q.querySelector('.sh-th'),tu=[];fs.slice(0,6).forEach(f=>{const im=new Image(),u=URL.createObjectURL(f);tu.push(u);im.src=u;im.alt='Vista previa de la foto compartida';th.append(im)});
+    const th=q.querySelector('.sh-th'),tu=[];fs.slice(0,6).forEach(f=>{const im=new Image(),u=URL.createObjectURL(f);tu.push(u);im.loading='lazy';im.decoding='async';im.src=u;im.alt='Vista previa de la foto compartida';th.append(im)});
     const rv=()=>tu.forEach(u=>{try{URL.revokeObjectURL(u)}catch(e){}});
     q.querySelector('.no').onclick=()=>{q.remove();rv()};q.querySelector('.si').onclick=()=>{q.remove();rv();upFiles(fs)};
     document.body.append(q)};
@@ -3509,7 +3563,7 @@ galRender();
     for(let i=0;i<fs.length;i++){
       st.textContent=`Subiendo foto ${i+1} de ${fs.length}…`;
       try{
-        const blob=await shrinkImg(fs[i]);
+        const blob=await GG.shrink(fs[i]);
         const enc=await encBuf(new Uint8Array(await blob.arrayBuffer()));
         const r=await fetch('https://api.github.com/gists',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},H()),body:JSON.stringify({description:'♥',public:false,files:{'f.bin':{content:b64(enc)}}})});
         if(!r.ok)throw new Error(r.status);
@@ -3523,8 +3577,8 @@ galRender();
     photoBatchResult(st,done+okN,total,failed,upFiles,note);
     add.disabled=false;
   }
-  pullIdx().then(r=>{idx=merge(idx,r);apply()}).catch(()=>{});
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)pullIdx().then(r=>{const b=JSON.stringify(idx);idx=merge(idx,r);if(JSON.stringify(idx)!==b)apply()}).catch(()=>{})});
+  GAL.ready=pullIdx().then(r=>{idx=merge(idx,r);apply();GAL.ok=true}).catch(()=>{GAL.ok=false});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)pullIdx().then(r=>{const b=JSON.stringify(idx);idx=merge(idx,r);if(JSON.stringify(idx)!==b)apply();GAL.ok=true}).catch(()=>{})});
 })();
 
 /* ====== Candado ====== */
@@ -3873,13 +3927,13 @@ function makeBoard(B){
   const pull=async()=>{const r=await GG.pull(FILE);return (r&&r.cards)||[]};
   let timer=null, busy=false, again=false;
   async function sync(){
-    if(!remote)return; if(busy){again=true;return} busy=true; say('Guardando…');
+    if(!remote)return; if(busy){again=true;return} busy=true; say(navigator.onLine===false?PENDIENTE_SIN_RED:'Guardando…');
     try{await GG.update(FILE,r=>{cards=merge(cards,(r&&r.cards)||[]);return {cards}});GG.ok('kb:'+FILE);keep();render();say('Guardado. '+C.yo+' también lo ve')}
-    catch(e){say(navigator.onLine===false?'Sin internet: se guardará cuando vuelvas a tener conexión':'No se pudo guardar ahorita, lo intento de nuevo en un momento');GG.retry('kb:'+FILE,sync)}
+    catch(e){say(navigator.onLine===false?PENDIENTE_SIN_RED:'No se pudo guardar ahorita, lo intento de nuevo en un momento');GG.retry('kb:'+FILE,sync)}
     busy=false; if(again){again=false;sync()}
   }
   if(remote)GG.pending(FILE,sync,1800);
-  function changed(){keep();render(); if(remote){clearTimeout(timer);timer=setTimeout(sync,700)} else say('Guardado en este celular')}
+  function changed(){keep();render(); if(remote){if(navigator.onLine===false)say(PENDIENTE_SIN_RED);clearTimeout(timer);timer=setTimeout(sync,700)} else say('Guardado en este celular')}
   async function refresh(){ if(!remote)return; try{const r=await pull();const before=JSON.stringify(cards);cards=merge(cards,r);keep();if(JSON.stringify(cards)!==before)render();say('Al día')}catch(e){} }
   render(); say(remote?'Cargando…':'Guardado en este celular');
   if(remote){refresh().then(()=>{ if(cards.some(x=>(x.u||0)===0)){cards.forEach(x=>x.u=x.u||nowT());sync()} });
@@ -5159,7 +5213,7 @@ let indexNotes=()=>[];
   $('dwClear').onclick=()=>{clear();drawn=false};
   $('dwSend').onclick=async()=>{if(!drawn){$('dwSt').textContent='Primero dibuja algo';return}const b=$('dwSend');b.disabled=true;$('dwSt').textContent='Enviando…';
     try{const small=document.createElement('canvas');small.width=small.height=480;small.getContext('2d').drawImage(cv,0,0,480,480);
-      const blob=await new Promise(ok=>small.toBlob(ok,'image/jpeg',.85)),g=await GG.newPhoto(blob);
+      const blob=await new Promise(ok=>small.toBlob(ok,'image/jpeg',.82)),g=await GG.newPhoto(blob);
       S.add({id:UID(),w:me,g,a:Date.now(),u:Date.now()});avisar(`🎨 ${C.ella} te mandó un dibujito`,'dibujo');clear();drawn=false;$('dwSt').textContent='Enviado';burst(12)}
     catch(e){$('dwSt').textContent='No se pudo enviar, intenta otra vez'}b.disabled=false};
   const urls={};
@@ -5360,9 +5414,11 @@ let indexNotes=()=>[];
       ${hbl}
       ${latest?row('La más nueva',`<b>${esc(VER_NAME(latest,latestName))}</b>`):''}
       ${A&&latest&&num(mv)<latest?`<a class="ver-upd" href="${url(me)}" target="_blank" rel="noopener">Actualizar mi app</a>`:''}
-      <div class="ver-btns">${A?'<button type="button" class="ver-chk">Buscar actualización</button>':''}<button type="button" class="ver-ask">Pedirle a ${esc(nm(oth))} que actualice</button></div>
+      <div class="ver-btns">${A?'<button type="button" class="ver-chk">Buscar actualización</button>':''}${!PV_MODE?'<button type="button" class="ver-estado">Estado</button>':''}<button type="button" class="ver-ask">Pedirle a ${esc(nm(oth))} que actualice</button></div>
       ${A?'<div class="ver-msg"></div>'+lastUpd():''}<div class="ver-ask-msg ver-msg">${askMsg}</div></div>`;
     const ck=box.querySelector('.ver-chk'); if(ck)ck.onclick=()=>chk(true);
+    const estado=box.querySelector('.ver-estado');
+    if(estado)estado.onclick=()=>abrirEstado(()=>S.all().find(x=>x.id==='ella'&&!x.x));
     const ak=box.querySelector('.ver-ask'); if(ak){ak.onclick=ask;askTick()}
     if(A&&latest&&num(mv)<latest)showUpdate();
   }
@@ -5701,7 +5757,7 @@ try{if(window.AndroidApp){const E=VIEWER()==='ella';window.AndroidApp.setTopic(E
   }
   form.addEventListener('submit',e=>{e.preventDefault();const t=$('dsIn').value.trim().slice(0,160), l=$('dsLink').value.trim().slice(0,400); if(!t)return;
     S.add({id:UID(),w:me(),t,l:okURL(l)?l:'',a:Date.now(),u:Date.now()}); $('dsIn').value='';$('dsLink').value=''; burst(8);
-    avisar(`🎁 ${C.ella} agregó a su lista de deseos: ${t}`,'deseo'); st.textContent=GG.on?'Guardado':'Guardado en este celular'});
+    avisar(`🎁 ${C.ella} agregó a su lista de deseos: ${t}`,'deseo'); st.textContent=GG.on?(navigator.onLine===false?PENDIENTE_SIN_RED:'Guardado'):'Guardado en este celular'});
   render();
 })();
 
@@ -5737,7 +5793,7 @@ try{if(window.AndroidApp){const E=VIEWER()==='ella';window.AndroidApp.setTopic(E
     try{let ph='';if(blob&&GG.on)ph=await GG.newPhoto(blob);
       S.add({id:UID(),w:me(),t,d,ph,a:Date.now(),u:Date.now()});
       avisar(`📔 ${C.ella} guardó un momento en nuestro diario${t?': '+t.slice(0,90):''}`,'diario');
-      $('diIn').value='';blob=null;prev.hidden=true;pick.textContent='Agregar foto';$('diF').value=DK(MXD());st.textContent='Guardado';burst(14)}
+      $('diIn').value='';blob=null;prev.hidden=true;pick.textContent='Agregar foto';$('diF').value=DK(MXD());st.textContent=GG.on&&navigator.onLine===false?PENDIENTE_SIN_RED:'Guardado';burst(14)}
     catch(err){st.textContent='No se pudo guardar, intenta de nuevo'}
     btn.disabled=false;
   });
@@ -5970,7 +6026,10 @@ let indexDuoLetters=()=>[];
   function todayMsg(para){const L=live('msg',para);return L.length?L[doy()%L.length]:null}
   /* el mensaje del día de cada quien lo escribe el otro */
   function myDaily(){
-    pending(); const me=ME(), m=todayMsg(me), sn=OTN(), Lm=live('msg',me).map(x=>FILL(x.t));
+    pending(); const me=ME(), sn=OTN();
+    /* los mensajes programados que Jon dejó en data.bin y ya se publicaron entran en la misma rotación */
+    const LL=live('msg',me), PG=me==='ella'&&LL.length?(C.programados||[]).filter(x=>x.campo==='mensajesDia').map(x=>({t:x.t})):[];
+    const L=LL.concat(PG), m=L.length?L[doy()%L.length]:null, Lm=L.map(x=>FILL(x.t));
     try{if(window.AndroidApp&&AndroidApp.setWidget&&(Lm.length||me==='yo'))AndroidApp.setWidget(JSON.stringify({inicio:C.inicio,msgs:Lm.length?Lm:['Que tengas un día bonito, '+C.yo+' 💙']}))}catch(e){}
     if(me==='yo'){$('hoyFix').style.display='none'; $('hoyFix').previousElementSibling.style.display='none'}
     $('hoy').querySelector('.dp-a > .duo-empty-action')?.remove();
@@ -5987,12 +6046,12 @@ let indexDuoLetters=()=>[];
     const opened=x=>x.o>CUTOF(viewer==='ella'?'rpec':'rpjc');
     const pastDate=f=>/^\d{4}-\d{2}-\d{2}$/.test(f||'')&&f<=today;
     const out=[];
-    const add=(id,t,a)=>out.push({id,t:FILL(t),a});
+    const add=(id,t,a,fecha)=>out.push({id,t:FILL(t),a,fecha});
     const carta=live('cartaj',viewer).slice(-1)[0], cap=live('capsula',viewer).slice(-1)[0];
     if(carta)add('carta',carta.t,carta.a);
     if(cap&&pastDate(cap.f))add('capsula',cap.t,cap.a);
     live('mes',viewer).forEach(x=>{
-      if(+x.m>0&&opensAt(+x.m)<=now)add('cartames',[x.h,x.t].filter(Boolean).join(' · '),opensAt(+x.m));
+      if(+x.m>0&&opensAt(+x.m)<=now)add('cartames',[x.h,x.t].filter(Boolean).join(' · '),opensAt(+x.m),DK(new Date(opensAt(+x.m))));
     });
     live('carta',viewer).filter(opened).forEach(x=>add('abrela',x.t,x.a));
 
@@ -6003,14 +6062,14 @@ let indexDuoLetters=()=>[];
       if(!hasDuo('mes'))(C.cartasMes||[]).forEach(x=>{
         const m=parseInt(x.mes);
         if(m>0&&m<=MONTHS&&opensAt(m)<=now&&String(x.texto||'').trim())
-          add('cartames',[x.titulo,x.texto].filter(Boolean).join(' · '),opensAt(m));
+          add('cartames',[x.titulo,x.texto].filter(Boolean).join(' · '),opensAt(m),DK(new Date(opensAt(m))));
       });
       if(!hasDuo('carta')){
         let read={};try{read=JSON.parse(LS.get('abrela-ale-'+RK+(C.rab?'.'+C.rab:''))||'{}')}catch(e){}
         if(!CUTOF('rpec'))WHENS.forEach((x,i)=>{if(read?.[i])out.push({id:'abrela',t:x[2]})});
       }
       if(!hasDuo('capsula')&&pastDate(C.capsula?.fecha)&&new Date(C.capsula.fecha+'T00:00:00-06:00')<=Date.now())
-        add('capsula',C.capsula.texto,new Date(C.capsula.fecha+'T12:00:00').getTime());
+        add('capsula',C.capsula.texto,new Date(C.capsula.fecha+'T12:00:00').getTime(),C.capsula.fecha);
     }
     return out;
   };
@@ -6304,7 +6363,7 @@ let indexDuoLetters=()=>[];
       arr(C.fortunas).forEach(t=>{if(tx(t))put({k:'fortuna',t})});
       arr(C.sorpresas).forEach(o=>{if(!o||!tx(o.fecha)||!(tx(o.titulo)||tx(o.texto)))return;const x={k:'sorpresa',e:o.emoji||'🎁',n:o.nombre||'',f:tx(o.fecha),t:(tx(o.titulo)?o.titulo+'\n\n':'')+(o.texto||'')};if(x.f<=td)x.o=now;put(x)});
       if(C.capsula&&tx(C.capsula.texto))put({k:'capsula',f:C.capsula.fecha||'',t:C.capsula.texto});
-      arr(C.mensajesDia).forEach(t=>{if(tx(t))put({k:'msg',t})});
+      arr(CUR.mensajesDia).forEach(t=>{if(tx(t))put({k:'msg',t})});
       put({id:'mig-ella-1',k:'mig'});
       const L=S.all();out.forEach(x=>L.push(x));flag();S.save();
     }catch(e){GG.retry('migrar',migrar)}
@@ -6334,6 +6393,7 @@ let indexDuoLetters=()=>[];
   ELLA_PREF.on(render); render();
 })();
 
+let ultimaPresenciaAle=()=>0;
 /* ====== Saber si el otro está usando la app (en línea, visto, ruta, resumen, días sin entrar) ====== */
 (function(){
   const sec=document.getElementById('presencia'); if(!sec)return;
@@ -6398,6 +6458,7 @@ let indexDuoLetters=()=>[];
     for(const m of M.slice(-12)){try{const u=Uint8Array.from(atob(String(m).trim()),c=>c.charCodeAt(0));const o=JSON.parse(new TextDecoder().decode(await decBuf(u.buffer)));if(o&&o.t&&(!pr||o.t>=pr.t))pr=o}catch(e){}}
     render()}catch(e){}}
   const visto=()=>{let t=0;recs(oth).forEach(x=>{if((x.ls||0)>t)t=x.ls});if(pr&&pr.t>t)t=pr.t;return t};
+  if(!PV_MODE&&me==='yo')ultimaPresenciaAle=()=>veo('visto')||veo('online')||veo('inactiva')?visto():0;
   const enLinea=()=>!!(pr&&pr.on&&Date.now()-pr.t<3*60e3);
   const ago=t=>{const m=Math.max(0,Math.round((Date.now()-t)/6e4));return m<2?'hace un momento':m<60?'hace '+m+' min':m<1440?'hace '+Math.round(m/60)+' h':(()=>{const d=Math.floor(m/1440);return d===1?'ayer':'hace '+d+' días'})()};
   /* ---------- visto (para las notitas y lo que le dejas) ---------- */
@@ -6714,6 +6775,7 @@ let indexDuoLetters=()=>[];
 })();
 
 /* ====== Pestañas ====== */
+const pendingSince=new Map();
 (function(){
   const J=VIEWER()==='yo';
   const TABS=[['inicio','🏠','Inicio',['inicio','contador','hoy','aniversario','sanvalentin','cumple','cumpleyo','racha','resumen','insignias','animo','termo','sello','horoscopo','pregunta','extrano','tablero','noches','undia','mapa','final']],
@@ -6898,22 +6960,26 @@ let indexDuoLetters=()=>[];
     const ov=document.getElementById('hoyOv');if(ov&&ov.classList.contains('open'))document.getElementById('hoyBtn').click();
     setTimeout(()=>{if(sh&&window.__sharePhotos)__sharePhotos(sh);else if(g)(window.GO_ANY||GOTO)(g)},ov&&ov.classList.contains('open')?600:100)};
   window.addEventListener('unlocked',()=>setTimeout(after,900));
-  const off=document.createElement('div');off.className='offline';off.textContent='Sin conexión. Lo que hagas se guardará cuando vuelva el internet';document.body.append(off);
-  const net=()=>off.classList.toggle('on',navigator.onLine===false||!!window.__offline&&navigator.onLine===false);net();
+  const off=document.createElement('div');off.className='offline';off.setAttribute('role','status');document.body.append(off);
+  const net=()=>{
+    const offline=navigator.onLine===false;
+    off.classList.toggle('on',offline);
+    off.textContent=offline?'Sin internet. Lo que mandes se envía cuando vuelva.':'';
+  };net();
   window.addEventListener('online',net);window.addEventListener('offline',net);
   if(!PV_MODE){
     const pill=document.createElement('div');pill.className='sync-pill';pill.hidden=true;
     pill.setAttribute('role','status');document.body.append(pill);
-    const since=new Map();
+    const since=pendingSince;
     const check=()=>{
       const now=Date.now(), keys=new Set();
       try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k?.startsWith('gg-pend:'))keys.add(k)}}catch(e){return}
       for(const k of since.keys())if(!keys.has(k))since.delete(k);
       for(const k of keys)if(!since.has(k))since.set(k,now);
-      pill.hidden=![...since.values()].some(t=>now-t>=6000)&&!(keys.size&&!pill.hidden);
+      pill.hidden=navigator.onLine===false||![...since.values()].some(t=>now-t>=6000)&&!(keys.size&&!pill.hidden);
       if(!pill.hidden){
         const old=[...since.values()].some(t=>now-t>=60000);
-        const label=navigator.onLine===false?'Sin conexión · hay cambios sin enviar':old?'Hay cambios sin enviar':'Enviando…';
+        const label=old?'Hay cambios sin enviar':'Enviando…';
         if(pill.textContent!==label)pill.textContent=label;
       }
     };
@@ -7152,7 +7218,7 @@ let indexChat=()=>[];
     const failed=[...months.values()].some(s=>s.failed&&s.pending.size)||[...uploads.values()].some(x=>x.failed);
     const sending=writing||[...months.values()].some(s=>s.pending.size)||uploads.size;
     const text=PV_MODE?'Vista previa: no se envía nada':navigator.onLine===false?
-      'Sin conexión. Lo que hagas se guardará cuando vuelva el internet':
+      (sending||failed?PENDIENTE_SIN_RED:''):
       failed?'No se pudo enviar ahorita, lo intento de nuevo en un momento':
       info||(loading?'Cargando mensajes…':pullError?'No se pudieron cargar los mensajes':sending?'Enviando…':'');
     status.hidden=!text;
@@ -7780,13 +7846,13 @@ const EVS=window.EVS=(()=>{
   }
   async function sync(){
     if(!GG.on||PV_MODE||saving)return;
-    saving=true;dirty=false;status.textContent='Guardando…';
+    saving=true;dirty=false;status.textContent=navigator.onLine===false?PENDIENTE_SIN_RED:'Guardando…';
     try{
       await GG.update(file,remote=>{events=GG.merge(events,remote&&remote.e);publish();return {e:events}});
       GG.ok('eventos');
       status.textContent='Guardado para los dos';
     }catch(e){
-      status.textContent='No se pudo guardar ahorita, lo intento de nuevo en un momento';
+      status.textContent=navigator.onLine===false?PENDIENTE_SIN_RED:'No se pudo guardar ahorita, lo intento de nuevo en un momento';
       GG.retry('eventos',sync);
     }finally{
       saving=false;
@@ -7800,6 +7866,7 @@ const EVS=window.EVS=(()=>{
   function change(){
     if(GG.on){
       dirty=true;
+      if(navigator.onLine===false)status.textContent=PENDIENTE_SIN_RED;
       try{localStorage.setItem('gg-pend:'+file,'1')}catch(e){}
       schedule();
     }else status.textContent='Guardado en este celular';
@@ -8469,7 +8536,7 @@ function REACT(btn,x,w,save,what){
         const sv=mk('button',null,'Guardar');f.append(i,sv);f.onsubmit=e=>{e.preventDefault();const t=i.value.trim(),ex=S.all().find(y=>y.id===k);if(ex){ex.t=t;ex.x=0;ex.u=Date.now();S.save()}else S.add({id:k,t,w:ME(),a:Date.now(),u:Date.now()});hd.querySelector('b').textContent=title(k);burst(8)};ov.append(f)}
       const th=mk('div','al-th'); L.forEach(p=>{const thumb=mk('div','al-thumb'),im=mk('img');thumb.append(im);im.alt='';im.loading='lazy';im.decoding='async';setImg(im,p,thumb);keyboardClick(im,'Ampliar foto del álbum');im.onclick=()=>{
         if(!im.src||repoPhotoStates.has(im.getAttribute('src')))return;
-        const bg=mk('div','al-big'),b2=mk('img');b2.src=im.src;b2.alt='Foto ampliada del álbum';bg.append(b2);
+        const bg=mk('div','al-big'),b2=mk('img');b2.decoding='async';b2.src=im.src;b2.alt='Foto ampliada del álbum';bg.append(b2);
         keyboardClick(bg,'Cerrar foto ampliada');bg.onclick=()=>{bg.remove();im.focus({preventScroll:true})};
         document.body.append(bg);bg.focus({preventScroll:true});
       };th.append(thumb)});
@@ -8556,25 +8623,34 @@ function REACT(btn,x,w,save,what){
   /* ---------- Lista compartida ---------- */
   safe(()=>{
     const box=$('liBox'); if(!box)return;
-    const S=SHARED('lista.bin','l','lista-cache',500,render);
+    const syncStatus=h('div',{class:'kb-st',role:'status',hidden:true});
+    const showPending=()=>{
+      const pending=!PV_MODE&&GG.on&&navigator.onLine===false&&LS.get('lista-cache-pend')==='1';
+      syncStatus.hidden=!pending;
+      syncStatus.textContent=pending?PENDIENTE_SIN_RED:'';
+    };
+    const S=SHARED('lista.bin','l','lista-cache',500,render,{readOnly:PV_MODE});
+    window.addEventListener('online',showPending);
+    window.addEventListener('offline',showPending);
     const CAT=[['super','Súper'],['casa','Casa'],['viaje','Viaje'],['otro','Otro']];
     let cat='super'; try{cat=localStorage.getItem('li-cat')||'super'}catch(e){} if(!CAT.some(c=>c[0]===cat))cat='super';
     function render(focus){
       box.innerHTML='';
-      const ch=mk('div','cm-chips'); CAT.forEach(([k,l])=>{const n=S.all().filter(x=>!x.x&&!x.ok&&x.c===k).length;const b=mk('button',k===cat?'cur':'',l+(n?' ('+n+')':''));b.type='button';b.onclick=()=>{cat=k;try{localStorage.setItem('li-cat',k)}catch(_){}render()};ch.append(b)});
+      const ch=mk('div','cm-chips'); CAT.forEach(([k,l])=>{const n=S.all().filter(x=>!x.x&&!x.ok&&x.c===k).length;const b=mk('button',k===cat?'cur':'',l+(n?' ('+n+')':''));b.type='button';b.onclick=()=>{cat=k;if(!PV_MODE)try{localStorage.setItem('li-cat',k)}catch(_){}render()};ch.append(b)});
       box.append(ch);
       const lab=CAT.find(c=>c[0]===cat), f=mk('form','kb-add li-add'), i=mk('input'), b=mk('button','btn small');buttonIcon(b,'plus','Agregar');
-      i.placeholder='Agregar a '+lab[1].toLowerCase()+'…'; i.maxLength=80; f.append(i,b);
-      f.onsubmit=e=>{e.preventDefault();const t=i.value.trim();if(!t)return;S.add({id:UID(),c:cat,t,w:ME(),a:Date.now(),u:Date.now()});
+      i.placeholder='Agregar a '+lab[1].toLowerCase()+'…'; i.maxLength=80; i.disabled=b.disabled=PV_MODE; f.append(i,b);
+      f.onsubmit=e=>{e.preventDefault();if(PV_MODE)return;const t=i.value.trim();if(!t)return;S.add({id:UID(),c:cat,t,w:ME(),a:Date.now(),u:Date.now()});
         let l=0;try{l=+(localStorage.getItem('li-av')||0)}catch(_){}if(Date.now()-l>15*60e3){try{localStorage.setItem('li-av',String(Date.now()))}catch(_){}avisar(`🛒 ${C.ella} agregó a nuestra lista: ${t}`,'lista')}
         render(true)};
-      box.append(f);
+      box.append(f,syncStatus);
+      queueMicrotask(showPending);
       const L=S.all().filter(x=>!x.x&&x.c===cat).sort((a,b)=>(a.ok?1:0)-(b.ok?1:0)||a.a-b.a), ul=mk('div','li-l');
       if(!L.length)ul.append(mk('div','nb-empty','Nada por aquí todavía'));
-      L.forEach(x=>{const r=mk('label','li-i'+(x.ok?' ok':'')), c=mk('input');c.type='checkbox';c.checked=!!x.ok;
+      L.forEach(x=>{const r=mk('label','li-i'+(x.ok?' ok':'')), c=mk('input');c.type='checkbox';c.checked=!!x.ok;c.disabled=PV_MODE;
         c.onchange=()=>{x.ok=c.checked?Date.now():0;x.ow=ME();x.u=Date.now();S.save()};r.append(c,mk('span',null,x.t),mk('small',null,NM(x.w)));ul.append(r)});
       box.append(ul);
-      if(L.some(x=>x.ok)){const w=mk('div');w.style.textAlign='center';const cl=mk('button','pq-ed','Quitar los palomeados');cl.type='button';cl.onclick=()=>{S.all().forEach(x=>{if(!x.x&&x.c===cat&&x.ok){x.x=1;x.u=Date.now()}});S.save()};w.append(cl);box.append(w)}
+      if(!PV_MODE&&L.some(x=>x.ok)){const w=mk('div');w.style.textAlign='center';const cl=mk('button','pq-ed','Quitar los palomeados');cl.type='button';cl.onclick=()=>{S.all().forEach(x=>{if(!x.x&&x.c===cat&&x.ok){x.x=1;x.u=Date.now()}});S.save()};w.append(cl);box.append(w)}
       if(focus)setTimeout(()=>{const n=box.querySelector('.li-add input');n&&n.focus()},20);
     }
     render();
@@ -8627,6 +8703,253 @@ function REACT(btn,x,w,save,what){
       box.append(c);
     }
     render();
+  });
+})();
+async function fuenteFotoGaleria(photo){
+  if(!photo.src)return '';
+  const state=repoPhotoStates.get(photo.src);
+  return state?state.url||'':photo.src;
+}
+
+/* ====== Foto del día para el widget de Ale ====== */
+(function(){
+  const bridge=window.AndroidApp, dayKey='foto-dia-d', photoKey='foto-dia-id';
+  if(PV_MODE||VIEWER()!=='ella'||typeof bridge?.setFotoDia!=='function')return;
+  let busy=false, cleared=false, pendingClear=false;
+  const locked=()=>document.body.classList.contains('locked');
+  const hidden=()=>['dos','ella'].includes(C.ocultas?.momentos);
+  // Las fotos del repo conservan su ruta y las compartidas su id de gist.
+  const identity=photo=>photo.own?photo.id:photo.id.slice(2);
+  function clear(){
+    const ok=typeof bridge.clearFotoDia!=='function'||bridge.clearFotoDia()===true;
+    try{localStorage.removeItem(dayKey);localStorage.removeItem(photoKey)}catch(e){}
+    cleared=ok;
+    pendingClear=!ok;
+    return ok;
+  }
+  async function push(){
+    if(busy||document.hidden)return;
+    busy=true;
+    try{
+      await GAL.ready;
+      // sin el índice confirmado no se sabe qué fotos se retiraron: no cambiar el widget
+      if(GAL.ok===false)return;
+      const today=DK(MXD());
+      const photos=hidden()?[]:GAL.items.filter(photo=>publicadoHoy(photo,today))
+        .sort((a,b)=>a.id.localeCompare(b.id));
+      const previous=LS.get(photoKey), day=LS.get(dayKey);
+      if(!photos.length){
+        if(!cleared||previous||day)clear();
+        return;
+      }
+      if(pendingClear||(previous&&!photos.some(photo=>identity(photo)===previous))||(day&&!previous)){
+        if(!clear())return;
+      }else if(day===today&&previous)return;
+      if(locked()||document.hidden)return;
+      const photo=photos[Number(today.replaceAll('-',''))%photos.length];
+      const src=await fuenteFotoGaleria(photo);
+      if(!src)return;
+      let blob=await jpegFoto(src,600,.8);
+      if(blob.size>300000)blob=await jpegFoto(src,420,.65);
+      if(blob.size>300000)blob=await jpegFoto(src,300,.55);
+      const base64=b64(new Uint8Array(await blob.arrayBuffer()));
+      const id=identity(photo);
+      if(base64.length>400000||DK(MXD())!==today||locked()||document.hidden||hidden()||
+        !GAL.items.some(item=>identity(item)===id&&publicadoHoy(item,today)))return;
+      const date=photo.fecha||photo.d||(photo.a?DK(MXD(photo.a)):today);
+      const caption=String(photo.pie||photo.titulo||photo.t||'').replace(/\s+/g,' ').trim();
+      const text=String(caption||date).slice(0,60).replace(/[\uD800-\uDBFF]$/,'');
+      if(bridge.setFotoDia(base64,text)!==true)return;
+      cleared=false;
+      LS.set(photoKey,id);
+      LS.set(dayKey,today);
+    }catch(e){}finally{busy=false}
+  }
+  window.addEventListener('unlocked',push);
+  window.addEventListener('foto-lista',push);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)push()});
+  pollVisible(push,30000);
+  push();
+})();
+/* ====== Hojas de Estado y Recuerdos ====== */
+function hojaLocal(id,title,content,action){
+  const done=h('button',{type:'button',class:'btn small',autofocus:true},'Cerrar');
+  const buttons=h('div',{class:'hoja-local-botones'},done);
+  if(action)buttons.append(action);
+  const sheet=h('dialog',{id,class:'th-box hoja-local','aria-labelledby':id+'-titulo'},
+    h('h3',{id:id+'-titulo'},title),content,buttons);
+  const lock=new MutationObserver(()=>{if(document.body.classList.contains('locked'))close()});
+  const back=()=>{if(history.state?.hojaLocal!==id)sheet.close()};
+  function close(after){
+    sheet.close();
+    if(history.state?.hojaLocal===id){
+      if(after)window.addEventListener('popstate',after,{once:true});
+      history.back();
+    }else if(after)after();
+  }
+  done.onclick=()=>close();
+  sheet.addEventListener('cancel',e=>{e.preventDefault();close()});
+  sheet.addEventListener('close',()=>{
+    lock.disconnect();
+    window.removeEventListener('popstate',back);
+    sheet.remove();
+  },{once:true});
+  document.body.append(sheet);
+  sheet.showModal();
+  history.pushState({...history.state,hojaLocal:id},'');
+  window.addEventListener('popstate',back);
+  lock.observe(document.body,{attributes:true,attributeFilter:['class']});
+  return close;
+}
+
+function abrirEstado(versionAle){
+  if(PV_MODE||VIEWER()!=='yo'||document.body.classList.contains('locked')||document.getElementById('estado-app'))return;
+  const rows=h('dl',{class:'estado-filas','aria-live':'polite'});
+  const fecha=t=>new Date(t).toLocaleString('es-MX',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Mexico_City'});
+  function render(){
+    const row=(label,value,bad=false)=>h('div',null,h('dt',null,label),h('dd',bad?{class:'estado-problema'}:null,value));
+    const now=Date.now(), ok=+LS.get('respaldo-auto-t'), attempt=+LS.get('respaldo-auto-intento');
+    const pending=[];
+    try{
+      for(const key of Object.keys(localStorage)){
+        if(key.startsWith('gg-pend:'))pending.push(key);
+      }
+    }catch(e){}
+    const v=versionAle(), last=Math.max(+v?.u||0,ultimaPresenciaAle());
+    const configured=!!String(AV.ntfyElla||'').trim(), offline=navigator.onLine===false;
+    const version=v?VER_NAME(v.v,v.n):'Sin registro';
+    const compatible=NTFY_ENC('ella');
+    const status=ok?fecha(ok)+' · guardado correctamente':'Sin respaldo semanal guardado';
+    rows.replaceChildren(
+      row('Último respaldo semanal',status,!ok||now-ok>9*864e5),
+      ...(attempt>ok?[row('Último intento',fecha(attempt)+' · sin éxito confirmado',true)]:[]),
+      row('Pendientes de GitHub',pending.length?pending.sort().map(k=>k.slice(8)).join(', '):'Nada pendiente',
+        pending.some(k=>pendingSince.has(k)&&now-pendingSince.get(k)>3600e3)),
+      row('Última vez que abrió '+C.ella,last?fecha(last):'Sin registro'),
+      row('Versión de '+C.ella,version),
+      row('Avisos a '+C.ella,configured?'Configurado':'Sin configurar',!configured),
+      row('Cifrado de avisos (v26 o posterior)',compatible?'Compatible':v?'Actualización necesaria':'Versión sin confirmar',!!v&&!compatible),
+      row('Conexión',offline?'Sin internet':'En línea',offline)
+    );
+  }
+  render();
+  hojaLocal('estado-app','Estado',rows);
+  const events=['online','offline','backupchange','uso','storage'];
+  for(const event of events)window.addEventListener(event,render);
+  const tick=setInterval(render,10000);
+  rows.closest('dialog').addEventListener('close',()=>{
+    clearInterval(tick);
+    for(const event of events)window.removeEventListener(event,render);
+  },{once:true});
+}
+
+(function(){
+  if(PV_MODE)return;
+  const pref='recuerdo-activo:'+VIEWER();
+  const check=h('input',{type:'checkbox',role:'switch'});
+  const enabled=()=>LS.get(pref)!=='0';
+  check.checked=enabled();
+  check.onchange=()=>LS.set(pref,check.checked?'1':'0');
+  document.querySelector('.th-sheet .th-out')?.before(
+    h('label',{class:'th-lite'},h('b',null,'Recuerdos de hace un año'),check)
+  );
+
+  if(EDIT)return;
+  const abiertos=overlaysCandado+', dialog[open], [role="dialog"].open, #hoyOv.open, .th-sheet.open, .pr-sheet.open, .pend-ov.open, .idx-ov, .an-ov, .al-ov, .al-big, .celebrate.open, .sh-ask';
+  const locked=()=>document.body.classList.contains('locked');
+  const visible=id=>{
+    const sec=document.getElementById(id), flag=C.ocultas?.[id];
+    return sec&&!sec.hidden&&!sec.matches('.oculta,.fuera')&&flag!=='dos'&&(flag!=='ella'||VIEWER()!=='ella');
+  };
+  function recuerdos(today){
+    const matches=[];
+    function add(id,item,date,body,photo){
+      if(!item||item.x||!publicadoHoy(item,today)||!visible(id)||(!body&&!photo))return;
+      const day=typeof date==='string'?date:Number.isFinite(date)&&date>0?DK(MXD(date)):'';
+      if(!CAL.valid(day)||day>=today||day.slice(5)!==today.slice(5))return;
+      matches.push({id,day,body,photo});
+    }
+    for(const photo of GAL.items){
+      add('momentos',photo,photo.fecha||photo.d||photo.a,photo.titulo||photo.pie||photo.t||'Una foto de nuestra galería',
+        photo.src?()=>fuenteFotoGaleria(photo):null);
+    }
+    for(const item of datosLocales('diario-cache')){
+      if(item&&NEWER(item,'rdi'))add('diario',item,item.d||item.a,item.t,item.ph?()=>GG.photo(item.ph):null);
+    }
+    for(const [cache,field] of [['planes-cache','ph'],['fotoreto-cache','g'],['bingo-cache','g']]){
+      for(const item of datosLocales(cache)){
+        if(item?.[field])add('albumes',item,item.d||item.a,item.n||item.t||'Una foto de nuestros álbumes',()=>GG.photo(item[field]));
+      }
+    }
+    for(const item of indexChat())add('chat',item,item.a,item.t);
+    for(const item of indexNotes())add('buzon',item,item.a,item.t);
+    for(const item of indexDuoLetters())add(item.id,item,item.fecha||item.a,item.t);
+    for(const item of datosLocales('parajon-cache')){
+      if(item?.k==='msg'&&(item.para||'yo')===VIEWER()&&NEWER(item,'rpj'))
+        add('hoy',item,item.a,FILL(item.t));
+    }
+    if(VIEWER()==='ella'){
+      for(const item of C.programados){
+        if(item.campo==='mensajesDia')add('hoy',item,item.desde,FILL(pubTexto(item)));
+      }
+    }else{
+      for(const item of datosLocales('especiales-cache')){
+        const year=/^sv-ella-(\d{4})$/.exec(item?.id)?.[1];
+        if(year)add('sanvalentin',item,year+'-02-14',item.t);
+      }
+    }
+    for(const item of EVS.all())add('viene',item,item.f,item.t);
+    for(const item of datosLocales('historia-cache'))
+      add('historia',item,item.d,item.t,item.g?()=>GG.photo(item.g):null);
+    add('aniversario',{},C.inicio,'El día que empezó todo');
+    add('cumple',{},C.cumple,'Cumpleaños de '+C.ella);
+    add('cumpleyo',{},C.cumpleYo,'Cumpleaños de '+C.yo);
+    return matches.sort((a,b)=>b.day.localeCompare(a.day)||Number(!!b.photo)-Number(!!a.photo));
+  }
+
+  let shown='', timer;
+  function show(attempt=0){
+    clearTimeout(timer);
+    const today=DK(MXD());
+    if(!enabled()||shown===today||LS.get('recuerdo-dia')===today)return;
+    if(document.hidden||locked())return;
+    if(document.querySelector(abiertos)){
+      timer=setTimeout(show,3000);
+      return;
+    }
+    const item=recuerdos(today)[0];
+    if(!item){
+      if(attempt<3)timer=setTimeout(()=>show(attempt+1),3000);
+      return;
+    }
+    const years=Number(today.slice(0,4))-Number(item.day.slice(0,4));
+    const title='Hace '+years+(years===1?' año':' años');
+    const content=h('div',{class:'recuerdo-contenido'});
+    const caption=String(item.body||'').replace(/\s+/g,' ').trim();
+    content.append(h('p',null,caption.length>160?caption.slice(0,157)+'…':caption||'Una foto de nuestro diario'));
+    const go=h('button',{type:'button',class:'btn small'},'Ir a la sección');
+    const close=hojaLocal('recuerdo-hoja',title,content,go);
+    go.onclick=()=>close(()=>{
+      if(locked())return;
+      if(typeof GOTO==='function')GOTO(item.id);
+      else document.getElementById(item.id)?.scrollIntoView({behavior:'smooth'});
+    });
+    if(item.photo){
+      const img=h('img',{alt:'Foto del recuerdo',decoding:'async',hidden:true});
+      img.onload=()=>{img.hidden=false};
+      img.onerror=()=>img.remove();
+      content.prepend(img);
+      item.photo().then(src=>{if(src&&img.isConnected)img.src=src}).catch(()=>img.remove());
+    }
+    shown=today;
+    LS.set('recuerdo-dia',today);
+  }
+
+  Promise.all([arranqueListo,bienvenidaLista]).then(()=>{
+    const wait=()=>{clearTimeout(timer);timer=setTimeout(show,2000)};
+    if(!locked())wait();
+    window.addEventListener('unlocked',wait);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!locked())wait()});
   });
 })();
 /* ---------- Buscador de secciones, mensajes y cartas ---------- */
@@ -8733,21 +9056,34 @@ function REACT(btn,x,w,save,what){
 })();
 /* ====== Novedades después de la bienvenida ====== */
 (function(){
+  const jon=VIEWER()==='yo';
+  const NOVEDADES=[
+    {v:1,items:[
+      'Busca mensajes y cartas: toca la lupa de arriba y escribe una palabra.',
+      'Nuevos temas: agrupados en oscuros y claros, uno con tu color, y pueden cambiar solos con el modo del celular.',
+      jon&&'Tu app guarda un respaldo cada semana y en el editor puedes ver versiones anteriores.',
+      window.AndroidApp&&'Si llegan varios avisos, ahora se juntan en uno.'
+    ]},
+    {v:2,items:[
+      'Recuerdos de hace un año al abrir la app.',
+      'Aviso claro cuando no hay internet; lo que mandes se envía al volver.',
+      'Las fotos pesan menos y cargan más rápido.',
+      'Nuevo widget con la foto del día (con la app nueva).'
+    ]}
+  ];
+  const NOVEDADES_V=Math.max(...NOVEDADES.map(({v})=>v));
   if(estadoNovedades==='omitir')return;
   const marcar=()=>LS.set('novedades-v',String(NOVEDADES_V));
   if(estadoNovedades==='primera'){marcar();return}
-  const jon=VIEWER()==='yo';
+  if(Number(LS.get('novedades-v'))>=NOVEDADES_V)return;
   const nombre=jon?C.yo:C.ella;
-  const novedades=[
-    'Busca mensajes y cartas: toca la lupa de arriba y escribe una palabra.',
-    'Nuevos temas: agrupados en oscuros y claros, uno con tu color, y pueden cambiar solos con el modo del celular.',
-    jon&&'Tu app guarda un respaldo cada semana y en el editor puedes ver versiones anteriores.',
-    window.AndroidApp&&'Si llegan varios avisos, ahora se juntan en uno.'
-  ].filter(Boolean);
   const abiertos=overlaysCandado+', dialog[open], [role="dialog"].open, #hoyOv.open, .th-sheet.open, .pr-sheet.open, .pend-ov.open, .idx-ov, .an-ov, .al-ov, .al-big, .celebrate.open';
   let reintentos=0;
   function mostrar(){
-    if(Number(LS.get('novedades-v'))>=NOVEDADES_V)return;
+    const visto=Number(LS.get('novedades-v'))||0;
+    const novedades=NOVEDADES.filter(({v})=>v>visto).sort((a,b)=>b.v-a.v)
+      .flatMap(({items})=>items).filter(Boolean).slice(0,6);
+    if(!novedades.length)return;
     if(document.hidden||document.body.classList.contains('locked')||document.querySelector(abiertos)){
       if(reintentos++<10)setTimeout(mostrar,3000);
       return;
@@ -8789,7 +9125,7 @@ function REACT(btn,x,w,save,what){
 /* =====================================================================
    CARGA DEL CONTENIDO (content.json en tu repo de GitHub)
    ===================================================================== */
-const DEFAULTS = {"inactivaDesinstalar": false, "ella": "", "yo": "", "inicio": "2026-01-01", "pin": "0000", "pistas": [], "saludos": {"manana": "", "tarde": "", "noche": ""}, "mensajesDia": [], "horoscopo": ["Hoy {ella} tendrá un antojo repentino de tacos y {yo} no podrá decir que no 🌮", "Los astros dicen que hoy un abrazo de {yo} curará cualquier cosa 🤗", "Hoy {ella} va a sonreír por algo que {yo} diga sin querer 😄", "Venus recomienda una siesta juntos lo antes posible 😴", "Se aproxima un mensaje inesperado que les alegrará el día 💌", "Hoy {yo} tendrá una idea romántica… y probablemente la olvide antes de la noche 🙈", "Mercurio retrógrado provoca discusiones sobre qué comer. Solución: pizza 🍕", "Hoy es buen día para decir «te extraño» aunque se hayan visto ayer 🥺", "Las estrellas indican que {ella} ganará cualquier discusión hoy. No lo intentes, {yo} 😅", "Hoy la luna favorece las fotos juntos. Tómense al menos una 📸", "Un beso sorpresa hoy tiene 100% de probabilidad de éxito 😘", "Hoy {ella} merece un detallito. El universo ya avisó a {yo} 🎁", "Cuidado: hoy hay alto riesgo de ver «solo un capítulo más» 📺", "Los astros ven una cita en el futuro cercano. Vayan planeándola 🗓️", "Hoy es día de cantar una canción juntos, aunque desafinen 🎤", "Júpiter dice que hoy se van a reír de algo muy tonto 😂", "Hoy {yo} debería contar un chiste malo. Es parte del destino 🤡", "Se avecina un antojo dulce a medianoche 🍫", "Hoy el amor está en el aire… y también el olor a comida rica 😋", "Los astros recomiendan decirse algo bonito antes de dormir 🌙", "Hoy {ella} estará más bonita que de costumbre (y eso ya es mucho) ✨", "Hoy {yo} va a pensar en {ella} más veces de las que admite 💭", "Saturno sugiere cero celulares durante la cena de hoy 📵", "Hoy es buen día para planear un viaje, aunque sea a la tienda de la esquina ✈️", "Las estrellas confirman: siguen siendo la mejor pareja del universo 💞"], "retosFoto": ["Algo rojo ❤️", "Tu lugar favorito de la casa", "Una selfie haciendo cara chistosa 🤪", "Lo que estás comiendo ahorita", "El cielo de hoy ☁️", "Algo que te recuerde a mí", "Tu vista desde la ventana", "Algo con forma de corazón", "Tu bebida favorita ☕", "Una sombra divertida", "Algo amarillo 💛", "Tus zapatos de hoy 👟", "Algo que te hizo sonreír", "Un perrito o gatito 🐶", "Algo viejito o antiguo", "Una flor o planta 🌸", "Tu outfit de hoy", "Algo que quieras regalarme", "Un atardecer o amanecer 🌅", "Tu rincón para relajarte"], "probable": ["se quede dormido viendo una peli", "llegue tarde a una cita", "coma lo que el otro dejó en el plato", "llore con una película", "se pierda aunque use el GPS", "se ría en el momento menos indicado", "diga «te lo dije»", "pida postre aunque ya esté lleno", "se le olvide dónde dejó las llaves", "se tarde más en arreglarse", "cante en la regadera", "haga un berrinche por hambre", "se enoje jugando un juego de mesa", "planee una sorpresa", "gaste de más en una tienda", "se duerma primero", "se despierte de malas", "adopte una mascota sin avisar", "pida perdón primero", "organice un viaje espontáneo", "tome más fotos en una salida", "se coma la última papa", "mande un mensaje y luego lo borre", "cuente un chiste malo", "se ponga celoso por algo pequeño", "diga «te amo» primero en el día", "se emocione más en Navidad", "se asuste con una película de terror", "se le antoje algo dulce a medianoche", "deje la ropa tirada", "se tarde en contestar un mensaje", "baile en público", "se enferme por no abrigarse", "pida comida a domicilio en lugar de cocinar", "olvide una fecha importante", "se ría de su propio chiste", "haga una lista para todo", "quiera ver «solo un capítulo más»", "hable dormido", "se quede callado cuando está enojado"], "buenasNoches": ["Descansa mucho, mi amor. Sueña bonito 🌙", "Ya es tarde, preciosa. A dormir, que mañana te sigo queriendo igual 💤", "Cierra los ojos y piensa en mí. Buenas noches, {ella} 💗", "Gracias por un día más a tu lado. Que descanses 🌙✨", "Te mando un beso de buenas noches 😘"], "cancion": {"titulo": "", "artista": "", "link": ""}, "carta": "", "abrela": [], "cartaSola": "", "fotos": [], "fotoPolaroid": 1, "polaroidTexto": "", "fotoRompecabezas": 1, "razones": [], "fortunas": [], "rasca": {"emoji": "", "titulo": "", "texto": ""}, "vales": [], "ruleta": [], "lista": [], "horaCielo": "21:00", "sorpresas": [], "sorpresasExtra": [], "capsula": {"fecha": "2030-01-01", "texto": ""}, "secreto": "", "fraseFinal": "", "mensajitos": [], "creditos": [], "whatsapp": {"numero": "", "mensajes": []}, "reinicio": "1", "kanban": {}, "racha": [{"dias": "15", "emoji": "🎟️", "titulo": "Cita sorpresa", "texto": "Por 15 días seguidos: una cita que yo planeo completita, tú solo llegas."}, {"dias": "45", "emoji": "🍰", "titulo": "Tu postre favorito", "texto": "Por 45 días seguidos: te llevo tu postre favorito a donde estés."}, {"dias": "100", "emoji": "👑", "titulo": "Un día de reina", "texto": "Por 100 días seguidos: un día entero dedicado a ti y tú pones todas las reglas."}], "animo": [{"emoji": "😊", "nombre": "Feliz", "respuesta": "¡Me encanta verte feliz! Que nada te quite esa sonrisa hoy 💗"}, {"emoji": "🥰", "nombre": "Enamorada", "respuesta": "Yo también, mi amor. Cada día más 🥰"}, {"emoji": "😴", "nombre": "Cansada", "respuesta": "Descansa tantito, preciosa. Hoy te mereces una siesta y muchos apapachos 💤"}, {"emoji": "😔", "nombre": "Triste", "respuesta": "Aquí estoy para ti, siempre. Te mando un abrazo enorme 🤗 y si quieres, háblame."}, {"emoji": "😣", "nombre": "Estresada", "respuesta": "Respira hondo… tú puedes con todo. Y si no, aquí estoy para ayudarte 💪💗"}, {"emoji": "😤", "nombre": "Enojada", "respuesta": "Ay, mi amor… cuéntame qué pasó, te escucho. (Y si fui yo, perdóname 🙈)"}], "cartasMes": [{"mes": "8", "titulo": "Ocho meses contigo", "texto": "Mi amor:\n\nHoy cumplimos ocho meses y todavía me sorprende lo bonito que se siente estar contigo. Gracias por cada risa, cada abrazo y por hacer que los días normales se sientan especiales.\n\nNo sé qué nos traiga el siguiente mes, pero sé que lo quiero vivir contigo.\n\nTe amo mucho, {ella}."}, {"mes": "9", "titulo": "Nueve meses de nosotros", "texto": "Mi vida:\n\nNueve meses ya. Cada mes que pasa te conozco un poquito más y te quiero un poquito más también.\n\nGracias por elegirme todos los días. Yo te elijo a ti, hoy y siempre.\n\nCon todo mi amor."}], "comida": ["🌮 Tacos", "🍕 Pizza", "🍣 Sushi", "🍔 Hamburguesas", "🍜 Ramen", "🍝 Pasta", "🥗 Algo sanito", "🌯 Burritos", "🍗 Alitas", "🥘 Comida casera"], "preguntas": ["¿Qué fue lo primero que pensaste de mí cuando me conociste?", "¿Cuál ha sido tu momento favorito conmigo hasta ahora?", "Si pudiéramos irnos de viaje mañana, ¿a dónde iríamos?", "¿Qué canción te recuerda a mí?", "¿Qué es lo que más te gusta de nosotros?", "¿Cuál sería nuestra cita perfecta?", "¿Qué es algo que nunca me has contado?", "¿Qué comida te gustaría que cocináramos juntos?", "¿En qué momento supiste que te gustaba?", "¿Qué sueño te gustaría que cumpliéramos juntos?", "¿Qué es lo más bonito que he hecho por ti?", "Si fuéramos una película, ¿cómo se llamaría?", "¿Qué te hace sentir más querida?", "¿Cómo te imaginas que estaremos en un año?", "¿Qué es algo pequeño que hago y que te encanta?", "¿Cuál es tu recuerdo favorito de nuestra primera cita?", "Si pudieras revivir un día conmigo, ¿cuál sería?", "¿Qué apodo te gustaría que te dijera?", "¿Qué es algo nuevo que quieras que aprendamos juntos?", "¿Qué te da más risa de mí?", "¿Qué es lo que más extrañas de mí cuando no estamos juntos?", "¿Qué lugar te gustaría que conociéramos en la ciudad?", "¿Qué tres palabras nos describen como pareja?", "¿Cuál es tu plan ideal para un domingo conmigo?", "¿Qué te gustaría que hiciéramos en nuestro aniversario?", "¿Qué es algo que admiras de mí?", "¿Qué te gustaría que hiciera más seguido?", "¿Cuál es la foto nuestra que más te gusta y por qué?", "Si tuviéramos una mascota, ¿cómo se llamaría?", "¿Qué quieres decirme hoy que no me hayas dicho?"], "retos": ["Cocinar juntos una receta que nunca hayamos hecho 🍳", "Tomarnos una foto juntos en un lugar nuevo 📸", "Tener una cita sin celulares 📵", "Escribirnos una carta a mano y dárnosla en persona ✉️", "Ver el atardecer juntos 🌅", "Probar un postre que nunca hayamos probado 🍰", "Hacer una noche de juegos de mesa 🎲", "Caminar por un lugar de la ciudad que no conozcamos 🚶", "Bailar juntos una canción en casa 💃", "Hacer un picnic 🧺", "Ver una película que elija el otro, sin quejarnos 🎬", "Darnos un masaje 💆", "Ir a desayunar a un lugar nuevo 🥞", "Decirnos 3 cosas que admiramos del otro 💗", "Hacer una manualidad juntos ✂️", "Visitar un museo 🏛️", "Prepararle el desayuno sorpresa al otro ☕", "Planear juntos nuestro próximo viaje ✈️", "Recrear nuestra primera cita 💕", "Hacer juntos algo que nos dé un poquito de miedo 🎢"], "cumple": "", "cartaCumple": "Feliz cumpleaños, mi amor 🎂\n\nHoy celebro que existes y que la vida me regaló la suerte de encontrarte. Gracias por tu risa, por tu forma de ver el mundo y por hacerme tan feliz todos los días.\n\nQue este año te traiga todo lo que sueñas, y que me dejes estar a tu lado para verte cumplirlo.\n\nTe amo muchísimo, {ella}. Hoy y siempre.", "cumpleYo": "", "cartaSanValentin": "Mi amor:\n\nFeliz San Valentín. Gracias por llenar mis días de risas, de abrazos y de cosas bonitas. Contigo todo se siente fácil y todo vale la pena.\n\nHoy, y todos los días, te elijo a ti.\n\nTe amo, {ella}."};
+const DEFAULTS = {"inactivaDesinstalar": false, "ella": "", "yo": "", "inicio": "2026-01-01", "pin": "0000", "pistas": [], "saludos": {"manana": "", "tarde": "", "noche": ""}, "mensajesDia": [], "programados": [], "horoscopo": ["Hoy {ella} tendrá un antojo repentino de tacos y {yo} no podrá decir que no 🌮", "Los astros dicen que hoy un abrazo de {yo} curará cualquier cosa 🤗", "Hoy {ella} va a sonreír por algo que {yo} diga sin querer 😄", "Venus recomienda una siesta juntos lo antes posible 😴", "Se aproxima un mensaje inesperado que les alegrará el día 💌", "Hoy {yo} tendrá una idea romántica… y probablemente la olvide antes de la noche 🙈", "Mercurio retrógrado provoca discusiones sobre qué comer. Solución: pizza 🍕", "Hoy es buen día para decir «te extraño» aunque se hayan visto ayer 🥺", "Las estrellas indican que {ella} ganará cualquier discusión hoy. No lo intentes, {yo} 😅", "Hoy la luna favorece las fotos juntos. Tómense al menos una 📸", "Un beso sorpresa hoy tiene 100% de probabilidad de éxito 😘", "Hoy {ella} merece un detallito. El universo ya avisó a {yo} 🎁", "Cuidado: hoy hay alto riesgo de ver «solo un capítulo más» 📺", "Los astros ven una cita en el futuro cercano. Vayan planeándola 🗓️", "Hoy es día de cantar una canción juntos, aunque desafinen 🎤", "Júpiter dice que hoy se van a reír de algo muy tonto 😂", "Hoy {yo} debería contar un chiste malo. Es parte del destino 🤡", "Se avecina un antojo dulce a medianoche 🍫", "Hoy el amor está en el aire… y también el olor a comida rica 😋", "Los astros recomiendan decirse algo bonito antes de dormir 🌙", "Hoy {ella} estará más bonita que de costumbre (y eso ya es mucho) ✨", "Hoy {yo} va a pensar en {ella} más veces de las que admite 💭", "Saturno sugiere cero celulares durante la cena de hoy 📵", "Hoy es buen día para planear un viaje, aunque sea a la tienda de la esquina ✈️", "Las estrellas confirman: siguen siendo la mejor pareja del universo 💞"], "retosFoto": ["Algo rojo ❤️", "Tu lugar favorito de la casa", "Una selfie haciendo cara chistosa 🤪", "Lo que estás comiendo ahorita", "El cielo de hoy ☁️", "Algo que te recuerde a mí", "Tu vista desde la ventana", "Algo con forma de corazón", "Tu bebida favorita ☕", "Una sombra divertida", "Algo amarillo 💛", "Tus zapatos de hoy 👟", "Algo que te hizo sonreír", "Un perrito o gatito 🐶", "Algo viejito o antiguo", "Una flor o planta 🌸", "Tu outfit de hoy", "Algo que quieras regalarme", "Un atardecer o amanecer 🌅", "Tu rincón para relajarte"], "probable": ["se quede dormido viendo una peli", "llegue tarde a una cita", "coma lo que el otro dejó en el plato", "llore con una película", "se pierda aunque use el GPS", "se ría en el momento menos indicado", "diga «te lo dije»", "pida postre aunque ya esté lleno", "se le olvide dónde dejó las llaves", "se tarde más en arreglarse", "cante en la regadera", "haga un berrinche por hambre", "se enoje jugando un juego de mesa", "planee una sorpresa", "gaste de más en una tienda", "se duerma primero", "se despierte de malas", "adopte una mascota sin avisar", "pida perdón primero", "organice un viaje espontáneo", "tome más fotos en una salida", "se coma la última papa", "mande un mensaje y luego lo borre", "cuente un chiste malo", "se ponga celoso por algo pequeño", "diga «te amo» primero en el día", "se emocione más en Navidad", "se asuste con una película de terror", "se le antoje algo dulce a medianoche", "deje la ropa tirada", "se tarde en contestar un mensaje", "baile en público", "se enferme por no abrigarse", "pida comida a domicilio en lugar de cocinar", "olvide una fecha importante", "se ría de su propio chiste", "haga una lista para todo", "quiera ver «solo un capítulo más»", "hable dormido", "se quede callado cuando está enojado"], "buenasNoches": ["Descansa mucho, mi amor. Sueña bonito 🌙", "Ya es tarde, preciosa. A dormir, que mañana te sigo queriendo igual 💤", "Cierra los ojos y piensa en mí. Buenas noches, {ella} 💗", "Gracias por un día más a tu lado. Que descanses 🌙✨", "Te mando un beso de buenas noches 😘"], "cancion": {"titulo": "", "artista": "", "link": ""}, "carta": "", "abrela": [], "cartaSola": "", "fotos": [], "fotoPolaroid": 1, "polaroidTexto": "", "fotoRompecabezas": 1, "razones": [], "fortunas": [], "rasca": {"emoji": "", "titulo": "", "texto": ""}, "vales": [], "ruleta": [], "lista": [], "horaCielo": "21:00", "sorpresas": [], "sorpresasExtra": [], "capsula": {"fecha": "2030-01-01", "texto": ""}, "secreto": "", "fraseFinal": "", "mensajitos": [], "creditos": [], "whatsapp": {"numero": "", "mensajes": []}, "reinicio": "1", "kanban": {}, "racha": [{"dias": "15", "emoji": "🎟️", "titulo": "Cita sorpresa", "texto": "Por 15 días seguidos: una cita que yo planeo completita, tú solo llegas."}, {"dias": "45", "emoji": "🍰", "titulo": "Tu postre favorito", "texto": "Por 45 días seguidos: te llevo tu postre favorito a donde estés."}, {"dias": "100", "emoji": "👑", "titulo": "Un día de reina", "texto": "Por 100 días seguidos: un día entero dedicado a ti y tú pones todas las reglas."}], "animo": [{"emoji": "😊", "nombre": "Feliz", "respuesta": "¡Me encanta verte feliz! Que nada te quite esa sonrisa hoy 💗"}, {"emoji": "🥰", "nombre": "Enamorada", "respuesta": "Yo también, mi amor. Cada día más 🥰"}, {"emoji": "😴", "nombre": "Cansada", "respuesta": "Descansa tantito, preciosa. Hoy te mereces una siesta y muchos apapachos 💤"}, {"emoji": "😔", "nombre": "Triste", "respuesta": "Aquí estoy para ti, siempre. Te mando un abrazo enorme 🤗 y si quieres, háblame."}, {"emoji": "😣", "nombre": "Estresada", "respuesta": "Respira hondo… tú puedes con todo. Y si no, aquí estoy para ayudarte 💪💗"}, {"emoji": "😤", "nombre": "Enojada", "respuesta": "Ay, mi amor… cuéntame qué pasó, te escucho. (Y si fui yo, perdóname 🙈)"}], "cartasMes": [{"mes": "8", "titulo": "Ocho meses contigo", "texto": "Mi amor:\n\nHoy cumplimos ocho meses y todavía me sorprende lo bonito que se siente estar contigo. Gracias por cada risa, cada abrazo y por hacer que los días normales se sientan especiales.\n\nNo sé qué nos traiga el siguiente mes, pero sé que lo quiero vivir contigo.\n\nTe amo mucho, {ella}."}, {"mes": "9", "titulo": "Nueve meses de nosotros", "texto": "Mi vida:\n\nNueve meses ya. Cada mes que pasa te conozco un poquito más y te quiero un poquito más también.\n\nGracias por elegirme todos los días. Yo te elijo a ti, hoy y siempre.\n\nCon todo mi amor."}], "comida": ["🌮 Tacos", "🍕 Pizza", "🍣 Sushi", "🍔 Hamburguesas", "🍜 Ramen", "🍝 Pasta", "🥗 Algo sanito", "🌯 Burritos", "🍗 Alitas", "🥘 Comida casera"], "preguntas": ["¿Qué fue lo primero que pensaste de mí cuando me conociste?", "¿Cuál ha sido tu momento favorito conmigo hasta ahora?", "Si pudiéramos irnos de viaje mañana, ¿a dónde iríamos?", "¿Qué canción te recuerda a mí?", "¿Qué es lo que más te gusta de nosotros?", "¿Cuál sería nuestra cita perfecta?", "¿Qué es algo que nunca me has contado?", "¿Qué comida te gustaría que cocináramos juntos?", "¿En qué momento supiste que te gustaba?", "¿Qué sueño te gustaría que cumpliéramos juntos?", "¿Qué es lo más bonito que he hecho por ti?", "Si fuéramos una película, ¿cómo se llamaría?", "¿Qué te hace sentir más querida?", "¿Cómo te imaginas que estaremos en un año?", "¿Qué es algo pequeño que hago y que te encanta?", "¿Cuál es tu recuerdo favorito de nuestra primera cita?", "Si pudieras revivir un día conmigo, ¿cuál sería?", "¿Qué apodo te gustaría que te dijera?", "¿Qué es algo nuevo que quieras que aprendamos juntos?", "¿Qué te da más risa de mí?", "¿Qué es lo que más extrañas de mí cuando no estamos juntos?", "¿Qué lugar te gustaría que conociéramos en la ciudad?", "¿Qué tres palabras nos describen como pareja?", "¿Cuál es tu plan ideal para un domingo conmigo?", "¿Qué te gustaría que hiciéramos en nuestro aniversario?", "¿Qué es algo que admiras de mí?", "¿Qué te gustaría que hiciera más seguido?", "¿Cuál es la foto nuestra que más te gusta y por qué?", "Si tuviéramos una mascota, ¿cómo se llamaría?", "¿Qué quieres decirme hoy que no me hayas dicho?"], "retos": ["Cocinar juntos una receta que nunca hayamos hecho 🍳", "Tomarnos una foto juntos en un lugar nuevo 📸", "Tener una cita sin celulares 📵", "Escribirnos una carta a mano y dárnosla en persona ✉️", "Ver el atardecer juntos 🌅", "Probar un postre que nunca hayamos probado 🍰", "Hacer una noche de juegos de mesa 🎲", "Caminar por un lugar de la ciudad que no conozcamos 🚶", "Bailar juntos una canción en casa 💃", "Hacer un picnic 🧺", "Ver una película que elija el otro, sin quejarnos 🎬", "Darnos un masaje 💆", "Ir a desayunar a un lugar nuevo 🥞", "Decirnos 3 cosas que admiramos del otro 💗", "Hacer una manualidad juntos ✂️", "Visitar un museo 🏛️", "Prepararle el desayuno sorpresa al otro ☕", "Planear juntos nuestro próximo viaje ✈️", "Recrear nuestra primera cita 💕", "Hacer juntos algo que nos dé un poquito de miedo 🎢"], "cumple": "", "cartaCumple": "Feliz cumpleaños, mi amor 🎂\n\nHoy celebro que existes y que la vida me regaló la suerte de encontrarte. Gracias por tu risa, por tu forma de ver el mundo y por hacerme tan feliz todos los días.\n\nQue este año te traiga todo lo que sueñas, y que me dejes estar a tu lado para verte cumplirlo.\n\nTe amo muchísimo, {ella}. Hoy y siempre.", "cumpleYo": "", "cartaSanValentin": "Mi amor:\n\nFeliz San Valentín. Gracias por llenar mis días de risas, de abrazos y de cosas bonitas. Contigo todo se siente fácil y todo vale la pena.\n\nHoy, y todos los días, te elijo a ti.\n\nTe amo, {ella}."};
 const EDIT = !PV_MODE && (/[?&]editar\b/.test(location.search) || location.hash==='#editar');
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 function ghRepo(){
@@ -9062,13 +9398,11 @@ function leerArranques(){
 const duracionArranque=x=>x.boot+x.listo;
 let terminarArranque;
 const arranqueListo=new Promise(resolve=>{terminarArranque=resolve});
-const NOVEDADES_V=1;
 // Revisar antes de que la carga inicial cree su propio caché.
 const estadoNovedades=(()=>{
   if(PV_MODE||EDIT)return 'omitir';
   try{
     const visto=localStorage.getItem('novedades-v');
-    if(Number(visto)>=NOVEDADES_V)return 'omitir';
     const usoPrevio=Array.from({length:localStorage.length},(_,i)=>localStorage.key(i))
       .some(k=>k==='tema'||k==='hoy-visto'||k==='arranque-ms'||k?.endsWith('-cache'));
     return visto===null&&!usoPrevio?'primera':'mostrar';
@@ -9088,6 +9422,12 @@ let CUR=null;
   const PH=i=>'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7#nlf-'+i+'-';
   const paths=(CUR.fotos||[]).slice();
   const VIEW=Object.assign({},CUR,{fotos:paths.map((p,i)=>/\.bin$/.test(p)?(PHOTO_CACHE.get(p)||PH(i)):p),fotoPaths:paths});
+  VIEW.programados=(Array.isArray(CUR.programados)?CUR.programados:[])
+    .filter(x=>x?.desde&&pubOk(x)&&typeof x.t==='string'&&
+      (x.campo==='mensajesDia'||x.campo==='mensajitos'));
+  for(const campo of ['mensajesDia','mensajitos']){
+    VIEW[campo]=CUR[campo].map(pubTexto).concat(VIEW.programados.filter(x=>x.campo===campo).map(x=>x.t));
+  }
   const queued=paths.flatMap((path,i)=>{
     if(!/\.bin$/.test(path)||PHOTO_CACHE.has(path))return [];
     const ph=PH(i);repoPhotoStates.set(ph,{path});return [ph];
@@ -9138,7 +9478,8 @@ const SCHEMA=[
   {t:'Saber si usa la app',special:'actividad'},
   {t:'Nombres, fecha y candado',f:[['ella','Su nombre','text'],['yo','Tu nombre (firma)','text'],['inicio','Fecha en que empezó todo','date'],['pin','Código del candado (4 números)','text']]},
   {g:'Inicio'},
-  {t:'Mensaje del día',sec:'hoy',f:[['pantallaDia.ella','Mostrar a {ella} el mensaje de hoy en grande la primera vez que desbloquee cada día','switch'],['pantallaDia.yo','Mostrarme el mensaje de hoy en grande la primera vez que desbloquee cada día','switch'],['mensajeFijo','Texto debajo del mensaje en la pantalla del día','textarea',2]]},
+  {t:'Mensaje del día',sec:'hoy',f:[['pantallaDia.ella','Mostrar a {ella} el mensaje de hoy en grande la primera vez que desbloquee cada día','switch'],['pantallaDia.yo','Mostrarme el mensaje de hoy en grande la primera vez que desbloquee cada día','switch'],['mensajeFijo','Texto debajo del mensaje en la pantalla del día','textarea',2],['mensajesDia','Mensajes del día','list']]},
+  {t:'Programados',f:[['programados','','programados']]},
   {t:'Horóscopo del amor',sec:'horoscopo',f:[['horoscopo','Predicciones (salen dos distintas cada día; puedes usar {ella} y {yo})','list']]},
   {t:'Corazones escondidos',sec:'corazones',f:[['corazonesN','¿Cuántos corazones esconder cada mes? (3 a 12, normalmente 6)','text'],['premioCorazones','Premio cuando los encuentre todos (opcional)','textarea',2]]},
   {t:'Reto de fotos (uno por semana)',sec:'fotoreto',f:[['retosFoto','Temas (cambia cada lunes)','list']]},
@@ -9246,7 +9587,8 @@ function initEditor(){
     return true;
   }
   function grpShown(i){for(let j=i+1;j<SCHEMA.length&&!SCHEMA[j].g;j++){if(!inlineEl(SCHEMA[j])||emptyEnt(SCHEMA[j]))return true}return false}
-  let D=JSON.parse(JSON.stringify(CUR)), dirty=false, draftRevision=0;
+  let published=JSON.parse(JSON.stringify(CUR));
+  let D=JSON.parse(JSON.stringify(published)), dirty=false, draftRevision=0;
   const markDirty=()=>{dirty=true;draftRevision++;saveBtn.textContent='Publicar cambios •'};
   let loadingVersion=false,contentEvents;
   document.body.classList.add('editing');
@@ -9774,6 +10116,41 @@ function initEditor(){
     const upd=()=>sc.classList.toggle('more',sc.scrollHeight-sc.scrollTop-sc.clientHeight>6);
     sc.addEventListener('scroll',upd,{passive:true}); box.append(c,sc); setTimeout(upd,60); sc._upd=upd; return sc;
   }
+  function programadosEditor(draft,markDirty){
+    const list=h('div',{class:'ed-list'});
+    const format=new Intl.DateTimeFormat('es-MX',{day:'numeric',month:'short'});
+    function render(){
+      const items=draft.programados;
+      const cards=[...items].sort((a,b)=>a.desde.localeCompare(b.desde)).map(item=>{
+        const where=h('select',{class:'ed-in'},
+          h('option',{value:'mensajesDia'},'Mensaje del día'),
+          h('option',{value:'mensajitos'},'Mensajito'));
+        where.value=item.campo;
+        where.onchange=()=>{item.campo=where.value;markDirty()};
+        const text=h('textarea',{class:'ed-in',rows:2,required:true});
+        text.value=item.t;
+        text.oninput=()=>{item.t=text.value;markDirty();autosize(text)};
+        const date=h('input',{class:'ed-in',type:'date',required:true,value:item.desde});
+        date.onchange=()=>{item.desde=date.value;markDirty();render()};
+        const status=item.desde?(pubOk(item)?'Ya publicado':
+          'Se publica el '+format.format(new Date(item.desde+'T12:00:00')).replace(/\.$/,'')):'';
+        const remove=h('button',{type:'button',class:'ed-btn',onclick:()=>{
+          items.splice(items.indexOf(item),1);markDirty();render();
+        }},'Quitar');
+        return h('div',{class:'ed-card'},
+          h('label',{class:'ed-lab'},h('span',null,'Dónde'),where),
+          h('label',{class:'ed-lab'},h('span',null,'Texto'),text),
+          h('label',{class:'ed-lab'},h('span',null,'Publicar el'),date),
+          h('div',{class:'ed-card-tools'},h('span',{class:'ed-note'},status),remove));
+      });
+      list.replaceChildren(...cards,h('button',{type:'button',class:'ed-add',onclick:()=>{
+        items.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),campo:'mensajesDia',t:'',desde:''});markDirty();render();
+      }},'+ Agregar programado'));
+    }
+    render();
+    return list;
+  }
+
   function field([path,label,type,extra],inl,D,markDirty){
     const wrap=h('div',{class:'ed-field'});
     const lab=h('div',{class:'ed-flab'},label);
@@ -9789,6 +10166,8 @@ function initEditor(){
       const t=h('textarea',{class:'ed-in',rows:extra||4});t.value=getP(D,path)??'';
       t.addEventListener('input',()=>{setP(D,path,t.value);markDirty();autosize(t)});
       wrap.append(h('label',{class:'ed-lab'},h('span',null,label),t));
+    }else if(type==='programados'){
+      wrap.append(programadosEditor(D,markDirty));
     }else if(type==='list'){
       wrap.append(lab); const box=h('div',{class:'ed-list'}); wrap.append(box);
       const render=(goEnd)=>{box.innerHTML='';const arr=getP(D,path)||[];const it=inl?scBox(box,arr.length,'frases'):box;
@@ -9797,7 +10176,7 @@ function initEditor(){
           it.append(h('div',{class:'ed-row'},t,tools(arr,i,render,markDirty)));setTimeout(()=>autosize(t))});
         box.append(h('button',{class:'ed-add',onclick:()=>{arr.push('');setP(D,path,arr);markDirty();render(true);const last=box.querySelectorAll('textarea');last[last.length-1]?.focus()}},'+ Agregar'));
         if(inl&&goEnd===true)setTimeout(()=>{it.scrollTop=it.scrollHeight;it._upd()},30)};
-      if(!getP(D,path))setP(D,path,[]); render();
+      render();
     }else if(type==='objlist'){
       wrap.append(lab); const box=h('div',{class:'ed-list'}); wrap.append(box);
       const render=(goEnd)=>{box.innerHTML='';const arr=getP(D,path)||[];const it=inl?scBox(box,arr.length,'elementos'):box;
@@ -9810,7 +10189,7 @@ function initEditor(){
           card.append(h('div',{class:'ed-card-tools'},h('span',null,'#'+(i+1)),tools(arr,i,render,markDirty)));it.append(card)});
         box.append(h('button',{class:'ed-add',onclick:()=>{const n={};extra.forEach(([k])=>n[k]='');arr.push(n);setP(D,path,arr);markDirty();render(true)}},'+ Agregar'));
         if(inl&&goEnd===true)setTimeout(()=>{it.scrollTop=it.scrollHeight;it._upd()},30)};
-      if(!getP(D,path))setP(D,path,[]); render();
+      render();
     }else if(type==='letra'){
       wrap.append(lab);
       const ta=h('textarea',{class:'ed-in',rows:8,placeholder:'[VERSO 1]\nPrimera línea…\nSegunda línea…'});ta.value=getP(D,path)||'';
@@ -9905,21 +10284,115 @@ function initEditor(){
     cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height);
     return await new Promise(ok=>cv.toBlob(ok,'image/jpeg',.82));
   }
-  async function save(back){
-    if(loadingVersion||saveBtn.disabled)return;
+  function publicationSummary(before,after){
+    const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+    const labels=new Map();
+    for(const sec of SCHEMA){
+      for(const [path,label] of sec.f||[]){
+        if(!labels.has(path.split('.')[0]))labels.set(path.split('.')[0],sec.t);
+      }
+    }
+    const units={
+      mensajesDia:['mensaje','mensajes'],mensajitos:['mensaje','mensajes'],
+      programados:['mensaje','mensajes'],
+      fotos:['foto','fotos','a']
+    };
+    const lines=[];
+    const editorObjects=new Set(['actividad','ocultas','fechasVer','avisos','kanban']);
+    let settings=false;
+    const keys=new Set([...Object.keys(DEFAULTS),...Object.keys(before),...Object.keys(after)]);
+    for(const key of keys){
+      const old=before[key], next=after[key];
+      if(same(old,next)||editorObjects.has(key)&&same(old||{},next||{}))continue;
+      const label=labels.get(key);
+      if(!label){settings=true;continue}
+      if(!Array.isArray(DEFAULTS[key])&&!Array.isArray(old)&&!Array.isArray(next)){
+        if(!lines.includes(label+' · Cambios'))lines.push(label+' · Cambios');
+        continue;
+      }
+      const groups=new Map();
+      const add=(list,side)=>{
+        for(const item of Array.isArray(list)?list:[]){
+          const identity=item?.id!=null?['id',item.id]:['texto',pubTexto(item)||
+            item?.titulo||item?.mensaje||item?.nombre||JSON.stringify(item)];
+          const id=JSON.stringify(identity);
+          if(!groups.has(id))groups.set(id,[[],[]]);
+          groups.get(id)[side].push(JSON.stringify(item));
+        }
+      };
+      add(old,0);
+      add(next,1);
+      let added=0,changed=0,removed=0;
+      for(const [from,to] of groups.values()){
+        for(let i=from.length-1;i>=0;i--){
+          const j=to.indexOf(from[i]);
+          if(j>=0){from.splice(i,1);to.splice(j,1)}
+        }
+        changed+=Math.min(from.length,to.length);
+        added+=Math.max(0,to.length-from.length);
+        removed+=Math.max(0,from.length-to.length);
+      }
+      const [one,many,gender='o']=units[key]||['elemento','elementos'];
+      const count=(n,verb)=>n? n+' '+(key==='fotos'?'':(n===1?one:many)+' ')+verb+gender+(n===1?'':'s'):'';
+      const counts=[count(added,'nuev'),count(changed,'editad'),count(removed,'quitad')].filter(Boolean);
+      lines.push(label+' · '+(counts.join(', ')||'Orden actualizado'));
+    }
+    if(settings)lines.push('Ajustes cambiados');
+    return lines;
+  }
+  let publicationDialog;
+  function save(back){
+    if(PV_MODE||VIEWER()!=='yo'||loadingVersion||saveBtn.disabled||publicationDialog?.open)return;
+    const snapshot=JSON.parse(JSON.stringify(D));
+    if(snapshot.programados.some(x=>!/^\d{4}-\d{2}-\d{2}$/.test(x.desde)||!x.t.trim())){
+      const message='Completa el texto y la fecha de cada mensaje en «Programados».';
+      say(message,'bad');appToast(message);return;
+    }
+    const summary=publicationSummary(published,snapshot);
+    if(!summary.length){say('No hay cambios por publicar');appToast('No hay cambios por publicar');return}
+    const revision=draftRevision, trigger=document.activeElement;
+    const cancel=h('button',{type:'button',class:'btn small alt',autofocus:true},'Seguir editando');
+    const ok=h('button',{type:'button',class:'btn small'},'Publicar');
+    const dialog=h('dialog',{class:'confirm-action ed-publish','aria-labelledby':'ed-publish-title'},
+      h('h3',{id:'ed-publish-title'},'Revisa tus cambios'),
+      h('ul',null,summary.map(line=>h('li',null,line))),
+      h('div',{class:'confirm-actions'},cancel,ok));
+    publicationDialog=dialog;
+    let accepted=false;
+    cancel.onclick=()=>dialog.close();
+    ok.onclick=()=>{accepted=true;dialog.close()};
+    dialog.onclose=()=>{
+      dialog.remove();
+      publicationDialog=null;
+      trigger?.focus({preventScroll:true});
+      if(!accepted)return;
+      if(revision!==draftRevision){save(back);return}
+      publish(back,snapshot,revision);
+    };
+    document.body.append(dialog);
+    dialog.showModal();
+  }
+  async function publish(back,snapshot,revision){
+    if(PV_MODE||VIEWER()!=='yo'||loadingVersion||saveBtn.disabled)return;
     const R=ghRepo(),t=ghToken();
     if(!R||!t){say('Primero conecta GitHub en «Conexión con GitHub».','bad');conSec.classList.add('open');conSec.scrollIntoView({behavior:'smooth'});return}
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(D.inicio||'')){say('Revisa la fecha en que empezó todo.','bad');return}
-    if(D.cancion&&D.cancion.link&&!/^https:\/\//.test(D.cancion.link)){say('El link de la canción debe empezar con https://','bad');return}
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(snapshot.inicio||'')){say('Revisa la fecha en que empezó todo.','bad');return}
+    if(snapshot.cancion&&snapshot.cancion.link&&!/^https:\/\//.test(snapshot.cancion.link)){say('El link de la canción debe empezar con https://','bad');return}
     saveBtn.disabled=true;inBtn.forEach(b=>b.disabled=true);say('Publicando…');
     try{
       const url=`https://api.github.com/repos/${R.owner}/${R.repo}/contents/data.bin`;
       let sha; const g=await fetch(url+`?ref=${encodeURIComponent(R.branch||'main')}&t=${Date.now()}`,{headers:ghH(t),cache:'no-store'});
       if(g.ok)sha=(await g.json()).sha; else if(g.status!==404)throw new Error(g.status===401?'token inválido':'GitHub respondió '+g.status);
-      const enc=await encBuf(new TextEncoder().encode(JSON.stringify(D)));
+      const enc=await encBuf(new TextEncoder().encode(JSON.stringify(snapshot)));
       const bodyJ={message:'Actualizar contenido',content:b64buf(enc.buffer),branch:R.branch||'main'}; if(sha)bodyJ.sha=sha;
       const p=await fetch(url,{method:'PUT',headers:Object.assign(ghH(t),{'Content-Type':'application/json'}),body:JSON.stringify(bodyJ)});
       if(!p.ok){const m={401:'el token no es válido',403:'el token no tiene permiso de escritura',404:'no encontré el repositorio',409:'alguien guardó al mismo tiempo, intenta otra vez',422:'GitHub rechazó el archivo'}[p.status]||('GitHub respondió '+p.status);throw new Error(m)}
+      published=snapshot;
+      if(revision!==draftRevision){
+        say('Publicado. Tienes cambios nuevos pendientes.','ok');
+        saveBtn.disabled=false;inBtn.forEach(b=>b.disabled=false);
+        return;
+      }
       dirty=false; say('¡Publicado! Actualizando la página…','ok');
       try{sessionStorage.setItem('ed-open',back?'':'1');if(back)sessionStorage.setItem('ed-sec-back',back);sessionStorage.setItem('ed-unlock',String(Date.now()+60000))}catch(e){}
       setTimeout(()=>location.reload(),900);

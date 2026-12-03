@@ -102,21 +102,34 @@
 })();
 /* ====== Novedades después de la bienvenida ====== */
 (function(){
+  const jon=VIEWER()==='yo';
+  const NOVEDADES=[
+    {v:1,items:[
+      'Busca mensajes y cartas: toca la lupa de arriba y escribe una palabra.',
+      'Nuevos temas: agrupados en oscuros y claros, uno con tu color, y pueden cambiar solos con el modo del celular.',
+      jon&&'Tu app guarda un respaldo cada semana y en el editor puedes ver versiones anteriores.',
+      window.AndroidApp&&'Si llegan varios avisos, ahora se juntan en uno.'
+    ]},
+    {v:2,items:[
+      'Recuerdos de hace un año al abrir la app.',
+      'Aviso claro cuando no hay internet; lo que mandes se envía al volver.',
+      'Las fotos pesan menos y cargan más rápido.',
+      'Nuevo widget con la foto del día (con la app nueva).'
+    ]}
+  ];
+  const NOVEDADES_V=Math.max(...NOVEDADES.map(({v})=>v));
   if(estadoNovedades==='omitir')return;
   const marcar=()=>LS.set('novedades-v',String(NOVEDADES_V));
   if(estadoNovedades==='primera'){marcar();return}
-  const jon=VIEWER()==='yo';
+  if(Number(LS.get('novedades-v'))>=NOVEDADES_V)return;
   const nombre=jon?C.yo:C.ella;
-  const novedades=[
-    'Busca mensajes y cartas: toca la lupa de arriba y escribe una palabra.',
-    'Nuevos temas: agrupados en oscuros y claros, uno con tu color, y pueden cambiar solos con el modo del celular.',
-    jon&&'Tu app guarda un respaldo cada semana y en el editor puedes ver versiones anteriores.',
-    window.AndroidApp&&'Si llegan varios avisos, ahora se juntan en uno.'
-  ].filter(Boolean);
   const abiertos=overlaysCandado+', dialog[open], [role="dialog"].open, #hoyOv.open, .th-sheet.open, .pr-sheet.open, .pend-ov.open, .idx-ov, .an-ov, .al-ov, .al-big, .celebrate.open';
   let reintentos=0;
   function mostrar(){
-    if(Number(LS.get('novedades-v'))>=NOVEDADES_V)return;
+    const visto=Number(LS.get('novedades-v'))||0;
+    const novedades=NOVEDADES.filter(({v})=>v>visto).sort((a,b)=>b.v-a.v)
+      .flatMap(({items})=>items).filter(Boolean).slice(0,6);
+    if(!novedades.length)return;
     if(document.hidden||document.body.classList.contains('locked')||document.querySelector(abiertos)){
       if(reintentos++<10)setTimeout(mostrar,3000);
       return;

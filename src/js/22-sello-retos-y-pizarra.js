@@ -119,7 +119,7 @@
   $('dwClear').onclick=()=>{clear();drawn=false};
   $('dwSend').onclick=async()=>{if(!drawn){$('dwSt').textContent='Primero dibuja algo';return}const b=$('dwSend');b.disabled=true;$('dwSt').textContent='Enviando…';
     try{const small=document.createElement('canvas');small.width=small.height=480;small.getContext('2d').drawImage(cv,0,0,480,480);
-      const blob=await new Promise(ok=>small.toBlob(ok,'image/jpeg',.85)),g=await GG.newPhoto(blob);
+      const blob=await new Promise(ok=>small.toBlob(ok,'image/jpeg',.82)),g=await GG.newPhoto(blob);
       S.add({id:UID(),w:me,g,a:Date.now(),u:Date.now()});avisar(`🎨 ${C.ella} te mandó un dibujito`,'dibujo');clear();drawn=false;$('dwSt').textContent='Enviado';burst(12)}
     catch(e){$('dwSt').textContent='No se pudo enviar, intenta otra vez'}b.disabled=false};
   const urls={};

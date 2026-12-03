@@ -9,13 +9,13 @@ const EVS=window.EVS=(()=>{
   }
   async function sync(){
     if(!GG.on||PV_MODE||saving)return;
-    saving=true;dirty=false;status.textContent='Guardando…';
+    saving=true;dirty=false;status.textContent=navigator.onLine===false?PENDIENTE_SIN_RED:'Guardando…';
     try{
       await GG.update(file,remote=>{events=GG.merge(events,remote&&remote.e);publish();return {e:events}});
       GG.ok('eventos');
       status.textContent='Guardado para los dos';
     }catch(e){
-      status.textContent='No se pudo guardar ahorita, lo intento de nuevo en un momento';
+      status.textContent=navigator.onLine===false?PENDIENTE_SIN_RED:'No se pudo guardar ahorita, lo intento de nuevo en un momento';
       GG.retry('eventos',sync);
     }finally{
       saving=false;
@@ -29,6 +29,7 @@ const EVS=window.EVS=(()=>{
   function change(){
     if(GG.on){
       dirty=true;
+      if(navigator.onLine===false)status.textContent=PENDIENTE_SIN_RED;
       try{localStorage.setItem('gg-pend:'+file,'1')}catch(e){}
       schedule();
     }else status.textContent='Guardado en este celular';

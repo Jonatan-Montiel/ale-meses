@@ -25,6 +25,20 @@ const scenarios = [
   { name: 'previa', viewer: 'ella', theme: 'vino', query: '?ver=ella&pv=1', identifyJon: true, preview: true },
 ];
 const tabs = ['inicio', 'nosotros', 'cartas', 'juegos', 'planes'];
+const timeZone = 'America/Mexico_City';
+const today = new Intl.DateTimeFormat('sv-SE', {
+  timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+}).format(new Date());
+// El 29 de febrero necesita el último año con esa misma fecha.
+let memoryYear = Number(today.slice(0, 4)) - 1;
+while (today.endsWith('-02-29') && new Date(Date.UTC(memoryYear, 1, 29)).getUTCMonth() !== 1) memoryYear--;
+const memoryYears = Number(today.slice(0, 4)) - memoryYear;
+const memory = {
+  id: 'evento-humo',
+  t: 'Recuerdo sintético del calendario',
+  f: memoryYear + today.slice(4),
+  u: Date.now(),
+};
 
 async function startServer(directory) {
   const types = {
@@ -84,14 +98,53 @@ async function checkCsp(page) {
   }
 }
 
+async function unlock(page, preview) {
+  await page.waitForSelector('nav.tabbar button[data-k="inicio"]');
+  if (!preview) {
+    const zero = await page.waitForSelector('#lock .pad button::-p-text(0)', { visible: true });
+    for (let digit = 0; digit < 4; digit++) await zero.click();
+  }
+  await page.waitForSelector('#lock', { hidden: true });
+}
+
+async function checkOffline(page) {
+  const setOnline = online => page.evaluate(value => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value });
+    window.dispatchEvent(new Event(value ? 'online' : 'offline'));
+  }, online);
+  try {
+    await setOnline(false);
+    await page.waitForFunction(() => {
+      const banner = document.querySelector('.offline[role="status"]');
+      return banner?.checkVisibility() && banner.textContent.includes('Sin internet');
+    });
+  } finally {
+    await setOnline(true);
+  }
+  await page.waitForFunction(() => !document.querySelector('.offline')?.checkVisibility());
+  await page.evaluate(() => { delete navigator.onLine; });
+}
+
 async function runScenario(browser, origin, key, scenario) {
   const context = await browser.createBrowserContext();
   const errors = new Set();
+  const githubWrites = [];
+  const editorRequests = [];
+  let idleSlack = 0;
   let page;
   let step = 'arranque';
   try {
     page = await context.newPage();
     page.setDefaultTimeout(8000);
+    await page.emulateTimezone(timeZone);
+    page.on('request', request => {
+      const url = new URL(request.url());
+      if (url.hostname !== 'api.github.com') return;
+      const method = request.method() === 'OPTIONS'
+        ? request.headers()['access-control-request-method'] : request.method();
+      if (['PUT', 'PATCH'].includes(method)) githubWrites.push(method + ' ' + url.pathname);
+      if (url.pathname.startsWith('/repos/mock/humo/')) editorRequests.push(method + ' ' + url.pathname);
+    });
     page.on('pageerror', error => errors.add(`pageerror: ${error.message}`));
     page.on('console', message => {
       if (message.type() !== 'error' || message.text().includes(
@@ -103,20 +156,29 @@ async function runScenario(browser, origin, key, scenario) {
     await page.setBypassServiceWorker(true);
     await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
     await installMocks(page, origin, scenario.preview, errors);
-    await page.evaluateOnNewDocument(({ theme, identifyJon }) => {
+    await page.evaluateOnNewDocument(({ theme, identifyJon, name }, event) => {
       localStorage.setItem('tema', theme);
       if (identifyJon) localStorage.setItem('yo-soy', 'yo');
-    }, scenario);
+      if (name === 'ale' || name === 'previa') {
+        localStorage.setItem('eventos-cache', JSON.stringify([event]));
+      }
+      if (name === 'ale') {
+        window.AndroidApp = {
+          appVersion: () => 26,
+          setTopic() {},
+          setWidget(json) { window.smokeWidgetMessages ??= JSON.parse(json).msgs; },
+        };
+      }
+      if (name === 'editar') {
+        localStorage.setItem('gh-repo', JSON.stringify({ owner: 'mock', repo: 'humo', branch: 'main' }));
+        localStorage.setItem('gh-token', 'tok-editor-prueba');
+      }
+    }, scenario, memory);
     await page.goto(`${origin}/index.html${scenario.query}#k=${key}`, { waitUntil: 'domcontentloaded' });
     await checkCsp(page);
 
     step = 'desbloqueo';
-    await page.waitForSelector('nav.tabbar button[data-k="inicio"]');
-    if (!scenario.preview) {
-      const zero = await page.waitForSelector('#lock .pad button::-p-text(0)', { visible: true });
-      for (let digit = 0; digit < 4; digit++) await zero.click();
-    }
-    await page.waitForSelector('#lock', { hidden: true });
+    await unlock(page, scenario.preview);
     const state = await page.evaluate(() => ({ theme: document.body.dataset.t || 'vino' }));
     assert.deepEqual(state, { theme: scenario.theme });
 
@@ -129,13 +191,13 @@ async function runScenario(browser, origin, key, scenario) {
       const novedades = await page.waitForSelector('#novedades[open]');
       const info = await novedades.evaluate(dialog => ({
         foco: dialog.contains(document.activeElement),
-        respaldo: dialog.textContent.includes('respaldo cada semana'),
+        respaldo: dialog.textContent.includes('hace un año'),
         visto: localStorage.getItem('novedades-v'),
       }));
-      assert.deepEqual(info, { foco: true, respaldo: scenario.viewer === 'yo', visto: '1' });
+      assert.deepEqual(info, { foco: true, respaldo: true, visto: '2' });
       if (scenario.name === 'jon') await page.evaluate(() => history.back());
       else await page.keyboard.press('Escape');
-      await page.waitForSelector('#novedades', { hidden: true });
+      await page.waitForFunction(() => !document.querySelector('#novedades') && !history.state?.hojaNovedades);
     } else {
       assert.equal(await page.evaluate(() => localStorage.getItem('novedades-v')), null);
     }
@@ -144,6 +206,82 @@ async function runScenario(browser, origin, key, scenario) {
     if (arranques.length) {
       const [{ t, carga, boot, listo, lite }] = arranques;
       assert.ok(t > 0 && carga >= 0 && boot >= carga && listo >= 0 && typeof lite === 'boolean');
+    }
+
+    if (scenario.name === 'ale') {
+      step = 'mensaje del día programado';
+      const messages = ['Mensaje de humo en formato original', 'Mensaje de humo publicado'];
+      assert.deepEqual(await page.evaluate(() => CUR.mensajesDia), messages.slice(0, 1));
+      assert.deepEqual(await page.evaluate(() => window.smokeWidgetMessages), messages);
+      assert.equal(await page.evaluate(() => document.body.textContent.includes('Mensaje de humo futuro')), false);
+
+      step = 'recuerdo de hace un año';
+      const sheet = await page.waitForSelector('#recuerdo-hoja[open]', { visible: true });
+      assert.equal(await sheet.$eval('h3', title => title.textContent),
+        memoryYears === 1 ? 'Hace 1 año' : `Hace ${memoryYears} años`);
+      assert.equal(await sheet.$eval('.recuerdo-contenido p', caption => caption.textContent), memory.t);
+      await sheet.$eval('button::-p-text(Cerrar)', button => button.click());
+      await page.waitForFunction(() => !document.querySelector('#recuerdo-hoja') && !history.state?.hojaLocal);
+      assert.equal(await page.evaluate(() => localStorage.getItem('recuerdo-dia')), today);
+
+      step = 'el recuerdo no se repite al recargar';
+      // El aviso de presencia con keepalive del documento anterior queda colgado en la intercepción.
+      idleSlack = 1;
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await unlock(page, scenario.preview);
+      await page.waitForFunction(() => JSON.parse(localStorage.getItem('arranque-ms') || '[]').length === 2);
+      // Observar el periodo en que normalmente abre la hoja tras el arranque.
+      await assert.rejects(page.waitForFunction(
+        () => document.querySelector('#recuerdo-hoja[open]'), { timeout: 5000 },
+      ), { name: 'TimeoutError' }, 'Volvió a abrir el recuerdo el mismo día');
+
+      step = 'buscador de cartas';
+      await page.click('button[aria-label="Todas las secciones"]');
+      await page.type('.idx-ov input[type="search"]', 'záfiro');
+      await page.waitForFunction(() => document.querySelector('.idx-l button mark')?.textContent === 'zafiro');
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('.idx-ov', { hidden: true });
+    }
+    if (scenario.name === 'ale' || scenario.name === 'jon') {
+      step = 'franja sin internet';
+      await checkOffline(page);
+    }
+
+    if (scenario.name === 'editar') {
+      step = 'publicar sin cambios';
+      const writeCount = githubWrites.length;
+      const requestCount = editorRequests.length;
+      const save = '.ed-panel.open .ed-save';
+      await page.$eval('nav.tabbar .tab-ed', button => button.click());
+      await page.waitForSelector(save, { visible: true });
+      await page.$eval(save, button => button.click()); // el panel todavía se desliza
+      await page.waitForFunction(() => document.querySelector('.ed-panel .ed-status')?.textContent
+        === 'No hay cambios por publicar');
+      assert.equal(await page.$('.ed-publish[open]'), null);
+      await page.waitForNetworkIdle({ idleTime: 300, timeout: 8000 });
+      // Los gists compartidos (versiones, presencia) se escriben solos; aquí solo importa data.bin.
+      assert.deepEqual(githubWrites.slice(writeCount).filter(w => !w.includes('/gists/')), []);
+      assert.deepEqual(editorRequests.slice(requestCount), []);
+      await page.$eval('.ed-panel.open .ed-x', button => button.click());
+
+      step = 'cancelar publicación de un mensaje';
+      await page.$eval('#hoy .sec-ed-h', button => button.click());
+      await page.$eval('#hoy .sec-ed .ed-list textarea', input => {
+        input.value += ' Editado en la prueba de humo.';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      await page.$eval('nav.tabbar .tab-ed', button => button.click());
+      await page.waitForSelector(save, { visible: true });
+      await page.$eval(save, button => button.click()); // el panel todavía se desliza
+      const dialog = await page.waitForSelector('.ed-publish[open]', { visible: true });
+      assert.match(await dialog.$eval('ul', list => list.textContent), /Mensaje del día · .*mensaje/);
+      await dialog.$eval('button::-p-text(Seguir editando)', button => button.click());
+      await page.waitForFunction(() => !document.querySelector('.ed-publish'));
+      await page.waitForNetworkIdle({ idleTime: 300, timeout: 8000 });
+      // Los gists compartidos (versiones, presencia) se escriben solos; aquí solo importa data.bin.
+      assert.deepEqual(githubWrites.slice(writeCount).filter(w => !w.includes('/gists/')), []);
+      assert.deepEqual(editorRequests.slice(requestCount), []);
+      await page.$eval('.ed-panel.open .ed-x', button => button.click());
     }
 
     for (const tab of tabs) {
@@ -159,7 +297,7 @@ async function runScenario(browser, origin, key, scenario) {
           buttons.find(button => button.textContent === name).click();
         }, subtab);
         assert.equal(await page.$eval('.subtabs > .cur', button => button.textContent), subtab);
-        await page.waitForNetworkIdle({ idleTime: 100, timeout: 8000 });
+        await page.waitForNetworkIdle({ idleTime: 100, timeout: 8000, concurrency: idleSlack });
         await checkStructure(page, step);
       }
     }
@@ -170,6 +308,21 @@ async function runScenario(browser, origin, key, scenario) {
     }));
     await page.evaluate(() => TEMA_OPEN());
     await page.waitForSelector('.th-sheet.open', { visible: true });
+    if (scenario.name === 'jon') {
+      step = 'hoja Estado';
+      const button = await page.waitForSelector('#verBox .ver-estado', { visible: true });
+      assert.equal(await button.evaluate(element => element.textContent), 'Estado');
+      await button.click();
+      const sheet = await page.waitForSelector('#estado-app[open]', { visible: true });
+      const rows = await sheet.$$eval('dt', labels => labels.map(label => label.textContent));
+      for (const label of ['Último respaldo semanal', 'Pendientes de GitHub', 'Última vez que abrió Ale',
+        'Versión de Ale', 'Avisos a Ale', 'Conexión']) {
+        assert.ok(rows.includes(label), `Falta la fila «${label}»`);
+      }
+      await sheet.$eval('button::-p-text(Cerrar)', close => close.click());
+      await page.waitForFunction(() => !document.querySelector('#estado-app') && !history.state?.hojaLocal);
+      step = 'temas';
+    }
     await page.click('.th-op[aria-label="Océano claro"]');
     assert.equal(await page.$eval('body', body => body.dataset.t), 'oceano-claro');
     await page.goBack();
@@ -191,8 +344,15 @@ async function runScenario(browser, origin, key, scenario) {
     assert.equal(await page.evaluate(() => localStorage.getItem('tema')),
       scenario.preview ? temaAnterior.guardado : 'galaxia');
     await page.$eval('nav.tabbar button[data-k="inicio"]', button => button.click());
-    await page.waitForNetworkIdle({ idleTime: 300, timeout: 8000 });
+    await page.waitForNetworkIdle({ idleTime: 300, timeout: 8000, concurrency: idleSlack });
     await page.screenshot({ path: join(output, `${scenario.name}-inicio.png`) });
+    if (scenario.preview) {
+      step = 'hojas de solo lectura en vista previa';
+      assert.equal(await page.$('.ver-estado, #estado-app, #recuerdo-hoja, .ed-save, .ed-publish'), null);
+      assert.equal(await page.$('.th-sheet label::-p-text(Recuerdos de hace un año)'), null);
+      assert.equal(await page.evaluate(() => localStorage.getItem('recuerdo-dia')), null);
+      assert.deepEqual(githubWrites, [], 'Vista previa intentó escribir en GitHub');
+    }
   } catch (error) {
     errors.add(`${step}: ${error.message}`);
   } finally {

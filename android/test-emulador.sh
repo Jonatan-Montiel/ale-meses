@@ -42,6 +42,10 @@ adb shell dumpsys jobscheduler com.jon.nuestrolugar | head -40 > $OUT/jobs.txt 2
 # Segunda app (Jon): instalar, abrir (por launcher, sin depender del nombre de la actividad) y ver que siga viva
 adb install -r nuestro-lugar-jon.apk > $OUT/install-jon.txt 2>&1
 grep -q Success $OUT/install-jon.txt || falla "no se instalo $APP2"
+adb shell dumpsys appwidget > "$OUT/widgets.txt"
+for app in "$APP1" "$APP2"; do
+  grep -Fq "$app/com.jon.nuestrolugar.WidgetFoto" "$OUT/widgets.txt" || falla "Foto del día no está registrado en $app"
+done
 adb shell pm grant $APP2 android.permission.POST_NOTIFICATIONS 2>/dev/null
 adb shell monkey -p $APP2 -c android.intent.category.LAUNCHER 1 > $OUT/start-jon.txt 2>&1
 sleep 10

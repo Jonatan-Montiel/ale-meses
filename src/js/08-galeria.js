@@ -107,7 +107,7 @@ galRender();
     const hid=new Set(idx.filter(x=>x.x&&String(x.id).startsWith('r:')).map(x=>x.id));
     const old={}; GAL.items.filter(x=>x.own).forEach(x=>old[x.id]=x.src);
     const keepIds=new Set(own.map(x=>x.id)); Object.keys(old).forEach(k=>{if(!keepIds.has(k))dropUrl(old[k])});
-    GAL.items=[...own.map(x=>({own:true,id:x.id,a:x.a,src:old[x.id]||''})),...GAL.repo.filter(x=>!hid.has(x.id))];
+    GAL.items=[...own.map(x=>({...x,own:true,src:old[x.id]||''})),...GAL.repo.filter(x=>!hid.has(x.id))];
     carIdx=Math.min(carIdx,Math.max(0,GAL.items.length-1));
     galRender(true); own.forEach(x=>{if(!old[x.id])load(x.id)});
   }
@@ -133,20 +133,13 @@ galRender();
     x.x=1;x.u=Date.now(); apply();
     try{await pushIdx();st.textContent='Foto quitada';if(!isRepo)fetch(`https://api.github.com/gists/${id}`,{method:'DELETE',headers:H()}).catch(()=>{})}catch(e){st.textContent='No se pudo quitar ahorita, intenta de nuevo'}
   };
-  async function shrinkImg(f){
-    let bmp; try{bmp=await createImageBitmap(f,{imageOrientation:'from-image'})}catch(e){
-      bmp=await new Promise((ok,ko)=>{const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{ok(im);URL.revokeObjectURL(u)};im.onerror=()=>{URL.revokeObjectURL(u);ko(new Error('formato'))};im.src=u})}
-    const sc=Math.min(1,1200/Math.max(bmp.width,bmp.height)), cv=document.createElement('canvas');
-    cv.width=Math.round(bmp.width*sc);cv.height=Math.round(bmp.height*sc);cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height);
-    return await new Promise(ok=>cv.toBlob(ok,'image/jpeg',.8));
-  }
   add.onclick=()=>file.click();
   file.onchange=()=>{const fs=[...file.files]; file.value=''; upFiles(fs)};
   window.__sharePhotos=list=>{const fs=(list||[]).map(d=>{const b=atob(String(d).split(',')[1]||'');const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new Blob([u],{type:'image/jpeg'})});if(!fs.length)return;GOTO('momentos');
     // otra app puede mandar fotos: se suben solo si tú confirmas
     const q=document.createElement('div');q.className='sh-ask';const n=fs.length;
     q.innerHTML=`<b>¿Subir ${n} ${n===1?'foto compartida':'fotos compartidas'} a nuestras fotos?</b><div class="sh-th"></div><div class="sh-b"><button class="no">Cancelar</button><button class="si">Subir</button></div>`;
-    const th=q.querySelector('.sh-th'),tu=[];fs.slice(0,6).forEach(f=>{const im=new Image(),u=URL.createObjectURL(f);tu.push(u);im.src=u;im.alt='Vista previa de la foto compartida';th.append(im)});
+    const th=q.querySelector('.sh-th'),tu=[];fs.slice(0,6).forEach(f=>{const im=new Image(),u=URL.createObjectURL(f);tu.push(u);im.loading='lazy';im.decoding='async';im.src=u;im.alt='Vista previa de la foto compartida';th.append(im)});
     const rv=()=>tu.forEach(u=>{try{URL.revokeObjectURL(u)}catch(e){}});
     q.querySelector('.no').onclick=()=>{q.remove();rv()};q.querySelector('.si').onclick=()=>{q.remove();rv();upFiles(fs)};
     document.body.append(q)};
@@ -157,7 +150,7 @@ galRender();
     for(let i=0;i<fs.length;i++){
       st.textContent=`Subiendo foto ${i+1} de ${fs.length}…`;
       try{
-        const blob=await shrinkImg(fs[i]);
+        const blob=await GG.shrink(fs[i]);
         const enc=await encBuf(new Uint8Array(await blob.arrayBuffer()));
         const r=await fetch('https://api.github.com/gists',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},H()),body:JSON.stringify({description:'♥',public:false,files:{'f.bin':{content:b64(enc)}}})});
         if(!r.ok)throw new Error(r.status);
@@ -171,7 +164,7 @@ galRender();
     photoBatchResult(st,done+okN,total,failed,upFiles,note);
     add.disabled=false;
   }
-  pullIdx().then(r=>{idx=merge(idx,r);apply()}).catch(()=>{});
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)pullIdx().then(r=>{const b=JSON.stringify(idx);idx=merge(idx,r);if(JSON.stringify(idx)!==b)apply()}).catch(()=>{})});
+  GAL.ready=pullIdx().then(r=>{idx=merge(idx,r);apply();GAL.ok=true}).catch(()=>{GAL.ok=false});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)pullIdx().then(r=>{const b=JSON.stringify(idx);idx=merge(idx,r);if(JSON.stringify(idx)!==b)apply();GAL.ok=true}).catch(()=>{})});
 })();
 

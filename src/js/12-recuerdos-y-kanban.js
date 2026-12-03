@@ -93,13 +93,13 @@ function makeBoard(B){
   const pull=async()=>{const r=await GG.pull(FILE);return (r&&r.cards)||[]};
   let timer=null, busy=false, again=false;
   async function sync(){
-    if(!remote)return; if(busy){again=true;return} busy=true; say('Guardando…');
+    if(!remote)return; if(busy){again=true;return} busy=true; say(navigator.onLine===false?PENDIENTE_SIN_RED:'Guardando…');
     try{await GG.update(FILE,r=>{cards=merge(cards,(r&&r.cards)||[]);return {cards}});GG.ok('kb:'+FILE);keep();render();say('Guardado. '+C.yo+' también lo ve')}
-    catch(e){say(navigator.onLine===false?'Sin internet: se guardará cuando vuelvas a tener conexión':'No se pudo guardar ahorita, lo intento de nuevo en un momento');GG.retry('kb:'+FILE,sync)}
+    catch(e){say(navigator.onLine===false?PENDIENTE_SIN_RED:'No se pudo guardar ahorita, lo intento de nuevo en un momento');GG.retry('kb:'+FILE,sync)}
     busy=false; if(again){again=false;sync()}
   }
   if(remote)GG.pending(FILE,sync,1800);
-  function changed(){keep();render(); if(remote){clearTimeout(timer);timer=setTimeout(sync,700)} else say('Guardado en este celular')}
+  function changed(){keep();render(); if(remote){if(navigator.onLine===false)say(PENDIENTE_SIN_RED);clearTimeout(timer);timer=setTimeout(sync,700)} else say('Guardado en este celular')}
   async function refresh(){ if(!remote)return; try{const r=await pull();const before=JSON.stringify(cards);cards=merge(cards,r);keep();if(JSON.stringify(cards)!==before)render();say('Al día')}catch(e){} }
   render(); say(remote?'Cargando…':'Guardado en este celular');
   if(remote){refresh().then(()=>{ if(cards.some(x=>(x.u||0)===0)){cards.forEach(x=>x.u=x.u||nowT());sync()} });

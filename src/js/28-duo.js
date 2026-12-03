@@ -58,7 +58,10 @@ let indexDuoLetters=()=>[];
   function todayMsg(para){const L=live('msg',para);return L.length?L[doy()%L.length]:null}
   /* el mensaje del día de cada quien lo escribe el otro */
   function myDaily(){
-    pending(); const me=ME(), m=todayMsg(me), sn=OTN(), Lm=live('msg',me).map(x=>FILL(x.t));
+    pending(); const me=ME(), sn=OTN();
+    /* los mensajes programados que Jon dejó en data.bin y ya se publicaron entran en la misma rotación */
+    const LL=live('msg',me), PG=me==='ella'&&LL.length?(C.programados||[]).filter(x=>x.campo==='mensajesDia').map(x=>({t:x.t})):[];
+    const L=LL.concat(PG), m=L.length?L[doy()%L.length]:null, Lm=L.map(x=>FILL(x.t));
     try{if(window.AndroidApp&&AndroidApp.setWidget&&(Lm.length||me==='yo'))AndroidApp.setWidget(JSON.stringify({inicio:C.inicio,msgs:Lm.length?Lm:['Que tengas un día bonito, '+C.yo+' 💙']}))}catch(e){}
     if(me==='yo'){$('hoyFix').style.display='none'; $('hoyFix').previousElementSibling.style.display='none'}
     $('hoy').querySelector('.dp-a > .duo-empty-action')?.remove();
@@ -75,12 +78,12 @@ let indexDuoLetters=()=>[];
     const opened=x=>x.o>CUTOF(viewer==='ella'?'rpec':'rpjc');
     const pastDate=f=>/^\d{4}-\d{2}-\d{2}$/.test(f||'')&&f<=today;
     const out=[];
-    const add=(id,t,a)=>out.push({id,t:FILL(t),a});
+    const add=(id,t,a,fecha)=>out.push({id,t:FILL(t),a,fecha});
     const carta=live('cartaj',viewer).slice(-1)[0], cap=live('capsula',viewer).slice(-1)[0];
     if(carta)add('carta',carta.t,carta.a);
     if(cap&&pastDate(cap.f))add('capsula',cap.t,cap.a);
     live('mes',viewer).forEach(x=>{
-      if(+x.m>0&&opensAt(+x.m)<=now)add('cartames',[x.h,x.t].filter(Boolean).join(' · '),opensAt(+x.m));
+      if(+x.m>0&&opensAt(+x.m)<=now)add('cartames',[x.h,x.t].filter(Boolean).join(' · '),opensAt(+x.m),DK(new Date(opensAt(+x.m))));
     });
     live('carta',viewer).filter(opened).forEach(x=>add('abrela',x.t,x.a));
 
@@ -91,14 +94,14 @@ let indexDuoLetters=()=>[];
       if(!hasDuo('mes'))(C.cartasMes||[]).forEach(x=>{
         const m=parseInt(x.mes);
         if(m>0&&m<=MONTHS&&opensAt(m)<=now&&String(x.texto||'').trim())
-          add('cartames',[x.titulo,x.texto].filter(Boolean).join(' · '),opensAt(m));
+          add('cartames',[x.titulo,x.texto].filter(Boolean).join(' · '),opensAt(m),DK(new Date(opensAt(m))));
       });
       if(!hasDuo('carta')){
         let read={};try{read=JSON.parse(LS.get('abrela-ale-'+RK+(C.rab?'.'+C.rab:''))||'{}')}catch(e){}
         if(!CUTOF('rpec'))WHENS.forEach((x,i)=>{if(read?.[i])out.push({id:'abrela',t:x[2]})});
       }
       if(!hasDuo('capsula')&&pastDate(C.capsula?.fecha)&&new Date(C.capsula.fecha+'T00:00:00-06:00')<=Date.now())
-        add('capsula',C.capsula.texto,new Date(C.capsula.fecha+'T12:00:00').getTime());
+        add('capsula',C.capsula.texto,new Date(C.capsula.fecha+'T12:00:00').getTime(),C.capsula.fecha);
     }
     return out;
   };
@@ -392,7 +395,7 @@ let indexDuoLetters=()=>[];
       arr(C.fortunas).forEach(t=>{if(tx(t))put({k:'fortuna',t})});
       arr(C.sorpresas).forEach(o=>{if(!o||!tx(o.fecha)||!(tx(o.titulo)||tx(o.texto)))return;const x={k:'sorpresa',e:o.emoji||'🎁',n:o.nombre||'',f:tx(o.fecha),t:(tx(o.titulo)?o.titulo+'\n\n':'')+(o.texto||'')};if(x.f<=td)x.o=now;put(x)});
       if(C.capsula&&tx(C.capsula.texto))put({k:'capsula',f:C.capsula.fecha||'',t:C.capsula.texto});
-      arr(C.mensajesDia).forEach(t=>{if(tx(t))put({k:'msg',t})});
+      arr(CUR.mensajesDia).forEach(t=>{if(tx(t))put({k:'msg',t})});
       put({id:'mig-ella-1',k:'mig'});
       const L=S.all();out.forEach(x=>L.push(x));flag();S.save();
     }catch(e){GG.retry('migrar',migrar)}

@@ -4,6 +4,7 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
@@ -48,7 +49,10 @@ import android.net.NetworkCapabilities;
 import android.os.Environment;
 import android.provider.MediaStore;
 import android.util.Base64;
+import android.system.Os;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
@@ -765,6 +769,65 @@ public class MainActivity extends Activity {
         public boolean bioOk() { if (!fromOurPage()) { return false; } return bioFresh(); }
         @JavascriptInterface
         public void setWidget(String json) { if (!fromOurPage()) { return; } sp.edit().putString("widget", json).apply(); Widget.refresh(MainActivity.this); }
+
+        @JavascriptInterface
+        public boolean setFotoDia(String b64, String texto) {
+            if (!fromOurPage()) return false;
+            if (b64 == null || b64.length() > 600000) return false;
+            try {
+                byte[] bytes = Base64.decode(b64, Base64.DEFAULT);
+                BitmapFactory.Options bounds = new BitmapFactory.Options();
+                bounds.inJustDecodeBounds = true;
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.length, bounds);
+                if (!"image/jpeg".equals(bounds.outMimeType) || bounds.outWidth <= 0
+                        || bounds.outHeight <= 0 || Math.max(bounds.outWidth, bounds.outHeight) > 1200) return false;
+                Bitmap foto = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+                if (foto == null) return false;
+                foto.recycle();
+
+                String titulo = texto == null ? "" : texto;
+                if (titulo.length() > 60) {
+                    int fin = Character.isHighSurrogate(titulo.charAt(59)) ? 59 : 60;
+                    titulo = titulo.substring(0, fin);
+                }
+                Context c = getApplicationContext();
+                synchronized (WidgetFoto.class) {
+                    File destino = new File(c.getFilesDir(), WidgetFoto.ARCHIVO);
+                    File temporal = new File(c.getFilesDir(), WidgetFoto.ARCHIVO + ".tmp");
+                    try {
+                        try (FileOutputStream salida = new FileOutputStream(temporal)) {
+                            salida.write(bytes);
+                            salida.getFD().sync();
+                        }
+                        Os.rename(temporal.getPath(), destino.getPath());
+                    } finally {
+                        temporal.delete();
+                    }
+                    if (!sp.edit().putString(WidgetFoto.TEXTO, titulo).commit()) return false;
+                    WidgetFoto.refresh(c);
+                }
+                return true;
+            } catch (Exception ignored) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public boolean clearFotoDia() {
+            if (!fromOurPage()) return false;
+            try {
+                Context c = getApplicationContext();
+                synchronized (WidgetFoto.class) {
+                    File foto = new File(c.getFilesDir(), WidgetFoto.ARCHIVO);
+                    if (foto.exists() && !foto.delete()) return false;
+                    boolean guardado = sp.edit().remove(WidgetFoto.TEXTO).commit();
+                    WidgetFoto.refresh(c);
+                    return guardado;
+                }
+            } catch (Exception ignored) {
+                return false;
+            }
+        }
 
         @JavascriptInterface
         public void setRacha(int n) { if (!fromOurPage()) { return; } sp.edit().putInt("racha", n).apply(); }

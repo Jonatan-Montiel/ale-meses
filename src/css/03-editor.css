@@ -138,3 +138,7 @@
   .ed-fab{background:var(--acento-fondo)!important;color:var(--acento-texto)!important}
   .ed-save{width:100%;background:var(--superficie);color:var(--texto);border:0;border-radius:var(--radio-chip);padding:15px;font:800 16px var(--f-body);cursor:pointer;box-shadow:none}
 
+
+  .ed-publish h3{margin:0 0 10px}
+  .ed-publish ul{padding-inline-start:20px;max-height:48vh;overflow:auto}
+  .ed-publish li+li{margin-top:6px}

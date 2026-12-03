@@ -1,4 +1,5 @@
 /* ====== Pestañas ====== */
+const pendingSince=new Map();
 (function(){
   const J=VIEWER()==='yo';
   const TABS=[['inicio','🏠','Inicio',['inicio','contador','hoy','aniversario','sanvalentin','cumple','cumpleyo','racha','resumen','insignias','animo','termo','sello','horoscopo','pregunta','extrano','tablero','noches','undia','mapa','final']],
@@ -183,22 +184,26 @@
     const ov=document.getElementById('hoyOv');if(ov&&ov.classList.contains('open'))document.getElementById('hoyBtn').click();
     setTimeout(()=>{if(sh&&window.__sharePhotos)__sharePhotos(sh);else if(g)(window.GO_ANY||GOTO)(g)},ov&&ov.classList.contains('open')?600:100)};
   window.addEventListener('unlocked',()=>setTimeout(after,900));
-  const off=document.createElement('div');off.className='offline';off.textContent='Sin conexión. Lo que hagas se guardará cuando vuelva el internet';document.body.append(off);
-  const net=()=>off.classList.toggle('on',navigator.onLine===false||!!window.__offline&&navigator.onLine===false);net();
+  const off=document.createElement('div');off.className='offline';off.setAttribute('role','status');document.body.append(off);
+  const net=()=>{
+    const offline=navigator.onLine===false;
+    off.classList.toggle('on',offline);
+    off.textContent=offline?'Sin internet. Lo que mandes se envía cuando vuelva.':'';
+  };net();
   window.addEventListener('online',net);window.addEventListener('offline',net);
   if(!PV_MODE){
     const pill=document.createElement('div');pill.className='sync-pill';pill.hidden=true;
     pill.setAttribute('role','status');document.body.append(pill);
-    const since=new Map();
+    const since=pendingSince;
     const check=()=>{
       const now=Date.now(), keys=new Set();
       try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k?.startsWith('gg-pend:'))keys.add(k)}}catch(e){return}
       for(const k of since.keys())if(!keys.has(k))since.delete(k);
       for(const k of keys)if(!since.has(k))since.set(k,now);
-      pill.hidden=![...since.values()].some(t=>now-t>=6000)&&!(keys.size&&!pill.hidden);
+      pill.hidden=navigator.onLine===false||![...since.values()].some(t=>now-t>=6000)&&!(keys.size&&!pill.hidden);
       if(!pill.hidden){
         const old=[...since.values()].some(t=>now-t>=60000);
-        const label=navigator.onLine===false?'Sin conexión · hay cambios sin enviar':old?'Hay cambios sin enviar':'Enviando…';
+        const label=old?'Hay cambios sin enviar':'Enviando…';
         if(pill.textContent!==label)pill.textContent=label;
       }
     };

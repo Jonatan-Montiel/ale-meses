@@ -8,7 +8,8 @@ const SCHEMA=[
   {t:'Saber si usa la app',special:'actividad'},
   {t:'Nombres, fecha y candado',f:[['ella','Su nombre','text'],['yo','Tu nombre (firma)','text'],['inicio','Fecha en que empezó todo','date'],['pin','Código del candado (4 números)','text']]},
   {g:'Inicio'},
-  {t:'Mensaje del día',sec:'hoy',f:[['pantallaDia.ella','Mostrar a {ella} el mensaje de hoy en grande la primera vez que desbloquee cada día','switch'],['pantallaDia.yo','Mostrarme el mensaje de hoy en grande la primera vez que desbloquee cada día','switch'],['mensajeFijo','Texto debajo del mensaje en la pantalla del día','textarea',2]]},
+  {t:'Mensaje del día',sec:'hoy',f:[['pantallaDia.ella','Mostrar a {ella} el mensaje de hoy en grande la primera vez que desbloquee cada día','switch'],['pantallaDia.yo','Mostrarme el mensaje de hoy en grande la primera vez que desbloquee cada día','switch'],['mensajeFijo','Texto debajo del mensaje en la pantalla del día','textarea',2],['mensajesDia','Mensajes del día','list']]},
+  {t:'Programados',f:[['programados','','programados']]},
   {t:'Horóscopo del amor',sec:'horoscopo',f:[['horoscopo','Predicciones (salen dos distintas cada día; puedes usar {ella} y {yo})','list']]},
   {t:'Corazones escondidos',sec:'corazones',f:[['corazonesN','¿Cuántos corazones esconder cada mes? (3 a 12, normalmente 6)','text'],['premioCorazones','Premio cuando los encuentre todos (opcional)','textarea',2]]},
   {t:'Reto de fotos (uno por semana)',sec:'fotoreto',f:[['retosFoto','Temas (cambia cada lunes)','list']]},
@@ -116,7 +117,8 @@ function initEditor(){
     return true;
   }
   function grpShown(i){for(let j=i+1;j<SCHEMA.length&&!SCHEMA[j].g;j++){if(!inlineEl(SCHEMA[j])||emptyEnt(SCHEMA[j]))return true}return false}
-  let D=JSON.parse(JSON.stringify(CUR)), dirty=false, draftRevision=0;
+  let published=JSON.parse(JSON.stringify(CUR));
+  let D=JSON.parse(JSON.stringify(published)), dirty=false, draftRevision=0;
   const markDirty=()=>{dirty=true;draftRevision++;saveBtn.textContent='Publicar cambios •'};
   let loadingVersion=false,contentEvents;
   document.body.classList.add('editing');
@@ -644,6 +646,41 @@ function initEditor(){
     const upd=()=>sc.classList.toggle('more',sc.scrollHeight-sc.scrollTop-sc.clientHeight>6);
     sc.addEventListener('scroll',upd,{passive:true}); box.append(c,sc); setTimeout(upd,60); sc._upd=upd; return sc;
   }
+  function programadosEditor(draft,markDirty){
+    const list=h('div',{class:'ed-list'});
+    const format=new Intl.DateTimeFormat('es-MX',{day:'numeric',month:'short'});
+    function render(){
+      const items=draft.programados;
+      const cards=[...items].sort((a,b)=>a.desde.localeCompare(b.desde)).map(item=>{
+        const where=h('select',{class:'ed-in'},
+          h('option',{value:'mensajesDia'},'Mensaje del día'),
+          h('option',{value:'mensajitos'},'Mensajito'));
+        where.value=item.campo;
+        where.onchange=()=>{item.campo=where.value;markDirty()};
+        const text=h('textarea',{class:'ed-in',rows:2,required:true});
+        text.value=item.t;
+        text.oninput=()=>{item.t=text.value;markDirty();autosize(text)};
+        const date=h('input',{class:'ed-in',type:'date',required:true,value:item.desde});
+        date.onchange=()=>{item.desde=date.value;markDirty();render()};
+        const status=item.desde?(pubOk(item)?'Ya publicado':
+          'Se publica el '+format.format(new Date(item.desde+'T12:00:00')).replace(/\.$/,'')):'';
+        const remove=h('button',{type:'button',class:'ed-btn',onclick:()=>{
+          items.splice(items.indexOf(item),1);markDirty();render();
+        }},'Quitar');
+        return h('div',{class:'ed-card'},
+          h('label',{class:'ed-lab'},h('span',null,'Dónde'),where),
+          h('label',{class:'ed-lab'},h('span',null,'Texto'),text),
+          h('label',{class:'ed-lab'},h('span',null,'Publicar el'),date),
+          h('div',{class:'ed-card-tools'},h('span',{class:'ed-note'},status),remove));
+      });
+      list.replaceChildren(...cards,h('button',{type:'button',class:'ed-add',onclick:()=>{
+        items.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),campo:'mensajesDia',t:'',desde:''});markDirty();render();
+      }},'+ Agregar programado'));
+    }
+    render();
+    return list;
+  }
+
   function field([path,label,type,extra],inl,D,markDirty){
     const wrap=h('div',{class:'ed-field'});
     const lab=h('div',{class:'ed-flab'},label);
@@ -659,6 +696,8 @@ function initEditor(){
       const t=h('textarea',{class:'ed-in',rows:extra||4});t.value=getP(D,path)??'';
       t.addEventListener('input',()=>{setP(D,path,t.value);markDirty();autosize(t)});
       wrap.append(h('label',{class:'ed-lab'},h('span',null,label),t));
+    }else if(type==='programados'){
+      wrap.append(programadosEditor(D,markDirty));
     }else if(type==='list'){
       wrap.append(lab); const box=h('div',{class:'ed-list'}); wrap.append(box);
       const render=(goEnd)=>{box.innerHTML='';const arr=getP(D,path)||[];const it=inl?scBox(box,arr.length,'frases'):box;
@@ -667,7 +706,7 @@ function initEditor(){
           it.append(h('div',{class:'ed-row'},t,tools(arr,i,render,markDirty)));setTimeout(()=>autosize(t))});
         box.append(h('button',{class:'ed-add',onclick:()=>{arr.push('');setP(D,path,arr);markDirty();render(true);const last=box.querySelectorAll('textarea');last[last.length-1]?.focus()}},'+ Agregar'));
         if(inl&&goEnd===true)setTimeout(()=>{it.scrollTop=it.scrollHeight;it._upd()},30)};
-      if(!getP(D,path))setP(D,path,[]); render();
+      render();
     }else if(type==='objlist'){
       wrap.append(lab); const box=h('div',{class:'ed-list'}); wrap.append(box);
       const render=(goEnd)=>{box.innerHTML='';const arr=getP(D,path)||[];const it=inl?scBox(box,arr.length,'elementos'):box;
@@ -680,7 +719,7 @@ function initEditor(){
           card.append(h('div',{class:'ed-card-tools'},h('span',null,'#'+(i+1)),tools(arr,i,render,markDirty)));it.append(card)});
         box.append(h('button',{class:'ed-add',onclick:()=>{const n={};extra.forEach(([k])=>n[k]='');arr.push(n);setP(D,path,arr);markDirty();render(true)}},'+ Agregar'));
         if(inl&&goEnd===true)setTimeout(()=>{it.scrollTop=it.scrollHeight;it._upd()},30)};
-      if(!getP(D,path))setP(D,path,[]); render();
+      render();
     }else if(type==='letra'){
       wrap.append(lab);
       const ta=h('textarea',{class:'ed-in',rows:8,placeholder:'[VERSO 1]\nPrimera línea…\nSegunda línea…'});ta.value=getP(D,path)||'';
@@ -775,21 +814,115 @@ function initEditor(){
     cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height);
     return await new Promise(ok=>cv.toBlob(ok,'image/jpeg',.82));
   }
-  async function save(back){
-    if(loadingVersion||saveBtn.disabled)return;
+  function publicationSummary(before,after){
+    const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+    const labels=new Map();
+    for(const sec of SCHEMA){
+      for(const [path,label] of sec.f||[]){
+        if(!labels.has(path.split('.')[0]))labels.set(path.split('.')[0],sec.t);
+      }
+    }
+    const units={
+      mensajesDia:['mensaje','mensajes'],mensajitos:['mensaje','mensajes'],
+      programados:['mensaje','mensajes'],
+      fotos:['foto','fotos','a']
+    };
+    const lines=[];
+    const editorObjects=new Set(['actividad','ocultas','fechasVer','avisos','kanban']);
+    let settings=false;
+    const keys=new Set([...Object.keys(DEFAULTS),...Object.keys(before),...Object.keys(after)]);
+    for(const key of keys){
+      const old=before[key], next=after[key];
+      if(same(old,next)||editorObjects.has(key)&&same(old||{},next||{}))continue;
+      const label=labels.get(key);
+      if(!label){settings=true;continue}
+      if(!Array.isArray(DEFAULTS[key])&&!Array.isArray(old)&&!Array.isArray(next)){
+        if(!lines.includes(label+' · Cambios'))lines.push(label+' · Cambios');
+        continue;
+      }
+      const groups=new Map();
+      const add=(list,side)=>{
+        for(const item of Array.isArray(list)?list:[]){
+          const identity=item?.id!=null?['id',item.id]:['texto',pubTexto(item)||
+            item?.titulo||item?.mensaje||item?.nombre||JSON.stringify(item)];
+          const id=JSON.stringify(identity);
+          if(!groups.has(id))groups.set(id,[[],[]]);
+          groups.get(id)[side].push(JSON.stringify(item));
+        }
+      };
+      add(old,0);
+      add(next,1);
+      let added=0,changed=0,removed=0;
+      for(const [from,to] of groups.values()){
+        for(let i=from.length-1;i>=0;i--){
+          const j=to.indexOf(from[i]);
+          if(j>=0){from.splice(i,1);to.splice(j,1)}
+        }
+        changed+=Math.min(from.length,to.length);
+        added+=Math.max(0,to.length-from.length);
+        removed+=Math.max(0,from.length-to.length);
+      }
+      const [one,many,gender='o']=units[key]||['elemento','elementos'];
+      const count=(n,verb)=>n? n+' '+(key==='fotos'?'':(n===1?one:many)+' ')+verb+gender+(n===1?'':'s'):'';
+      const counts=[count(added,'nuev'),count(changed,'editad'),count(removed,'quitad')].filter(Boolean);
+      lines.push(label+' · '+(counts.join(', ')||'Orden actualizado'));
+    }
+    if(settings)lines.push('Ajustes cambiados');
+    return lines;
+  }
+  let publicationDialog;
+  function save(back){
+    if(PV_MODE||VIEWER()!=='yo'||loadingVersion||saveBtn.disabled||publicationDialog?.open)return;
+    const snapshot=JSON.parse(JSON.stringify(D));
+    if(snapshot.programados.some(x=>!/^\d{4}-\d{2}-\d{2}$/.test(x.desde)||!x.t.trim())){
+      const message='Completa el texto y la fecha de cada mensaje en «Programados».';
+      say(message,'bad');appToast(message);return;
+    }
+    const summary=publicationSummary(published,snapshot);
+    if(!summary.length){say('No hay cambios por publicar');appToast('No hay cambios por publicar');return}
+    const revision=draftRevision, trigger=document.activeElement;
+    const cancel=h('button',{type:'button',class:'btn small alt',autofocus:true},'Seguir editando');
+    const ok=h('button',{type:'button',class:'btn small'},'Publicar');
+    const dialog=h('dialog',{class:'confirm-action ed-publish','aria-labelledby':'ed-publish-title'},
+      h('h3',{id:'ed-publish-title'},'Revisa tus cambios'),
+      h('ul',null,summary.map(line=>h('li',null,line))),
+      h('div',{class:'confirm-actions'},cancel,ok));
+    publicationDialog=dialog;
+    let accepted=false;
+    cancel.onclick=()=>dialog.close();
+    ok.onclick=()=>{accepted=true;dialog.close()};
+    dialog.onclose=()=>{
+      dialog.remove();
+      publicationDialog=null;
+      trigger?.focus({preventScroll:true});
+      if(!accepted)return;
+      if(revision!==draftRevision){save(back);return}
+      publish(back,snapshot,revision);
+    };
+    document.body.append(dialog);
+    dialog.showModal();
+  }
+  async function publish(back,snapshot,revision){
+    if(PV_MODE||VIEWER()!=='yo'||loadingVersion||saveBtn.disabled)return;
     const R=ghRepo(),t=ghToken();
     if(!R||!t){say('Primero conecta GitHub en «Conexión con GitHub».','bad');conSec.classList.add('open');conSec.scrollIntoView({behavior:'smooth'});return}
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(D.inicio||'')){say('Revisa la fecha en que empezó todo.','bad');return}
-    if(D.cancion&&D.cancion.link&&!/^https:\/\//.test(D.cancion.link)){say('El link de la canción debe empezar con https://','bad');return}
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(snapshot.inicio||'')){say('Revisa la fecha en que empezó todo.','bad');return}
+    if(snapshot.cancion&&snapshot.cancion.link&&!/^https:\/\//.test(snapshot.cancion.link)){say('El link de la canción debe empezar con https://','bad');return}
     saveBtn.disabled=true;inBtn.forEach(b=>b.disabled=true);say('Publicando…');
     try{
       const url=`https://api.github.com/repos/${R.owner}/${R.repo}/contents/data.bin`;
       let sha; const g=await fetch(url+`?ref=${encodeURIComponent(R.branch||'main')}&t=${Date.now()}`,{headers:ghH(t),cache:'no-store'});
       if(g.ok)sha=(await g.json()).sha; else if(g.status!==404)throw new Error(g.status===401?'token inválido':'GitHub respondió '+g.status);
-      const enc=await encBuf(new TextEncoder().encode(JSON.stringify(D)));
+      const enc=await encBuf(new TextEncoder().encode(JSON.stringify(snapshot)));
       const bodyJ={message:'Actualizar contenido',content:b64buf(enc.buffer),branch:R.branch||'main'}; if(sha)bodyJ.sha=sha;
       const p=await fetch(url,{method:'PUT',headers:Object.assign(ghH(t),{'Content-Type':'application/json'}),body:JSON.stringify(bodyJ)});
       if(!p.ok){const m={401:'el token no es válido',403:'el token no tiene permiso de escritura',404:'no encontré el repositorio',409:'alguien guardó al mismo tiempo, intenta otra vez',422:'GitHub rechazó el archivo'}[p.status]||('GitHub respondió '+p.status);throw new Error(m)}
+      published=snapshot;
+      if(revision!==draftRevision){
+        say('Publicado. Tienes cambios nuevos pendientes.','ok');
+        saveBtn.disabled=false;inBtn.forEach(b=>b.disabled=false);
+        return;
+      }
       dirty=false; say('¡Publicado! Actualizando la página…','ok');
       try{sessionStorage.setItem('ed-open',back?'':'1');if(back)sessionStorage.setItem('ed-sec-back',back);sessionStorage.setItem('ed-unlock',String(Date.now()+60000))}catch(e){}
       setTimeout(()=>location.reload(),900);

@@ -20,6 +20,7 @@
   ELLA_PREF.on(render); render();
 })();
 
+let ultimaPresenciaAle=()=>0;
 /* ====== Saber si el otro está usando la app (en línea, visto, ruta, resumen, días sin entrar) ====== */
 (function(){
   const sec=document.getElementById('presencia'); if(!sec)return;
@@ -84,6 +85,7 @@
     for(const m of M.slice(-12)){try{const u=Uint8Array.from(atob(String(m).trim()),c=>c.charCodeAt(0));const o=JSON.parse(new TextDecoder().decode(await decBuf(u.buffer)));if(o&&o.t&&(!pr||o.t>=pr.t))pr=o}catch(e){}}
     render()}catch(e){}}
   const visto=()=>{let t=0;recs(oth).forEach(x=>{if((x.ls||0)>t)t=x.ls});if(pr&&pr.t>t)t=pr.t;return t};
+  if(!PV_MODE&&me==='yo')ultimaPresenciaAle=()=>veo('visto')||veo('online')||veo('inactiva')?visto():0;
   const enLinea=()=>!!(pr&&pr.on&&Date.now()-pr.t<3*60e3);
   const ago=t=>{const m=Math.max(0,Math.round((Date.now()-t)/6e4));return m<2?'hace un momento':m<60?'hace '+m+' min':m<1440?'hace '+Math.round(m/60)+' h':(()=>{const d=Math.floor(m/1440);return d===1?'ayer':'hace '+d+' días'})()};
   /* ---------- visto (para las notitas y lo que le dejas) ---------- */

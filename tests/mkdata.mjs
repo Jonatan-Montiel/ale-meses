@@ -14,6 +14,12 @@ export async function makeData(html, destination) {
     cumple: '2027-05-02',
     cumpleYo: '2027-08-20',
     pantallaDia: { ella: true, yo: true },
+    mensajesDia: ['Mensaje de humo en formato original'],
+    programados: [
+      { id: 'mensaje-publicado', campo: 'mensajesDia', t: 'Mensaje de humo publicado', desde: '2000-01-01' },
+      { id: 'mensaje-futuro', campo: 'mensajesDia', t: 'Mensaje de humo futuro', desde: '2099-01-01' },
+    ],
+    cartaSola: 'Una carta de humo con un zafiro.',
     kanban: { ...data.kanban, gist: 'gmain', token: 'tok-prueba' },
   });
 
