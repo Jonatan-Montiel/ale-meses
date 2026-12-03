@@ -361,7 +361,7 @@ public class MainActivity extends Activity {
         s.setDatabaseEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowFileAccess(false);
-        wv.setBackgroundColor(Color.parseColor("#3b0d1c"));
+        { String bg = sp.getString("barBot", ""); wv.setBackgroundColor(Color.parseColor(bg != null && bg.matches("#[0-9a-fA-F]{6}") ? bg : "#3b0d1c")); } // fondo del último tema mientras carga
         wv.addJavascriptInterface(new Bridge(), "AndroidApp");
         wv.setWebViewClient(new WebViewClient() {
             @Override
