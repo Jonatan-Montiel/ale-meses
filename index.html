@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wB6u9aQsCmvtyvbIU9frgdEYrsSNk1pi9eMxeUqzXFw=' 'sha256-yKe+NAxOD6UnpHJOIGH7WQNUWVFbAFAd6cfHYG4uxoQ='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wB6u9aQsCmvtyvbIU9frgdEYrsSNk1pi9eMxeUqzXFw=' 'sha256-Xb0v3pV4MU9vbBN2zygKIJpUZN+n/dtaa94+4RFkWWg='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -2747,6 +2747,10 @@ function keyboardClick(el,label){
     if(!e.repeat)el.click();
   });
 }
+function appToast(t){
+  const n=document.createElement('div');n.className='zb-toast';n.textContent=t;
+  document.body.append(n);setTimeout(()=>n.remove(),2600);
+}
 function confirmAction(btn,label,onOk,detail){
   if(PV_MODE)return;
   const dlg=document.createElement('dialog'), actions=document.createElement('div');
@@ -2872,6 +2876,8 @@ sistemaOscuro.addEventListener('change',()=>{if(temaActivo==='auto')applyTema('a
 try{applyTema(localStorage.getItem('tema')||'vino')}catch(e){}
 // nombre visible de una versión de la app (1.0.0.N; las viejas como vNN). Global: lo usan la tarjeta de versiones y el editor
 function VER_NAME(vc, vn){return vc==='old'?'muy vieja':vn||(vc==='web'?'navegador (sin app)':'v'+vc)}
+// quién mira (la única regla): global para que la usen boot(), el arranque y el respaldo automático
+const VIEWER=()=>{if(PV_MODE)return 'ella';if(EDIT)return 'yo';try{if(localStorage.getItem('yo-soy')==='yo'||localStorage.getItem('gh-token'))return 'yo'}catch(e){}return 'ella'};
 function boot(C){
 /* El estado que usa la navegación se prepara al arrancar; estos renders esperan su subpestaña. */
 const lazySections=new Map();
@@ -3115,7 +3121,6 @@ function avisar(txt,tipo){
 }
 /* Quién mira (una sola regla para toda la página): la vista previa siempre es Ale; Jon se reconoce por ?editar,
    por «Soy Jon» en el buzón (yo-soy) o por el token del editor (gh-token, que solo existe en sus dispositivos). */
-const VIEWER=()=>{if(PV_MODE)return 'ella';if(EDIT)return 'yo';try{if(localStorage.getItem('yo-soy')==='yo'||localStorage.getItem('gh-token'))return 'yo'}catch(e){}return 'ella'};
 /* ---- Aviso a Jon cuando un token de GitHub está por vencer (≤30, ≤7, ≤1 días o vencido); un aviso por umbral ---- */
 (function(){
   if(PV_MODE)return;
@@ -4345,6 +4350,7 @@ const COUPONS=C.vales.map(o=>[o.emoji,FILL(o.titulo),FILL(o.detalle)]);
 })();
 
 /* ====== Buzón de notitas ====== */
+let indexNotes=()=>[];
 (function(){
   const list=document.getElementById('nbList'), who=document.getElementById('nbWho'), st=document.getElementById('nbSt'), CK='notas-cache';
   let notes=[]; try{notes=JSON.parse(localStorage.getItem(CK)||'[]')}catch(e){}
@@ -4352,8 +4358,9 @@ const COUPONS=C.vales.map(o=>[o.emoji,FILL(o.titulo),FILL(o.detalle)]);
   const keep=()=>{try{localStorage.setItem(CK,JSON.stringify(notes))}catch(e){}};
   const name=w=>w==='yo'?C.yo:C.ella;
   window.addEventListener('uso',()=>{try{render()}catch(e){}});
+  indexNotes=()=>notes.filter(x=>x&&!x.x&&NEWER(x,'rnb')).sort((a,b)=>a.a-b.a).slice(-60);
   let render=function(){
-    const live=notes.filter(x=>!x.x&&NEWER(x,'rnb')).sort((a,b)=>a.a-b.a).slice(-60), m=me();
+    const live=indexNotes(), m=me();
     list.innerHTML=live.length?'':'<div class="nb-empty">aún no hay notitas… ¡escribe la primera!</div>';
     live.forEach(x=>{
       const d=document.createElement('div'); d.className='nb-m '+(x.w===m?'me':'them');
@@ -5635,6 +5642,7 @@ const PJSEC={};DUO.forEach(([id,k])=>PJSEC[k]=id);
 })();
 
 /* ====== Contenido de DUO + cumpleaños de Jon ====== */
+let indexDuoLetters=()=>[];
 (function(){
   const $=id=>document.getElementById(id), cs=$('cumpleyo'), cb=$('cyBox'); let box;
   const SLOTS=()=>[...document.querySelectorAll('.pj-slot')];
@@ -5678,6 +5686,38 @@ const PJSEC={};DUO.forEach(([id,k])=>PJSEC[k]=id);
   }
   const ST=new Date((C.inicio||'2026-01-01')+'T00:00:00'), opensAt=m=>new Date(ST.getFullYear(),ST.getMonth()+m,ST.getDate()).getTime();
   const curM=()=>{let m=0;while(opensAt(m+1)<=MXD().getTime())m++;return m};
+  indexDuoLetters=()=>{
+    const viewer=VIEWER(), now=MXD(), today=DK(now);
+    const opened=x=>x.o>CUTOF(viewer==='ella'?'rpec':'rpjc');
+    const pastDate=f=>/^\d{4}-\d{2}-\d{2}$/.test(f||'')&&f<=today;
+    const out=[];
+    const add=(id,t,a)=>out.push({id,t:FILL(t),a});
+    const carta=live('cartaj',viewer).slice(-1)[0], cap=live('capsula',viewer).slice(-1)[0];
+    if(carta)add('carta',carta.t,carta.a);
+    if(cap&&pastDate(cap.f))add('capsula',cap.t,cap.a);
+    live('mes',viewer).forEach(x=>{
+      if(+x.m>0&&opensAt(+x.m)<=now)add('cartames',[x.h,x.t].filter(Boolean).join(' · '),opensAt(+x.m));
+    });
+    live('carta',viewer).filter(opened).forEach(x=>add('abrela',x.t,x.a));
+
+    // El contenido anterior a DUO era para Ale. La migración lo reemplaza.
+    if(viewer==='ella'&&!S.all().some(x=>x.id==='mig-ella-1')){
+      const hasDuo=k=>S.all().some(x=>x.k===k&&P(x)==='ella');
+      if(!hasDuo('cartaj')&&C.carta)add('carta',C.carta);
+      if(!hasDuo('mes'))(C.cartasMes||[]).forEach(x=>{
+        const m=parseInt(x.mes);
+        if(m>0&&m<=MONTHS&&opensAt(m)<=now&&String(x.texto||'').trim())
+          add('cartames',[x.titulo,x.texto].filter(Boolean).join(' · '),opensAt(m));
+      });
+      if(!hasDuo('carta')){
+        let read={};try{read=JSON.parse(LS.get('abrela-ale-'+RK+(C.rab?'.'+C.rab:''))||'{}')}catch(e){}
+        if(!CUTOF('rpec'))WHENS.forEach((x,i)=>{if(read?.[i])out.push({id:'abrela',t:x[2]})});
+      }
+      if(!hasDuo('capsula')&&pastDate(C.capsula?.fecha)&&new Date(C.capsula.fecha+'T00:00:00-06:00')<=Date.now())
+        add('capsula',C.capsula.texto,new Date(C.capsula.fecha+'T12:00:00').getTime());
+    }
+    return out;
+  };
   const fecha=t=>new Date(t).toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'});
   const paper=(t,head)=>`<div class="paper">${head?`<p style="font-weight:800;text-align:center">${esc(FILL(head))}</p>`:''}${FILL(t).split(/\n\s*\n/).map(p=>'<p>'+esc(p).replace(/\n/g,'<br>')+'</p>').join('')}<p class="sign">— ${esc(SN())} ${HT()}</p></div>`;
   /* la campana solo avisa lo NUEVO de cada tipo (desde la última vez que viste esa sección), no todo lo que sigue sin abrir */
@@ -5841,7 +5881,7 @@ const PJSEC={};DUO.forEach(([id,k])=>PJSEC[k]=id);
       box.append(f);if(cur)box.append(el(`<div class="pj-note">${cur.o?`${esc(OTN())} la abrió el ${fmtDia(cur.o)}`:`Se abre el ${cur.f?fecha(new Date(cur.f+'T12:00:00')):'?'}${unopened}`}</div>`))}
   };
   const peek=(fn,t)=>{const a=el(`<button class="pj-peek">Leer ahora (solo tú): ${esc(t)}</button>`);a.onclick=fn;return a};
-  function alertBox(t){const n=el(`<div class="zb-toast">${esc(t)}</div>`);document.body.append(n);setTimeout(()=>n.remove(),2600)}
+  const alertBox=appToast;
   const scr=(g,n)=>n>4?scrollBox(g,'rv'):g;
   const empty=t=>{
     const d=el(`<div class="nb-empty">${t}</div>`);
@@ -6693,6 +6733,7 @@ const PJSEC={};DUO.forEach(([id,k])=>PJSEC[k]=id);
 })();
 
 /* ====== Nuestro chat ====== */
+let indexChat=()=>[];
 (function(){
   const sec=document.getElementById('chat'), $=s=>sec.querySelector(s);
   const shell=$('.ch-shell'), scroll=$('.ch-scroll'), list=$('.ch-messages'), status=$('.ch-status');
@@ -6777,6 +6818,18 @@ const PJSEC={};DUO.forEach(([id,k])=>PJSEC[k]=id);
     }
     return months.get(m);
   }
+  indexChat=()=>{
+    const cached=new Set(months.keys());
+    try{
+      for(const key of Object.keys(localStorage)){
+        if(key.startsWith('chat-cache-')&&pattern.test(key.slice(11)))cached.add(key.slice(11));
+      }
+    }catch(e){}
+    return [...cached].flatMap(m=>{
+      const {items}=state(m);
+      return items.filter(x=>!x.x&&x.k==='t'&&typeof x.t==='string');
+    });
+  };
   function keep(m){
     if(!editable)return;
     const s=state(m);
@@ -8280,34 +8333,106 @@ function REACT(btn,x,w,save,what){
     render();
   });
 })();
-/* ---------- Índice: todas las secciones ---------- */
+/* ---------- Buscador de secciones, mensajes y cartas ---------- */
 (function(){
-  const TN={inicio:'Inicio',nosotros:'Nosotros',cartas:'Cartas',juegos:'Juegos',planes:'Planes',avisos:'Avisos'};
   const aliases={chat:'mensajes chat platicar',vales:'vales cupones',cancion:'música canciones canción',
     momentos:'fotos galería',carta:'cartas',cartames:'cartas',abrela:'cartas',avisos:'avisos campana'};
-  const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+  const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const clean=s=>String(s??'').replace(/\s+/g,' ').trim();
+  const title=s=>s?.querySelector(':scope>h2')?.textContent.trim()||'';
+  function excerpt(t,q){
+    const at=norm(t).indexOf(q);
+    if(!q||at<0)return esc(t.slice(0,80))+(t.length>80?'…':'');
+    // Traduce las posiciones normalizadas al texto original, incluidos los acentos combinados.
+    const offsets=[];
+    let pos=0;
+    for(const ch of t.match(/[^\u0300-\u036f][\u0300-\u036f]*|[\u0300-\u036f]+/gu)||[]){
+      for(let j=0;j<norm(ch).length;j++)offsets.push(pos);
+      pos+=ch.length;
+    }
+    const first=offsets[at], end=offsets[at+q.length]??t.length;
+    const left=Math.max(0,first-Math.max(0,Math.floor((80-end+first)/2)));
+    const right=Math.min(t.length,Math.max(end,left+80));
+    return (left?'…':'')+esc(t.slice(left,first))+'<mark>'+esc(t.slice(first,end))+'</mark>'+esc(t.slice(end,right))+(right<t.length?'…':'');
+  }
+  function letters(){
+    const now=MXD(), today=DK(now);
+    const out=indexNotes().map(x=>({id:'buzon',t:x.t,a:x.a}));
+    out.push(...indexDuoLetters(),{id:'escribir',t:FILL(C.cartaSola)});
+    if(today.slice(5)===String(C.cumple||'').slice(5))
+      out.push({id:'cumple',t:FILL(C.cartaCumple),a:now.getTime()});
+    if(today.slice(5)==='02-14'&&VIEWER()==='ella')
+      out.push({id:'sanvalentin',t:FILL(C.cartaSanValentin),a:now.getTime()});
+    return out;
+  }
   window.IDX_OPEN=()=>{
-    const ov=document.createElement('div');ov.className='idx-ov';const p=document.createElement('div');p.className='idx-p';
-    const i=document.createElement('input');i.placeholder='Buscar una sección…';i.type='search';
-    const l=document.createElement('div');l.className='idx-l';
-    const ORD=['inicio','nosotros','cartas','juegos','planes','avisos'];
-    const secs=[...document.querySelectorAll('main section[id]')].filter(s=>!s.hidden&&!s.classList.contains('fuera')&&!s.classList.contains('oculta')&&s.querySelector(':scope>h2')).sort((a,b)=>ORD.indexOf(a.dataset.tab||'inicio')-ORD.indexOf(b.dataset.tab||'inicio'));
-    const G=(window.TABNAV&&TABNAV.GRP)||{};
-    function draw(){l.innerHTML='';const q=norm(i.value.trim());let last='';
-      secs.forEach(s=>{const h=s.querySelector(':scope>h2').textContent.trim(),sub=(s.querySelector(':scope>.sub')||{}).textContent||'';
-        if(q&&!norm(h+' '+sub+' '+(aliases[s.id]||'')).includes(q))return;
-        const t=s.dataset.tab||'inicio';if(t!==last){last=t;const g=document.createElement('div');g.className='idx-g';g.textContent=TN[t]||t;l.append(g)}
-        const gl=((G[t]||[]).find(g=>g[0]===s.dataset.grp)||[])[1];
-        const b=document.createElement('button');b.type='button';b.textContent=h;if(gl&&(G[t]||[]).length>1){const sm=document.createElement('small');sm.textContent=gl;b.append(sm)}
-        b.onclick=()=>{ov.remove();setTimeout(()=>GOTO(s.id),30)};l.append(b)});
-      if(!q||norm(aliases.avisos).includes(q)){
-        const b=h('button',{type:'button',onclick:()=>{ov.remove();document.querySelector('body>.bell')?.click()}},'Avisos');
-        l.append(b);
+    const locked=()=>document.body.classList.contains('locked');
+    if(locked())return;
+    const ov=h('div',{class:'idx-ov'}), panel=h('div',{class:'idx-p'});
+    const input=h('input',{type:'search',placeholder:'Buscar secciones, mensajes o cartas…','aria-label':'Buscar secciones, mensajes o cartas'});
+    const list=h('div',{class:'idx-l'});
+    const lockObserver=new MutationObserver(()=>{if(locked())close()});
+    function close(){
+      lockObserver.disconnect();
+      ov.remove();
+    }
+    const visible=s=>{
+      if(!s||s.hidden||s.classList.contains('fuera')||s.classList.contains('oculta'))return false;
+      const flag=C.ocultas?.[s.id];
+      return flag!=='dos'&&(flag!=='ella'||VIEWER()!=='ella');
+    };
+    function select(item){
+      close();
+      if(locked())return;
+      if(item.id==='avisos'){document.querySelector('body>.bell')?.click();return}
+      setTimeout(()=>{
+        if(locked())return;
+        if(item.label)document.getElementById(item.id)?.querySelector(':scope>.dp-chips button[data-p=a]')?.click();
+        GOTO(item.id);
+      },30);
+    }
+    function group(name,rows,q){
+      if(!rows.length)return;
+      list.append(h('div',{class:'idx-g'},name));
+      rows.slice(0,8).forEach(item=>{
+        const button=h('button',{type:'button',onclick:()=>select(item)});
+        if(item.label)button.append(h('span',null,item.label));
+        if(item.a)button.append(h('small',null,fmtDia(item.a)));
+        button.append(h(item.label?'div':'span',{html:excerpt(item.t,q)}));
+        list.append(button);
+      });
+    }
+    function draw(){
+      if(locked()){close();return}
+      list.replaceChildren();
+      const q=norm(clean(input.value));
+      const matches=t=>norm(t).includes(q);
+      const secs=[...document.querySelectorAll('main section[id]')].filter(visible).flatMap(s=>{
+        const name=title(s), sub=clean(s.querySelector(':scope>.sub')?.textContent);
+        if(!name||!matches(name+' '+sub+' '+(aliases[s.id]||'')))return [];
+        return [{id:s.id,t:matches(name)?name:matches(sub)?name+' · '+sub:name}];
+      });
+      if(document.querySelector('body>.bell')&&matches(aliases.avisos))secs.push({id:'avisos',t:'Avisos'});
+      group('Secciones',secs,q);
+      if(q.length>=2){
+        if(visible(document.getElementById('chat'))){
+          const chat=indexChat().map(x=>({id:'chat',label:x.w==='yo'?C.yo:C.ella,t:clean(x.t),a:x.a}));
+          group('Chat',chat.filter(x=>matches(x.t)).sort((a,b)=>b.a-a.a),q);
+        }
+        const cards=letters().flatMap(x=>{
+          const sec=document.getElementById(x.id), t=clean(x.t);
+          return visible(sec)&&t&&matches(t)?[{...x,t,label:title(sec)}]:[];
+        });
+        group('Cartas',cards.sort((a,b)=>(b.a||0)-(a.a||0)),q);
       }
-      if(!l.children.length){const e=document.createElement('div');e.className='idx-g';e.textContent='No encontré nada con eso';l.append(e)}}
-    i.oninput=draw; draw();
-    ov.onclick=e=>{if(e.target===ov)ov.remove()};
-    p.append(i,l);ov.append(p);document.body.append(ov);
+      if(!list.children.length)list.append(h('div',{class:'idx-g'},'No encontré nada con eso'));
+    }
+    input.oninput=draw;
+    input.onkeydown=e=>{if(e.key==='Escape')close()};
+    ov.onclick=e=>{if(e.target===ov)close()};
+    panel.append(input,list);ov.append(panel);document.body.append(ov);
+    lockObserver.observe(document.body,{attributes:true,attributeFilter:['class']});
+    draw();
   };
 })();
 } /* fin de boot() */
@@ -8353,8 +8478,10 @@ const TOK=(()=>{
     try{window.dispatchEvent(new CustomEvent('tokexp',{detail:{k,v:m[1]}}))}catch(e){}}
   return {DEF,NAME,info,text,pretty,note,hdr,ymd,okD};
 })();
-/* lee la cabecera de vencimiento de cualquier petición a api.github.com hecha con alguno de los dos tokens (si CORS la deja leer) */
-if(!PV_MODE){const _f=window.fetch;window.fetch=function(u,o){const p=_f.apply(this,arguments);
+/* Las consultas del respaldo automático y del historial omiten el registro de vencimiento para dejar intacto el borrador. */
+const fetchGitHubRead=window.fetch.bind(window);
+/* lee la cabecera de vencimiento de las demás peticiones a api.github.com (si CORS la deja leer) */
+if(!PV_MODE){window.fetch=function(u,o){const p=fetchGitHubRead(u,o);
   try{const url=String((u&&u.url)||u||'');if(url.startsWith('https://api.github.com/')){const hd=(o&&o.headers)||(u&&u.headers)||{};
     const a=String((hd.get?hd.get('Authorization'):hd.Authorization)||''),tok=a.replace(/^Bearer\s+/i,'');
     if(tok)p.then(r=>{try{const v=r.headers.get('github-authentication-token-expiration');if(v)TOK.note(tok,v)}catch(e){}},()=>{})}}catch(e){}
@@ -8447,7 +8574,7 @@ function mergeC(a,b){
   }
   return o;
 }
-function fetchT(u,o,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms||10000);return fetch(u,Object.assign({},o||{},{signal:c.signal})).finally(()=>clearTimeout(t))}
+function fetchT(u,o,ms,request=fetch){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms||10000);return request(u,Object.assign({},o||{},{signal:c.signal})).finally(()=>clearTimeout(t))}
 function slowScreen(msg){
   const l=document.getElementById('lock'), pad=document.getElementById('pad'); if(!l||!pad||pad.children.length)return;
   let m=document.getElementById('slowMsg'); if(!m){m=document.createElement('div');m.id='slowMsg';m.style.cssText='margin-top:18px;max-width:300px;font-size:14px;opacity:.85;text-align:center';l.append(m)}
@@ -8473,7 +8600,108 @@ async function loadContent(){
   if(cached&&!EDIT){buf=await Promise.race([net.catch(()=>null),new Promise(ok=>setTimeout(()=>ok(null),2500))]);if(!buf){buf=cached;window.__offline=navigator.onLine===false?1:0}}
   else{buf=await net.catch(()=>null);if(!buf&&cached){buf=cached;window.__offline=1}}
   if(!buf) throw new Error('nodata');
+  return decodeContent(buf);
+}
+async function decodeContent(buf){
   return JSON.parse(new TextDecoder().decode(await decBuf(buf)));
+}
+
+let manualBackupAt=0, backupBusy=false;
+const lastBackup=(draft)=>Math.max(+draft?.ultimoRespaldo||0,+CUR?.ultimoRespaldo||0,
+  manualBackupAt,+LS.get('respaldo-auto-t')||0);
+async function makeBackup(K,onProgress,canContinue){
+  const strict=!!canContinue;
+  if(!K?.gist||!K.token)throw new Error('Primero activa el guardado compartido (sección «Planes, fotos…»).');
+  async function read(url,options){
+    if(strict&&!canContinue())throw new Error('Se interrumpió la conexión del respaldo.');
+    const r=await (strict?fetchT(url,options,20000,fetchGitHubRead):fetch(url,options));
+    if(!r.ok)throw new Error('GitHub respondió '+r.status);
+    return r;
+  }
+  const H={Authorization:'Bearer '+K.token,Accept:'application/vnd.github+json'};
+  const g=await (await read('https://api.github.com/gists/'+K.gist+'?t='+Date.now(),{headers:H,cache:'no-store'})).json();
+  if(strict&&!g.files)throw new Error('No se encontraron los archivos compartidos.');
+  const files={}, ids=new Set();
+  function addAttachment(id){
+    if(typeof id==='string'&&/^[0-9a-f]{20,}$/.test(id))ids.add(id);
+  }
+  for(const [n,f] of Object.entries(g.files||{})){
+    const t=f.truncated&&f.raw_url?await (await read(f.raw_url)).text():f.content;
+    files[n]=t;
+    try{
+      const o=await decodeContent(Uint8Array.from(atob(String(t).trim()),c=>c.charCodeAt(0)).buffer);
+      JSON.stringify(o,(k,v)=>{if(k==='ph'||k==='g')addAttachment(v);return v});
+      if(n==='fotos.bin'&&Array.isArray(o?.fotos)){
+        for(const foto of o.fotos)if(foto&&!foto.x)addAttachment(foto.id);
+      }
+    }catch(e){}
+  }
+  const media={};let i=0;
+  for(const id of ids){
+    onProgress?.(`Descargando fotos y audios… ${++i}/${ids.size}`);
+    try{
+      const r=await (await read('https://api.github.com/gists/'+id,{headers:H,cache:'no-store'})).json();
+      if(!r.files?.['f.bin'])throw new Error('Falta una foto o un audio en el respaldo.');
+      const parts=Object.create(null);
+      for(const [name,f] of Object.entries(r.files)){
+        const content=f.truncated&&f.raw_url?await (await read(f.raw_url)).text():f.content;
+        if(typeof content!=='string'||!content.trim()||(f.truncated&&!f.raw_url)){
+          throw new Error('Falta un archivo del adjunto en el respaldo.');
+        }
+        parts[name]=content;
+      }
+      media[id]=parts;
+    }catch(e){if(strict)throw e}
+  }
+  let dataBin='';
+  try{
+    const R=ghRepo();
+    if(!R)throw new Error('Conecta el repositorio de GitHub.');
+    const r=await read(`https://api.github.com/repos/${R.owner}/${R.repo}/contents/data.bin?ref=${encodeURIComponent(R.branch||'main')}&t=${Date.now()}`,
+      {headers:Object.assign(ghH(ghToken()),{Accept:'application/vnd.github.raw+json'}),cache:'no-store'});
+    if(r.ok)dataBin=b64buf(await r.arrayBuffer());
+  }catch(e){if(strict)throw e}
+  const fecha=new Date().toISOString();
+  const out=JSON.stringify({tipo:'respaldo-nuestro-lugar',v:2,fecha,nota:'Todo va cifrado: sin el link especial no se puede leer.',dataBin,gist:files,media});
+  return {name:'respaldo-nuestro-lugar-'+fecha.slice(0,10)+'.json',out,files,media,missing:ids.size-Object.keys(media).length};
+}
+
+function scheduleAutoBackup(){
+  if(PV_MODE||VIEWER()!=='yo'||typeof window.AndroidApp?.saveFile!=='function')return;
+  const day=864e5;
+  let readyAt=Infinity,timer,attemptAt=0;
+  const eligible=()=>VIEWER()==='yo'&&!document.hidden&&!document.body.classList.contains('locked')&&
+    navigator.onLine!==false&&navigator.connection?.type!=='cellular';
+  const dueAt=()=>Math.max(readyAt,lastBackup()+7*day,Math.max(attemptAt,+LS.get('respaldo-auto-intento')||0)+day);
+  const schedule=()=>{
+    clearTimeout(timer);
+    if(!eligible()||backupBusy||!Number.isFinite(readyAt))return;
+    timer=setTimeout(run,Math.min(2147483647,Math.max(0,dueAt()-Date.now())));
+  };
+  async function run(){
+    if(!eligible()||backupBusy)return;
+    if(Date.now()<dueAt()){schedule();return}
+    backupBusy=true;
+    attemptAt=Date.now();
+    LS.set('respaldo-auto-intento',String(attemptAt));
+    try{
+      const {name,out}=await makeBackup(CUR.kanban,null,eligible);
+      if(!eligible())return;
+      if(!AndroidApp.saveFile(name,out))throw new Error('No se pudo guardar el archivo.');
+      LS.set('respaldo-auto-t',String(Date.now()));
+      appToast('Respaldo semanal guardado en tu celular');
+    }catch(e){
+      if(EDIT&&eligible())appToast('No se pudo guardar el respaldo semanal. Volveremos a intentarlo mañana.');
+    }finally{
+      backupBusy=false;
+      window.dispatchEvent(new Event('backupchange'));
+    }
+  }
+  window.addEventListener('unlocked',()=>{readyAt=Date.now()+20000;schedule()});
+  window.addEventListener('online',schedule);
+  window.addEventListener('backupchange',schedule);
+  document.addEventListener('visibilitychange',schedule);
+  navigator.connection?.addEventListener?.('change',schedule);
 }
 let CUR=null;
 (async()=>{
@@ -8502,6 +8730,7 @@ let CUR=null;
       setTimeout(()=>{try{if(window.AndroidApp&&typeof AndroidApp.pedirDesinstalar==='function')AndroidApp.pedirDesinstalar()}catch(_){}},2500);
     return;
   }
+  scheduleAutoBackup();
   try{boot(VIEW);document.getElementById('slowMsg')?.remove();document.getElementById('lock').classList.remove('booting')}catch(e){console.error(e);slowScreen('Algo falló al abrir la página ('+String(e&&e.message||e).slice(0,80)+').');throw e}
   setTimeout(lazy,50);
   /* abrir sin internet: service worker solo de la cáscara (no dentro de la app Android, ni en vista previa ni al editar) */
@@ -8527,7 +8756,6 @@ const SCHEMA=[
   {t:'Ocultar secciones',special:'ocultas'},
   {t:'Saber si usa la app',special:'actividad'},
   {t:'Nombres, fecha y candado',f:[['ella','Su nombre','text'],['yo','Tu nombre (firma)','text'],['inicio','Fecha en que empezó todo','date'],['pin','Código del candado (4 números)','text']]},
-  {t:'Saludos según la hora',sec:'inicio',f:[['saludos.manana','Mañana (5 am – 12 pm)','text'],['saludos.tarde','Tarde (12 – 7 pm)','text'],['saludos.noche','Noche','text']]},
   {g:'Inicio'},
   {t:'Mensaje del día',sec:'hoy',f:[['pantallaDia.ella','Mostrar a {ella} la pantalla del día al abrir (el mensaje en grande, la primera vez de cada día)','switch'],['pantallaDia.yo','Mostrármela a mí (la pantalla del día al abrir)','switch'],['mensajeFijo','Lo que siempre le aparece abajo del mensaje del día','textarea',2]]},
   {t:'Horóscopo del amor',sec:'horoscopo',f:[['horoscopo','Predicciones (salen dos distintas cada día; puedes usar {ella} y {yo})','list']]},
@@ -8618,6 +8846,7 @@ function makeLetraSync(ta,getAudioURL,onChange,{shared=false}={}){
 }
 
 function initEditor(){
+  if(PV_MODE||VIEWER()!=='yo')return;
   // ¿esta entrada se edita dentro de su sección de la página? Siempre que la sección exista, su .sec-ed vive dentro de ella:
   // si la sección no se ve (fecha, horario, oculta, subpestaña inactiva) el editor se esconde con ella y reaparece cuando se ve.
   // Solo si la sección no existe en la página, la entrada va al panel.
@@ -8636,8 +8865,9 @@ function initEditor(){
     return true;
   }
   function grpShown(i){for(let j=i+1;j<SCHEMA.length&&!SCHEMA[j].g;j++){if(!inlineEl(SCHEMA[j])||emptyEnt(SCHEMA[j]))return true}return false}
-  let D=JSON.parse(JSON.stringify(CUR)), dirty=false;
-  const markDirty=()=>{dirty=true;saveBtn.textContent='Publicar cambios •'};
+  let D=JSON.parse(JSON.stringify(CUR)), dirty=false, draftRevision=0;
+  const markDirty=()=>{dirty=true;draftRevision++;saveBtn.textContent='Publicar cambios •'};
+  let loadingVersion=false,contentEvents;
   document.body.classList.add('editing');
   document.body.append(h('div',{class:'ed-bar'},'Modo edición. Tus cambios van directo a la página publicada'));
   /* alto real de la barra (con la página inactiva ocupa dos renglones): lo de arriba se acomoda debajo */
@@ -8663,14 +8893,21 @@ function initEditor(){
     document.querySelectorAll('.ale-pv').forEach(e=>e.remove());
     const close=()=>{ov.remove();document.body.classList.remove('ale-pv-open');document.removeEventListener('keydown',esc2)};
     const esc2=ev=>{if(ev.key==='Escape')close()};
-    const Oo=(CUR.ocultas&&typeof CUR.ocultas==='object')?CUR.ocultas:{};
-    const hidAle=Oo[id]==='ella'||Oo[id]==='dos', force=hidAle;
-    const fr=h('iframe',{class:'ale-pv-f',title:'Vista previa',src:location.pathname+'?ver=ella&pv=1'+(id?'&ir='+encodeURIComponent(id):'')+(force?'&pvshow='+encodeURIComponent(id):'')+location.hash});
+    const fr=h('iframe',{class:'ale-pv-f',title:'Vista previa',src:location.pathname+'?ver=ella&pv=1'+(id?'&ir='+encodeURIComponent(id):'')+location.hash});
     const ov=h('div',{class:'ale-pv'},
       h('div',{class:'ale-pv-h'},h('div',{class:'ale-pv-t'},'Así lo ve '+(CUR.ella||'Ale')+': '+title),h('button',{class:'ale-pv-x',type:'button','aria-label':'Cerrar',onclick:close,html:icoSVG('x',16)})),
-      force?h('div',{class:'ale-pv-n'},hidAle?(CUR.ella||'Ale')+' no ve esta sección ahora (está oculta para ella). Así se vería si la muestras:':''):null,
       dirty?h('div',{class:'ale-pv-n'},'Tienes cambios sin guardar; aquí se ve lo último guardado'):null,fr);
     document.body.append(ov);document.body.classList.add('ale-pv-open');document.addEventListener('keydown',esc2);
+  }
+  function previewButton(sec){
+    if(!sec.sec)return null;
+    return h('button',{class:'ed-btn pv-b',type:'button',onclick:e=>{
+      const hidden=CUR.ocultas?.[sec.sec];
+      if(hidden!=='ella'&&hidden!=='dos'){openPV(sec.sec,sec.t);return}
+      const button=e.currentTarget;
+      if(!button.nextElementSibling?.classList.contains('pv-hidden-note'))
+        button.after(h('div',{class:'ed-note pv-hidden-note',role:'status'},'Ale no ve esta sección (está oculta)'));
+    }},'Ver esta sección como Ale');
   }
   function openPanel(v){panel.classList.toggle('open',v);try{sessionStorage.setItem('ed-open',v?'1':'')}catch(e){}}
   const inSt=[], inBtn=[];
@@ -8679,8 +8916,7 @@ function initEditor(){
 
   // Ayuda de comodines
   if(!KEY_B64) body.append(h('div',{class:'ed-help',html:'Abre esta página con tu link de edición completo (el que trae <b>#k=…</b>) para poder guardar.'}));
-  const jumpBox=h('div',{class:'ed-jump'},...SCHEMA.filter((x,i)=>x.g&&grpShown(i)).map(x=>h('button',{onclick:()=>{const e=document.getElementById('edg-'+x.g.replace(/[^a-záéíóúñ]/gi,''));if(e)body.scrollTo({top:e.offsetTop-8,behavior:'smooth'})}},x.g)));
-  body.append(jumpBox);
+  const jumpBox=h('div',{class:'ed-jump'});body.append(jumpBox);
   /* aviso visible cuando a un token le faltan ≤30 días */
   const tokBn=h('div',{class:'ed-help',role:'status'});tokBn.hidden=true;body.append(tokBn);
   function tokBanner(){try{const L=[];
@@ -8725,333 +8961,423 @@ function initEditor(){
   ], !ghToken());
 
 
-  // Secciones de contenido
-  const emptyEnts=[];
-  SCHEMA.forEach((sec,si)=>{
-    if(emptyEnt(sec)){emptyEnts.push(sec);return}
-    {const host=inlineEl(sec);
-      if(host){
-        const key='sec-ed-'+sec.t; let open=false; try{open=sessionStorage.getItem(key)==='1'}catch(e){}
-        const st=h('div',{class:'ed-status'},'Se aplica al guardar. La app se recarga');
-        const sb=h('button',{class:'ed-btn',title:'Publica todos los cambios del borrador, incluidos los de otras secciones',onclick:()=>save(sec.sec)},'Publicar todos los cambios');
-        inSt.push(st); inBtn.push(sb);
-        const pvb=h('button',{class:'ed-btn pv-b',type:'button',onclick:()=>openPV(sec.sec,sec.t)},'Ver como lo ve '+(CUR.ella||'Ale'));
-        const card=h('div',{class:'sec-ed'+(open?' open':'')});
-        const hd=h('button',{class:'sec-ed-h',type:'button',onclick:()=>{card.classList.toggle('open');try{sessionStorage.setItem(key,card.classList.contains('open')?'1':'')}catch(e){};const fit=()=>card.querySelectorAll('textarea').forEach(t=>autosize(t));fit();requestAnimationFrame(fit);setTimeout(fit,120)}},'Editar '+sec.t);
-        card.append(hd,h('div',{class:'sec-ed-b'},sec.f.map(fd=>field(fd,true)),h('div',{class:'sec-ed-f'},sb,pvb,st)));
-        host.append(card);
-        {const fitC=()=>{if(card.classList.contains('open'))card.querySelectorAll('textarea').forEach(t=>autosize(t))};
-          try{document.fonts&&document.fonts.ready.then(()=>{fitC();setTimeout(fitC,150)})}catch(e){}
-          window.addEventListener('resize',fitC);
-          card.addEventListener('focusin',e=>{if(e.target&&e.target.tagName==='TEXTAREA')autosize(e.target)})}
-        return;
-      }}
-    if(sec.g){if(!grpShown(si))return;const gid='edg-'+sec.g.replace(/[^a-záéíóúñ]/gi,'');body.append(h('div',{class:'ed-group',id:gid},sec.g));return}
-    if(sec.special==='inactiva'){
-      const st=h('div',{class:'ed-note'});
-      const tg=h('button',{class:'ed-btn',style:'display:block;margin:6px 0'});
-      const desinstalar=h('input',{type:'checkbox'});
-      const paint=()=>{tg.textContent=D.inactiva?'Volver a activar la página':'Poner la página inactiva';tg.style.background=D.inactiva?'#2e7d4f':'#9b2c3c';
-        st.textContent=D.inactiva?'Ahora: INACTIVA. '+(D.ella||'Ale')+' solo verá el aviso que escribes abajo'+(D.inactivaDesinstalar?' y se le pedirá desinstalar la app.':'.'):'Ahora: activa. '+(D.ella||'Ale')+' ve toda la página normal.';st.className='ed-note '+(D.inactiva?'bad':'ok');
-        desinstalar.disabled=!D.inactiva;
-        desinstalar.checked=!!(D.inactiva&&D.inactivaDesinstalar);
-        document.body.classList.toggle('ed-inactiva',!!D.inactiva)};
-      const changed=()=>{markDirty();paint();st.textContent+=' Se aplica cuando toques «Publicar cambios».'};
-      tg.onclick=()=>{D.inactiva=!D.inactiva;if(!D.inactiva)D.inactivaDesinstalar=false;changed()};
-      desinstalar.onchange=()=>{if(!D.inactiva)return;D.inactivaDesinstalar=desinstalar.checked;changed()};
-      const t1=h('input',{class:'ed-in',value:D.inactivaTitulo||'Página inactiva'});t1.addEventListener('input',()=>{D.inactivaTitulo=t1.value;markDirty()});
-      const t2=h('textarea',{class:'ed-in',rows:3});t2.value=D.inactivaTexto||'Esta página se desactivó por no entrar a verla.';t2.addEventListener('input',()=>{D.inactivaTexto=t2.value;markDirty()});
-      paint();
-      body.append(section(sec.t,[h('div',{class:'ed-note'},'Con un botón, '+(D.ella||'Ale')+' deja de ver la página y solo le aparece un aviso de que está inactiva. Nada se borra: al reactivarla todo vuelve a estar igual. Tú sigues viendo todo aquí en el editor.'),
-        tg,h('label',{class:'ed-lab'},desinstalar,'Además, pedirle que desinstale la app'),
-        h('div',{class:'ed-note'},'Cada vez que abra la app le aparecerá la ventana de Android para desinstalarla; ella decide si acepta. No se borra nada. Necesita la app '+VER_NAME(42)+' o más nueva (en versiones anteriores y en el navegador solo verá el aviso).'),
-        st,h('label',{class:'ed-lab'},h('span',null,'Título que verá'),t1),h('label',{class:'ed-lab'},h('span',null,'Mensaje que verá'),t2)]));
-      return;
-    }
-    if(sec.special==='actividad'){
-      D.actividad=(D.actividad&&typeof D.actividad==='object'&&!Array.isArray(D.actividad))?D.actividad:{}; const A=D.actividad, E=D.ella||'Ale';
-      const rows=[['online','En línea ahora','si tiene la app abierta en este momento, o cuándo entró por última vez'],['visto','✓✓ Visto','si ya vio las notitas, voces y dibujitos que le dejas'],
-        ['ruta','Lo que vio hoy','las secciones que abrió y lo que hizo, con la hora'],['resumen','Resumen de la semana','días que entró, tiempo aproximado y lo que más ve'],['inactiva','Días sin entrar','avisa en la campanita cuando lleve varios días sin entrar']];
-      const cb=(f,w)=>{const c=h('input',{type:'checkbox'});const o=A[f]||{};c.checked=w==='yo'?o.yo!==false:o.ella===true;c.addEventListener('change',()=>{A[f]=A[f]||{};A[f][w]=c.checked;markDirty()});return h('label',{style:'display:flex;gap:6px;align-items:center;font-size:13px;font-weight:600'},c,w==='yo'?'Yo veo lo de '+E:E+' ve lo mío')};
-      const list=h('div',null); rows.forEach(([f,t,d])=>list.append(h('div',{style:'padding:10px 0;border-top:1px solid rgba(247,198,211,.15)'},h('div',{style:'font-weight:800;font-size:14.5px'},t),h('div',{class:'ed-note',style:'margin:2px 0 6px'},d),h('div',{style:'display:flex;flex-wrap:wrap;gap:6px 16px'},cb(f,'yo'),cb(f,'ella')))));
-      const di=h('input',{class:'ed-in',type:'number',min:'1',max:'30',value:String((A.inactiva||{}).dias||3),style:'max-width:90px'}); di.addEventListener('input',()=>{A.inactiva=A.inactiva||{};A.inactiva.dias=Math.max(1,Math.min(30,parseInt(di.value)||3));markDirty()});
-      body.append(section(sec.t,[h('div',{class:'ed-note'},'Activa o apaga cada cosa por separado. «Yo veo lo de '+E+'» es lo que tú ves de ella; «'+E+' ve lo mío» es lo que ella ve de ti. Lo de cada quien solo se guarda si al otro le toca verlo, y todo va cifrado. Se aplica cuando toques «Publicar cambios».'),list,
-        h('div',{style:'display:flex;align-items:center;gap:10px;margin-top:8px'},h('span',{style:'font-weight:700;font-size:14px'},'Avisar cuando lleve estos días sin entrar:'),di)]));
-      return;
-    }
-    if(sec.special==='ocultas'){
-      D.ocultas=(D.ocultas&&typeof D.ocultas==='object'&&!Array.isArray(D.ocultas))?D.ocultas:{};
-      const TN={inicio:'Inicio',nosotros:'Nosotros',cartas:'Cartas',juegos:'Juegos',planes:'Planes'};
-      const ORD=['inicio','nosotros','cartas','juegos','planes','avisos'];
-      const secs=[...document.querySelectorAll('main section[id]')].filter(x=>x.querySelector(':scope>h2')&&x.id!=='misavisos').sort((a,b)=>ORD.indexOf(a.dataset.tab||'inicio')-ORD.indexOf(b.dataset.tab||'inicio'));
-      D.fechasVer=(D.fechasVer&&typeof D.fechasVer==='object'&&!Array.isArray(D.fechasVer))?D.fechasVer:{};
-      const FECHAS=['cumple','cumpleyo','aniversario','sanvalentin'];
-      const cnt=h('div',{class:'ed-note'}), list=h('div',null);
-      const paintC=ch=>{const n=Object.values(D.ocultas).filter(Boolean).length;cnt.textContent=(n?('Tienes '+n+(n===1?' sección oculta.':' secciones ocultas.')):'Todas las secciones están visibles.')+(ch?' Se aplica cuando toques «Publicar cambios».':'')};
-      let last='';
-      const rows=secs.map(x=>({id:x.id,t:x.dataset.tab||'inicio',n:x.id==='tablero'?'Hoy (tablero y «Hoy te falta»)':x.querySelector(':scope>h2').textContent.trim()}));
-      const hoyI=rows.findIndex(r=>r.t==='inicio'); rows.splice(Math.max(0,hoyI),0,{id:'hoy',t:'inicio',n:'Mensaje del día'});
-      const finI=rows.map(r=>r.t).lastIndexOf('inicio')+1;
-      rows.splice(finI,0,{id:'p-frase',t:'inicio',n:'Frase final y «un poquito más de amor»'},{id:'p-creditos',t:'inicio',n:'Ver los créditos'},{id:'p-wa',t:'inicio',n:'Estoy pensando en ti (WhatsApp)'},{id:'p-ver',t:'inicio',n:'Versiones de la app'});
-      rows.forEach(x=>{const t=x.t;if(t!==last){last=t;list.append(h('div',{class:'ed-flab',style:'margin-top:12px'},TN[t]||t))}
-        const sel=h('select',{class:'ed-in',style:'max-width:150px;padding:6px 8px'});
-        [['','Visible'],['ella','Ocultar a '+(D.ella||'Ale')],['dos','Ocultar a los dos']].forEach(([v,l])=>{const o=h('option',{value:v},l);if((D.ocultas[x.id]||'')===v)o.selected=true;sel.append(o)});
-        sel.addEventListener('change',()=>{if(sel.value)D.ocultas[x.id]=sel.value;else delete D.ocultas[x.id];markDirty();paintC(true)});
-        let ctl=sel;
-        if(FECHAS.includes(x.id)){
-          const fs=h('select',{class:'ed-in',style:'max-width:190px;padding:6px 8px;font-size:12px'});
-          [['auto','Solo cerca de su fecha'],['siempre','Mostrar siempre']].forEach(([v,l])=>{const o=h('option',{value:v},l);if((D.fechasVer[x.id]||'auto')===v)o.selected=true;fs.append(o)});
-          fs.addEventListener('change',()=>{if(fs.value==='siempre')D.fechasVer[x.id]='siempre';else delete D.fechasVer[x.id];markDirty();paintC(true)});
-          ctl=h('div',{style:'display:flex;flex-direction:column;gap:4px;align-items:flex-end'},sel,fs);
-        }
-        list.append(h('div',{style:'display:flex;align-items:center;gap:8px;justify-content:space-between;padding:6px 0;border-top:1px solid rgba(247,198,211,.12)'},h('span',{style:'font-weight:700;font-size:14px'},x.n),ctl))});
-      paintC();
-      body.append(section(sec.t,[h('div',{class:'ed-note'},'Elige qué secciones no se ven. «Ocultar a '+(D.ella||'Ale')+'» la quita solo de su app; «a los dos» la quita también de la tuya. Nada se borra: si la vuelves a poner visible, todo sigue ahí.'),h('div',{class:'ed-note'},'Cumpleaños, aniversario y San Valentín solo se ven cerca de su fecha. Si quieres que se vean todo el año, elige «Mostrar siempre» en su fila.'),cnt,list]));
-      return;
-    }
-    if(sec.special==='avisos'){
-      D.avisos=D.avisos||{}; const A=D.avisos;
-      const inp=(k,ph,type)=>{const i=h('input',{class:'ed-in',type:type||'text',placeholder:ph||'',value:A[k]||'',autocomplete:'off'});i.addEventListener('input',()=>{A[k]=i.value.trim();markDirty()});return i};
-      const notas=h('input',{type:'checkbox'}); notas.checked=A.notas!==false; notas.addEventListener('change',()=>{A.notas=notas.checked;markDirty()});
-      const msg=h('div',{class:'ed-note'});
-      async function test(){
-        msg.textContent='Enviando prueba…';msg.className='ed-note'; const add=t=>{if(msg.textContent==='Enviando prueba…')msg.textContent='';msg.textContent+=t}; const txt='Prueba: así te va a llegar el aviso cuando '+(D.ella||'Ale')+' canjee un vale'; let any=false;
-        if(A.ntfy){any=true;try{const r=await NTFY({topic:A.ntfy,title:'Prueba de aviso',message:txt,tags:['heart'],priority:4,claro:true});add(r.ok?'Notificación enviada a ntfy. ':'No se pudo mandar a ntfy. ')}catch(e){add('No se pudo mandar a ntfy. ')}}
-        if(!any){msg.textContent='Primero genera tu nombre secreto de ntfy y guarda.';msg.className='ed-note bad'}else msg.className='ed-note ok';
-      }
-      body.append(section(sec.t,[
-        h('div',{class:'ed-note',html:'Cuando Ale use la app (canjea un vale, gira la ruleta, te deja una notita…) te llega un aviso automático, sin que ella haga nada. Abajo eliges de qué cosas. Te llega como <b>notificación en tu celular</b> con la app gratuita <b>ntfy</b>. Guarda y luego toca «Enviar prueba».'}),
-        (()=>{const t=inp('ntfy','toca «Generar» abajo');
-          const gen=h('button',{class:'ed-btn',style:'background:#7a6168',onclick:()=>{const r=[...crypto.getRandomValues(new Uint8Array(15))].map(x=>'abcdefghijkmnpqrstuvwxyz23456789'[x%32]).join('');t.value='nl-'+r;A.ntfy=t.value;markDirty()}},'Generar nombre secreto');
-          return h('div',null,h('label',{class:'ed-lab'},h('span',null,'Nombre secreto para la notificación en tu celular (app ntfy)'),t),gen,
-            h('details',{class:'ed-how',open:!A.ntfy},h('summary',null,'¿Cómo activo las notificaciones?'),h('ol',{html:
-              '<li>Toca <b>Generar nombre secreto</b> y luego <b>Publicar cambios</b>.</li>'+
-              '<li>Instala la app <b>ntfy</b> en tu celular (Play Store o App Store, es gratis y no pide cuenta).</li>'+
-              '<li>En ntfy toca <b>＋</b> (Subscribe to topic) y escribe <b>exactamente</b> el nombre secreto de arriba. Deja el servidor como viene (ntfy.sh).</li>'+
-              '<li>Regresa aquí y toca <b>Enviar prueba</b>: te debe llegar una notificación.</li>'+
-              '<li>Cópialo tal cual y no lo compartas: quien tenga ese nombre podría ver los avisos.</li>'})))})(),
-        h('div',{class:'ed-flab',style:'margin-top:6px'},'¿De qué quieres que te avise?'),
-        h('div',{class:'ed-list'},AV_TIPOS.map(([k,l])=>{const cb=h('input',{type:'checkbox'});const off=Object.assign({},AV_OFF_DEF,A.off||{});cb.checked=!(off[k]||(k==='nota'&&A.notas===false));
-          cb.addEventListener('change',()=>{A.off=Object.assign({},AV_OFF_DEF,A.off||{});A.off[k]=cb.checked?0:1;if(k==='nota')A.notas=cb.checked;markDirty()});
-          return h('label',{class:'ed-lab',style:'display:flex;gap:10px;align-items:center;margin:0'},cb,h('span',{style:'margin:0;font-size:14px;color:#2a0a14;font-weight:600'},l))})),
-        h('button',{class:'ed-btn',onclick:test},'Enviar prueba'),msg,
-        (()=>{const cb=h('input',{type:'checkbox'}); cb.checked=A.yo===true; cb.addEventListener('change',()=>{A.yo=cb.checked;markDirty()});
-          return h('label',{class:'ed-lab',style:'display:flex;gap:10px;align-items:center;margin-top:8px'},cb,h('span',{style:'margin:0;font-size:14px;color:#2a0a14;font-weight:700'},'Avisarme también de lo que haga yo (sale con mi nombre)'))})(),
-        h('div',{class:'ed-note',html:'Nota: el texto del aviso (ej. «Ale canjeó un vale: Un masaje») pasa por el servidor de ntfy; el resto de la app sigue cifrado.'}),
-        (()=>{const t=inp('ntfyElla','toca «Generar» abajo'); const m2=h('div',{class:'ed-note'});
-          const ok=(x,good)=>{m2.textContent=x;m2.className='ed-note '+(good?'ok':'bad')};
-          const gen=h('button',{class:'ed-btn',style:'background:#7a6168',onclick:()=>{const r=[...crypto.getRandomValues(new Uint8Array(15))].map(x=>'abcdefghijkmnpqrstuvwxyz23456789'[x%32]).join('');t.value='al-'+r;A.ntfyElla=t.value;markDirty();ok('Listo. Toca «Publicar cambios»: su app lo toma sola la próxima vez que la abra.',true)}},'Generar');
-          const send=async(title,message)=>{if(!A.ntfyElla){ok('Primero toca «Generar» y guarda.',false);return}
-            try{const r=await NTFY({topic:A.ntfyElla,title,message,tags:['love_letter'],priority:4,claro:true});ok(r.ok?'Enviado a su celular.':'No se pudo enviar.',r.ok)}catch(e){ok('No se pudo enviar.',false)}};
-          const cm=h('input',{class:'ed-in',placeholder:'Ej. Te dejé algo en nuestro lugar',maxlength:200});
-          return h('div',{style:'margin-top:18px;padding-top:14px;border-top:1px solid #f0e2dc'},
-            h('div',{class:'ed-flab'},'Notificaciones para '+(D.ella||'Ale')+' (app ntfy)'),
-            h('div',{class:'ed-note',html:'Cuando <b>tú</b> le dejas una notita, un mensaje de voz, contestas la pregunta del día, etc., le llega una notificación a su celular por la app <b>ntfy</b> (igual que a ti).'}),
-            h('label',{class:'ed-lab'},h('span',null,'Nombre secreto de sus avisos'),t),gen,
-            h('label',{class:'ed-lab'},h('span',null,'Mandarle un aviso ahora'),cm),
-            h('button',{class:'ed-btn',onclick:()=>{const v=cm.value.trim();if(!v){cm.focus();return}send(D.yo||'Jon',v).then(()=>{cm.value=''})}},'Enviar aviso'),
-            h('button',{class:'ed-btn',style:'margin-left:6px;background:#7a6168',onclick:()=>send('Prueba','Así te van a llegar los avisos de '+(D.yo||'Jon'))},'Enviar prueba'),m2,
-            h('details',{class:'ed-how'},h('summary',null,'¿Qué tiene que hacer '+(D.ella||'Ale')+'?'),h('ol',{html:
-              '<li>Instala la app <b>ntfy</b> (Play Store o App Store, gratis y sin cuenta).</li>'+
-              '<li>Toca <b>＋</b> y escribe <b>exactamente</b> su nombre secreto de arriba. Deja el servidor como viene (ntfy.sh).</li>'+
-              '<li>Acepta el permiso de notificaciones.</li>'+
-              '<li>Tú toca <b>Enviar prueba</b> aquí para confirmar que le llega.</li>'})))})()
-      ]));
-      return;
-    }
-    if(sec.special==='kanban'){
-      D.kanban=D.kanban||{};
-      const tk=h('input',{class:'ed-in',type:'password',placeholder:'github_pat_… (solo con permiso de Gists)',value:D.kanban.token||'',autocomplete:'off'});
-      const msg=h('div',{class:'ed-note'},D.kanban.gist?('Activado. Los planes y fotos que agregue Ale se guardan cifrados y tú también los ves.'):'Sin activar: lo que escriba Ale solo se queda en su celular.');
-      const restMsg=h('div',{class:'ed-note'});
-      async function restore(){
-        restMsg.textContent='Revisando…';restMsg.className='ed-note';
-        try{
-          const K=D.kanban, H={Authorization:'Bearer '+K.token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'};
-          const g=await (await fetch('https://api.github.com/gists/'+K.gist+'?t='+Date.now(),{headers:H,cache:'no-store'})).json();
-          const f=(g.files||{})['fotos.bin']; if(!f){restMsg.textContent='No hay fotos ocultas.';return}
-          const u=Uint8Array.from(atob(f.content.trim()),c=>c.charCodeAt(0));
-          const list=JSON.parse(new TextDecoder().decode(await decBuf(u.buffer))).fotos||[];
-          const hidden=list.filter(x=>x.x&&String(x.id).startsWith('r:'));
-          if(!hidden.length){restMsg.textContent='No hay fotos tuyas ocultas.';restMsg.className='ed-note ok';return}
-          hidden.forEach(x=>{x.x=0;x.u=Date.now()});
-          const enc=await encBuf(new TextEncoder().encode(JSON.stringify({fotos:list})));
-          const r=await fetch('https://api.github.com/gists/'+K.gist,{method:'PATCH',headers:H,body:JSON.stringify({files:{'fotos.bin':{content:b64buf(enc.buffer)}}})});
-          if(!r.ok)throw new Error('GitHub respondió '+r.status);
-          restMsg.textContent='Se volvieron a mostrar '+hidden.length+' foto(s). Recarga la página para verlas.';restMsg.className='ed-note ok';
-        }catch(e){restMsg.textContent='No se pudo: '+e.message;restMsg.className='ed-note bad'}
-      }
-      async function activate(){
-        const t=tk.value.trim(); if(!t){msg.textContent='Pega primero el token de Gists.';msg.className='ed-note bad';return}
-        msg.textContent='Activando…';msg.className='ed-note';
-        try{
-          const H={Authorization:'Bearer '+t,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'};
-          let cache=[];try{cache=JSON.parse(localStorage.getItem('planes-cache')||'[]')}catch(e){}
-          const enc=await encBuf(new TextEncoder().encode(JSON.stringify({cards:cache})));
-          let gist=D.kanban.gist; const prevVence=D.kanban.vence;
-          if(gist){const r=await fetch('https://api.github.com/gists/'+gist,{headers:H,cache:'no-store'});if(!r.ok)gist=''}
-          if(!gist){
-            const r=await fetch('https://api.github.com/gists',{method:'POST',headers:H,body:JSON.stringify({description:'♥',public:false,files:{'planes.bin':{content:b64buf(enc.buffer)}}})});
-            if(r.status===401)throw new Error('el token no es válido');
-            if(!r.ok)throw new Error('GitHub respondió '+r.status+' (revisa que el token tenga «Gists: Read and write»)');
-            gist=(await r.json()).id;
-          }
-          D.kanban={gist,token:t};if(prevVence)D.kanban.vence=prevVence;markDirty();
-          msg.textContent='Listo. Toca «Publicar cambios» para activarlo en el celular de Ale.';msg.className='ed-note ok';
-        }catch(e){msg.textContent='No se pudo activar: '+e.message+'.';msg.className='ed-note bad'}
-      }
-      body.append(section(sec.t,[
-        h('div',{class:'ed-note',html:'Ale puede agregar planes, cosas que aprender, notitas, eventos y recuerdos, <b>subir fotos al carrusel</b> y canjear vales desde su celular, sin entrar al editor. Para que se guarden en línea (y tú también los veas) se usa un <b>gist privado y cifrado</b> de GitHub con un token que <b>solo</b> puede tocar gists, nunca tu repo.'}),
-        h('label',{class:'ed-lab'},h('span',null,'Token solo de Gists'),tk),
-        h('button',{class:'ed-btn',onclick:activate},D.kanban.gist?'Actualizar token':'Activar planes compartidos'),msg,
-        D.kanban.gist?h('button',{class:'ed-btn',style:'background:#7a6168',onclick:restore},'Mostrar de nuevo las fotos ocultas'):null,restMsg,
-        h('details',{class:'ed-how'},h('summary',null,'¿Cómo saco ese token?'),h('ol',{html:
-          '<li>Abre <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a>.</li>'+
-          '<li>Nombre: «Planes Ale». En <b>Repository access</b> deja <b>Public repositories</b> (solo lectura).</li>'+
-          '<li>En <b>Permissions → Account permissions → Gists</b> elige <b>Read and write</b>. Nada más.</li>'+
-          '<li>Toca <b>Generate token</b>, cópialo y pégalo aquí.</li>'}))
-      ]));
-      return;
-    }
-    if(sec.special==='respaldo'){
-      const msg=h('div',{class:'ed-note'}), tmsg=h('div',{class:'ed-note'});
-      async function backup(){
-        const K=D.kanban||{}; if(!K.gist||!K.token){msg.textContent='Primero activa el guardado compartido (sección «Planes, fotos…»).';msg.className='ed-note bad';return}
-        msg.textContent='Armando el respaldo… (puede tardar un poco por las fotos y audios)';msg.className='ed-note';
-        try{
-          const H={Authorization:'Bearer '+K.token,Accept:'application/vnd.github+json'};
-          const g=await (await fetch('https://api.github.com/gists/'+K.gist+'?t='+Date.now(),{headers:H,cache:'no-store'})).json();
-          const files={}, ids=new Set();
-          for(const [n,f] of Object.entries(g.files||{})){let t=f.content;if(f.truncated&&f.raw_url)t=await (await fetch(f.raw_url)).text();files[n]=t;
-            try{const o=JSON.parse(new TextDecoder().decode(await decBuf(Uint8Array.from(atob(String(t).trim()),c=>c.charCodeAt(0)).buffer)));
-              JSON.stringify(o,(k,v)=>{if((k==='ph'||k==='g')&&typeof v==='string'&&/^[0-9a-f]{20,}$/.test(v))ids.add(v);return v})}catch(e){}}
-          const media={}; let i=0;
-          for(const id of ids){i++;msg.textContent=`Descargando fotos y audios… ${i}/${ids.size}`;
-            try{const r=await (await fetch('https://api.github.com/gists/'+id,{headers:H,cache:'no-store'})).json();const f=(r.files||{})['f.bin'];if(f){media[id]=f.truncated&&f.raw_url?await (await fetch(f.raw_url)).text():f.content}}catch(e){}}
-          let dataBin=''; try{const R=ghRepo(),t=ghToken();const r=await fetch(`https://api.github.com/repos/${R.owner}/${R.repo}/contents/data.bin?ref=${R.branch||'main'}&t=${Date.now()}`,{headers:Object.assign(ghH(t),{Accept:'application/vnd.github.raw+json'}),cache:'no-store'});if(r.ok)dataBin=b64(new Uint8Array(await r.arrayBuffer()))}catch(e){}
-          const out=JSON.stringify({tipo:'respaldo-nuestro-lugar',v:1,fecha:new Date().toISOString(),nota:'Todo va cifrado: sin el link especial no se puede leer.',dataBin,gist:files,media});
-          const name='respaldo-nuestro-lugar-'+new Date().toISOString().slice(0,10)+'.json';
-          if(window.AndroidApp){if(AndroidApp.saveFile){const where=AndroidApp.saveFile(name,out);D.ultimoRespaldo=Date.now();markDirty();msg.textContent=where?`Listo: se guardó en ${where} (${Math.round(out.length/1024)} KB). Súbelo a tu Drive.`:'No se pudo guardar el archivo.';msg.className='ed-note '+(where?'ok':'bad');return}msg.innerHTML='Actualiza la app para respaldar desde aquí, o abre el editor en el navegador.';msg.className='ed-note bad';return}
-          const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out],{type:'application/json'}));a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
-          D.ultimoRespaldo=Date.now();markDirty();
-          msg.textContent=`Listo: ${name} (${Math.round(out.length/1024)} KB, ${Object.keys(files).length} archivos y ${Object.keys(media).length} fotos/audios). Guárdalo en tu Drive o compu.`;msg.className='ed-note ok';
-        }catch(e){msg.textContent='No se pudo armar el respaldo: '+e.message;msg.className='ed-note bad'}
-      }
-      async function tokens(){
-        tmsg.textContent='Revisando tokens…';tmsg.className='ed-note';const out=[];let warning=false;
-        const chk=async(label,tok,url)=>{if(!tok){out.push(`${label}: sin configurar`);return}
-          try{const r=await fetch(url,{headers:{Authorization:'Bearer '+tok,Accept:'application/vnd.github+json'},cache:'no-store'});
-            const ex=r.headers.get('github-authentication-token-expiration');
-            if(r.status===401){warning=true;out.push(`${label}: venció o no es válido. Hay que crear uno nuevo.`);return}
-            if(ex){const d=Math.round((new Date(ex)-Date.now())/864e5);warning=warning||d<=15;out.push(`${label}: vence en ${d} días (${new Date(ex).toLocaleDateString('es-MX')})`)}
-            else out.push(`${label}: funciona (la fecha de vencimiento se pone abajo)`)}catch(e){out.push(`${label}: no se pudo revisar`)}};
-        const R=ghRepo(); await chk('Token de la página (GitHub)',ghToken(),R?`https://api.github.com/repos/${R.owner}/${R.repo}`:'https://api.github.com/user');
-        await chk('Token del guardado compartido (Gists)',(D.kanban||{}).token,(D.kanban||{}).gist?'https://api.github.com/gists/'+D.kanban.gist:'https://api.github.com/gists');
-        tmsg.innerHTML=out.map(esc0).join('<br>');tmsg.className='ed-note '+(warning?'bad':'ok');
-      }
-      const esc0=esc;
-      /* fecha de vencimiento de cada token: «Planes Ale» va dentro del contenido (D.kanban.vence); «Editor app Ale» solo en este dispositivo */
-      const hasPl=!!(D.kanban&&D.kanban.token);
-      if(hasPl){const hv=TOK.hdr('planes',D.kanban.token);if(hv&&hv!==D.kanban.vence){D.kanban.vence=hv;markDirty()}}
-      const vdP=h('input',{class:'ed-in',type:'date',value:hasPl?(TOK.ymd('planes',{kanban:D.kanban})||''):'','aria-label':'Fecha en que vence el token Planes Ale',disabled:!hasPl});
-      vdP.addEventListener('input',()=>{if(!D.kanban)return;D.kanban.vence=vdP.value;markDirty();tokBanner()});
-      const vdE=h('input',{class:'ed-in',type:'date',value:TOK.ymd('editor')||TOK.DEF.editor,'aria-label':'Fecha en que vence el token Editor app Ale'});
-      vdE.addEventListener('input',()=>{LS.set('gh-token-vence',vdE.value);tokBanner()});
-      window.addEventListener('tokexp',()=>{try{if(D.kanban&&D.kanban.token){const hv=TOK.hdr('planes',D.kanban.token);if(hv){vdP.value=hv;if(D.kanban.vence!==hv){D.kanban.vence=hv;markDirty()}}}
-        const he=TOK.hdr('editor',ghToken());if(he)vdE.value=he}catch(e){}});
-      const last=D.ultimoRespaldo?'Último respaldo: '+new Date(D.ultimoRespaldo).toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'}):'Todavía no has hecho ningún respaldo.';
-      body.append(section(sec.t,[
-        h('div',{class:'ed-note',html:'Descarga en un archivo <b>todo</b> lo de la página: notitas, audios, diario, fotos, cartas, respuestas, planes… (sigue cifrado). Hazlo de vez en cuando y guárdalo en tu Drive o compu.'}),
-        h('button',{class:'ed-btn',onclick:backup},'Descargar respaldo'),h('div',{class:'ed-note'},last),msg,
-        h('div',{class:'ed-flab',style:'margin-top:14px'},'Vencimiento de tus tokens'),
-        h('div',{class:'ed-note'},'Si un token vence, ya no se guarda nada. Revisa aquí cuándo vencen.'),
-        h('button',{class:'ed-btn',onclick:tokens},'Revisar tokens'),tmsg,
-        h('div',{class:'ed-note'},'Si GitHub deja leer la fecha, se llena sola; si no, escríbela aquí. Te avisamos 30, 7 y 1 día antes (y si ya venció).'),
-        h('label',{class:'ed-lab'},h('span',null,'«Planes Ale» (el que usa '+(D.ella||'Ale')+' para guardar planes y fotos) vence'),vdP),
-        h('label',{class:'ed-lab'},h('span',null,'«Editor app Ale» (el de este editor) vence'),vdE)]));
-      return;
-    }
-    if(sec.special==='reset'){
-      const E=D.ella||'Ale', Y=D.yo||'Jon';
-      const msg=h('div',{class:'ed-note'});
-      const done=(wrap,note)=>{markDirty();msg.textContent='Listo: '+note+' Se aplicará cuando toques «Publicar cambios».';msg.className='ed-note ok';wrap.after(msg)};
-      const item=(b,note)=>h('div',{class:'rs-i'},b,h('div',{class:'rs-n'},note));
-      const bt=(label,fn,note)=>{let w;const b=h('button',{class:'ed-btn rs-b',onclick:()=>{fn();done(w,note)}},label);w=item(b,note);return w};
-      const btD=(label,fn,note,cls)=>{const b=h('button',{class:'ed-btn rs-b del'+(cls?' '+cls:'')},label),w=item(b,note);
-        b.onclick=()=>confirmAction(b,label,()=>{fn();done(w,note)},note);return w};
-      const rs=(k,v)=>()=>{D[k]=Date.now()};
-      const file=f=>()=>{D.resets=Object.assign({},D.resets,{[f]:Date.now()})};
-      const R=(l,k,n)=>bt('↺ '+l,rs(k),n);
-      const X=(l,k,n)=>btD('Borrar '+l,rs(k),n);
-      const F=(l,f,n)=>btD('Borrar '+l,file(f),n);
-      const grp=(t,kids)=>h('details',{class:'rs-g'},h('summary',null,h('span',null,t),h('small',null,kids.length+(kids.length===1?' opción':' opciones'))),h('div',{class:'rs-body'},kids));
-      const groups=[
-        grp('Lo que le dejas a '+E,[
-          R('Sus vales','rpev','todos sus vales vuelven a estar sin usar.'),
-          R('Su rasca y gana','rper','los premios que le dejaste vuelven a estar disponibles y sus rascas ya usados se borran.'),
-          R('Volver a cerrar sus cartas y sorpresas','rpec','su carta, las cartas del mes, «Ábrela cuando…», sorpresas y cápsula vuelven a estar sin abrir.')]),
-        grp('Lo que te deja '+E,[
-          R('Tus vales','rpjv','tus vales vuelven a estar sin canjear.'),
-          R('Tu rasca y gana','rpjr','los premios vuelven a estar disponibles y no quedan rascas pendientes.'),
-          R('Volver a cerrar tus cartas','rpjc','su carta, las cartas del mes y las «Ábrela cuando» vuelven a estar sin abrir.'),
-          X('Borrar todo lo que se han dejado los dos','rpj','se borra todo lo que se dejan en las secciones de los dos (vales, cartas, razones…), incluida la carta de cumpleaños.')]),
-        grp('Inicio (Hoy y Logros)',[
-          R('Pantalla del mensaje de hoy','rhoy','la próxima vez que '+E+' desbloquee la página le vuelve a salir la pantalla del mensaje del día (aunque ya la haya visto hoy).'),
-          R('¿Cómo te sientes hoy?','ra','las caritas vuelven a estar sin elegir para los dos.'),
-          R('Pregunta del día','rpr','se borran las respuestas y la pregunta de hoy queda sin contestar.'),
-          R('Racha de visitas','rrc','la racha vuelve a empezar desde hoy y los premios se vuelven a bloquear.'),
-          R('Te extraño','rex','los contadores de «Te extraño» vuelven a cero.'),
-          F('El sello del día','sellos.bin','el sello del día queda como nuevo.'),
-          F('Buenas noches y su racha','noches.bin','Buenas noches y su racha quedan como nuevos.'),
-          F('Insignias','insignias.bin','las insignias quedan en cero (se vuelven a ganar solas).'),
-          F('Fechas especiales','especiales.bin','las fechas especiales (San Valentín y aniversario) quedan como nuevas.'),
-          F('Campana: lo nuevo del otro','actividad.bin','la campana queda sin avisos.')]),
-        grp('Nosotros',[
-          F('Detalles y termómetro','detalles.bin','Detalles (canciones, retos, fotos, antojos) y el termómetro quedan como nuevos.'),
-          F('Comentarios y likes de fotos','fotocom.bin','los comentarios y corazones de las fotos se quitan.'),
-          F('Nombres de los álbumes','albumes.bin','los álbumes vuelven a su nombre original.'),
-          F('Momentos agregados a Nuestra historia','historia.bin','se quitan los momentos que agregaron a «Nuestra historia».'),
-          X('Nuestro diario','rdi','el diario queda vacío.')]),
-        grp('Cartas y mensajes',[
-          X('Notitas del buzón','rnb','el buzón queda vacío.'),
-          X('Mensajes de voz','rvz','los mensajes de voz quedan vacíos.'),
-          F('Mensajes en una botella','botella.bin','los mensajes en una botella quedan vacíos.'),
-          F('Pizarra','dibujos.bin','la pizarra queda en blanco.'),
-          F('Botón de tregua','tregua.bin','el botón de tregua queda como nuevo.')]),
-        grp('Juegos',[
-          R('Ruleta de citas','rq','todas las opciones de la ruleta vuelven a estar disponibles.'),
-          F('¿Quién es más probable?','probable.bin','«¿Quién es más probable?» queda como nuevo.'),
-          F('Reto de fotos','fotoreto.bin','el reto de fotos queda como nuevo.'),
-          F('Corazones escondidos','corazones.bin','los corazones escondidos quedan como nuevos.'),
-          F('¿Quién elige hoy?','elige.bin','«¿Quién elige hoy?» queda como nuevo.'),
-          F('Me debes…','debo.bin','«Me debes…» queda vacío.')]),
-        grp('Planes',[
-          R('Reto de la semana','rre','los retos cumplidos se borran y el de esta semana queda pendiente.'),
-          X('Nuestros planes','rpl','el tablero de planes queda vacío.'),
-          X('Cosas que aprender','rap','el tablero de aprender queda vacío.'),
-          X('Pelis y series','rpe','la lista de pelis y series queda vacía.'),
-          X('Lista de deseos','rds','la lista de deseos queda vacía.'),
-          X('Recetario','rrt','el recetario queda vacío.'),
-          X('Lo que viene','rev','la cuenta regresiva queda vacía.'),
-          F('Nuestra lista','lista.bin','Nuestra lista queda vacía.'),
-          F('Bingo de citas','bingo.bin','el bingo de citas queda como nuevo.')])];
-      const danger=h('div',{class:'rs-danger'},
-        h('div',{class:'ed-flab'},'Reiniciar todo'),
-        btD('Reiniciar todo',()=>{D.reinicio=String(Date.now());D.rpev=D.rper=D.rpec=Date.now()},'vales sin usar, cartas sin abrir, rasca y gana, ruleta y «¿Cómo te sientes hoy?» listos para usarse otra vez (planes, notitas, eventos y fotos no se borran).','all'));
-      body.append(section(sec.t,[
-        h('div',{class:'ed-note'},'Hay dos tipos de botón: ↺ Reiniciar deja algo como nuevo sin borrar lo que escribieron (vales sin canjear, cartas sin abrir…). Borrar quita lo que hay en esa sección para los dos y pide confirmación. Nada se aplica hasta que toques «Publicar cambios».'),
-        ...groups,danger]));
-      return;
-    }
-    body.append(section(sec.t, sec.f.map(fd=>field(fd))));
-  });
-  if(emptyEnts.length){
-    body.append(h('div',{class:'ed-group',id:'edg-vacias'},'Secciones vacías'),
-      h('div',{class:'ed-note'},'No se ven porque no tienen contenido. Agrega algo aquí y aparecerán.'));
-    emptyEnts.forEach(sec=>body.append(section(sec.t,sec.f.map(fd=>field(fd)))));
-    jumpBox.append(h('button',{onclick:()=>{const e=document.getElementById('edg-vacias');if(e)body.scrollTo({top:e.offsetTop-8,behavior:'smooth'})}},'Vacías'));
+  const versionsMsg=h('div',{class:'ed-note',role:'status'});
+  const versionsList=h('ol',{class:'ed-how'});
+  const formatVersionDate=date=>new Date(date).toLocaleString('es-MX',{dateStyle:'long',timeStyle:'short'});
+  const versionNote=(message,kind='')=>{versionsMsg.textContent=message;versionsMsg.className='ed-note '+kind};
+  function versionRepo(){
+    const R=ghRepo(),t=ghToken();
+    if(!t)throw new Error('Agrega tu token en «Conexión con GitHub».');
+    if(!R)throw new Error('Configura el repositorio en «Conexión con GitHub».');
+    return {base:`https://api.github.com/repos/${R.owner}/${R.repo}`,branch:R.branch||'main',t};
   }
-  body.append(conSec);
+  async function readVersion(url,headers){
+    if(navigator.onLine===false)throw new Error('Conéctate a internet e intenta de nuevo.');
+    let r;
+    try{r=await fetchT(url,{headers,cache:'no-store'},20000,fetchGitHubRead)}
+    catch(e){throw new Error('No pude conectar con GitHub. Revisa tu conexión a internet e intenta de nuevo.')}
+    if(!r.ok)throw new Error({
+      401:'El token de GitHub no es válido o ya expiró.',
+      403:'GitHub rechazó la lectura. Revisa los permisos del token o intenta más tarde.',
+      404:'GitHub no encontró el repositorio, la rama o el archivo con ese token.'
+    }[r.status]||`GitHub respondió ${r.status}.`);
+    return r;
+  }
+  async function listVersions(){
+    if(loadingVersion)return;
+    listBtn.disabled=true;
+    versionsList.replaceChildren();
+    versionNote('Consultando versiones…');
+    try{
+      const {base,branch,t}=versionRepo();
+      const r=await readVersion(`${base}/commits?path=data.bin&sha=${encodeURIComponent(branch)}&per_page=15`,ghH(t));
+      const commits=await r.json();
+      for(const {sha,commit} of commits){
+        const date=formatVersionDate(commit.committer.date);
+        const btn=h('button',{class:'ed-btn',type:'button'},'Cargar en el editor');
+        btn.onclick=()=>{
+          if(loadingVersion||saveBtn.disabled||backupBusy)return;
+          confirmAction(btn,'Cargar en el editor',()=>loadVersion(base,branch,sha,date),
+            `¿Cargar la versión del ${date}? Reemplazará el contenido que tienes en el editor, incluidos los cambios sin guardar.`);
+        };
+        versionsList.append(h('li',null,h('div',{class:'ed-flab'},date),
+          h('div',{class:'ed-note',style:'white-space:pre-wrap;overflow-wrap:anywhere'},commit.message),btn));
+      }
+      versionNote(commits.length?'':'No hay versiones de data.bin en esta rama.');
+    }catch(e){versionNote(e.message,'bad')}
+    finally{listBtn.disabled=false}
+  }
+  async function loadVersion(base,branch,sha,date){
+    if(PV_MODE||VIEWER()!=='yo'||loadingVersion||saveBtn.disabled||backupBusy)return;
+    loadingVersion=true;
+    const revision=draftRevision;
+    listBtn.disabled=true;
+    versionNote('Cargando la versión…');
+    try{
+      const repo=versionRepo();
+      if(repo.base!==base||repo.branch!==branch)throw new Error('La conexión cambió. Vuelve a consultar las versiones.');
+      const r=await readVersion(`${base}/contents/data.bin?ref=${encodeURIComponent(sha)}`,
+        Object.assign(ghH(repo.t),{Accept:'application/vnd.github.raw+json'}));
+      let old;
+      try{
+        old=await decodeContent(await r.arrayBuffer());
+        if(!old||typeof old!=='object'||Array.isArray(old))throw new Error('Formato inválido');
+      }catch(e){throw new Error('No pude abrir esta versión con la llave actual.')}
+      if(revision!==draftRevision||backupBusy)throw new Error('El borrador cambió mientras se cargaba la versión. Intenta de nuevo.');
+      const next=mergeC(DEFAULTS,old);
+      try{renderContent(next)}catch(e){renderContent(D);throw new Error('No pude mostrar el contenido de esta versión en el editor.')}
+      D=next;
+      tokBanner();
+      markDirty();
+      const message=`Cargaste la versión del ${date.replace(/\.$/,'')}. Revisa y toca «Publicar cambios» para usarla, o recarga para descartarla.`;
+      versionNote(message,'ok');
+      say(message,'ok');
+    }catch(e){versionNote(e.message,'bad')}
+    finally{loadingVersion=false;listBtn.disabled=false}
+  }
+  const listBtn=h('button',{class:'ed-btn',type:'button',onclick:listVersions},'Consultar versiones');
+  body.append(section('Versiones anteriores',[listBtn,versionsMsg,versionsList]));
+
+  const content=h('div'),inlineCards=[];
+  body.append(content,conSec);
+  function renderContent(D,setDirty=markDirty){
+    contentEvents?.abort();
+    contentEvents=new AbortController();
+    inlineCards.splice(0).forEach(card=>card.remove());
+    inSt.length=inBtn.length=0;
+    content.replaceChildren();
+    const contentEventsForDraft=contentEvents;
+    const markDirty=()=>{if(!contentEventsForDraft.signal.aborted)setDirty()};
+    jumpBox.replaceChildren(...SCHEMA.filter((x,i)=>x.g&&grpShown(i)).map(x=>h('button',{onclick:()=>{const e=document.getElementById('edg-'+x.g.replace(/[^a-záéíóúñ]/gi,''));if(e)body.scrollTo({top:e.offsetTop-8,behavior:'smooth'})}},x.g)));
+    // Secciones de contenido
+    const emptyEnts=[];
+    SCHEMA.forEach((sec,si)=>{
+      if(emptyEnt(sec)){emptyEnts.push(sec);return}
+      {const host=inlineEl(sec);
+        if(host){
+          const key='sec-ed-'+sec.t; let open=false; try{open=sessionStorage.getItem(key)==='1'}catch(e){}
+          const st=h('div',{class:'ed-status'},'Se aplica al guardar. La app se recarga');
+          const sb=h('button',{class:'ed-btn',title:'Publica todos los cambios del borrador, incluidos los de otras secciones',onclick:()=>save(sec.sec)},'Publicar todos los cambios');
+          inSt.push(st); inBtn.push(sb);
+          const pvb=previewButton(sec);
+          const card=h('div',{class:'sec-ed'+(open?' open':'')});
+          const hd=h('button',{class:'sec-ed-h',type:'button',onclick:()=>{card.classList.toggle('open');try{sessionStorage.setItem(key,card.classList.contains('open')?'1':'')}catch(e){};const fit=()=>card.querySelectorAll('textarea').forEach(t=>autosize(t));fit();requestAnimationFrame(fit);setTimeout(fit,120)}},'Editar '+sec.t);
+          card.append(hd,h('div',{class:'sec-ed-b'},sec.f.map(fd=>field(fd,true,D,markDirty)),h('div',{class:'sec-ed-f'},sb,pvb,st)));
+          host.append(card);inlineCards.push(card);
+          {const fitC=()=>{if(card.classList.contains('open'))card.querySelectorAll('textarea').forEach(t=>autosize(t))};
+            try{document.fonts&&document.fonts.ready.then(()=>{fitC();setTimeout(fitC,150)})}catch(e){}
+            window.addEventListener('resize',fitC,{signal:contentEvents.signal});
+            card.addEventListener('focusin',e=>{if(e.target&&e.target.tagName==='TEXTAREA')autosize(e.target)})}
+          return;
+        }}
+      if(sec.g){if(!grpShown(si))return;const gid='edg-'+sec.g.replace(/[^a-záéíóúñ]/gi,'');content.append(h('div',{class:'ed-group',id:gid},sec.g));return}
+      if(sec.special==='inactiva'){
+        const st=h('div',{class:'ed-note'});
+        const tg=h('button',{class:'ed-btn',style:'display:block;margin:6px 0'});
+        const desinstalar=h('input',{type:'checkbox'});
+        const paint=()=>{tg.textContent=D.inactiva?'Volver a activar la página':'Poner la página inactiva';tg.style.background=D.inactiva?'#2e7d4f':'#9b2c3c';
+          st.textContent=D.inactiva?'Ahora: INACTIVA. '+(D.ella||'Ale')+' solo verá el aviso que escribes abajo'+(D.inactivaDesinstalar?' y se le pedirá desinstalar la app.':'.'):'Ahora: activa. '+(D.ella||'Ale')+' ve toda la página normal.';st.className='ed-note '+(D.inactiva?'bad':'ok');
+          desinstalar.disabled=!D.inactiva;
+          desinstalar.checked=!!(D.inactiva&&D.inactivaDesinstalar);
+          document.body.classList.toggle('ed-inactiva',!!D.inactiva)};
+        const changed=()=>{markDirty();paint();st.textContent+=' Se aplica cuando toques «Publicar cambios».'};
+        tg.onclick=()=>{D.inactiva=!D.inactiva;if(!D.inactiva)D.inactivaDesinstalar=false;changed()};
+        desinstalar.onchange=()=>{if(!D.inactiva)return;D.inactivaDesinstalar=desinstalar.checked;changed()};
+        const t1=h('input',{class:'ed-in',value:D.inactivaTitulo||'Página inactiva'});t1.addEventListener('input',()=>{D.inactivaTitulo=t1.value;markDirty()});
+        const t2=h('textarea',{class:'ed-in',rows:3});t2.value=D.inactivaTexto||'Esta página se desactivó por no entrar a verla.';t2.addEventListener('input',()=>{D.inactivaTexto=t2.value;markDirty()});
+        paint();
+        content.append(section(sec.t,[h('div',{class:'ed-note'},'Con un botón, '+(D.ella||'Ale')+' deja de ver la página y solo le aparece un aviso de que está inactiva. Nada se borra: al reactivarla todo vuelve a estar igual. Tú sigues viendo todo aquí en el editor.'),
+          tg,h('label',{class:'ed-lab'},desinstalar,'Además, pedirle que desinstale la app'),
+          h('div',{class:'ed-note'},'Cada vez que abra la app le aparecerá la ventana de Android para desinstalarla; ella decide si acepta. No se borra nada. Necesita la app '+VER_NAME(42)+' o más nueva (en versiones anteriores y en el navegador solo verá el aviso).'),
+          st,h('label',{class:'ed-lab'},h('span',null,'Título que verá'),t1),h('label',{class:'ed-lab'},h('span',null,'Mensaje que verá'),t2)]));
+        return;
+      }
+      if(sec.special==='actividad'){
+        D.actividad=(D.actividad&&typeof D.actividad==='object'&&!Array.isArray(D.actividad))?D.actividad:{}; const A=D.actividad, E=D.ella||'Ale';
+        const rows=[['online','En línea ahora','si tiene la app abierta en este momento, o cuándo entró por última vez'],['visto','✓✓ Visto','si ya vio las notitas, voces y dibujitos que le dejas'],
+          ['ruta','Lo que vio hoy','las secciones que abrió y lo que hizo, con la hora'],['resumen','Resumen de la semana','días que entró, tiempo aproximado y lo que más ve'],['inactiva','Días sin entrar','avisa en la campanita cuando lleve varios días sin entrar']];
+        const cb=(f,w)=>{const c=h('input',{type:'checkbox'});const o=A[f]||{};c.checked=w==='yo'?o.yo!==false:o.ella===true;c.addEventListener('change',()=>{A[f]=A[f]||{};A[f][w]=c.checked;markDirty()});return h('label',{style:'display:flex;gap:6px;align-items:center;font-size:13px;font-weight:600'},c,w==='yo'?'Yo veo lo de '+E:E+' ve lo mío')};
+        const list=h('div',null); rows.forEach(([f,t,d])=>list.append(h('div',{style:'padding:10px 0;border-top:1px solid rgba(247,198,211,.15)'},h('div',{style:'font-weight:800;font-size:14.5px'},t),h('div',{class:'ed-note',style:'margin:2px 0 6px'},d),h('div',{style:'display:flex;flex-wrap:wrap;gap:6px 16px'},cb(f,'yo'),cb(f,'ella')))));
+        const di=h('input',{class:'ed-in',type:'number',min:'1',max:'30',value:String((A.inactiva||{}).dias||3),style:'max-width:90px'}); di.addEventListener('input',()=>{A.inactiva=A.inactiva||{};A.inactiva.dias=Math.max(1,Math.min(30,parseInt(di.value)||3));markDirty()});
+        content.append(section(sec.t,[h('div',{class:'ed-note'},'Activa o apaga cada cosa por separado. «Yo veo lo de '+E+'» es lo que tú ves de ella; «'+E+' ve lo mío» es lo que ella ve de ti. Lo de cada quien solo se guarda si al otro le toca verlo, y todo va cifrado. Se aplica cuando toques «Publicar cambios».'),list,
+          h('div',{style:'display:flex;align-items:center;gap:10px;margin-top:8px'},h('span',{style:'font-weight:700;font-size:14px'},'Avisar cuando lleve estos días sin entrar:'),di)]));
+        return;
+      }
+      if(sec.special==='ocultas'){
+        D.ocultas=(D.ocultas&&typeof D.ocultas==='object'&&!Array.isArray(D.ocultas))?D.ocultas:{};
+        const TN={inicio:'Inicio',nosotros:'Nosotros',cartas:'Cartas',juegos:'Juegos',planes:'Planes'};
+        const ORD=['inicio','nosotros','cartas','juegos','planes','avisos'];
+        const secs=[...document.querySelectorAll('main section[id]')].filter(x=>x.querySelector(':scope>h2')&&x.id!=='misavisos').sort((a,b)=>ORD.indexOf(a.dataset.tab||'inicio')-ORD.indexOf(b.dataset.tab||'inicio'));
+        D.fechasVer=(D.fechasVer&&typeof D.fechasVer==='object'&&!Array.isArray(D.fechasVer))?D.fechasVer:{};
+        const FECHAS=['cumple','cumpleyo','aniversario','sanvalentin'];
+        const cnt=h('div',{class:'ed-note'}), list=h('div',null);
+        const paintC=ch=>{const n=Object.values(D.ocultas).filter(Boolean).length;cnt.textContent=(n?('Tienes '+n+(n===1?' sección oculta.':' secciones ocultas.')):'Todas las secciones están visibles.')+(ch?' Se aplica cuando toques «Publicar cambios».':'')};
+        let last='';
+        const rows=secs.map(x=>({id:x.id,t:x.dataset.tab||'inicio',n:x.id==='tablero'?'Hoy (tablero y «Hoy te falta»)':x.querySelector(':scope>h2').textContent.trim()}));
+        const hoyI=rows.findIndex(r=>r.t==='inicio'); rows.splice(Math.max(0,hoyI),0,{id:'hoy',t:'inicio',n:'Mensaje del día'});
+        const finI=rows.map(r=>r.t).lastIndexOf('inicio')+1;
+        rows.splice(finI,0,{id:'p-frase',t:'inicio',n:'Frase final y «un poquito más de amor»'},{id:'p-creditos',t:'inicio',n:'Ver los créditos'},{id:'p-wa',t:'inicio',n:'Estoy pensando en ti (WhatsApp)'},{id:'p-ver',t:'inicio',n:'Versiones de la app'});
+        rows.forEach(x=>{const t=x.t;if(t!==last){last=t;list.append(h('div',{class:'ed-flab',style:'margin-top:12px'},TN[t]||t))}
+          const sel=h('select',{class:'ed-in',style:'max-width:150px;padding:6px 8px'});
+          [['','Visible'],['ella','Ocultar a '+(D.ella||'Ale')],['dos','Ocultar a los dos']].forEach(([v,l])=>{const o=h('option',{value:v},l);if((D.ocultas[x.id]||'')===v)o.selected=true;sel.append(o)});
+          sel.addEventListener('change',()=>{if(sel.value)D.ocultas[x.id]=sel.value;else delete D.ocultas[x.id];markDirty();paintC(true)});
+          let ctl=sel;
+          if(FECHAS.includes(x.id)){
+            const fs=h('select',{class:'ed-in',style:'max-width:190px;padding:6px 8px;font-size:12px'});
+            [['auto','Solo cerca de su fecha'],['siempre','Mostrar siempre']].forEach(([v,l])=>{const o=h('option',{value:v},l);if((D.fechasVer[x.id]||'auto')===v)o.selected=true;fs.append(o)});
+            fs.addEventListener('change',()=>{if(fs.value==='siempre')D.fechasVer[x.id]='siempre';else delete D.fechasVer[x.id];markDirty();paintC(true)});
+            ctl=h('div',{style:'display:flex;flex-direction:column;gap:4px;align-items:flex-end'},sel,fs);
+          }
+          list.append(h('div',{style:'display:flex;align-items:center;gap:8px;justify-content:space-between;padding:6px 0;border-top:1px solid rgba(247,198,211,.12)'},h('span',{style:'font-weight:700;font-size:14px'},x.n),ctl))});
+        paintC();
+        content.append(section(sec.t,[h('div',{class:'ed-note'},'Elige qué secciones no se ven. «Ocultar a '+(D.ella||'Ale')+'» la quita solo de su app; «a los dos» la quita también de la tuya. Nada se borra: si la vuelves a poner visible, todo sigue ahí.'),h('div',{class:'ed-note'},'Cumpleaños, aniversario y San Valentín solo se ven cerca de su fecha. Si quieres que se vean todo el año, elige «Mostrar siempre» en su fila.'),cnt,list]));
+        return;
+      }
+      if(sec.special==='avisos'){
+        D.avisos=D.avisos||{}; const A=D.avisos;
+        const inp=(k,ph,type)=>{const i=h('input',{class:'ed-in',type:type||'text',placeholder:ph||'',value:A[k]||'',autocomplete:'off'});i.addEventListener('input',()=>{A[k]=i.value.trim();markDirty()});return i};
+        const notas=h('input',{type:'checkbox'}); notas.checked=A.notas!==false; notas.addEventListener('change',()=>{A.notas=notas.checked;markDirty()});
+        const msg=h('div',{class:'ed-note'});
+        async function test(){
+          msg.textContent='Enviando prueba…';msg.className='ed-note'; const add=t=>{if(msg.textContent==='Enviando prueba…')msg.textContent='';msg.textContent+=t}; const txt='Prueba: así te va a llegar el aviso cuando '+(D.ella||'Ale')+' canjee un vale'; let any=false;
+          if(A.ntfy){any=true;try{const r=await NTFY({topic:A.ntfy,title:'Prueba de aviso',message:txt,tags:['heart'],priority:4,claro:true});add(r.ok?'Notificación enviada a ntfy. ':'No se pudo mandar a ntfy. ')}catch(e){add('No se pudo mandar a ntfy. ')}}
+          if(!any){msg.textContent='Primero genera tu nombre secreto de ntfy y guarda.';msg.className='ed-note bad'}else msg.className='ed-note ok';
+        }
+        content.append(section(sec.t,[
+          h('div',{class:'ed-note',html:'Cuando Ale use la app (canjea un vale, gira la ruleta, te deja una notita…) te llega un aviso automático, sin que ella haga nada. Abajo eliges de qué cosas. Te llega como <b>notificación en tu celular</b> con la app gratuita <b>ntfy</b>. Guarda y luego toca «Enviar prueba».'}),
+          (()=>{const t=inp('ntfy','toca «Generar» abajo');
+            const gen=h('button',{class:'ed-btn',style:'background:#7a6168',onclick:()=>{const r=[...crypto.getRandomValues(new Uint8Array(15))].map(x=>'abcdefghijkmnpqrstuvwxyz23456789'[x%32]).join('');t.value='nl-'+r;A.ntfy=t.value;markDirty()}},'Generar nombre secreto');
+            return h('div',null,h('label',{class:'ed-lab'},h('span',null,'Nombre secreto para la notificación en tu celular (app ntfy)'),t),gen,
+              h('details',{class:'ed-how',open:!A.ntfy},h('summary',null,'¿Cómo activo las notificaciones?'),h('ol',{html:
+                '<li>Toca <b>Generar nombre secreto</b> y luego <b>Publicar cambios</b>.</li>'+
+                '<li>Instala la app <b>ntfy</b> en tu celular (Play Store o App Store, es gratis y no pide cuenta).</li>'+
+                '<li>En ntfy toca <b>＋</b> (Subscribe to topic) y escribe <b>exactamente</b> el nombre secreto de arriba. Deja el servidor como viene (ntfy.sh).</li>'+
+                '<li>Regresa aquí y toca <b>Enviar prueba</b>: te debe llegar una notificación.</li>'+
+                '<li>Cópialo tal cual y no lo compartas: quien tenga ese nombre podría ver los avisos.</li>'})))})(),
+          h('div',{class:'ed-flab',style:'margin-top:6px'},'¿De qué quieres que te avise?'),
+          h('div',{class:'ed-list'},AV_TIPOS.map(([k,l])=>{const cb=h('input',{type:'checkbox'});const off=Object.assign({},AV_OFF_DEF,A.off||{});cb.checked=!(off[k]||(k==='nota'&&A.notas===false));
+            cb.addEventListener('change',()=>{A.off=Object.assign({},AV_OFF_DEF,A.off||{});A.off[k]=cb.checked?0:1;if(k==='nota')A.notas=cb.checked;markDirty()});
+            return h('label',{class:'ed-lab',style:'display:flex;gap:10px;align-items:center;margin:0'},cb,h('span',{style:'margin:0;font-size:14px;color:#2a0a14;font-weight:600'},l))})),
+          h('button',{class:'ed-btn',onclick:test},'Enviar prueba'),msg,
+          (()=>{const cb=h('input',{type:'checkbox'}); cb.checked=A.yo===true; cb.addEventListener('change',()=>{A.yo=cb.checked;markDirty()});
+            return h('label',{class:'ed-lab',style:'display:flex;gap:10px;align-items:center;margin-top:8px'},cb,h('span',{style:'margin:0;font-size:14px;color:#2a0a14;font-weight:700'},'Avisarme también de lo que haga yo (sale con mi nombre)'))})(),
+          h('div',{class:'ed-note',html:'Nota: el texto del aviso (ej. «Ale canjeó un vale: Un masaje») pasa por el servidor de ntfy; el resto de la app sigue cifrado.'}),
+          (()=>{const t=inp('ntfyElla','toca «Generar» abajo'); const m2=h('div',{class:'ed-note'});
+            const ok=(x,good)=>{m2.textContent=x;m2.className='ed-note '+(good?'ok':'bad')};
+            const gen=h('button',{class:'ed-btn',style:'background:#7a6168',onclick:()=>{const r=[...crypto.getRandomValues(new Uint8Array(15))].map(x=>'abcdefghijkmnpqrstuvwxyz23456789'[x%32]).join('');t.value='al-'+r;A.ntfyElla=t.value;markDirty();ok('Listo. Toca «Publicar cambios»: su app lo toma sola la próxima vez que la abra.',true)}},'Generar');
+            const send=async(title,message)=>{if(!A.ntfyElla){ok('Primero toca «Generar» y guarda.',false);return}
+              try{const r=await NTFY({topic:A.ntfyElla,title,message,tags:['love_letter'],priority:4,claro:true});ok(r.ok?'Enviado a su celular.':'No se pudo enviar.',r.ok)}catch(e){ok('No se pudo enviar.',false)}};
+            const cm=h('input',{class:'ed-in',placeholder:'Ej. Te dejé algo en nuestro lugar',maxlength:200});
+            return h('div',{style:'margin-top:18px;padding-top:14px;border-top:1px solid #f0e2dc'},
+              h('div',{class:'ed-flab'},'Notificaciones para '+(D.ella||'Ale')+' (app ntfy)'),
+              h('div',{class:'ed-note',html:'Cuando <b>tú</b> le dejas una notita, un mensaje de voz, contestas la pregunta del día, etc., le llega una notificación a su celular por la app <b>ntfy</b> (igual que a ti).'}),
+              h('label',{class:'ed-lab'},h('span',null,'Nombre secreto de sus avisos'),t),gen,
+              h('label',{class:'ed-lab'},h('span',null,'Mandarle un aviso ahora'),cm),
+              h('button',{class:'ed-btn',onclick:()=>{const v=cm.value.trim();if(!v){cm.focus();return}send(D.yo||'Jon',v).then(()=>{cm.value=''})}},'Enviar aviso'),
+              h('button',{class:'ed-btn',style:'margin-left:6px;background:#7a6168',onclick:()=>send('Prueba','Así te van a llegar los avisos de '+(D.yo||'Jon'))},'Enviar prueba'),m2,
+              h('details',{class:'ed-how'},h('summary',null,'¿Qué tiene que hacer '+(D.ella||'Ale')+'?'),h('ol',{html:
+                '<li>Instala la app <b>ntfy</b> (Play Store o App Store, gratis y sin cuenta).</li>'+
+                '<li>Toca <b>＋</b> y escribe <b>exactamente</b> su nombre secreto de arriba. Deja el servidor como viene (ntfy.sh).</li>'+
+                '<li>Acepta el permiso de notificaciones.</li>'+
+                '<li>Tú toca <b>Enviar prueba</b> aquí para confirmar que le llega.</li>'})))})()
+        ]));
+        return;
+      }
+      if(sec.special==='kanban'){
+        D.kanban=D.kanban||{};
+        const tk=h('input',{class:'ed-in',type:'password',placeholder:'github_pat_… (solo con permiso de Gists)',value:D.kanban.token||'',autocomplete:'off'});
+        const msg=h('div',{class:'ed-note'},D.kanban.gist?('Activado. Los planes y fotos que agregue Ale se guardan cifrados y tú también los ves.'):'Sin activar: lo que escriba Ale solo se queda en su celular.');
+        const restMsg=h('div',{class:'ed-note'});
+        async function restore(){
+          restMsg.textContent='Revisando…';restMsg.className='ed-note';
+          try{
+            const K=D.kanban, H={Authorization:'Bearer '+K.token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'};
+            const g=await (await fetch('https://api.github.com/gists/'+K.gist+'?t='+Date.now(),{headers:H,cache:'no-store'})).json();
+            const f=(g.files||{})['fotos.bin']; if(!f){restMsg.textContent='No hay fotos ocultas.';return}
+            const u=Uint8Array.from(atob(f.content.trim()),c=>c.charCodeAt(0));
+            const list=JSON.parse(new TextDecoder().decode(await decBuf(u.buffer))).fotos||[];
+            const hidden=list.filter(x=>x.x&&String(x.id).startsWith('r:'));
+            if(!hidden.length){restMsg.textContent='No hay fotos tuyas ocultas.';restMsg.className='ed-note ok';return}
+            hidden.forEach(x=>{x.x=0;x.u=Date.now()});
+            const enc=await encBuf(new TextEncoder().encode(JSON.stringify({fotos:list})));
+            const r=await fetch('https://api.github.com/gists/'+K.gist,{method:'PATCH',headers:H,body:JSON.stringify({files:{'fotos.bin':{content:b64buf(enc.buffer)}}})});
+            if(!r.ok)throw new Error('GitHub respondió '+r.status);
+            restMsg.textContent='Se volvieron a mostrar '+hidden.length+' foto(s). Recarga la página para verlas.';restMsg.className='ed-note ok';
+          }catch(e){restMsg.textContent='No se pudo: '+e.message;restMsg.className='ed-note bad'}
+        }
+        async function activate(){
+          const t=tk.value.trim(); if(!t){msg.textContent='Pega primero el token de Gists.';msg.className='ed-note bad';return}
+          msg.textContent='Activando…';msg.className='ed-note';
+          try{
+            const H={Authorization:'Bearer '+t,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'};
+            let cache=[];try{cache=JSON.parse(localStorage.getItem('planes-cache')||'[]')}catch(e){}
+            const enc=await encBuf(new TextEncoder().encode(JSON.stringify({cards:cache})));
+            let gist=D.kanban.gist; const prevVence=D.kanban.vence;
+            if(gist){const r=await fetch('https://api.github.com/gists/'+gist,{headers:H,cache:'no-store'});if(!r.ok)gist=''}
+            if(!gist){
+              const r=await fetch('https://api.github.com/gists',{method:'POST',headers:H,body:JSON.stringify({description:'♥',public:false,files:{'planes.bin':{content:b64buf(enc.buffer)}}})});
+              if(r.status===401)throw new Error('el token no es válido');
+              if(!r.ok)throw new Error('GitHub respondió '+r.status+' (revisa que el token tenga «Gists: Read and write»)');
+              gist=(await r.json()).id;
+            }
+            D.kanban={gist,token:t};if(prevVence)D.kanban.vence=prevVence;markDirty();
+            msg.textContent='Listo. Toca «Publicar cambios» para activarlo en el celular de Ale.';msg.className='ed-note ok';
+          }catch(e){msg.textContent='No se pudo activar: '+e.message+'.';msg.className='ed-note bad'}
+        }
+        content.append(section(sec.t,[
+          h('div',{class:'ed-note',html:'Ale puede agregar planes, cosas que aprender, notitas, eventos y recuerdos, <b>subir fotos al carrusel</b> y canjear vales desde su celular, sin entrar al editor. Para que se guarden en línea (y tú también los veas) se usa un <b>gist privado y cifrado</b> de GitHub con un token que <b>solo</b> puede tocar gists, nunca tu repo.'}),
+          h('label',{class:'ed-lab'},h('span',null,'Token solo de Gists'),tk),
+          h('button',{class:'ed-btn',onclick:activate},D.kanban.gist?'Actualizar token':'Activar planes compartidos'),msg,
+          D.kanban.gist?h('button',{class:'ed-btn',style:'background:#7a6168',onclick:restore},'Mostrar de nuevo las fotos ocultas'):null,restMsg,
+          h('details',{class:'ed-how'},h('summary',null,'¿Cómo saco ese token?'),h('ol',{html:
+            '<li>Abre <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a>.</li>'+
+            '<li>Nombre: «Planes Ale». En <b>Repository access</b> deja <b>Public repositories</b> (solo lectura).</li>'+
+            '<li>En <b>Permissions → Account permissions → Gists</b> elige <b>Read and write</b>. Nada más.</li>'+
+            '<li>Toca <b>Generate token</b>, cópialo y pégalo aquí.</li>'}))
+        ]));
+        return;
+      }
+      if(sec.special==='respaldo'){
+        const msg=h('div',{class:'ed-note'}), tmsg=h('div',{class:'ed-note'});
+        function updateLast(){
+          const t=lastBackup(D);
+          last.textContent='Último respaldo: '+(t?new Date(t).toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'}):'sin respaldo')+' (automático cada semana en la app)';
+        }
+        const last=h('div',{class:'ed-note'});
+        updateLast();
+        window.addEventListener('backupchange',updateLast,{signal:contentEvents.signal});
+        async function backup(){
+          if(PV_MODE||VIEWER()!=='yo'||backupBusy)return;
+          const K=D.kanban||{}; if(!K.gist||!K.token){msg.textContent='Primero activa el guardado compartido (sección «Planes, fotos…»).';msg.className='ed-note bad';return}
+          backupBusy=download.disabled=true;
+          msg.textContent='Armando el respaldo… (puede tardar un poco por las fotos y audios)';msg.className='ed-note';
+          try{
+            const {name,out,files,media,missing}=await makeBackup(K,t=>{msg.textContent=t});
+            const missingNote=missing===1?' No se pudo bajar 1 adjunto.':` No se pudieron bajar ${missing} adjuntos.`;
+            if(window.AndroidApp){if(AndroidApp.saveFile){const where=AndroidApp.saveFile(name,out);D.ultimoRespaldo=manualBackupAt=Date.now();markDirty();msg.textContent=where?`Listo: se guardó en ${where} (${Math.round(out.length/1024)} KB).${missing?missingNote:''} Súbelo a tu Drive.`:'No se pudo guardar el archivo.';msg.className='ed-note '+(where?'ok':'bad');return}msg.innerHTML='Actualiza la app para respaldar desde aquí, o abre el editor en el navegador.';msg.className='ed-note bad';return}
+            const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out],{type:'application/json'}));a.download=name;document.content.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
+            D.ultimoRespaldo=manualBackupAt=Date.now();markDirty();
+            msg.textContent=`Listo: ${name} (${Math.round(out.length/1024)} KB, ${Object.keys(files).length} archivos y ${Object.keys(media).length} fotos/audios).${missing?missingNote:''} Guárdalo en tu Drive o compu.`;msg.className='ed-note ok';
+          }catch(e){msg.textContent='No se pudo armar el respaldo: '+e.message;msg.className='ed-note bad'}
+          finally{backupBusy=download.disabled=false;window.dispatchEvent(new Event('backupchange'))}
+        }
+        const download=h('button',{class:'ed-btn',onclick:backup},'Descargar respaldo');
+        async function tokens(){
+          tmsg.textContent='Revisando tokens…';tmsg.className='ed-note';const out=[];let warning=false;
+          const chk=async(label,tok,url)=>{if(!tok){out.push(`${label}: sin configurar`);return}
+            try{const r=await fetch(url,{headers:{Authorization:'Bearer '+tok,Accept:'application/vnd.github+json'},cache:'no-store'});
+              const ex=r.headers.get('github-authentication-token-expiration');
+              if(r.status===401){warning=true;out.push(`${label}: venció o no es válido. Hay que crear uno nuevo.`);return}
+              if(ex){const d=Math.round((new Date(ex)-Date.now())/864e5);warning=warning||d<=15;out.push(`${label}: vence en ${d} días (${new Date(ex).toLocaleDateString('es-MX')})`)}
+              else out.push(`${label}: funciona (la fecha de vencimiento se pone abajo)`)}catch(e){out.push(`${label}: no se pudo revisar`)}};
+          const R=ghRepo(); await chk('Token de la página (GitHub)',ghToken(),R?`https://api.github.com/repos/${R.owner}/${R.repo}`:'https://api.github.com/user');
+          await chk('Token del guardado compartido (Gists)',(D.kanban||{}).token,(D.kanban||{}).gist?'https://api.github.com/gists/'+D.kanban.gist:'https://api.github.com/gists');
+          tmsg.innerHTML=out.map(esc0).join('<br>');tmsg.className='ed-note '+(warning?'bad':'ok');
+        }
+        const esc0=esc;
+        /* fecha de vencimiento de cada token: «Planes Ale» va dentro del contenido (D.kanban.vence); «Editor app Ale» solo en este dispositivo */
+        const hasPl=!!(D.kanban&&D.kanban.token);
+        if(hasPl){const hv=TOK.hdr('planes',D.kanban.token);if(hv&&hv!==D.kanban.vence){D.kanban.vence=hv;markDirty()}}
+        const vdP=h('input',{class:'ed-in',type:'date',value:hasPl?(TOK.ymd('planes',{kanban:D.kanban})||''):'','aria-label':'Fecha en que vence el token Planes Ale',disabled:!hasPl});
+        vdP.addEventListener('input',()=>{if(!D.kanban)return;D.kanban.vence=vdP.value;markDirty();tokBanner()});
+        const vdE=h('input',{class:'ed-in',type:'date',value:TOK.ymd('editor')||TOK.DEF.editor,'aria-label':'Fecha en que vence el token Editor app Ale'});
+        vdE.addEventListener('input',()=>{LS.set('gh-token-vence',vdE.value);tokBanner()});
+        window.addEventListener('tokexp',()=>{try{if(D.kanban&&D.kanban.token){const hv=TOK.hdr('planes',D.kanban.token);if(hv){vdP.value=hv;if(D.kanban.vence!==hv){D.kanban.vence=hv;markDirty()}}}
+          const he=TOK.hdr('editor',ghToken());if(he)vdE.value=he}catch(e){}},{signal:contentEvents.signal});
+        content.append(section(sec.t,[
+          h('div',{class:'ed-note',html:'Descarga en un archivo <b>todo</b> lo de la página: notitas, audios, diario, fotos, cartas, respuestas, planes… (sigue cifrado). Hazlo de vez en cuando y guárdalo en tu Drive o compu.'}),
+          download,last,msg,
+          h('div',{class:'ed-flab',style:'margin-top:14px'},'Vencimiento de tus tokens'),
+          h('div',{class:'ed-note'},'Si un token vence, ya no se guarda nada. Revisa aquí cuándo vencen.'),
+          h('button',{class:'ed-btn',onclick:tokens},'Revisar tokens'),tmsg,
+          h('div',{class:'ed-note'},'Si GitHub deja leer la fecha, se llena sola; si no, escríbela aquí. Te avisamos 30, 7 y 1 día antes (y si ya venció).'),
+          h('label',{class:'ed-lab'},h('span',null,'«Planes Ale» (el que usa '+(D.ella||'Ale')+' para guardar planes y fotos) vence'),vdP),
+          h('label',{class:'ed-lab'},h('span',null,'«Editor app Ale» (el de este editor) vence'),vdE)]));
+        return;
+      }
+      if(sec.special==='reset'){
+        const E=D.ella||'Ale', Y=D.yo||'Jon';
+        const msg=h('div',{class:'ed-note'});
+        const done=(wrap,note)=>{markDirty();msg.textContent='Listo: '+note+' Se aplicará cuando toques «Publicar cambios».';msg.className='ed-note ok';wrap.after(msg)};
+        const item=(b,note)=>h('div',{class:'rs-i'},b,h('div',{class:'rs-n'},note));
+        const bt=(label,fn,note)=>{let w;const b=h('button',{class:'ed-btn rs-b',onclick:()=>{fn();done(w,note)}},label);w=item(b,note);return w};
+        const btD=(label,fn,note,cls)=>{const b=h('button',{class:'ed-btn rs-b del'+(cls?' '+cls:'')},label),w=item(b,note);
+          b.onclick=()=>confirmAction(b,label,()=>{fn();done(w,note)},note);return w};
+        const rs=(k,v)=>()=>{D[k]=Date.now()};
+        const file=f=>()=>{D.resets=Object.assign({},D.resets,{[f]:Date.now()})};
+        const R=(l,k,n)=>bt('↺ '+l,rs(k),n);
+        const X=(l,k,n)=>btD('Borrar '+l,rs(k),n);
+        const F=(l,f,n)=>btD('Borrar '+l,file(f),n);
+        const grp=(t,kids)=>h('details',{class:'rs-g'},h('summary',null,h('span',null,t),h('small',null,kids.length+(kids.length===1?' opción':' opciones'))),h('div',{class:'rs-body'},kids));
+        const groups=[
+          grp('Lo que le dejas a '+E,[
+            R('Sus vales','rpev','todos sus vales vuelven a estar sin usar.'),
+            R('Su rasca y gana','rper','los premios que le dejaste vuelven a estar disponibles y sus rascas ya usados se borran.'),
+            R('Volver a cerrar sus cartas y sorpresas','rpec','su carta, las cartas del mes, «Ábrela cuando…», sorpresas y cápsula vuelven a estar sin abrir.')]),
+          grp('Lo que te deja '+E,[
+            R('Tus vales','rpjv','tus vales vuelven a estar sin canjear.'),
+            R('Tu rasca y gana','rpjr','los premios vuelven a estar disponibles y no quedan rascas pendientes.'),
+            R('Volver a cerrar tus cartas','rpjc','su carta, las cartas del mes y las «Ábrela cuando» vuelven a estar sin abrir.'),
+            X('Borrar todo lo que se han dejado los dos','rpj','se borra todo lo que se dejan en las secciones de los dos (vales, cartas, razones…), incluida la carta de cumpleaños.')]),
+          grp('Inicio (Hoy y Logros)',[
+            R('Pantalla del mensaje de hoy','rhoy','la próxima vez que '+E+' desbloquee la página le vuelve a salir la pantalla del mensaje del día (aunque ya la haya visto hoy).'),
+            R('¿Cómo te sientes hoy?','ra','las caritas vuelven a estar sin elegir para los dos.'),
+            R('Pregunta del día','rpr','se borran las respuestas y la pregunta de hoy queda sin contestar.'),
+            R('Racha de visitas','rrc','la racha vuelve a empezar desde hoy y los premios se vuelven a bloquear.'),
+            R('Te extraño','rex','los contadores de «Te extraño» vuelven a cero.'),
+            F('El sello del día','sellos.bin','el sello del día queda como nuevo.'),
+            F('Buenas noches y su racha','noches.bin','Buenas noches y su racha quedan como nuevos.'),
+            F('Insignias','insignias.bin','las insignias quedan en cero (se vuelven a ganar solas).'),
+            F('Fechas especiales','especiales.bin','las fechas especiales (San Valentín y aniversario) quedan como nuevas.'),
+            F('Campana: lo nuevo del otro','actividad.bin','la campana queda sin avisos.')]),
+          grp('Nosotros',[
+            F('Detalles y termómetro','detalles.bin','Detalles (canciones, retos, fotos, antojos) y el termómetro quedan como nuevos.'),
+            F('Comentarios y likes de fotos','fotocom.bin','los comentarios y corazones de las fotos se quitan.'),
+            F('Nombres de los álbumes','albumes.bin','los álbumes vuelven a su nombre original.'),
+            F('Momentos agregados a Nuestra historia','historia.bin','se quitan los momentos que agregaron a «Nuestra historia».'),
+            X('Nuestro diario','rdi','el diario queda vacío.')]),
+          grp('Cartas y mensajes',[
+            X('Notitas del buzón','rnb','el buzón queda vacío.'),
+            X('Mensajes de voz','rvz','los mensajes de voz quedan vacíos.'),
+            F('Mensajes en una botella','botella.bin','los mensajes en una botella quedan vacíos.'),
+            F('Pizarra','dibujos.bin','la pizarra queda en blanco.'),
+            F('Botón de tregua','tregua.bin','el botón de tregua queda como nuevo.')]),
+          grp('Juegos',[
+            R('Ruleta de citas','rq','todas las opciones de la ruleta vuelven a estar disponibles.'),
+            F('¿Quién es más probable?','probable.bin','«¿Quién es más probable?» queda como nuevo.'),
+            F('Reto de fotos','fotoreto.bin','el reto de fotos queda como nuevo.'),
+            F('Corazones escondidos','corazones.bin','los corazones escondidos quedan como nuevos.'),
+            F('¿Quién elige hoy?','elige.bin','«¿Quién elige hoy?» queda como nuevo.'),
+            F('Me debes…','debo.bin','«Me debes…» queda vacío.')]),
+          grp('Planes',[
+            R('Reto de la semana','rre','los retos cumplidos se borran y el de esta semana queda pendiente.'),
+            X('Nuestros planes','rpl','el tablero de planes queda vacío.'),
+            X('Cosas que aprender','rap','el tablero de aprender queda vacío.'),
+            X('Pelis y series','rpe','la lista de pelis y series queda vacía.'),
+            X('Lista de deseos','rds','la lista de deseos queda vacía.'),
+            X('Recetario','rrt','el recetario queda vacío.'),
+            X('Lo que viene','rev','la cuenta regresiva queda vacía.'),
+            F('Nuestra lista','lista.bin','Nuestra lista queda vacía.'),
+            F('Bingo de citas','bingo.bin','el bingo de citas queda como nuevo.')])];
+        const danger=h('div',{class:'rs-danger'},
+          h('div',{class:'ed-flab'},'Reiniciar todo'),
+          btD('Reiniciar todo',()=>{D.reinicio=String(Date.now());D.rpev=D.rper=D.rpec=Date.now()},'vales sin usar, cartas sin abrir, rasca y gana, ruleta y «¿Cómo te sientes hoy?» listos para usarse otra vez (planes, notitas, eventos y fotos no se borran).','all'));
+        content.append(section(sec.t,[
+          h('div',{class:'ed-note'},'Hay dos tipos de botón: ↺ Reiniciar deja algo como nuevo sin borrar lo que escribieron (vales sin canjear, cartas sin abrir…). Borrar quita lo que hay en esa sección para los dos y pide confirmación. Nada se aplica hasta que toques «Publicar cambios».'),
+          ...groups,danger]));
+        return;
+      }
+      content.append(section(sec.t, [...sec.f.map(fd=>field(fd,false,D,markDirty)),previewButton(sec)]));
+    });
+    if(emptyEnts.length){
+      content.append(h('div',{class:'ed-group',id:'edg-vacias'},'Secciones vacías'),
+        h('div',{class:'ed-note'},'No se ven porque no tienen contenido. Agrega algo aquí y aparecerán.'));
+      emptyEnts.forEach(sec=>content.append(section(sec.t,[...sec.f.map(fd=>field(fd,false,D,markDirty)),previewButton(sec)])));
+      jumpBox.append(h('button',{onclick:()=>{const e=document.getElementById('edg-vacias');if(e)body.scrollTo({top:e.offsetTop-8,behavior:'smooth'})}},'Vacías'));
+    }
+
+  }
+  renderContent(D);
 
   function section(title,kids,open){
     const key='ed-sec-'+title;
@@ -9067,7 +9393,7 @@ function initEditor(){
     const upd=()=>sc.classList.toggle('more',sc.scrollHeight-sc.scrollTop-sc.clientHeight>6);
     sc.addEventListener('scroll',upd,{passive:true}); box.append(c,sc); setTimeout(upd,60); sc._upd=upd; return sc;
   }
-  function field([path,label,type,extra],inl){
+  function field([path,label,type,extra],inl,D,markDirty){
     const wrap=h('div',{class:'ed-field'});
     const lab=h('div',{class:'ed-flab'},label);
     if(type==='text'||type==='date'||type==='time'||type==='number'){
@@ -9087,7 +9413,7 @@ function initEditor(){
       const render=(goEnd)=>{box.innerHTML='';const arr=getP(D,path)||[];const it=inl?scBox(box,arr.length,'frases'):box;
         arr.forEach((v,i)=>{const t=h('textarea',{class:'ed-in',rows:1});t.value=v;
           t.addEventListener('input',()=>{arr[i]=t.value;markDirty();autosize(t)});
-          it.append(h('div',{class:'ed-row'},t,tools(arr,i,render)));setTimeout(()=>autosize(t))});
+          it.append(h('div',{class:'ed-row'},t,tools(arr,i,render,markDirty)));setTimeout(()=>autosize(t))});
         box.append(h('button',{class:'ed-add',onclick:()=>{arr.push('');setP(D,path,arr);markDirty();render(true);const last=box.querySelectorAll('textarea');last[last.length-1]?.focus()}},'+ Agregar'));
         if(inl&&goEnd===true)setTimeout(()=>{it.scrollTop=it.scrollHeight;it._upd()},30)};
       if(!getP(D,path))setP(D,path,[]); render();
@@ -9100,7 +9426,7 @@ function initEditor(){
             inp.value=o[k]??''; inp.addEventListener('input',()=>{o[k]=inp.value;markDirty();if(tp==='textarea')autosize(inp)});
             card.append(h('label',{class:'ed-lab'+(k==='emoji'?' emoji':'')},h('span',null,l),inp)); if(tp==='textarea')setTimeout(()=>autosize(inp));
           });
-          card.append(h('div',{class:'ed-card-tools'},h('span',null,'#'+(i+1)),tools(arr,i,render)));it.append(card)});
+          card.append(h('div',{class:'ed-card-tools'},h('span',null,'#'+(i+1)),tools(arr,i,render,markDirty)));it.append(card)});
         box.append(h('button',{class:'ed-add',onclick:()=>{const n={};extra.forEach(([k])=>n[k]='');arr.push(n);setP(D,path,arr);markDirty();render(true)}},'+ Agregar'));
         if(inl&&goEnd===true)setTimeout(()=>{it.scrollTop=it.scrollHeight;it._upd()},30)};
       if(!getP(D,path))setP(D,path,[]); render();
@@ -9151,7 +9477,7 @@ function initEditor(){
           const enc=/\.bin$/.test(src), im=h('img',{alt:''});
           if(enc&&!PHOTO_CACHE.has(src))loadPhotoInto(im,()=>photoBlobURL(src));
           else im.src=enc?PHOTO_CACHE.get(src):src;
-          grid.append(h('div',{class:'ed-ph'},im,h('b',null,String(i+1)),tools(arr,i,render)))});
+          grid.append(h('div',{class:'ed-ph'},im,h('b',null,String(i+1)),tools(arr,i,render,markDirty)))});
         grid.append(h('button',{class:'ed-ph add',onclick:()=>file.click()},'Agregar fotos'))};
       let uploading=false;
       async function uploadPhotos(files,total=files.length,done=0){
@@ -9183,7 +9509,7 @@ function initEditor(){
     }
     return wrap;
   }
-  function tools(arr,i,render){
+  function tools(arr,i,render,markDirty){
     const b=(t,fn,title)=>h('button',{type:'button',class:'ed-tool',...(t==='trash'?{html:icoSVG(t,16)}:{}),title,'aria-label':title,onclick:e=>{e.preventDefault();fn();markDirty();render()}},t==='trash'?null:t);
     return h('div',{class:'ed-tools'},
       b('↑',()=>{if(i>0)[arr[i-1],arr[i]]=[arr[i],arr[i-1]]},'Mover arriba'),
@@ -9199,6 +9525,7 @@ function initEditor(){
     return await new Promise(ok=>cv.toBlob(ok,'image/jpeg',.82));
   }
   async function save(back){
+    if(loadingVersion||saveBtn.disabled)return;
     const R=ghRepo(),t=ghToken();
     if(!R||!t){say('Primero conecta GitHub en «Conexión con GitHub».','bad');conSec.classList.add('open');conSec.scrollIntoView({behavior:'smooth'});return}
     if(!/^\d{4}-\d{2}-\d{2}$/.test(D.inicio||'')){say('Revisa la fecha en que empezó todo.','bad');return}

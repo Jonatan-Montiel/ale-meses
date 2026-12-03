@@ -3,7 +3,7 @@
 Responde siempre en **español de México**. El dueño es Jon (Jonatan); la app es para Ale.
 
 ## Qué es
-- PWA en un solo archivo `index.html` (~7,000 líneas, un solo `<script>` en línea) + `sw.js`.
+- PWA publicada como un solo `index.html` con CSS y JS en línea, más `sw.js`. Edita `src/` y genera `index.html` con `python3 tools/build.py`. Nunca edites el `index.html` de la raíz a mano.
 - Se publica en GitHub Pages (https://jonatan-montiel.github.io/ale-meses/) y en Vercel (https://ale-meses.vercel.app). Pages tarda hasta ~10 min en servir cambios.
 - Dos apps Android (WebView) en `android/`: Ale `com.jon.nuestrolugar` y Jon `com.jon.nuestrolugar.jon` (abre `?editar`). Nombre «Nuestro lugar».
 - Todo el contenido va cifrado (AES-GCM). La llave viaja en el link `#k=…` y **nunca** va en el repo.
@@ -26,25 +26,27 @@ Lo pesado va primero a **Codex** (no gasta el límite de Claude); los subagentes
 5. Mantén compatibles los datos existentes (localStorage, `data.bin`, gists): nada debe romper lo que ya está guardado.
 6. **No des por buena una integración con GitHub o ntfy solo porque pasa con mocks.** Un `If-Match` en los PATCH a gists pasó las pruebas simuladas y rompió toda la sincronización en producción. Cualquier cambio en cómo se habla con `api.github.com` debe ser conservador y, si se puede, probarse en real.
 
-## Checklist después de cada cambio a `index.html`
+## Checklist después de cada cambio en `src/`
 ```bash
-python3 tools/csp.py                      # recalcula el hash de la CSP (sin esto la página no corre)
+python3 tools/build.py                  # arma index.html y actualiza la CSP
 awk '/<script>/{f=1;next}/<\/script>/{f=0}f' index.html > /tmp/s.js && node --check /tmp/s.js
 node --check sw.js
 ```
 `worker-src 'self'` en la CSP se puso a mano; `csp.py` solo toca `script-src`.
 
 ## Subir
+Arma con `python3 tools/build.py` e incluye las fuentes y el `index.html` generado en el mismo commit.
 ```bash
 git pull --rebase origin main
-python3 tools/csp.py --check
+python3 tools/build.py --check
 git push origin main
 ```
 Commits en español, descriptivos.
 
 ## CI (`.github/workflows`)
-- `csp.yml`: revisa el hash de la CSP y, si no coincide, lo corrige y hace push solo.
+- `csp.yml`: vuelve a armar `index.html` con su CSP y hace push si detecta diferencias con el armado.
 - `apk.yml` (al tocar `android/` o el workflow): compila y firma las dos apps (secreto `NL_SIGN`), las prueba en emulador (`android/test-emulador.sh`, con aserciones) y **solo si pasa** publica la release `apk` y `dl/` (APK + `.sha256` + `dl/version.json` = `{"vc":N,"sha":{...}}`). La versión es el `run_number`.
+- `pagina.yml`: verifica el armado y corre la prueba de humo en Chrome en cada push o PR que toque la página, sus fuentes, el armado, el service worker, el manifest, las pruebas o el workflow. Guarda capturas si falla.
 - Actions fijadas por SHA. No publiques logs del emulador en ramas públicas.
 
 ## Arquitectura (index.html)
@@ -65,4 +67,5 @@ Commits en español, descriptivos.
 - No cambies `versionCode`/`versionName` (los pone el CI). minSdk 24, targetSdk 34.
 
 ## Pruebas
-No hay pruebas de la página en el repo. Para cambios grandes, prueba con Playwright sirviendo el repo (`python3 -m http.server`), con un `data.bin` de prueba cifrado con una llave de prueba y gists/ntfy simulados (sin tocar los datos reales), como Ale, como Jon (`localStorage yo-soy=yo`), en `?editar` y en vista previa, y revisa que no haya errores en consola. Recuerda la regla 6.
+- Corre `cd tests && npm ci && node smoke.mjs` con Chrome instalado (`CHROME` permite indicar su ruta).
+- La prueba recorre la página como Ale, como Jon, en `?editar` y en vista previa, con datos sintéticos cifrados y gists/ntfy simulados. Guarda capturas en `tests/out/`. Recuerda la regla 6.

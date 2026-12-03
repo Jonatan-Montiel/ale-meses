@@ -1,0 +1,90 @@
+const cors = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-methods': 'GET, POST, PATCH, DELETE, OPTIONS',
+};
+
+export async function installMocks(page, origin, preview, errors) {
+  const gists = new Map([['gmain', new Map()]]);
+  let nextId = 0;
+
+  function gist(id) {
+    const files = [...gists.get(id)].map(([name, content]) => [name, {
+      filename: name,
+      content,
+      truncated: false,
+      size: content.length,
+      raw_url: `https://gist.githubusercontent.com/mock/${id}/raw/${name}`,
+    }]);
+    return { id, owner: { login: 'mock' }, files: Object.fromEntries(files) };
+  }
+
+  async function handle(request) {
+    const url = new URL(request.url());
+    const method = request.method();
+    const isGist = url.hostname === 'api.github.com' && /^\/gists(?:\/|$)/.test(url.pathname);
+    const isRawGist = url.hostname === 'gist.githubusercontent.com';
+    const isNtfy = url.hostname === 'ntfy.sh';
+
+    if (url.origin === origin || ['data:', 'blob:'].includes(url.protocol)) {
+      return request.continue();
+    }
+    if (!isGist && !isRawGist && !isNtfy) return request.abort('blockedbyclient');
+
+    const headers = {
+      ...cors,
+      'access-control-allow-headers': request.headers()['access-control-request-headers'] || '*',
+    };
+    // Un preflight rechazado también podría ocultar un intento de escritura.
+    const intended = method === 'OPTIONS' ? request.headers()['access-control-request-method'] : method;
+    if (preview && (((isGist || isRawGist) && ['PATCH', 'POST'].includes(intended))
+        || (isNtfy && intended === 'POST'))) {
+      errors.add(`Vista previa intentó escribir: ${intended} ${url.hostname}${url.pathname}`);
+    }
+    if (method === 'OPTIONS') {
+      return request.respond({ status: 204, headers });
+    }
+    if (isNtfy) return request.respond({ status: 200, headers, body: '' });
+    if (isRawGist) {
+      const [, , id, , name] = url.pathname.split('/');
+      return request.respond({
+        status: 200, headers, body: gists.get(id)?.get(decodeURIComponent(name)) ?? '',
+      });
+    }
+
+    let [, , id] = url.pathname.split('/');
+    const json = (status, value) => request.respond({
+      status, headers, contentType: 'application/json', body: JSON.stringify(value),
+    });
+    const creating = method === 'POST' && url.pathname === '/gists';
+    if (creating) {
+      id = String(++nextId).padStart(32, 'f');
+      gists.set(id, new Map());
+    }
+    const files = gists.get(id);
+    if (!files) return json(404, { message: 'Not Found' });
+    if (creating || method === 'PATCH') {
+      const payload = JSON.parse(await request.fetchPostData());
+      for (const [name, file] of Object.entries(payload.files)) {
+        if (file === null) files.delete(name);
+        else files.set(name, file.content);
+      }
+      return json(creating ? 201 : 200, gist(id));
+    }
+    if (method === 'GET') return json(200, gist(id));
+    if (method === 'DELETE') {
+      gists.delete(id);
+      return request.respond({ status: 204, headers });
+    }
+    return json(405, { message: 'Method Not Allowed' });
+  }
+
+  await page.setRequestInterception(true);
+  page.on('request', async request => {
+    try {
+      await handle(request);
+    } catch (error) {
+      errors.add(`Mock de ${new URL(request.url()).hostname}: ${error.message}`);
+      if (!request.isInterceptResolutionHandled()) await request.abort().catch(() => {});
+    }
+  });
+}

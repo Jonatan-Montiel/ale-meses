@@ -1,0 +1,82 @@
+const PV_MODE=/[?&]pv=1\b/.test(location.search);
+/* Vista previa «así lo ve Ale» (iframe del editor): solo lectura, sin escribir nada ni avisar */
+if(PV_MODE){try{
+  Storage.prototype.setItem=function(){};Storage.prototype.removeItem=function(){};Storage.prototype.clear=function(){};
+  try{Object.defineProperty(window,'AndroidApp',{value:undefined,configurable:true})}catch(e){}
+  try{Object.defineProperty(window,'caches',{value:undefined,configurable:true})}catch(e){}
+  const _f=window.fetch;window.fetch=function(u,o){const m=String((o&&o.method)||(u&&u.method)||'GET').toUpperCase();if(m!=='GET'&&m!=='HEAD')return Promise.reject(new Error('vista previa'));return _f.apply(this,arguments)};
+  navigator.sendBeacon=()=>false;
+}catch(e){}}
+{const f=document.getElementById('fontCss');if(f)f.rel='stylesheet'}
+const b64=u=>{let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* url(...) seguro para CSS (escapa comillas, barras y saltos de línea) */
+const cssUrl=u=>'url("'+String(u??'').replace(/["\\\n\r()]/g,m=>'\\'+m.charCodeAt(0).toString(16)+' ')+'")';
+/* repetir cada cierto tiempo solo con la página visible (y al volver a verla se actualiza al momento) */
+const everyVis=(f,ms)=>{setInterval(()=>{if(!document.hidden)f()},ms);document.addEventListener('visibilitychange',()=>{if(!document.hidden){try{f()}catch(e){}}})};
+const sinEmoji=t=>t.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu,'').trim();
+const ICO={mas:'<path d="M5 12h.01M12 12h.01M19 12h.01"/>',inicio:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/>',nosotros:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/>',cartas:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6 8.5 7 8.5-7"/>',juegos:'<rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M7.5 10.5v4M5.5 12.5h4"/><path d="M15.5 12h.01M18 14h.01"/>',planes:'<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/>',avisos:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',editar:'<path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/>',buscar:'<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>',tema:'<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-1.2-1-1.6-1-2.6 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5C21 6.4 17 3 12 3Z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/>',vamos:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>'};
+
+Object.assign(ICO,{
+  check:'<path d="m5 12 4 4L19 6"/>',
+  x:'<path d="m6 6 12 12M18 6 6 18"/>',
+  trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  play:'<path d="m8 5 12 7-12 7Z"/>',
+  pause:'<path d="M9 5v14m6-14v14"/>',
+  undo:'<path d="m9 5-5 5 5 5M4 10h10a5 5 0 0 1 0 10"/>',
+  camera:'<path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="3.5"/>',
+  send:'<path d="m3 4 18 8-18 8 4-8-4-8Zm4 8h14"/>',
+  share:'<path d="M12 15V3m-4 4 4-4 4 4M5 12v8h14v-8"/>',
+  lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
+  clip:'<path d="m20 11.5-8.2 8.2a5 5 0 0 1-7.1-7.1l8.6-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9"/>',
+  mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
+  stop:'<rect x="7" y="7" width="10" height="10" rx="2"/>',
+  zumbido:'<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 17.5h2M3 9v6M21 9v6"/>',
+  animo:'<circle cx="12" cy="12" r="9"/><path d="M8 14a4 4 0 0 0 8 0M9 9h.01m6 0h.01"/>',
+  termo:'<path d="M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0ZM12 10v7"/>',
+  pregunta:'<path d="M21 11a8 8 0 0 1-8 8H4l2-4a8 8 0 1 1 15-4Z"/><path d="M11 8a2 2 0 1 1 2 3v1m0 3h.01"/>',
+  noches:'<path d="M20 15A8 8 0 0 1 9 4a8.5 8.5 0 1 0 11 11Z"/>',
+  horoscopo:'<path d="M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5Z"/>',
+  peli:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="m10 10 5 2.5-5 2.5Z"/>',
+  comida:'<path d="M5 3v5a2 2 0 0 0 4 0V3M7 10v11M18 3c-3 2-4 5-4 9h4m0-9v18"/>',
+  musica:'<path d="M9 17V5l11-2v12M9 7l11-2"/><ellipse cx="6" cy="17" rx="3" ry="2"/><ellipse cx="17" cy="15" rx="3" ry="2"/>',
+  serie:'<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 21h8"/>'
+});
+const icoSVG=(k,sz=22)=>'<svg aria-hidden="true" width="'+sz+'" height="'+sz+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+(ICO[k]||'')+'</svg>';
+function buttonIcon(btn,key,label,size=16){
+  btn.innerHTML=icoSVG(key,size);
+  btn.setAttribute('aria-label',label);
+}
+function iconLabel(btn,label){
+  btn.setAttribute('aria-label',label);btn.title=label;
+}
+function keyboardClick(el,label){
+  el.setAttribute('role','button');
+  el.tabIndex=0;
+  el.dataset.keyboardClick='';
+  el.setAttribute('aria-label',label);
+  el.addEventListener('keydown',e=>{
+    if(e.target!==el||e.defaultPrevented||(e.key!=='Enter'&&e.key!==' '))return;
+    e.preventDefault();
+    if(!e.repeat)el.click();
+  });
+}
+function appToast(t){
+  const n=document.createElement('div');n.className='zb-toast';n.textContent=t;
+  document.body.append(n);setTimeout(()=>n.remove(),2600);
+}
+function confirmAction(btn,label,onOk,detail){
+  if(PV_MODE)return;
+  const dlg=document.createElement('dialog'), actions=document.createElement('div');
+  dlg.className='confirm-action';dlg.setAttribute('aria-label',label);
+  actions.className='confirm-actions';
+  if(detail){const p=document.createElement('p');p.textContent=detail;dlg.append(p)}
+  const ok=h('button',{type:'button',class:'btn small'},label);
+  const cancel=h('button',{type:'button',class:'btn small alt',autofocus:''},'Cancelar');
+  let accepted=false;
+  ok.onclick=()=>{accepted=true;dlg.close()};
+  cancel.onclick=()=>dlg.close();
+  dlg.onclose=()=>{dlg.remove();if(btn.isConnected)btn.focus({preventScroll:true});if(accepted)onOk()};
+  actions.append(ok,cancel);dlg.append(actions);document.body.append(dlg);dlg.showModal();
+}

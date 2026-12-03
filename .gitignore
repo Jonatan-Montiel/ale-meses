@@ -1,3 +1,5 @@
 *.jks
 *.keystore
 .DS_Store
+/tests/node_modules/
+/tests/out/

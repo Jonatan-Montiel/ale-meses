@@ -1,0 +1,129 @@
+/* ====== Zumbidos 📳 ====== */
+(function(){
+  const me=VIEWER(), oth=me==='yo'?'ella':'yo', nm=w=>w==='yo'?C.yo:C.ella;
+  const K='zb-last', GAP=60e3;
+  const last=()=>{try{return +(localStorage.getItem(K)||0)}catch(e){return 0}};
+  // Los botones se atenúan mientras pasa el minuto.
+  window.ZB_LEFT=()=>Math.max(0,GAP-(Date.now()-last()));
+  let tm=null;
+  const paint=()=>{clearTimeout(tm);const r=ZB_LEFT();
+    document.querySelectorAll('.zb-b').forEach(b=>{b.classList.toggle('wait',r>0);b.setAttribute('aria-label',r>0?'Zumbido enviado. Puedes mandar otro en '+Math.ceil(r/1000)+' s':'Mandarle un zumbido a '+nm(oth));b.title=b.getAttribute('aria-label')});
+    if(r>0)tm=setTimeout(paint,Math.min(r,1000)+20)};
+  window.ZB_PAINT=paint;
+  window.ZUMBIDO=()=>{if(PV_MODE)return;if(Date.now()-last()<GAP){paint();document.querySelectorAll('.zb-b').forEach(b=>{b.classList.remove('nope');void b.offsetWidth;b.classList.add('nope')});return}
+    try{localStorage.setItem(K,String(Date.now()))}catch(e){}
+    avisar(`📳 ${C.ella} te mandó un zumbido`,'zumbido');
+    try{navigator.vibrate&&navigator.vibrate(60)}catch(e){} burst(10); paint();
+    if(me==='yo'&&MUTE_E.on()){const t=document.createElement('div');t.className='zb-toast';t.textContent='Tus avisos a '+C.ella+' están en pausa: este zumbido no le va a llegar';document.body.append(t);setTimeout(()=>t.remove(),3200)}
+    else{const t=document.createElement('div');t.className='zb-toast';t.textContent='¡Zumbido enviado a '+nm(oth)+'!';document.body.append(t);setTimeout(()=>t.remove(),1600)}};
+  // cuando te llega uno con la app abierta (lo avisa la app de Android)
+  window.__zumbido=()=>{document.body.classList.remove('zb');void document.body.offsetWidth;document.body.classList.add('zb');setTimeout(()=>document.body.classList.remove('zb'),1500);
+    const t=document.createElement('div');t.className='zb-toast';t.textContent='¡'+nm(oth)+' te mandó un zumbido!';document.body.append(t);setTimeout(()=>t.remove(),2600)};
+})();
+
+/* ====== Lo nuevo del otro en la campana (para Ale y para Jon) ====== */
+(function(){
+  let show=()=>{};
+  const S=window.ACT=SHARED('actividad.bin','e','actividad-cache',150,()=>show());
+  window.ACT_PUT=(t,k,w)=>{const now=Date.now();
+    if(k==='entrada'){const id='in:'+DK(MXD()),ex=S.all().find(x=>x.id===id);if(ex){ex.n=(ex.n||1)+1;ex.a=ex.u=now;S.save()}else S.add({id,k,w,n:1,t,a:now,u:now});return}
+    if(k==='animo'||k==='termo'||k==='sello'){const id=k.slice(0,2)+':'+w+':'+DK(MXD()),ex=S.all().find(x=>x.id===id);if(ex){ex.t=t;ex.a=ex.u=now;S.save()}else S.add({id,k,w,t,a:now,u:now});return}
+    S.add({id:UID(),t,k,w,a:now,u:now})};
+  ACT_Q.splice(0).forEach(x=>ACT_PUT(...x));
+  const ELLA=VIEWER()==='ella', fromOther=x=>ELLA?x.w!=='ella':x.w==='ella';
+  // lo que ya tiene su propio pendiente en la campana no se repite
+  const DUP=x=>x.k==='probable'||x.k==='dibujo'||x.k==='fotoreto'||(x.k==='fotocom'&&/comentó/.test(x.t||''))||(x.k==='detalle'&&/te dejó un reto|te propone/.test(x.t||''))||x.k==='nota'||x.k==='voz'||x.k==='pregunta'||(x.k==='parajon'&&/te dejó una carta: «Ábrela|te escribió una carta$|te regaló un vale|te regaló un rasca/.test(x.t||''))||(x.k==='like'&&/notita/.test(x.t||'')&&/like/.test(x.t||''));
+  const SEC={cancion:'cancion',noches:'noches',tregua:'tregua',lista:'lista',bingo:'bingo',historia:'historia',plan:'planes',aprender:'aprender',peli:'pelis',evento:'viene',foto:'momentos',recuerdo:'planes',deseo:'deseos',diario:'diario',reto:'reto',extrano:'extrano',receta:'recetas',animo:'animo',insignia:'insignias',abrazo:'abrazo',racha:'racha',cartames:'cartames',comida:'comida',adivina:'adivina',cumple:ELLA?'cumpleyo':'cumple',especial:'sanvalentin',parajon:'parajon',vale:'vales',ruleta:'ruleta',abrela:'abrela',rasca:'rasca',sorpresa:'sorpresas',capsula:'capsula',like:'voz',secreto:'final',entrada:'inicio',voz:'voz',pregunta:'pregunta',detalle:'detalles',termo:'termo',probable:'probable',fotocom:'momentos',fotoreto:'fotoreto',sello:'sello',dibujo:'pizarra',corazones:'corazones',botella:'botella',debo:'debo'};
+  let seen=new Set(); try{seen=new Set(JSON.parse(localStorage.getItem('act-visto')||'[]'))}catch(e){}
+  let since=+(localStorage.getItem('act-desde')||0); if(!since){since=Date.now();try{localStorage.setItem('act-desde',String(since))}catch(e){}}
+  const save=()=>{try{localStorage.setItem('act-visto',JSON.stringify([...seen].slice(-300)))}catch(e){}};
+  const sk=x=>x.id+'@'+(x.u||0);
+  // al tocar una notificación del celular la app manda «n:tipo\nmensaje»
+  window.GO_ANY=g=>{g=String(g||'');if(/^(n:)?actualizar(\n|$)/.test(g)&&window.VER_GO)return window.VER_GO();if(g.startsWith('n:')){const i=g.indexOf('\n');ir({k:g.slice(2,i<0?undefined:i),t:i<0?'':g.slice(i+1)})}else GOTO(g)};
+  const sidA=x=>{const t=x.t||'';if(x.k==='entrada')return null;if(x.k==='like')return /notita/.test(t)?'buzon':'voz';if(x.k==='nota')return 'buzon';if(x.k==='detalle')return 'detalles';if(x.k==='parajon')return /cumpleaños/.test(t)?'cumpleyo':'parajon';if(x.k==='especial')return /año en números/.test(t)?'aniversario':'sanvalentin';return SEC[x.k]||null};
+  function ir(x){const t=x.t||'';
+    if(x.k==='like')return GOTO(/notita/.test(t)?'buzon':'voz');
+    if(x.k==='nota')return GOTO('buzon');
+    if(x.k==='detalle'&&window.DT_GO){const tb=/canción|playlist/.test(t)?'song':/reto/.test(t)?'reto':/foto/.test(t)?'foto':/propone|respondió/.test(t)?'antojo':'song';
+      const mine=/cumplió tu reto|respondió a/.test(t);return DT_GO(tb,mine?'dar':'mi')}
+    if(x.k==='parajon'){const tb=/cumpleaños/.test(t)?null:/carta de los \d+ meses/.test(t)?'mes':/Ábrela cuando/.test(t)?'carta':/escribió una carta|abrió la carta que le/.test(t)?'cartaj':/vale/.test(t)?'vale':/rasca/.test(t)?'rasca':/razón|frasco/.test(t)?'razon':'msg';
+      if(!tb)return GOTO('cumpleyo'); if(window.PJ_GO)return PJ_GO(tb)}
+    if(x.k==='especial')return GOTO(/año en números/.test(t)?'aniversario':'sanvalentin');
+    GOTO(SEC[x.k]||'inicio')}
+  const hora=t=>new Date(t).toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit',timeZone:'America/Mexico_City'});
+  const txt=x=>x.k==='entrada'?`👀 ${C.ella} entró a la app${x.n>1?' '+x.n+' veces hoy. La última fue':''} a las ${hora(x.a)}`:x.t;
+  let shown=[];
+  window.ACT_SEEN_ALL=()=>{S.all().forEach(x=>seen.add(sk(x)));save();show()};
+  show=function(){
+    shown.forEach(k=>PEND.set(k,null)); shown=[];
+    const wk=Date.now()-7*864e5, today='in:'+DK(MXD());
+    S.all().filter(x=>!x.x&&fromOther(x)&&!DUP(x)&&(x.k!=='entrada'||x.id===today)&&(x.a||0)>since&&(x.a||0)>wk&&!seen.has(sk(x))).sort((a,b)=>b.a-a.a).slice(0,20).forEach(x=>{
+      const k='act-'+x.id; shown.push(k);
+      PEND.set(k,{n:1,t:txt(x),act:1,sid:sidA(x),del:()=>{seen.add(sk(x));save();show()},go:()=>{seen.add(sk(x));save();show();ir(x)}})});
+  };
+  show(); everyVis(show,60000);
+})();
+
+/* ====== Pendientes en la pantalla del mensaje + campana ====== */
+(function(){
+  const P=document.getElementById('hoyPend'), ov=document.getElementById('hoyOv');
+  const bell=document.createElement('button'); bell.className='bell'; iconLabel(bell,'Pendientes'); bell.innerHTML=icoSVG('avisos',20)+'<b></b>'; document.body.append(bell);
+  {const mk=()=>{const muted=VIEWER()==='yo'&&MUTE_E.on();bell.classList.toggle('muted',muted);iconLabel(bell,muted?'Pendientes. Avisos en pausa':'Pendientes')};mk();window.addEventListener('muteElla',mk);setInterval(mk,6e4)}
+  const ps=document.createElement('div'); ps.className='pend-ov'; document.body.append(ps);
+  let dis=new Set(); try{dis=new Set(JSON.parse(localStorage.getItem('pend-quitados')||'[]'))}catch(e){}
+  const dk=v=>v.k+'|'+v.t, VIS=()=>PEND.all().filter(v=>{if(dis.has(dk(v)))return false;try{const id=window.SEC_OF&&SEC_OF(v),e=id&&document.getElementById(id);if(e&&(e.hidden||e.classList.contains('oculta')||e.classList.contains('fuera')))return false}catch(x){}return true}); window.PEND_VIS=VIS;
+  const quitar=v=>{if(v.del)v.del();else{dis.add(dk(v));try{localStorage.setItem('pend-quitados',JSON.stringify([...dis].slice(-200)))}catch(e){}}count();render();try{window.TABNAV&&TABNAV.refresh()}catch(e){}};
+  function swipe(b,v){
+    let x0=null,y0=0,dx=0,drag=false;
+    b.addEventListener('pointerdown',e=>{x0=e.clientX;y0=e.clientY;dx=0;drag=false;b.style.transition='none'});
+    b.addEventListener('pointermove',e=>{if(x0==null)return;const mx=e.clientX-x0,my=e.clientY-y0;
+      if(!drag&&Math.abs(mx)>10&&Math.abs(mx)>Math.abs(my)){drag=true;try{b.setPointerCapture(e.pointerId)}catch(_){}}
+      if(drag){dx=mx;b.style.transform=`translateX(${dx}px)`;b.style.opacity=String(Math.max(.2,1-Math.abs(dx)/260))}});
+    const end=()=>{if(x0==null)return;x0=null;b.style.transition='transform .22s,opacity .22s,height .22s,margin .22s,padding .22s';
+      if(drag&&Math.abs(dx)>90){b.style.transform=`translateX(${dx>0?420:-420}px)`;b.style.opacity='0';
+        setTimeout(()=>{b.style.height=b.offsetHeight+'px';void b.offsetWidth;b.style.height='0';b.style.paddingTop=b.style.paddingBottom='0';b.style.marginTop='-10px';b.style.borderWidth='0'},200);
+        setTimeout(()=>{quitar(v);b.remove();head()},430)}
+      else{b.style.transform='';b.style.opacity=''}
+      if(drag){b.dataset.drag='1';setTimeout(()=>delete b.dataset.drag,50)}};
+    b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end);
+  }
+  function head(){
+    const L=VIS(), p=ps.querySelector('.pend-h p'), l=ps.querySelector('.pend-l'); if(!p||!l)return;
+    p.textContent=L.length?(L.length===1?'tienes 1 cosa esperándote':'tienes '+L.length+' cosas esperándote'):'todo al día';
+    if(!L.some(v=>v.act)){const a=l.querySelector('.pend-all');if(a)a.remove()}
+    if(!L.length)l.innerHTML='<div class="pend-empty" style="animation:fadeIn .3s">Sin avisos nuevos</div>';
+  }
+  function openList(){
+    const L=VIS();
+    ps.innerHTML=`<div class="pend-box"><div class="pend-h"><div><h3>Pendientes</h3><p>${L.length?(L.length===1?'tienes 1 cosa esperándote':'tienes '+L.length+' cosas esperándote'):'todo al día'}</p></div><button class="pend-x" aria-label="Cerrar">×</button></div><div class="pend-l"></div></div>`;
+    const l=ps.querySelector('.pend-l');
+    if(VIEWER()==='yo'){const mb=document.createElement('div');mb.className='mute-e';ps.querySelector('.pend-box').append(mb);
+      const draw=()=>{const u=MUTE_E.get();mb.innerHTML='';const t=document.createElement('div');t.className='mute-t';
+        if(u){const d=new Date(u),hoy=new Date();t.textContent='Avisos a '+C.ella+' en pausa'+(u>Date.now()+3e10?' hasta que los actives':' hasta '+(d.toDateString()===hoy.toDateString()?'las ':'mañana a las ')+d.toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit'}));
+          const b=document.createElement('button');b.type='button';b.className='on';b.textContent='Volver a activar';b.onclick=()=>{MUTE_E.set(0);draw()};mb.append(t,b)}
+        else{t.textContent='Avisos a '+C.ella+': activos. Pausar…';mb.append(t);
+          const tom=()=>{const d=new Date();d.setDate(d.getDate()+1);d.setHours(8,0,0,0);return d.getTime()};
+          [['1 hora',()=>Date.now()+36e5],['3 horas',()=>Date.now()+108e5],['Hasta mañana',tom],['Hasta que los active',()=>9e15]].forEach(([n,f])=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.onclick=()=>{MUTE_E.set(f());draw()};mb.append(b)})}};
+      draw()}
+    if(!L.length)l.innerHTML='<div class="pend-empty">Sin avisos nuevos</div>';
+    else{const tip=document.createElement('div');tip.className='pend-tip';tip.textContent='desliza a un lado para quitar ↔';l.append(tip)}
+    L.forEach(v=>{const b=document.createElement('button');b.className='pend-i';const t=String(v.t||'');
+      b.innerHTML=`<span class="pend-t">${esc(t.replace(/^(?:\p{Extended_Pictographic}\uFE0F?\s*)+/u,'').trimStart())}</span><span class="pend-go">Ver →</span>`;
+      if(v.act)b.dataset.act='1';
+      b.onclick=()=>{if(b.dataset.drag)return;ps.classList.remove('open');setTimeout(()=>v.go&&v.go(),250)};swipe(b,v);l.append(b)});
+    if(L.some(v=>v.act)&&window.ACT_SEEN_ALL){const a=document.createElement('button');a.className='pend-all';a.textContent='Marcar lo nuevo como visto';a.onclick=()=>{l.querySelectorAll('.pend-i').forEach(x=>{if(x.dataset.act){x.style.transition='opacity .2s';x.style.opacity='0';setTimeout(()=>x.remove(),200)}});ACT_SEEN_ALL();setTimeout(head,220)};l.append(a)}
+    ps.querySelector('.pend-x').onclick=()=>ps.classList.remove('open');
+    ps.classList.add('open');
+  }
+  ps.addEventListener('click',e=>{if(e.target===ps)ps.classList.remove('open')});
+  bell.onclick=openList;
+  function count(){const n=VIS().length;bell.querySelector('b').textContent=n||'';bell.classList.toggle('has',n>0)}
+  pollVisible(count,2000); window.addEventListener('hoyClosed',count); window.addEventListener('unlocked',()=>setTimeout(count,800));
+  function render(){
+    if(!P)return; P.innerHTML='';
+    VIS().filter(v=>v.k!=='notas'&&!v.act).forEach(v=>{const b=document.createElement('button');b.textContent=v.t+' →';
+      b.onclick=()=>{document.getElementById('hoyBtn').click();setTimeout(()=>v.go&&v.go(),520)};P.append(b)});
+  }
+  PEND.on(render); render();
+})();
+

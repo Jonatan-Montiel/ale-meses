@@ -16,10 +16,15 @@ import java.net.URL;
 public class Action extends BroadcastReceiver {
     @Override
     public void onReceive(final Context c, Intent i) {
+        if (Notif.AVISO_DISMISSED.equals(i.getAction())) {
+            Notif.refreshAvisos(c);
+            return;
+        }
         final String act = i.getStringExtra("act");
         int nid = i.getIntExtra("nid", 0);
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         if (nm != null) nm.cancel(nid);
+        Notif.refreshAvisos(c);
         final PendingResult pr = goAsync();
         send(c, act, pr::finish);
     }

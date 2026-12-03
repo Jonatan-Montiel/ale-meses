@@ -1,0 +1,83 @@
+  /* Voz */
+  .vz-list{display:grid;gap:10px;max-height:380px;overflow-y:auto;padding:2px}
+  .vz-m{display:flex;align-items:center;gap:10px;max-width:88%;background:var(--superficie);border:1px solid var(--borde);border-radius:18px 18px 18px 6px;padding:10px 12px}
+  .vz-m.me{margin-left:auto;background:var(--superficie-2);border-radius:18px 18px 6px 18px}
+  .vz-play{flex:none;width:42px;height:42px;border-radius:50%;border:0;background:var(--acento-fondo);color:var(--acento-texto);font:700 15px/1 var(--f-body);display:grid;place-items:center;padding:0 0 0 2px;cursor:pointer}
+  .vz-play.on{padding:0}
+  .vz-body{flex:1;min-width:120px}
+  .vz-bar{height:5px;border-radius:5px;background:var(--superficie-2);overflow:hidden}
+  .vz-bar i{display:block;height:100%;width:0;background:var(--acento)}
+  .vz-meta{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;opacity:.75;margin-top:6px}
+  .vz-x{background:none;border:0;color:var(--texto);opacity:.6;font-size:13px;cursor:pointer}
+  .vz-rec{text-align:center;margin-top:6px}
+  .vz-rec .btn.rec{background:var(--peligro);animation:beat 1.4s ease-in-out infinite}
+  .vz-prev{margin-top:14px}
+  .vz-prev audio{width:100%;max-width:320px}
+  /* Rueda de comida */
+  #fdWheel{width:100%;display:block;border-radius:50%;box-shadow:none;transition:transform 4.5s cubic-bezier(.12, .8, .15, 1)}
+  /* Calificación de pelis */
+  .kb-rate{margin-top:8px;border-top:1px dashed var(--borde);padding-top:6px;display:grid;gap:2px}
+  .kb-rr{display:flex;align-items:center;gap:1px;font-size:12px;color:var(--acento)}
+  .kb-rr span{width:42px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .kb-star{background:none;border:0;padding:0 1px;font-size:16px;line-height:1;color:var(--acento);cursor:pointer}
+  .kb-star.on{color:var(--acento)}
+  .kb-star:disabled{cursor:default}
+  /* Árbol */
+  .tree{display:block;margin:0 auto;background:none;border:0;cursor:pointer;width:290px;max-width:100%}
+  .tree svg{width:100%;display:block;overflow:visible}
+  .tr-sway{transform-origin:150px 268px}
+  @keyframes sway{0%,100%{transform:rotate(-1.2deg)}50%{transform:rotate(1.2deg)}}
+  .tree.shake .tr-sway{animation:shakeT .7s ease-in-out}
+  @keyframes shakeT{0%,100%{transform:rotate(0)}25%{transform:rotate(-4deg)}50%{transform:rotate(3deg)}75%{transform:rotate(-2deg)}}
+  .tr-leaf{animation:leafIn .6s ease both}
+  @keyframes leafIn{from{opacity:0}to{opacity:1}}
+  :root{
+    --cal-rosa:#dc789e;--cal-vino:#a63a65;--cal-dorado:#bc872a;
+    --cal-azul:#5689ce;--cal-verde:#539466;--cal-lila:#9b73c5;
+  }
+  .cal-rosa{--cal-color:var(--cal-rosa)} .cal-vino{--cal-color:var(--cal-vino)}
+  .cal-dorado{--cal-color:var(--cal-dorado)} .cal-azul{--cal-color:var(--cal-azul)}
+  .cal-verde{--cal-color:var(--cal-verde)} .cal-lila{--cal-color:var(--cal-lila)}
+  .cal-panel,#calEditor,#songEditor{color:var(--texto);background:var(--superficie);border:1px solid var(--borde);border-radius:var(--radio-tarjeta);padding:12px}
+  #calendario [hidden]{display:none!important}
+  #calendario :is(button,input,select,textarea):focus-visible{outline:2px solid var(--acento);outline-offset:2px}
+  .cal-tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+  .cal-tools button[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--acento)}
+  #calToday{margin-inline-start:auto}
+  .cal-heading{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center;margin-top:8px}
+  .cal-heading h3{margin:0}
+  .cal-heading button,.cal-day,.cal-entry,#calColors button{cursor:pointer;font:inherit;color:inherit;background:var(--superficie-2);border:1px solid var(--borde);border-radius:8px}
+  .cal-heading button{min-height:44px;font-size:24px}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
+  .cal-grid>span{font-size:.8rem;padding:6px 0}
+  #calDays{touch-action:pan-y}
+  .cal-day{height:52px;padding:2px 0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;font-weight:700}
+  .cal-day[aria-current="date"]{color:var(--texto);background:color-mix(in srgb,var(--acento) 26%,var(--superficie))}
+  .cal-day[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--acento)}
+  .cal-marks{display:flex;gap:2px;min-height:6px}
+  .cal-dot{width:6px;height:6px;border-radius:50%;background:var(--cal-color);display:inline-block;flex:none}
+  .cal-day small{font-size:10px;line-height:1.2}
+  .cal-agenda-add{margin-top:12px}
+  .cal-date{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0 6px}
+  .cal-date h3{font-size:1rem;margin:0}
+  .cal-entry{display:flex;width:100%;gap:8px;align-items:baseline;text-align:left;padding:8px;margin:4px 0;border-inline-start:4px solid var(--cal-color);overflow-wrap:anywhere}
+  .cal-entry span{flex:1;min-width:0}
+  .cal-entry small{display:block;font-size:.8rem}
+  .cal-entry time{font-size:.76rem;flex:none}
+  div.cal-entry{cursor:default}
+  #calEditor,#songEditor{width:min(460px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;margin:auto;box-sizing:border-box}
+  #calEditor::backdrop,#songEditor::backdrop{background:color-mix(in srgb,var(--texto) 55%,transparent)}
+  #calForm{display:grid;gap:9px}
+  #calForm h3,#calStatus{margin:0}
+  #calForm label{display:grid;gap:3px;font-weight:700;font-size:.85rem;min-width:0}
+  #calForm .cal-switch{display:flex;align-items:center}
+  #calForm input:not([type=checkbox]),#calForm select,#calForm textarea{
+    font:inherit;font-size:16px;width:100%;min-width:0;box-sizing:border-box;border:1px solid var(--borde);background:var(--superficie-2);color:var(--texto);border-radius:8px;padding:6px
+  }
+  #calForm input:disabled{opacity:.55}
+  .cal-fields{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:7px}
+  #calForm fieldset{min-width:0;border:1px solid var(--borde);border-radius:8px;margin:0;padding:4px 6px 6px}
+  #calColors{display:flex;flex-wrap:wrap;gap:4px}
+  #calColors button{font-size:.75rem;min-height:34px;padding:3px 5px;border-bottom:3px solid var(--cal-color)}
+  #calColors button[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--acento)}
+

@@ -1,0 +1,52 @@
+name: Página
+on:
+  push:
+    paths:
+      - index.html
+      - 'src/**'
+      - tools/build.py
+      - tools/csp.py
+      - sw.js
+      - manifest.webmanifest
+      - 'tests/**'
+      - .github/workflows/pagina.yml
+  pull_request:
+    paths:
+      - index.html
+      - 'src/**'
+      - tools/build.py
+      - tools/csp.py
+      - sw.js
+      - manifest.webmanifest
+      - 'tests/**'
+      - .github/workflows/pagina.yml
+
+permissions:
+  contents: read
+
+jobs:
+  humo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Verificar el armado de la página
+        id: armado
+        run: |
+          if ! python3 tools/build.py --check; then
+            echo "desfasado=true" >> "$GITHUB_OUTPUT"
+            python3 tools/build.py
+          fi
+      - name: Probar la página en Chrome
+        run: cd tests && npm ci && node smoke.mjs
+      - name: Reportar index.html desfasado
+        if: ${{ !cancelled() && steps.armado.outputs.desfasado == 'true' }}
+        run: |
+          echo "::error::index.html está desfasado respecto a src. Regénéralo con python3 tools/build.py."
+          exit 1
+      - name: Guardar capturas de diagnóstico
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pagina-capturas
+          path: tests/out/
+          retention-days: 7

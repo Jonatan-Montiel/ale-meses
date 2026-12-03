@@ -1,0 +1,28 @@
+import { randomBytes, webcrypto } from 'node:crypto';
+import { writeFile } from 'node:fs/promises';
+
+export async function makeData(html, destination) {
+  const defaults = html.match(/^const DEFAULTS = (.+);\s*$/m);
+  if (!defaults) throw new Error('Falta la línea JSON de DEFAULTS en index.html');
+
+  const data = JSON.parse(defaults[1]);
+  Object.assign(data, {
+    ella: 'Ale',
+    yo: 'Jon',
+    pin: '0000',
+    inicio: '2025-03-14',
+    cumple: '2027-05-02',
+    cumpleYo: '2027-08-20',
+    pantallaDia: { ella: true, yo: true },
+    kanban: { ...data.kanban, gist: 'gmain', token: 'tok-prueba' },
+  });
+
+  const key = randomBytes(32);
+  const iv = randomBytes(12);
+  const cipher = await webcrypto.subtle.importKey('raw', key, 'AES-GCM', false, ['encrypt']);
+  const encrypted = await webcrypto.subtle.encrypt(
+    { name: 'AES-GCM', iv }, cipher, Buffer.from(JSON.stringify(data)),
+  );
+  await writeFile(destination, Buffer.concat([iv, Buffer.from(encrypted)]));
+  return key.toString('base64url');
+}

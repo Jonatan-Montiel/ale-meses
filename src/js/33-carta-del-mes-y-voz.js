@@ -1,0 +1,104 @@
+/* ====== Carta del mes ====== */
+(function(){
+  const L=(C.cartasMes||[]).map(o=>({m:parseInt(o.mes)||0,t:FILL(o.titulo),x:o.texto||''})).filter(o=>o.m>0&&o.x.trim()).sort((a,b)=>a.m-b.m);
+  const box=document.getElementById('cmBox');
+  const dateOf=m=>{const d=new Date(SY,SM-1+m,SD);return `${d.getDate()} de ${MESN[d.getMonth()]} de ${d.getFullYear()}`};
+  const opened=L.filter(o=>o.m<=MONTHS), next=L.find(o=>o.m>MONTHS);
+  let cur=opened.length?opened[opened.length-1]:null, isOpen=false;
+  const body=t=>FILL(t).split(/\n\s*\n/).map(p=>'<p>'+esc(p).replace(/\n/g,'<br>')+'</p>').join('');
+  function render(){
+    box.innerHTML='';
+    PEND.set('cartames',null); // ahora lo avisa «Para ti» (pj-mes)
+    if(!cur){box.innerHTML=`<div class="card cm-env"><h3>${next?'Muy pronto':'Pronto habrá una carta aquí'}</h3><div class="t">${next?'la primera se abre el '+dateOf(next.m):'💌'}</div></div>`;return}
+    const c=document.createElement('div');c.className='card cm-env';
+    c.innerHTML=`<h3>Carta de los ${cur.m} meses</h3><div class="t">${esc(cur.t)}</div>`;
+    const b=document.createElement('button');b.className='btn small';b.textContent=isOpen?'Guardar carta':'Abrir carta';
+    b.onclick=()=>{isOpen=!isOpen;render();if(isOpen){burst(16);let done=false;try{done=localStorage.getItem('cm-av-'+cur.m)==='1';localStorage.setItem('cm-av-'+cur.m,'1')}catch(e){}
+      if(!done)avisar(`✉️ ${C.ella} abrió la carta de los ${cur.m} meses`,'cartames');
+      setTimeout(()=>box.querySelector('.paper')?.scrollIntoView({behavior:'smooth',block:'start'}),80)}};
+    c.append(b); box.append(c);
+    if(isOpen){const p=document.createElement('div');p.className='paper';p.innerHTML=body(cur.x)+`<p class="sign">${esc(SIGN)}</p>`;box.append(p)}
+    if(opened.length>1){const ch=document.createElement('div');ch.className='cm-chips';
+      opened.slice().reverse().forEach(o=>{const x=document.createElement('button');x.className=o===cur?'cur':'';x.textContent=o.m+' meses';x.onclick=()=>{cur=o;isOpen=true;render()};ch.append(x)});box.append(ch)}
+    if(next){const n=document.createElement('div');n.className='cm-next';n.textContent='La siguiente carta se abre el '+dateOf(next.m);box.append(n)}
+  }
+  render();
+})();
+
+/* ====== Mensajes de voz ====== */
+(function(){
+  const $=id=>document.getElementById(id), list=$('vzList'), btn=$('vzBtn'), prev=$('vzPrev'), aud=$('vzAud'), st=$('vzSt');
+  const voiceIcon=(b,on=false)=>buttonIcon(b,on?'pause':'play',on?'Pausar mensaje de voz':'Escuchar mensaje de voz',18);
+  const S=SHARED('voz.bin','v','voz-cache',40,render);
+  const fmtT=s=>{s=Math.max(0,Math.round(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+  const player=new Audio(); let playing=null;
+  player.addEventListener('timeupdate',()=>{if(!playing)return;const bar=list.querySelector(`[data-id="${playing}"] .vz-bar i`);if(bar&&player.duration&&isFinite(player.duration))bar.style.width=(player.currentTime/player.duration*100)+'%'});
+  player.addEventListener('ended',()=>{const el=list.querySelector(`[data-id="${playing}"]`);if(el){voiceIcon(el.querySelector('.vz-play'));el.querySelector('.vz-bar i').style.width='0'}playing=null});
+  function render(){
+    const live=S.all().filter(x=>!x.x&&NEWER(x,'rvz')).sort((a,b)=>a.a-b.a), me=VIEWER();
+    {let seen=0;try{seen=+(localStorage.getItem('voz-visto')||0)}catch(e){}const now=Date.now(),n=live.filter(x=>x.w!==me&&(x.at||x.a)>seen&&!(x.at>now)).length;
+      PEND.set('voz',{n,t:n===1?'🎙️ 1 mensaje de voz nuevo':'🎙️ '+n+' mensajes de voz nuevos',go:()=>GOTO('voz')})}
+    list.innerHTML=live.length?'':'<div class="nb-empty">aún no hay mensajes de voz… ¡graba el primero!</div>';
+    live.forEach(x=>{
+      const locked=x.at&&x.at>Date.now()&&x.w!==me;
+      const d=document.createElement('div');d.className='vz-m '+(x.w===me?'me':'them')+(locked?' lock':'');d.dataset.id=x.id;
+      const pl=document.createElement('button');pl.className='vz-play';voiceIcon(pl,playing===x.id);
+      const bd=document.createElement('div');bd.className='vz-body';
+      bd.innerHTML=`<div class="vz-bar"><i></i></div><div class="vz-meta"><span>${esc(x.w==='yo'?C.yo:C.ella)} el ${fmtDia(x.a)} a las ${fmtHora(x.a)}${x.at&&x.at>Date.now()?`. Se abre el ${fmtDia(x.at)} a las ${fmtHora(x.at)}`:''}</span><span>${fmtT(x.d)}</span></div>`;
+      if(locked){buttonIcon(pl,'lock','Ver cuándo se abre el mensaje',18);pl.onclick=()=>{st.textContent=`Este mensaje se abre el ${fmtDia(x.at)} a las ${fmtHora(x.at)}`};d.append(pl,bd);list.append(d);return}
+      pl.onclick=async()=>{
+        if(playing===x.id){player.pause();playing=null;voiceIcon(pl);return}
+        list.querySelectorAll('.vz-m:not(.lock) .vz-play').forEach(b=>voiceIcon(b)); pl.textContent='…';
+        try{const u=await GG.photo(x.g,x.mt||'audio/webm');player.src=u;playing=x.id;await player.play();voiceIcon(pl,true)}catch(e){voiceIcon(pl);st.textContent='No se pudo reproducir, intenta de nuevo'}
+      };
+      d.append(pl,bd);
+      const lk=x.lk||{}, oth=x.w==='yo'?'ella':'yo';
+      if(x.w!==me){const h=document.createElement('button');h.className='lk';h.textContent=lk[me]?'❤️':'🤍';h.setAttribute('aria-label','Me gusta');
+        h.onclick=()=>{const on=!(x.lk||{})[me];x.lk=Object.assign({},x.lk,{[me]:on?Date.now():0});x.u=Date.now();S.save();if(on){burst(6);avisar(`❤️ ${C.ella} le dio like a tu mensaje de voz`,'like')}};d.append(h)}
+      else if(lk[oth]){const g=document.createElement('span');g.className='lk-got';g.textContent='❤️';d.append(g)}
+      if(x.w!==me){const rb=document.createElement('button');rb.className='lk re';rb.textContent=(x.re&&x.re[me])||'😊';rb.setAttribute('aria-label','Reaccionar');rb.onclick=()=>REACT(rb,x,me,()=>S.save(),'mensaje de voz');d.append(rb)}
+      else if(x.re&&x.re[oth]){const g=document.createElement('span');g.className='lk-got';g.textContent=x.re[oth];d.append(g)}
+      if(x.w===me){const del=document.createElement('button');del.className='vz-x';buttonIcon(del,'trash','Borrar');
+        del.onclick=()=>{confirmAction(del,'Borrar para los dos',()=>deleteSharedItem(S,x.id))};d.append(del)}
+      list.append(d);
+    });
+    list.scrollTop=list.scrollHeight;
+  }
+  render(); pollVisible(()=>{if(S.all().some(x=>x.at&&x.at>Date.now()-70000&&x.at<=Date.now()))render()},60000);
+  new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting&&!document.body.classList.contains('locked'))setTimeout(()=>{try{localStorage.setItem('voz-visto',String(Date.now()))}catch(_){}PEND.set('voz',null)},1500)}),{threshold:.3}).observe(list);
+  {const w=$('vzWhen'),at=$('vzAt');w.onchange=()=>{at.hidden=w.value!=='f';if(w.value==='f'){const d=new Date(Date.now()+864e5);d.setMinutes(0);at.value=new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,16)}}}
+  function whenTs(){const v=$('vzWhen').value,d=new Date();
+    if(v==='m8'){d.setDate(d.getDate()+1);d.setHours(8,0,0,0);return +d}
+    if(v==='n'){d.setHours(22,0,0,0);return +d>Date.now()?+d:0}
+    if(v==='f'){const t=new Date($('vzAt').value).getTime();return t>Date.now()?t:0}
+    return 0}
+  if(!GG.on){btn.hidden=true;st.textContent='Los mensajes de voz necesitan el guardado compartido activado';return}
+  if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder)){btn.hidden=true;st.textContent='Este celular no deja grabar audio desde aquí';return}
+  let rec=null, chunks=[], t0=0, tick=null, blob=null, secs=0, stream=null;
+  const MT=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'].find(t=>{try{return MediaRecorder.isTypeSupported(t)}catch(e){return false}})||'';
+  function stop(){if(rec&&rec.state!=='inactive')rec.stop()}
+  btn.onclick=async()=>{
+    if(rec&&rec.state==='recording'){stop();return}
+    st.textContent='';
+    try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){st.textContent='Necesito permiso para usar el micrófono';return}
+    chunks=[]; rec=new MediaRecorder(stream,MT?{mimeType:MT}:undefined);
+    rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+    rec.onstop=()=>{clearInterval(tick);stream.getTracks().forEach(t=>t.stop());secs=(Date.now()-t0)/1000;
+      blob=new Blob(chunks,{type:(rec.mimeType||MT||'audio/webm').split(';')[0]});
+      btn.classList.remove('rec');btn.textContent='Grabar otro';if(aud._bu){try{URL.revokeObjectURL(aud._bu)}catch(e){}}aud.src=aud._bu=URL.createObjectURL(blob);prev.hidden=false};
+    rec.start(); t0=Date.now(); btn.classList.add('rec'); prev.hidden=true;
+    const up=()=>{const s=(Date.now()-t0)/1000;btn.textContent='Detener ('+fmtT(s)+')';if(s>=60)stop()};up();tick=setInterval(up,250);
+  };
+  $('vzDel').onclick=()=>{blob=null;prev.hidden=true;aud.removeAttribute('src');btn.textContent='Grabar mensaje'};
+  $('vzSend').onclick=async()=>{
+    if(!blob)return; const sb=$('vzSend'); sb.disabled=true; st.textContent='Enviando…';
+    try{const g=await GG.newPhoto(blob), at=whenTs();
+      S.add(Object.assign({id:UID(),w:VIEWER(),g,mt:blob.type,d:Math.round(secs),a:Date.now(),u:Date.now()},at?{at}:{}));
+      if(at)avisar(`🎙️ ${C.ella} te dejó un mensaje de voz que se abre el ${fmtDia(at)} a las ${fmtHora(at)} ⏰`,'voz');else avisar(`🎙️ ${C.ella} te mandó un mensaje de voz`,'voz');
+      $('vzWhen').value='';$('vzAt').hidden=true;
+      blob=null;prev.hidden=true;btn.textContent='Grabar mensaje';st.textContent='Enviado';burst(14)}
+    catch(e){st.textContent='No se pudo enviar, intenta de nuevo'}
+    sb.disabled=false;
+  };
+})();
+

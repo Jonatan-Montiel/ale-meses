@@ -3,15 +3,38 @@
 Así el navegador solo ejecuta NUESTRO script y nada que se cuele en la página.
 Uso: python3 tools/csp.py          -> actualiza index.html
      python3 tools/csp.py --check  -> sale con 1 si el hash no coincide"""
-import base64, hashlib, re, sys, pathlib
-p = pathlib.Path(__file__).resolve().parent.parent / 'index.html'
-s = p.read_text(encoding='utf-8')
-scripts = re.findall(r'<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>', s, re.S)
-hs = ' '.join("'sha256-%s'" % base64.b64encode(hashlib.sha256(x.encode('utf-8')).digest()).decode() for x in scripts)
-new = re.sub(r"script-src [^;\"]*", 'script-src ' + hs, s, count=1)
-if '--check' in sys.argv:
-    sys.exit(0 if new == s else 1)
-if new != s:
-    p.write_text(new, encoding='utf-8'); print('CSP actualizada:', hs)
-else:
-    print('CSP al día')
+
+import base64
+import hashlib
+from pathlib import Path
+import re
+import sys
+
+
+def update_csp(html):
+    scripts = re.findall(rb'<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>', html, re.S)
+    hashes = []
+    for script in scripts:
+        # El navegador normaliza los saltos de línea al leer el HTML.
+        script = script.replace(b'\r\n', b'\n').replace(b'\r', b'\n')
+        digest = base64.b64encode(hashlib.sha256(script).digest())
+        hashes.append(b"'sha256-" + digest + b"'")
+    return re.sub(rb"script-src [^;\"]*", b'script-src ' + b' '.join(hashes), html, count=1)
+
+
+def main():
+    path = Path(__file__).resolve().parent.parent / 'index.html'
+    current = path.read_bytes()
+    updated = update_csp(current)
+    if '--check' in sys.argv:
+        return int(updated != current)
+    if updated != current:
+        path.write_bytes(updated)
+        print('CSP actualizada')
+    else:
+        print('CSP al día')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

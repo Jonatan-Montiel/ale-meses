@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wB6u9aQsCmvtyvbIU9frgdEYrsSNk1pi9eMxeUqzXFw=' 'sha256-xrfR8Xe0oOnXzOaEZYj7xkB9H8RNfQw5OoVYHIxNZuw='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#3b0d1c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="♥">
+<title>♥</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="alternate icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9D%A4%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Caveat:wght@500;700&family=Nunito:wght@400;600;700&display=swap" id="fontCss">
+<style>
+<!--@include css/01-base-temas.css-->
+<!--@include css/02-portada-juegos.css-->
+<!--@include css/03-editor.css-->
+<!--@include css/04-kanban-y-carrusel.css-->
+<!--@include css/05-buzon-y-chat.css-->
+<!--@include css/06-actividad-y-pestanas.css-->
+<!--@include css/07-voz-y-calendario.css-->
+<!--@include css/08-recuerdos-y-musica.css-->
+<!--@include css/09-chat-y-temas.css-->
+<!--@include css/10-navegacion-y-tablero.css-->
+<!--@include css/11-reacciones-y-accesibilidad.css-->
+</style>
+</head>
+<body class="locked">
+<script>
+try{var t=localStorage.getItem('tema')||'vino',b=document.body;if(t==='auto'){b.setAttribute('data-tema-auto','');t=matchMedia('(prefers-color-scheme: dark)').matches?'vino':'minimal'}if(t!=='vino')b.dataset.t=t;if(/^(pastel|minimal|lavanda|durazno)$/.test(t))b.classList.add('light')}catch(e){}
+</script>
+<div id="lock" class="booting">
+  <div id="slowMsg" role="status"><i class="boot-dot" aria-hidden="true"></i>Abriendo Nuestro lugar…</div>
+    <div class="pin-dots" id="pinDots"><i></i><i></i><i></i><i></i></div>
+  <div class="pin-msg" id="pinMsg"></div>
+  <div class="pad" id="pad"></div>
+  <button class="bio-btn" id="bioBtn" hidden aria-label="Entrar con huella" title="Entrar con huella"><svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor" aria-hidden="true"><path d="M17.81 4.47c-.08 0-.16-.02-.23-.06C15.66 3.42 14 3 12.01 3c-1.98 0-3.86.47-5.57 1.41-.24.13-.54.04-.68-.2-.13-.24-.04-.55.2-.68C7.82 2.52 9.86 2 12.01 2c2.13 0 3.99.47 6.03 1.52.25.13.34.43.21.67-.09.18-.26.28-.44.28zM3.5 9.72c-.1 0-.2-.03-.29-.09-.23-.16-.28-.47-.12-.7.99-1.4 2.25-2.5 3.75-3.27C9.98 4.04 14 4.03 17.15 5.65c1.5.77 2.76 1.86 3.75 3.25.16.22.11.54-.12.7-.23.16-.54.11-.7-.12-.9-1.26-2.04-2.25-3.39-2.94-2.87-1.47-6.54-1.47-9.4.01-1.36.7-2.5 1.7-3.4 2.96-.08.14-.23.21-.39.21zm6.25 12.07c-.13 0-.26-.05-.35-.15-.87-.87-1.34-1.43-2.01-2.64-.69-1.23-1.05-2.73-1.050-4.34 0-2.970 2.540-5.390 5.660-5.390s5.66 2.42 5.66 5.39c0 .28-.22.5-.5.5s-.5-.22-.5-.5c0-2.42-2.09-4.39-4.66-4.39-2.57 0-4.66 1.970-4.66 4.390 0 1.44.32 2.77.93 3.85.64 1.15 1.08 1.64 1.85 2.42.19.2.19.51 0 .71-.11.1-.24.15-.37.15zm7.17-1.85c-1.19 0-2.24-.3-3.1-.89-1.49-1.01-2.38-2.65-2.38-4.39 0-.28.22-.5.5-.5s.5.22.5.5c0 1.41.72 2.74 1.94 3.56.71.48 1.54.71 2.54.71.24 0 .64-.03 1.04-.1.27-.05.53.13.58.41.05.27-.13.53-.41.58-.57.11-1.07.12-1.21.12zM14.91 22c-.04 0-.09-.01-.13-.02-1.59-.44-2.63-1.03-3.72-2.1-1.4-1.39-2.17-3.24-2.17-5.22 0-1.62 1.38-2.94 3.08-2.94 1.7 0 3.08 1.32 3.08 2.940 0 1.07.93 1.94 2.08 1.94s2.08-.87 2.08-1.94c0-3.77-3.25-6.83-7.25-6.83-2.84 0-5.44 1.58-6.61 4.03-.39.81-.59 1.76-.59 2.8 0 .78.07 2.01.67 3.61.1.26-.03.55-.29.64-.26.1-.55-.04-.64-.29-.49-1.31-.73-2.61-.73-3.96 0-1.2.23-2.29.68-3.24 1.33-2.79 4.28-4.6 7.51-4.6 4.55 0 8.25 3.51 8.25 7.83 0 1.62-1.38 2.94-3.08 2.94s-3.08-1.32-3.08-2.94c0-1.07-.93-1.94-2.08-1.94s-2.08.87-2.08 1.94c0 1.71.66 3.31 1.87 4.51.95.94 1.86 1.46 3.27 1.85.27.07.42.35.35.61-.05.23-.26.38-.47.38z"/></svg></button>
+</div>
+<div class="secret" id="secret"><div class="paper"><button class="x" id="secretX" aria-label="Cerrar">×</button><p>¡Encontraste el mensaje secreto!</p><p id="secretTxt"></p><p class="sign"></p></div></div>
+<div class="hoy-ov" id="hoyOv" role="dialog" aria-label="Mensaje de hoy"><div class="hoy-card">
+  <div class="hoy-date" id="hoyDate"></div>
+  <div class="hoy-msg" id="hoyMsg"></div>
+  <div class="hoy-sep">♥</div>
+  <div class="hoy-fix" id="hoyFix"></div>
+  <button class="hoy-new" id="hoyNew" hidden></button>
+  <div class="hoy-extra" id="hoyExtra"></div>
+  <div class="hoy-pend" id="hoyPend"></div>
+  <div class="hoy-sign" id="hoySign"></div>
+  <button class="btn" id="hoyBtn">Continuar</button>
+</div></div>
+<div class="modal" id="memoM"><div class="paper memo-p"><button class="x" id="memoX" aria-label="Cerrar">×</button>
+  <div class="when-t" id="memoT"></div><div class="memo-img" id="memoImg"></div><p id="memoN"></p><div style="text-align:center"><button class="btn small" id="memoEditBtn">Editar recuerdo</button></div>
+  <div id="memoEdit"><label class="memo-pick"><input type="file" id="memoFile" accept="image/*" hidden><span id="memoPickTxt">Elegir foto</span></label>
+  <textarea id="memoTxt" maxlength="300" rows="3" placeholder="¿Cómo nos fue?"></textarea>
+  <button class="btn small" id="memoSave">Guardar recuerdo</button><div class="memo-st" id="memoSt"></div></div>
+</div></div>
+<button class="nb-pill" id="nbPill" hidden></button>
+<div class="celebrate" id="celebrate"><div class="cel-t">¡Feliz</div><div class="cel-n" id="celN">8</div><div class="cel-t" id="celT">meses, mi amor!</div><button class="btn" id="celBtn" style="margin-top:26px">Gracias</button></div>
+<div class="credits" id="credits"><button class="cr-x" id="crX" aria-label="Cerrar">×</button><div id="crBgs"></div><div class="cr-roll" id="crRoll"></div></div>
+<div id="hearts"></div>
+
+<main>
+  <!-- PORTADA -->
+  <section class="hero" id="inicio">
+    <div class="nite" id="nite" hidden><b id="niteT"></b><p id="niteM"></p><button id="niteOff">Ver con mi tema</button></div>
+    <div class="couple"><span id="heroName"></span> <i>&amp;</i> <span id="heroMe"></span></div>
+    <div class="together"><span class="big8" id="big8">8</span><span class="meses" id="mesesTxt">meses juntos</span></div>
+    <div class="since" id="since"></div>
+    <div class="scrollhint" aria-label="Desliza hacia abajo" role="img"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
+  </section>
+
+  <!-- CONTADOR -->
+  <section id="contador">
+    <h2>Nuestro tiempo juntos</h2>
+    <div class="sub">y contando…</div>
+    <div class="time-card">
+      <b class="time-days" id="cDays">0</b><span class="time-unit">días</span>
+      <div class="time-units"><span id="cH">0</span> horas · <span id="cM">0</span> minutos</div>
+      <div class="next" id="next"></div>
+    </div>
+  </section>
+
+  <!-- MENSAJE DEL DÍA -->
+  <section id="hoy" style="padding-top:20px">
+    <div class="card"><div class="daily-l" id="dailyL">Mensaje de hoy</div><div class="daily" id="daily"></div></div>
+  </section>
+
+  <!-- CUMPLEAÑOS -->
+  <section id="cumple">
+    <h2>Tu cumpleaños</h2>
+    <div class="sub">el día más importante del año</div>
+    <div id="cuBox"></div>
+  </section>
+
+  <!-- CUMPLEAÑOS DE JON -->
+  <section id="cumpleyo">
+    <h2>El cumpleaños de Jon</h2>
+    <div class="sub">para celebrarlo como se merece</div>
+    <div id="cyBox"></div>
+  </section>
+
+  <!-- ANIVERSARIO -->
+  <section id="aniversario">
+    <h2>Nuestro aniversario</h2>
+    <div class="sub">cada año, todo lo que vivimos</div>
+    <div id="anBox"></div>
+  </section>
+
+  <!-- SAN VALENTÍN -->
+  <section id="sanvalentin" hidden>
+    <h2>San Valentín</h2>
+    <div class="sub">nuestro día</div>
+    <div id="svBox"></div>
+  </section>
+
+  <!-- RACHA -->
+  <section id="racha">
+    <h2>Racha de visitas</h2>
+    <div class="sub" id="rchSub">entra todos los días y desbloquea premios</div>
+    <div class="card rch">
+      <div class="rch-duo">
+        <div class="rch-who" id="rchWhoA">
+          <div class="rch-nm" id="rchNmA"></div>
+          <div class="rch-fire" id="rchFire">🔥</div>
+          <div class="rch-n"><b id="rchN">0</b><span id="rchL">días seguidos</span></div>
+        </div>
+        <div class="rch-who" id="rchWhoJ">
+          <div class="rch-nm" id="rchNmJ"></div>
+          <div class="rch-fire" id="rchFireJ">🔥</div>
+          <div class="rch-n"><b id="rchNJ">0</b><span id="rchLJ">días seguidos</span></div>
+        </div>
+      </div>
+      <div class="rch-wk"><span class="rch-wn" id="rchWnA"></span><div class="rch-week" id="rchWeek"></div></div>
+      <div class="rch-wk"><span class="rch-wn" id="rchWnJ"></span><div class="rch-week" id="rchWeekJ"></div></div>
+      <div class="rch-bar"><i id="rchBar"></i></div>
+      <div class="rch-next" id="rchNext"></div>
+      <div class="rch-other" id="rchOther"></div>
+    </div>
+    <div class="rch-prizes" id="rchPrizes"></div>
+  </section>
+
+  <!-- RESUMEN DE LA SEMANA -->
+  <section id="resumen">
+    <h2>Resumen de la semana</h2>
+    <div class="sub">todo lo que vivieron estos días</div>
+    <div id="rsBox"></div>
+  </section>
+
+  <!-- INSIGNIAS -->
+  <section id="insignias">
+    <h2>Nuestras insignias</h2>
+    <div class="sub" id="insSub">logros que vamos desbloqueando juntos</div>
+    <div class="ins-top" id="insTop"></div>
+    <div class="ins-grid" id="insGrid"></div>
+  </section>
+
+  <!-- ÁNIMO -->
+  <section id="animo">
+    <h2>¿Cómo te sientes hoy?</h2>
+    <div class="sub" id="anSub">toca una carita y cuéntame</div>
+    <div class="an-grid" id="anGrid"></div>
+    <div class="card an-res" id="anRes" hidden></div>
+    <div class="an-hoy" id="anHoy"></div>
+  </section>
+
+  <!-- TERMÓMETRO -->
+  <section id="termo">
+    <h2>¿Cuánto me extrañas hoy?</h2>
+    <div class="sub">desliza y le llega al instante</div>
+    <div class="card tm">
+      <div class="tm-h" id="tmH"></div>
+      <div class="tm-e" id="tmE">🙂</div>
+      <div class="tm-v"><b id="tmV">50</b>%</div>
+      <input type="range" id="tmR" min="0" max="100" step="5" value="50" aria-label="Cuánto extrañas">
+      <div class="tm-st" id="tmSt"></div>
+    </div>
+    <div class="card tm-o" id="tmO" hidden></div>
+  </section>
+
+  <!-- SELLO DEL DÍA -->
+  <section id="sello">
+    <h2>El sello de tu día</h2>
+    <div class="sub">elige uno y ve cómo se va llenando el mes</div>
+    <div class="card"><div class="sl-pick" id="slPick"></div><div class="sl-st" id="slSt"></div></div>
+    <div class="card sl-cal" id="slCal"></div>
+  </section>
+
+  <!-- HORÓSCOPO -->
+  <section id="horoscopo">
+    <h2>Horóscopo del amor</h2>
+    <div class="sub">lo que dicen los astros de ustedes hoy</div>
+    <div id="hoBox"></div>
+  </section>
+
+  <!-- PREGUNTA DEL DÍA -->
+  <section id="pregunta">
+    <h2>Pregunta del día</h2>
+    <div class="sub">contesta y descubre lo que respondió el otro</div>
+    <div id="pqBox"></div>
+    <div style="text-align:center"><button class="pq-ed" id="pqHistBtn" hidden></button></div>
+    <div id="pqHist"></div>
+  </section>
+
+  <!-- CANCIÓN -->
+  <section id="detalles">
+    <h2>Detalles</h2>
+    <div class="sub" id="dtSub">cositas que nos dejamos el uno al otro</div>
+    <div class="dt-seg" id="dtWho"></div>
+    <div class="dt-ban" id="dtBan"></div>
+    <div class="cm-chips pj-tabs" id="dtTabs"></div>
+    <div id="dtBox" style="margin-top:14px"></div>
+    <div class="kb-st" id="dtSt"></div>
+  </section>
+
+  <section id="cancion">
+    <h2>Nuestras canciones</h2>
+    <div class="sub">dale play, mi amor</div>
+    <div class="song">
+      <div class="vinyl" id="vinyl"><div class="label" id="vinylLabel"></div></div>
+      <div class="song-info">
+        <div class="song-title" id="songTitle"></div>
+        <div class="song-artist" id="songArtist"></div>
+        <a class="btn small" href="#" target="_blank" rel="noopener" id="playSong">Escuchar en Spotify</a>
+      </div>
+    </div>
+    <div class="song song-mia" id="songMia" hidden>
+      <div class="vinyl" id="smVinyl"><div class="label" id="smLabel"></div></div>
+      <div class="song-info">
+        <div class="song-title" id="smTitle"></div>
+        <div class="song-artist" id="smSub">una canción que te hice</div>
+        <button class="btn small sm-play" id="smPlay" type="button">Escuchar</button>
+        <div class="sm-bar" id="smBar" role="slider" aria-label="Avance de la canción" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"><i id="smFill"></i></div>
+        <span class="sm-time" id="smTime"></span>
+      </div>
+    </div>
+    <div class="sm-lyr" id="smLyr" hidden aria-label="Letra de la canción"></div>
+    <div id="sharedSongs">
+      <h3>Las que subimos</h3>
+      <div id="sharedSongList"></div>
+      <p id="sharedSongEmpty" class="sub" hidden>Suban su primera canción para escucharla aquí.</p>
+      <p id="sharedSongOffline" class="sub" hidden>Falta conectar GitHub para subir, editar o quitar canciones.</p>
+      <button id="sharedSongAdd" class="btn small" type="button" hidden>Subir una canción</button>
+    </div>
+    <dialog id="songEditor" aria-labelledby="songEditorTitle">
+      <form id="songForm">
+        <h3 id="songEditorTitle">Subir una canción</h3>
+        <fieldset>
+          <label>Audio (máximo 15 MB)
+            <input class="ed-in" name="audio" type="file" accept="audio/*" required>
+          </label>
+          <label class="ed-lab">Título <input class="ed-in" name="title" maxlength="80" required></label>
+          <label class="ed-lab">Letra
+            <textarea class="ed-in" name="lyrics" maxlength="12000" rows="5" placeholder="[CORO]&#10;Primera línea…"></textarea>
+          </label>
+          <div id="songSyncTools"></div>
+          <div class="cal-tools">
+            <button class="btn small" type="submit">Guardar</button>
+            <button class="btn small alt" type="button" id="songCancel">Cancelar</button>
+          </div>
+        </fieldset>
+        <p id="songStatus" role="status"></p>
+      </form>
+    </dialog>
+  </section>
+
+  <!-- CARTA -->
+  <section id="carta">
+    <h2>Una carta para ti</h2>
+    <div class="sub">ábrela con cariño</div>
+    <div class="envelope-wrap">
+      <button class="envelope" id="env" aria-label="Abrir carta">
+        <div class="env-body"></div>
+        <div class="env-flap"></div>
+        <div class="env-front"></div>
+
+      </button>
+    </div>
+    <div class="tap" id="tapHint">toca el sobre</div>
+    <div class="letter" id="letter">
+      <div class="paper"><div id="letterBody"></div><p class="sign"></p></div>
+      <div style="text-align:center"><button class="btn small" id="closeLetter">Guardar carta</button></div>
+    </div>
+  </section>
+
+  <!-- CARTA DEL MES -->
+  <section id="cartames">
+    <h2>Carta del mes</h2>
+    <div class="sub">cada día 12 se abre una carta nueva</div>
+    <div id="cmBox"></div>
+  </section>
+
+  <!-- ÁBRELA CUANDO -->
+  <section id="abrela">
+    <h2>Ábrela cuando…</h2>
+    <div class="sub">cartitas para cuando las necesites</div>
+    <div class="whens" id="whens"></div>
+  </section>
+
+  <!-- BUZÓN -->
+  <section id="buzon">
+    <h2>Buzón de notitas</h2>
+    <div class="sub" id="nbSub">notitas entre los dos: tú escribes y el otro contesta</div>
+    <div class="nb" id="nbList"></div>
+    <div class="nb-who" id="nbWho" hidden></div>
+    <form class="kb-add" id="nbForm" autocomplete="off">
+      <input id="nbIn" maxlength="300" placeholder="Escribe una notita…">
+      <button type="submit" aria-label="Enviar"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 4 18 8-18 8 4-8-4-8Zm4 8h14"/></svg></button>
+    </form>
+    <div class="kb-st" id="nbSt"></div>
+  </section>
+
+  <section id="chat">
+    <h2>Nuestro chat</h2>
+    <div class="sub">un espacio para platicar entre los dos</div>
+    <div class="ch-shell" hidden>
+      <div class="ch-scroll" tabindex="0" aria-label="Historial del chat">
+        <div class="ch-history"><button type="button" hidden>Ver mensajes anteriores</button></div>
+        <div class="ch-messages"></div>
+      </div>
+      <div class="ch-status" role="status" hidden></div>
+      <div class="ch-tools">
+        <div class="ch-reply" hidden></div>
+        <div class="ch-voice-preview" aria-label="Vista previa de la nota de voz" hidden>
+          <button class="btn small alt" type="button">Escuchar</button>
+          <button class="btn small alt" type="button">Descartar</button>
+          <button class="btn small" type="button">Enviar</button>
+        </div>
+        <div class="ch-menu ch-attach" hidden></div>
+        <form class="ch-compose" autocomplete="off">
+          <button type="button" aria-label="Adjuntar" aria-expanded="false"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m20 11.5-8.2 8.2a5 5 0 0 1-7.1-7.1l8.6-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6"/></svg></button>
+          <button type="button" class="zb-b" id="zbChat" aria-label="Mandar un zumbido"></button>
+          <textarea rows="1" maxlength="4000" placeholder="Escribe un mensaje…" aria-label="Mensaje"></textarea>
+          <button type="submit" aria-label="Enviar" hidden><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 4 18 8-18 8 4-8-4-8Zm4 8h14"/></svg></button>
+          <button type="button" aria-label="Grabar nota de voz"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button>
+        </form>
+        <input type="file" accept="image/*" hidden>
+        <input type="file" hidden>
+      </div>
+    </div>
+    <p class="ch-unavailable kb-st" hidden>El chat necesita el guardado compartido activado</p>
+    <dialog aria-label="Foto del chat">
+      <button type="button" aria-label="Cerrar foto"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+      <img loading="lazy" decoding="async" alt="Foto del chat">
+    </dialog>
+  </section>
+
+  <!-- DIARIO -->
+  <section id="diario">
+    <h2>Nuestro diario</h2>
+    <div class="sub">los momentos que no queremos olvidar</div>
+    <form class="di-add card" id="diForm" autocomplete="off">
+      <textarea id="diIn" class="pq-in" maxlength="600" rows="3" placeholder="¿Qué pasó hoy que quieras guardar?"></textarea>
+      <div class="di-row"><input type="date" id="diF" aria-label="Fecha"><button class="btn small alt" type="button" id="diPick">Agregar foto</button></div>
+      <div class="di-ph" id="diPrev" hidden></div>
+      <button class="btn small" id="diSave">Guardar momento</button>
+      <input type="file" id="diFile" accept="image/*" hidden>
+      <div class="kb-st" id="diSt"></div>
+    </form>
+    <div class="di-list" id="diList"></div>
+  </section>
+
+  <!-- MENSAJES DE VOZ -->
+  <section id="voz">
+    <h2>Mensajes de voz</h2>
+    <div class="sub" id="vzSub">los dos pueden grabar y escuchar</div>
+    <div class="vz-list" id="vzList"></div>
+    <div class="vz-rec">
+      <button class="btn" id="vzBtn">Grabar mensaje</button>
+      <div class="vz-prev" id="vzPrev" hidden><audio id="vzAud" controls></audio>
+        <div class="vz-when"><select id="vzWhen" class="pq-in"><option value="">Que lo escuche ya</option><option value="m8">Mañana a las 8 am</option><option value="n">Hoy en la noche (10 pm)</option><option value="f">Elegir fecha y hora…</option></select>
+        <input type="datetime-local" id="vzAt" class="pq-in" hidden></div><div><button class="btn small" id="vzSend">Enviar</button> <button class="btn small alt" id="vzDel">Borrar</button></div></div>
+    </div>
+    <div class="kb-st" id="vzSt"></div>
+  </section>
+
+  <!-- MÁQUINA DE ESCRIBIR -->
+  <section id="escribir">
+    <h2>Una carta que se escribe sola</h2>
+    <div class="sub">mírala aparecer…</div>
+    <div class="paper"><div class="tw" id="tw"></div></div>
+    <div style="text-align:center"><button class="btn small" id="twBtn">Escribir carta</button></div>
+  </section>
+
+  <!-- MOMENTOS -->
+  <section id="momentos">
+    <h2>Nuestros momentos</h2>
+    <div class="sub">desliza y toca una foto</div>
+    <div class="car" id="car"></div>
+    <div class="car-nav"><button id="carPrev" aria-label="Anterior">‹</button><div class="car-count" id="carCount"></div><button id="carNext" aria-label="Siguiente">›</button></div>
+    <div class="car-actions">
+      <button class="btn small" id="playShow">Ver como película</button>
+      <button class="btn small alt" id="carAdd" hidden>Agregar foto</button>
+      <input type="file" id="carFile" accept="image/*" multiple hidden>
+    </div>
+    <div class="fc" id="fcBox"></div>
+    <div class="kb-st" id="carSt"></div>
+  </section>
+
+  <!-- POLAROID -->
+  <section id="polaroid">
+    <h2>Una foto por revelar</h2>
+    <div class="sub" id="polaSub">tócala y espera un poquito…</div>
+    <div class="pola" id="pola"><div class="pola-img" id="polaImg"></div><div class="pola-cap" id="polaCap">toca para revelar</div></div>
+  </section>
+
+  <!-- FRASCO -->
+  <section id="razones">
+    <h2>Razones por las que te quiero</h2>
+    <div class="sub">toca el frasco y saca un papelito</div>
+    <button class="jar" id="jar" aria-label="Sacar una razón">
+      <svg aria-hidden="true" viewBox="0 0 200 240" width="190">
+        <defs><linearGradient id="glass" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".5" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity=".22"/></linearGradient></defs>
+        <rect x="62" y="8" width="76" height="22" rx="6" fill="#e9b872"/>
+        <rect x="56" y="28" width="88" height="12" rx="4" fill="#c99550"/>
+        <path d="M50 46 Q40 60 40 90 L40 205 Q40 230 70 230 L130 230 Q160 230 160 205 L160 90 Q160 60 150 46 Z" fill="url(#glass)" stroke="rgba(255,255,255,.5)" stroke-width="2"/>
+        <g id="jarPapers"></g>
+        <path d="M58 70 Q54 120 58 200" stroke="#fff" stroke-opacity=".5" stroke-width="5" fill="none" stroke-linecap="round"/>
+      </svg>
+    </button>
+    <div class="note" id="note"><span id="noteText">Aquí aparecerá tu razón</span></div>
+    <div class="tap" id="noteCount"></div>
+  </section>
+
+  <!-- GALLETA -->
+  <section id="galleta">
+    <h2>Galleta de la fortuna</h2>
+    <div class="sub">rómpela y lee tu suerte</div>
+    <button class="cookie" id="cookie" aria-label="Romper galleta"><span class="h h1">🥠</span><span class="h h2">🥠</span></button>
+    <div class="fortune" id="fortune"></div>
+    <div class="tap" id="cookieHint">toca la galleta</div>
+  </section>
+
+  <!-- MEDIDOR -->
+  <section id="medidor">
+    <h2>¿Cuánto te quiero?</h2>
+    <div class="sub">desliza el corazón</div>
+    <div class="card">
+      <div class="meter-val" id="meterVal">Desliza para saber</div>
+      <input type="range" class="love" id="meter" min="0" max="100" value="0">
+      <div class="meter-ends"><span>poquito</span><span>muchísimo</span></div>
+    </div>
+  </section>
+
+  <!-- CORAZÓN PRESIONADO -->
+  <section id="botella">
+    <h2>Mensaje en una botella</h2>
+    <div class="sub">escríbelo y le llega a una hora sorpresa</div>
+    <form class="ds-add" id="btForm" autocomplete="off"><textarea class="pq-in" id="btIn" rows="3" maxlength="600" placeholder="Escribe tu mensaje… nadie sabe cuándo va a llegar"></textarea><button class="btn small" style="width:auto;font-size:15px;margin:0 auto">Lanzar al mar</button></form>
+    <div class="kb-st" id="btSt"></div>
+    <div class="pj-l" id="btList"></div>
+  </section>
+
+  <section id="pizarra">
+    <h2>Pizarra</h2>
+    <div class="sub">hazle un dibujito y mándaselo</div>
+    <div class="dw-wrap"><canvas id="dwCv" aria-label="Lienzo del dibujo"></canvas></div>
+    <div class="dw-tools" id="dwTools"></div>
+    <div class="dw-act"><button class="btn small alt" id="dwClear">Borrar todo</button><button class="btn small" id="dwSend">Enviar dibujo</button></div>
+    <div class="kb-st" id="dwSt"></div>
+    <div class="dw-g" id="dwG"></div>
+  </section>
+
+  <section id="abrazo">
+    <h2>Mándame un abrazo</h2>
+    <div class="sub">mantén presionado el corazón</div>
+    <div class="hold" id="hold">
+      <svg aria-hidden="true" viewBox="0 0 100 92"><defs><clipPath id="hc"><path d="M50 88 C20 66 2 50 2 28 C2 13 14 2 28 2 C38 2 46 8 50 16 C54 8 62 2 72 2 C86 2 98 13 98 28 C98 50 80 66 50 88Z"/></clipPath></defs>
+        <path d="M50 88 C20 66 2 50 2 28 C2 13 14 2 28 2 C38 2 46 8 50 16 C54 8 62 2 72 2 C86 2 98 13 98 28 C98 50 80 66 50 88Z" fill="rgba(255,255,255,.08)" stroke="var(--acento,#f7c6d3)" stroke-opacity=".55" stroke-width="1.2"/>
+        <rect id="holdFill" x="0" y="92" width="100" height="92" fill="#e85d84" clip-path="url(#hc)"/></svg>
+      <div class="hold-pct" id="holdPct">0%</div>
+    </div>
+    <div class="hold-msg" id="holdMsg"></div>
+  </section>
+
+  <!-- TE EXTRAÑO -->
+  <section id="extrano">
+    <h2>Te extraño</h2>
+    <div class="sub" id="exLbl">toca cuando me extrañes</div>
+    <button class="ex-btn" id="exBtn" aria-label="Te extraño"><b>Te extraño</b></button>
+    <div id="exInfo"></div>
+  </section>
+
+  <!-- RASCA -->
+  <section id="rasca">
+    <h2>Rasca y gana</h2>
+    <div class="sub" id="rascaSub">raspa con tu dedito</div>
+    <div class="scratch">
+      <div class="prize"><div class="prize-emoji" id="prizeE"></div><div class="prize-title" id="prizeT"></div><div class="prize-text" id="prizeX"></div></div>
+      <canvas id="scratchCv" aria-label="Superficie para raspar"></canvas>
+    </div>
+  </section>
+
+  <!-- VALES -->
+  <section id="vales">
+    <h2>Vales de amor</h2>
+    <div class="sub">canjéalos cuando quieras</div>
+    <div class="coupons" id="coupons"></div>
+  </section>
+
+  <!-- MEMORAMA -->
+  <section id="memorama">
+    <h2>Memorama de nosotros</h2>
+    <div class="sub">encuentra los pares</div>
+    <div class="memo" id="memo"></div>
+    <div class="memo-info" id="memoInfo"></div>
+    <div style="text-align:center"><button class="btn small" id="memoAgain">Revolver otra vez</button></div>
+  </section>
+
+  <!-- ROMPECABEZAS -->
+  <section id="rompecabezas">
+    <h2>Rompecabezas</h2>
+    <div class="sub">toca dos piezas para cambiarlas</div>
+    <div class="puzzle" id="puzzle"></div>
+    <div class="pz-info" id="pzInfo"></div>
+  </section>
+
+  <!-- ADIVINA LA FOTO -->
+  <section id="adivina">
+    <h2>Adivina la foto</h2>
+    <div class="sub">¿dónde o cuándo fue?</div>
+    <div class="ag-wrap"><canvas id="agCv" aria-label="Tablero del juego" width="600" height="600"></canvas></div>
+    <div class="ag-lv" id="agLv"></div>
+    <div style="text-align:center"><button class="btn small alt" id="agMore">Aclarar un poquito</button></div>
+    <form class="kb-add" id="agForm" autocomplete="off" style="margin-top:14px"><input id="agIn" maxlength="140" placeholder="Ej. En Coyoacán, en nuestra 2a cita"><button type="submit" aria-label="Adivinar"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg></button></form>
+    <div class="ag-res" id="agRes"></div>
+    <div style="text-align:center"><button class="btn small" id="agNext" hidden>Otra foto</button></div>
+  </section>
+
+  <!-- RULETA -->
+  <section id="ruleta">
+    <h2>Ruleta de citas</h2>
+    <div class="sub">¿qué hacemos en nuestra próxima cita?</div>
+    <div class="wheel-wrap"><canvas aria-hidden="true" id="wheel" width="600" height="600"></canvas></div>
+    <div style="text-align:center"><button class="btn" id="spin">Girar</button><div class="wheel-res" id="wheelRes"></div><div class="wheel-used" id="wheelUsed"></div></div>
+  </section>
+
+  <!-- RUEDA DE LA COMIDA -->
+  <section id="comida">
+    <h2>¿Qué comemos?</h2>
+    <div class="sub">para cuando ninguno de los dos sabe qué cenar</div>
+    <div class="wheel-wrap"><canvas aria-hidden="true" id="fdWheel" width="600" height="600"></canvas></div>
+    <div style="text-align:center"><button class="btn" id="fdSpin">Girar</button><div class="wheel-res" id="fdRes"></div></div>
+  </section>
+
+  <!-- ¿QUIÉN ELIGE HOY? -->
+  <section id="elige">
+    <h2>¿Quién elige hoy?</h2>
+    <div class="sub">para que sea parejo</div>
+    <div id="qeBox"></div>
+  </section>
+
+  <!-- ME DEBES -->
+  <section id="debo">
+    <h2>Me debes…</h2>
+    <div class="sub">la libreta de deudas de cariño</div>
+    <form class="card" id="dbForm" autocomplete="off">
+      <div class="cm-chips" id="dbWho" style="margin-top:0"></div>
+      <div class="cm-chips" id="dbQ"></div>
+      <div class="db-row"><input class="pq-in" id="dbN" type="number" min="1" max="99" value="1" style="width:70px;flex:none"><input class="pq-in" id="dbOtro" maxlength="40" placeholder="u otra cosa…"><button class="btn small" style="margin:0;flex:none">Anotar</button></div>
+    </form>
+    <div class="db-cols"><div class="db-col" id="dbA"></div><div class="db-col" id="dbB"></div></div>
+  </section>
+
+  <!-- CORAZONES ESCONDIDOS -->
+  <section id="corazones">
+    <h2>Corazones escondidos</h2>
+    <div class="sub">búscalos por toda la app</div>
+    <div id="hhBox"></div>
+  </section>
+
+  <!-- RETO DE FOTOS -->
+  <section id="fotoreto">
+    <h2>Reto de fotos</h2>
+    <div class="sub">un tema cada semana. Suban su foto y véanlas lado a lado</div>
+    <div id="frBox"></div>
+    <div class="kb-st" id="frSt"></div>
+    <div style="text-align:center"><button class="pq-ed" id="frHistBtn" hidden></button></div>
+    <div id="frHist"></div>
+  </section>
+
+  <!-- ¿QUIÉN ES MÁS PROBABLE? -->
+  <section id="probable">
+    <h2>¿Quién es más probable que…?</h2>
+    <div class="sub">una pregunta nueva cada día. Voten y vean si coinciden</div>
+    <div id="mpBox"></div>
+    <div style="text-align:center"><button class="pq-ed" id="mpHistBtn" hidden></button></div>
+    <div id="mpHist"></div>
+  </section>
+
+  <!-- PLANES (KANBAN) -->
+  <section id="planes">
+    <h2>Nuestros planes</h2>
+    <div class="sub">escribe lo que quieras que hagamos juntos</div>
+    <form class="kb-add" id="kbForm" autocomplete="off">
+      <input id="kbIn" maxlength="160" placeholder="Ej. Ver las luciérnagas en Tlaxcala">
+      <button type="submit" aria-label="Agregar"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button>
+    </form>
+    <div class="kb">
+      <div class="kb-col" data-c="p"><div class="kb-h"><span>Pendientes</span><b id="kbNp">0</b></div><div class="kb-list" id="kbP"></div></div>
+      <div class="kb-col done" data-c="d"><div class="kb-h"><span>¡Lo logramos!</span><b id="kbNd">0</b></div><div class="kb-list" id="kbD"></div></div>
+    </div>
+    <div class="kb-st" id="kbSt"></div>
+  </section>
+
+  <!-- APRENDER (KANBAN) -->
+  <section id="aprender">
+    <h2>Cosas que aprender juntos</h2>
+    <div class="sub">escribe lo que quieras que aprendamos juntos</div>
+    <form class="kb-add" id="apForm" autocomplete="off">
+      <input id="apIn" maxlength="160" placeholder="Ej. Aprender a hacer pan casero">
+      <button type="submit" aria-label="Agregar"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button>
+    </form>
+    <div class="kb">
+      <div class="kb-col" data-c="p"><div class="kb-h"><span>Por aprender</span><b id="apNp">0</b></div><div class="kb-list" id="apP"></div></div>
+      <div class="kb-col done" data-c="d"><div class="kb-h"><span>¡Ya lo aprendimos!</span><b id="apNd">0</b></div><div class="kb-list" id="apD"></div></div>
+    </div>
+    <div class="kb-st" id="apSt"></div>
+  </section>
+
+  <!-- PELIS Y SERIES (KANBAN) -->
+  <section id="pelis">
+    <h2>Pelis y series</h2>
+    <div class="sub">lo que queremos ver juntos</div>
+    <form class="kb-add" id="plForm" autocomplete="off">
+      <input id="plIn" maxlength="160" placeholder="Ej. Ver Interestelar">
+      <button type="submit" aria-label="Agregar"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button>
+    </form>
+    <div class="kb">
+      <div class="kb-col" data-c="p"><div class="kb-h"><span>Por ver</span><b id="plNp">0</b></div><div class="kb-list" id="plP"></div></div>
+      <div class="kb-col done" data-c="d"><div class="kb-h"><span>Ya la vimos</span><b id="plNd">0</b></div><div class="kb-list" id="plD"></div></div>
+    </div>
+    <div class="kb-st" id="plSt"></div>
+  </section>
+
+  <!-- RECETARIO -->
+  <section id="recetas">
+    <h2>Nuestro recetario</h2>
+    <div class="sub">lo que hemos cocinado juntos</div>
+    <form class="di-add card" id="rcForm" autocomplete="off">
+      <input id="rcIn" class="pq-in" maxlength="100" placeholder="Nombre de la receta (ej. Pasta Alfredo)">
+      <textarea id="rcIng" class="pq-in" maxlength="1000" rows="3" placeholder="Ingredientes (uno por renglón)"></textarea>
+      <div class="rc-q">¿Quién la cocinó mejor?</div>
+      <div class="rc-best" id="rcBest"><button type="button" data-w="ella"></button><button type="button" data-w="yo"></button><button type="button" data-w="emp"></button></div>
+      <div class="di-row"><button class="btn small alt" type="button" id="rcPick">Foto</button><button class="btn small" id="rcSave">Guardar receta</button></div>
+      <div class="di-ph" id="rcPrev" hidden></div>
+      <input type="file" id="rcFile" accept="image/*" hidden>
+      <div class="kb-st" id="rcSt"></div>
+    </form>
+    <div class="rc-list" id="rcList"></div>
+  </section>
+
+  <!-- RETO DE LA SEMANA -->
+  <section id="reto">
+    <h2>Reto de la semana</h2>
+    <div class="sub">cada lunes, un reto nuevo para los dos</div>
+    <div id="rtBox"></div>
+    <input type="file" id="rtFile" accept="image/*" hidden>
+    <div class="wheel-used" id="rtHist" style="margin-top:14px"></div>
+  </section>
+
+  <!-- LISTA DE DESEOS -->
+  <section id="deseos">
+    <h2>Lista de deseos</h2>
+    <div class="sub">cosas que nos gustan o queremos</div>
+    <form class="ds-add" id="dsForm" autocomplete="off">
+      <input id="dsIn" maxlength="160" placeholder="Ej. Unos audífonos rosas">
+      <div class="ev-row"><input id="dsLink" maxlength="400" placeholder="Link (opcional)" inputmode="url"><button type="submit" aria-label="Agregar"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button></div>
+    </form>
+    <div class="ds" id="dsList"></div>
+    <div class="kb-st" id="dsSt"></div>
+  </section>
+
+  <section id="calendario">
+    <h2>Nuestro calendario</h2>
+    <div class="sub">Sus planes y fechas especiales, en un solo lugar</div>
+    <div class="cal-panel">
+      <div class="cal-tools" role="group" aria-label="Vista del calendario">
+        <button type="button" class="btn small alt" id="calMonth" aria-pressed="true">Mes</button>
+        <button type="button" class="btn small alt" id="calAgenda" aria-pressed="false">Agenda</button>
+        <button type="button" class="btn small alt" id="calToday">Hoy</button>
+      </div>
+      <div id="calMonthView">
+        <div class="cal-heading">
+          <button type="button" id="calPrev" aria-label="Mes anterior">‹</button>
+          <h3 id="calMonthName" aria-live="polite"></h3>
+          <button type="button" id="calNext" aria-label="Mes siguiente">›</button>
+        </div>
+        <div class="cal-grid" aria-hidden="true"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+        <div class="cal-grid" id="calDays" aria-label="Días del mes"></div>
+      </div>
+      <div id="calEntries"></div>
+    </div>
+    <dialog id="calEditor" aria-labelledby="calEditorTitle">
+      <form id="calForm">
+        <h3 id="calEditorTitle">Nuevo evento</h3>
+        <label>Título <input name="t" maxlength="80" required autofocus></label>
+        <label class="cal-switch"><input name="allDay" type="checkbox" role="switch"> Todo el día</label>
+        <div class="cal-fields">
+          <label>Fecha de inicio <input name="f" type="date" required></label>
+          <label>Hora de inicio <input name="h" type="time"></label>
+          <label>Fecha de fin <input name="ff" type="date"></label>
+          <label>Hora de fin <input name="hf" type="time"></label>
+        </div>
+        <label>Repetir <select name="r"><option value="">No</option><option value="semana">Cada semana</option><option value="mes">Cada mes</option><option value="año">Cada año</option></select></label>
+        <fieldset><legend>Color</legend><div id="calColors"></div></fieldset>
+        <label>Nota <textarea name="n" maxlength="500" rows="3"></textarea></label>
+        <p id="calStatus" role="status" hidden></p>
+        <div class="cal-tools">
+          <button class="btn small" type="submit">Guardar</button>
+          <button class="btn small alt" type="button" id="calCancel">Cancelar</button>
+          <button class="btn small alt" type="button" id="calDelete" hidden>Eliminar</button>
+        </div>
+      </form>
+    </dialog>
+  </section>
+
+  <!-- LO QUE VIENE -->
+  <section id="viene">
+    <h2>Lo que viene</h2>
+    <div class="sub">la cuenta regresiva para lo que sigue</div>
+    <form class="ev-add" id="evForm" autocomplete="off">
+      <input id="evT" maxlength="80" placeholder="Ej. Viaje a Guanajuato">
+      <div class="ev-row"><input type="date" id="evF" aria-label="Fecha"><input type="time" id="evH" aria-label="Hora (opcional)"><button type="submit" aria-label="Agregar"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button></div>
+    </form>
+    <div class="ev-list" id="evList"></div>
+    <div class="kb-st" id="evSt"></div>
+  </section>
+
+  <!-- CIELO -->
+  <section id="cielo">
+    <h2>El cielo de esa noche</h2>
+    <div class="sub" id="skySub"></div>
+    <div class="sky-wrap"><canvas aria-hidden="true" id="sky"></canvas></div>
+    <div class="tap" id="skyTxt"></div>
+  </section>
+
+  <!-- SORPRESAS -->
+  <section id="sorpresas">
+    <h2>Sorpresa de cada mes</h2>
+    <div class="sub" id="surSub">cada mes se abre una nueva</div>
+    <div class="months" id="months"></div>
+  </section>
+
+  <!-- ÁRBOL -->
+  <section id="arbol">
+    <h2>Nuestro árbol</h2>
+    <div class="sub" id="arSub"></div>
+    <button class="tree" id="tree" aria-label="Nuestro árbol"><svg aria-hidden="true" viewBox="0 0 300 300" id="treeSvg"></svg></button>
+    <div class="tap" id="arTxt"></div>
+  </section>
+
+  <!-- CONSTELACIÓN -->
+  <section id="constelacion">
+    <h2>Nuestra constelación</h2>
+    <div class="sub">una estrella por cada mes juntos</div>
+    <div class="const"><svg aria-hidden="true" viewBox="0 0 400 380" id="constSvg"></svg></div>
+    <div class="tap" id="constTxt"></div>
+  </section>
+
+  <!-- CÁPSULA -->
+  <section id="capsula">
+    <h2>Cápsula del tiempo</h2>
+    <div class="sub">un mensaje para nuestro primer año</div>
+    <div class="capsule">
+            <div class="cap-grid"><div><b id="kD">0</b><span>días</span></div><div><b id="kH">0</b><span>horas</span></div><div><b id="kM">0</b><span>min</span></div><div><b id="kS">0</b><span>seg</span></div></div>
+      <div class="cap-txt" id="capTxt"></div>
+      <button class="btn cap-btn" id="capBtn" disabled>Abrir cápsula</button>
+    </div>
+  </section>
+
+  <!-- MIS AVISOS (Ale) -->
+  <!-- HOY: TABLERO -->
+  <section id="tablero">
+    <h2>Hoy</h2>
+    <div class="sub">lo de todos los días, en un vistazo</div>
+    <div class="card tb-prog" id="tbProg"></div>
+    <div class="tb-grid" id="tbGrid"></div>
+  </section>
+
+  <!-- PRESENCIA -->
+  <section id="presencia">
+    <h2>Cómo vamos</h2>
+    <div class="sub" id="prSub">si está en la app, qué vio y qué ya leyó</div>
+    <div id="prBox"></div>
+  </section>
+
+  <!-- BUENAS NOCHES -->
+  <section id="noches">
+    <h2>Buenas noches</h2>
+    <div class="sub">cuando los dos la den, la luna se llena</div>
+    <div id="ncBox"></div>
+  </section>
+
+  <!-- UN DÍA COMO HOY -->
+  <section id="undia">
+    <h2>Un día como hoy</h2>
+    <div class="sub">lo que vivimos en esta misma fecha</div>
+    <div id="udBox"></div>
+  </section>
+
+  <!-- MAPA DEL AÑO -->
+  <section id="mapa">
+    <h2>Nuestro año</h2>
+    <div class="sub">cada cuadrito es un día. Entre más color, más nosotros</div>
+    <div id="yrBox"></div>
+  </section>
+
+  <!-- ÁLBUM POR MES -->
+  <section id="albumes">
+    <h2>Álbumes</h2>
+    <div class="sub">nuestras fotos, mes por mes</div>
+    <div id="alBox"></div>
+  </section>
+
+  <!-- NUESTRA HISTORIA -->
+  <section id="historia">
+    <h2>Nuestra historia</h2>
+    <div class="sub">los momentos que nos trajeron hasta aquí</div>
+    <div id="hiBox"></div>
+  </section>
+
+  <!-- TREGUA -->
+  <section id="tregua">
+    <h2>Botón de tregua</h2>
+    <div class="sub">para cuando las palabras cuestan</div>
+    <div id="trBox"></div>
+  </section>
+
+  <!-- LISTA COMPARTIDA -->
+  <section id="lista">
+    <h2>Nuestra lista</h2>
+    <div class="sub">uno agrega, el otro palomea</div>
+    <div id="liBox"></div>
+  </section>
+
+  <!-- BINGO DE CITAS -->
+  <section id="bingo">
+    <h2>Bingo de citas</h2>
+    <div class="sub">hagan una línea y ganan un premio</div>
+    <div id="bgBox"></div>
+  </section>
+
+  <section id="misavisos">
+    <h2>Mis avisos</h2>
+    <div class="sub">elige de qué te llega notificación</div>
+    <div class="card ma" id="maBox"></div>
+  </section>
+
+  <!-- FINAL -->
+  <section class="finale" id="final">
+    <div class="q" id="finalQ"></div>
+    <div class="card final-actions">
+      <div><button type="button" id="moreLove">Toca para un poquito más de amor</button></div>
+      <div id="loveMsg"></div>
+      <div><button type="button" id="crBtn">Ver los créditos</button></div>
+      <details id="waActions">
+        <summary id="waT">Estoy pensando en ti</summary>
+        <div id="waS">Toca uno y mándamelo cuando quieras</div>
+        <div class="wa" id="wa"></div>
+      </details>
+      <div><button type="button" class="zb-b" id="zbHome">Mandar un zumbido</button></div>
+    </div>
+    <div class="ver-w" id="verBox"></div>
+    <div><button class="logout" id="logoutBtn" style="display:none"></button></div>
+  </section>
+</main>
+
+<nav>
+  <a href="#inicio">Inicio</a>
+  <a href="#contador">Tiempo</a>
+  <a href="#cumple">Cumpleaños</a>
+  <a href="#cumpleyo">Cumple Jon</a>
+  <a href="#racha">Racha</a>
+  <a href="#animo">Ánimo</a>
+  <a href="#pregunta">Pregunta</a>
+  <a href="#carta">Carta</a>
+  <a href="#cancion">Canción</a>
+  <a href="#cartames">Carta del mes</a>
+  <a href="#abrela">Ábrela</a>
+  <a href="#buzon">Buzón</a>
+  <a href="#diario">Diario</a>
+  <a href="#voz">Voz</a>
+  <a href="#escribir">Carta 2</a>
+  <a href="#momentos">Fotos</a>
+  <a href="#razones">Razones</a>
+  <a href="#galleta">Galleta</a>
+  <a href="#abrazo">Abrazo</a>
+  <a href="#medidor">Cuánto</a>
+  <a href="#extrano">Te extraño</a>
+  <a href="#vales">Vales</a>
+  <a href="#memorama">Memorama</a>
+  <a href="#rompecabezas">Puzzle</a>
+  <a href="#adivina">Adivina</a>
+  <a href="#ruleta">Ruleta</a>
+  <a href="#comida">Comida</a>
+  <a href="#planes">Planes</a>
+  <a href="#aprender">Aprender</a>
+  <a href="#pelis">Pelis</a>
+  <a href="#recetas">Recetas</a>
+  <a href="#reto">Reto</a>
+  <a href="#deseos">Deseos</a>
+  <a href="#calendario">Nuestro calendario</a>
+  <a href="#viene">Lo que viene</a>
+  <a href="#cielo">Cielo</a>
+  <a href="#sorpresas">Sorpresas</a>
+  <a href="#arbol">Árbol</a>
+  <a href="#constelacion">Estrellas</a>
+  <a href="#capsula">Cápsula</a>
+</nav>
+
+<script>
+//@include js/01-utilidades.js
+//@include js/02-accesibilidad.js
+//@include js/03-temas.js
+//@include js/04-boot.js
+//@include js/05-datos-base.js
+//@include js/06-datos-compartidos.js
+//@include js/07-juegos-y-avisos.js
+//@include js/08-galeria.js
+//@include js/09-candado.js
+//@include js/10-abrela-y-capsula.js
+//@include js/11-mensaje-y-ruleta.js
+//@include js/12-recuerdos-y-kanban.js
+//@include js/13-sorpresas-y-polaroid.js
+//@include js/14-galleta-y-juegos.js
+//@include js/15-carta-y-constelacion.js
+//@include js/16-cancion.js
+//@include js/17-razones-rasca-y-vales.js
+//@include js/18-buzon-y-racha.js
+//@include js/19-compartir-y-resumen.js
+//@include js/20-insignias-y-noche.js
+//@include js/21-detalles-y-comentarios.js
+//@include js/22-sello-retos-y-pizarra.js
+//@include js/23-botella-y-eleccion.js
+//@include js/24-versiones-y-widgets.js
+//@include js/25-animo-y-pregunta.js
+//@include js/26-deseos-y-diario.js
+//@include js/27-cumpleanos-y-recetario.js
+//@include js/28-duo.js
+//@include js/29-avisos-y-presencia.js
+//@include js/30-zumbidos-y-pendientes.js
+//@include js/31-recorrido-y-fechas.js
+//@include js/32-pestanas.js
+//@include js/33-carta-del-mes-y-voz.js
+//@include js/34-chat.js
+//@include js/35-comida-y-arbol.js
+//@include js/36-eventos-y-calendario.js
+//@include js/37-cielo-y-contador.js
+//@include js/38-cartas-y-mensajes.js
+//@include js/39-tablero-y-temporadas.js
+//@include js/40-albumes-y-listas.js
+//@include js/41-buscador-y-cierre-boot.js
+//@include js/42-encabezado-carga.js
+//@include js/43-defaults.js
+//@include js/44-carga-del-contenido.js
+//@include js/45-editor.js
+</script>
+</body>
+</html>

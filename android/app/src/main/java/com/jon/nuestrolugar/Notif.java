@@ -1,5 +1,7 @@
 package com.jon.nuestrolugar;
 
+import android.app.Activity;
+import android.app.Application;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -9,19 +11,34 @@ import android.content.Intent;
 import android.net.Uri;
 import android.graphics.Color;
 import android.os.Build;
+import android.os.Bundle;
 import android.content.SharedPreferences;
+import android.os.Handler;
+import android.os.Looper;
+import android.service.notification.StatusBarNotification;
 import org.json.JSONObject;
+
+import java.util.ArrayList;
 
 class Notif {
     // v30: canal nuevo con el tono propio (el sonido de un canal no se puede cambiar después de crearlo)
     // avisos4: tono «Papoi» (raw/papoi.mp3) en lugar del anterior
     static final String CH = "avisos4", CH_ZB = "zumbido";
+    private static final String AVISOS_GROUP = "nl-avisos";
+    private static final int AVISOS_SUMMARY = 4200;
+    static final String AVISO_DISMISSED = "com.jon.nuestrolugar.AVISO_DISMISSED";
+    private static final Handler SUMMARY_HANDLER = new Handler(Looper.getMainLooper());
+    private static Runnable pendingSummary;
+    private static boolean watchingActivity;
     static final long[] VIB = {0, 250, 120, 250};
     static final long[] VIB_ZB = {0, 400, 150, 400, 150, 700};
 
     static Uri snd(Context c, String n) { return Uri.parse("android.resource://" + c.getPackageName() + "/raw/" + n); }
 
     static void channel(Context c) {
+        if (Build.VERSION.SDK_INT >= 24 && c instanceof MainActivity) {
+            try { watchActivity((MainActivity) c); } catch (Exception ignored) { }
+        }
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationManager nm = c.getSystemService(NotificationManager.class);
             if (nm == null) return;
@@ -107,7 +124,7 @@ class Notif {
 
     static void show(Context c, int id, String title, String msg, boolean actions) { show(c, id, title, msg, actions, null); }
 
-    static void show(Context c, int id, String title, String msg, boolean actions, String ir) {
+    static synchronized void show(Context c, int id, String title, String msg, boolean actions, String ir) {
         channel(c);
         Intent i = new Intent(c, MainActivity.class);
         i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
@@ -121,6 +138,13 @@ class Notif {
                 .setStyle(new Notification.BigTextStyle().bigText(msg))
                 .setAutoCancel(true)
                 .setContentIntent(pi);
+        try {
+            b.setGroup(AVISOS_GROUP);
+            if (Build.VERSION.SDK_INT >= 24) {
+                Intent dismissed = new Intent(c, Action.class).setAction(AVISO_DISMISSED);
+                b.setDeleteIntent(PendingIntent.getBroadcast(c, 0, dismissed, PendingIntent.FLAG_IMMUTABLE));
+            }
+        } catch (Exception ignored) { }
         if (Build.VERSION.SDK_INT < 26) b.setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_LIGHTS).setVibrate(VIB).setSound(snd(c, "papoi"));
         if (actions) {
             String[][] A = {{"love", "❤️ Me encanta"}, {"extrano", "🥺 Te extraño"}};
@@ -131,6 +155,87 @@ class Notif {
             }
         }
         NotificationManager nm = c.getSystemService(NotificationManager.class);
-        if (nm != null) nm.notify(id, b.build());
+        if (nm != null) {
+            nm.notify(id, b.build());
+            refreshAvisos(c);
+        }
+    }
+
+    private static void watchActivity(MainActivity activity) {
+        if (watchingActivity) return;
+        // Al abrir un aviso, el sistema aplica autoCancel sin enviar el deleteIntent.
+        activity.getApplication().registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
+            @Override public void onActivityResumed(Activity a) {
+                if (a instanceof MainActivity) refreshAvisos(a);
+            }
+            @Override public void onActivityCreated(Activity a, Bundle state) { }
+            @Override public void onActivityStarted(Activity a) { }
+            @Override public void onActivityPaused(Activity a) { }
+            @Override public void onActivityStopped(Activity a) { }
+            @Override public void onActivitySaveInstanceState(Activity a, Bundle state) { }
+            @Override public void onActivityDestroyed(Activity a) { }
+        });
+        watchingActivity = true;
+    }
+
+    static synchronized void refreshAvisos(Context c) {
+        if (Build.VERSION.SDK_INT < 24) return;
+        try {
+            Context app = c.getApplicationContext();
+            if (pendingSummary != null) SUMMARY_HANDLER.removeCallbacks(pendingSummary);
+            pendingSummary = () -> updateAvisosSummary(app);
+            // Dale tiempo al sistema de aplicar las altas y bajas antes de contarlas.
+            SUMMARY_HANDLER.postDelayed(pendingSummary, 250);
+        } catch (Exception ignored) { }
+    }
+
+    private static synchronized void updateAvisosSummary(Context c) {
+        if (Build.VERSION.SDK_INT < 24) return;
+        try {
+            NotificationManager nm = c.getSystemService(NotificationManager.class);
+            if (nm == null) return;
+            ArrayList<StatusBarNotification> avisos = new ArrayList<>();
+            boolean hasSummary = false;
+            for (StatusBarNotification active : nm.getActiveNotifications()) {
+                Notification n = active.getNotification();
+                if (!AVISOS_GROUP.equals(n.getGroup())) continue;
+                if (Build.VERSION.SDK_INT >= 26 && !CH.equals(n.getChannelId())) continue;
+                if ((n.flags & Notification.FLAG_GROUP_SUMMARY) == 0) {
+                    avisos.add(active);
+                } else if (active.getId() == AVISOS_SUMMARY && AVISOS_GROUP.equals(active.getTag())) {
+                    hasSummary = true;
+                }
+            }
+            if (avisos.size() < 2) {
+                // Conserva el resumen mientras quede un hijo: Android puede cancelarlos juntos.
+                if (hasSummary && avisos.isEmpty()) {
+                    nm.cancel(AVISOS_GROUP, AVISOS_SUMMARY);
+                }
+                return;
+            }
+
+            avisos.sort((a, b) -> Long.compare(b.getPostTime(), a.getPostTime()));
+            String quien = MainActivity.IS_JON ? "Ale" : "Jon";
+            String title = avisos.size() + " cosas nuevas de " + quien;
+            Notification.InboxStyle inbox = new Notification.InboxStyle().setBigContentTitle(title);
+            for (int j = 0; j < Math.min(5, avisos.size()); j++) {
+                inbox.addLine(avisos.get(j).getNotification().extras.getCharSequence(Notification.EXTRA_TITLE));
+            }
+            Intent i = new Intent(c, MainActivity.class);
+            i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            PendingIntent pi = PendingIntent.getActivity(c, 0, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+            Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CH) : new Notification.Builder(c);
+            b.setSmallIcon(R.drawable.ic_stat)
+                .setColor(Color.parseColor("#e85d84"))
+                .setContentTitle(title)
+                .setStyle(inbox)
+                .setGroup(AVISOS_GROUP)
+                .setGroupSummary(true)
+                .setOnlyAlertOnce(true)
+                .setAutoCancel(true)
+                .setContentIntent(pi);
+            if (Build.VERSION.SDK_INT >= 26) b.setGroupAlertBehavior(Notification.GROUP_ALERT_CHILDREN);
+            nm.notify(AVISOS_GROUP, AVISOS_SUMMARY, b.build());
+        } catch (Exception ignored) { }
     }
 }

@@ -1,0 +1,153 @@
+/* ---- Juegos de una sola vez (rasca y gana, ruleta): se guardan y se sincronizan ---- */
+const JUEGOS=(()=>{
+  const LK='juegos-cache'; let st={}; try{st=JSON.parse(localStorage.getItem(LK)||'{}')||{}}catch(e){}
+  const keyOf=n=>RK+'.'+String(n==='rasca'?(C.rr||0):(C.rq||0));
+  const save=()=>{try{localStorage.setItem(LK,JSON.stringify(st))}catch(e){}};
+  const get=n=>{const x=st[n];return x&&x.k===keyOf(n)?x:null};
+  const subs=[];
+  function mergeOne(n,a,b){
+    if(!b)return a; if(!a)return b;
+    if(n==='ruleta'&&a.k===b.k){const m={};[...(a.used||[]),...(b.used||[])].forEach(x=>{if(x&&x.opt&&(!m[x.opt]||x.at<m[x.opt].at))m[x.opt]=x});
+      return Object.assign({},a,{u:Math.max(a.u||0,b.u||0),used:Object.values(m).sort((p,q)=>p.at-q.at)})}
+    return (b.u||0)>(a.u||0)?b:a;
+  }
+  async function push(){ if(!GG.on)return; try{await GG.update('juegos.bin',r=>{r=r||{};['rasca','ruleta'].forEach(n=>{st[n]=mergeOne(n,st[n],r[n])});save();return st});GG.ok('juegos')}catch(e){GG.retry('juegos',push)} }
+  async function refresh(){ if(!GG.on)return; try{const r=await GG.pull('juegos.bin')||{}; const before=JSON.stringify(st); ['rasca','ruleta'].forEach(n=>{st[n]=mergeOne(n,st[n],r[n])}); if(JSON.stringify(st)!==before){save();subs.forEach(f=>f())}}catch(e){} }
+  function set(n,v){st[n]=Object.assign({k:keyOf(n),u:Date.now(),at:Date.now()},v);save();push()}
+  setTimeout(refresh,300); document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+  GG.pending('juegos.bin',push,1800);
+  return {get,set,on:f=>subs.push(f)};
+})();
+/* ---- Avisos a Jon (notificación con ntfy) ---- */
+const AV=C.avisos||{};
+const AV_TIPOS=window.AV_TIPOS=[['cancion','Sube una canción'],['chat','Te escribe en el chat'],['vale','Canjea un vale'],['nota','Te deja una notita en el buzón'],['ruleta','Gira la ruleta de citas'],['abrela','Abre una carta «Ábrela cuando…»'],
+  ['abrazo','Te manda un abrazo (corazón presionado)'],['rasca','Raspa el rasca y gana'],['plan','Agrega o cumple un plan'],['aprender','Agrega o aprende algo nuevo'],
+  ['evento','Agrega algo a «Lo que viene»'],['foto','Sube fotos al carrusel'],['recuerdo','Guarda un recuerdo de algo que hicieron'],['sorpresa','Abre la sorpresa del mes'],
+  ['capsula','Abre la cápsula del tiempo'],['racha','Desbloquea un premio de su racha'],['insignia','Desbloquean una insignia'],['probable','Vota en «¿Quién es más probable?»'],['botella','Encuentra tu mensaje en una botella'],['debo','Anota o paga algo en «Me debes…»'],['dibujo','Te manda un dibujito'],['corazones','Encuentra todos los corazones escondidos'],['fotoreto','Sube su foto del reto de la semana'],['sello','Elige el sello de su día'],['fotocom','Comenta o le da like a una foto'],['detalle','Te deja un detalle (canción, reto, foto o antojo)'],['termo','Te dice cuánto te extraña'],['animo','Dice cómo se siente'],['voz','Te manda un mensaje de voz'],['cartames','Abre la carta del mes'],['comida','Gira la rueda de la comida'],['pregunta','Responde la pregunta del día'],['deseo','Agrega algo a su lista de deseos'],['diario','Guarda un momento en el diario'],['reto','Cumplen el reto de la semana'],['extrano','Te dice que te extraña'],['receta','Agrega una receta'],['adivina','Adivina una foto'],['like','Le da like a tus notitas o audios'],['cumple','Abre su carta de cumpleaños'],['especial','Fechas especiales (San Valentín, aniversario)'],['parajon','Te deja algo en «Para ti» (vales, cartas, rasca…)'],['peli','Agrega, ve o califica una peli o serie'],['secreto','Encuentra el mensaje secreto'],['noches','Te da las buenas noches'],['tregua','Usa el botón de tregua'],['lista','Agrega algo a la lista'],['bingo','Marca una cita del bingo'],['historia','Agrega un momento a nuestra historia'],['entrada','Entra a la app (cada vez que entra)']];
+const AV_OFF_DEF=window.AV_OFF_DEF={};
+const avOn=t=>{const off=Object.assign({},AV_OFF_DEF,(AV.off||{}));if(t==='nota'&&AV.notas===false)return false;return !off[t]};
+const AV_LAST={};
+const ACT_Q=window.ACT_Q=[];
+function ACT_LOG(t,k,w){if((k==='entrada'||k==='secreto')&&w!=='ella')return;try{window.ACT_PUT?ACT_PUT(t,k,w):ACT_Q.push([t,k,w])}catch(e){}}
+/* ntfy: si la app del que recibe ya sabe descifrar (v26+), el aviso viaja cifrado con la llave */
+/* link para bajar la app: dentro de la app de Android tiene que ser de otro sitio (GitHub) para que se abra en el navegador y se descargue;
+   un link de la misma página se quedaba cargando dentro de la app y no pasaba nada */
+function APK_URL(w){const f=w==='yo'?'nuestro-lugar-jon.apk':'nuestro-lugar.apk';
+  return window.AndroidApp?'https://github.com/Jonatan-Montiel/ale-meses/releases/download/apk/'+f:location.origin+location.pathname.replace(/[^/]*$/,'')+'dl/'+f}
+function NTFY_ENC(w){try{const L=JSON.parse(localStorage.getItem('versiones-cache')||'[]');const x=L.find(y=>y.id===w&&!y.x);return !!x&&(+String(x.v).replace(/\D/g,'')||0)>=26}catch(e){return false}}
+function NTFY(o){if(PV_MODE)return Promise.resolve({ok:false});o=Object.assign({},o);o.topic=String(o.topic||'').trim();if(!o.topic)return Promise.resolve({ok:false});
+  const go=b=>fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify(b)});
+  const gen=()=>{const g={topic:o.topic,title:'💗 Nuestro lugar',message:'Tienes algo nuevo en Nuestro lugar 💌',priority:o.priority||4};if(o.delay)g.delay=o.delay;try{g.click=location.origin+location.pathname}catch(e){}return go(g)};
+  let av={};try{av=AV||{}}catch(e){}
+  const who=o.topic===String(av.ntfy||'').trim()?'yo':o.topic===String(av.ntfyElla||'').trim()?'ella':null;
+  /* si la app que recibe no sabe descifrar (< v26 o se desconoce) NO viaja el texto: solo un aviso genérico.
+     o.claro=true es solo para avisos del sistema sin contenido personal (p. ej. «actualiza la app», pruebas del editor) */
+  if(!who||!NTFY_ENC(who)){
+    if(o.claro){delete o.claro;return go(o)}
+    return gen()}
+  let ir='';try{ir=new URL(o.click||'').searchParams.get('ir')||''}catch(e){}
+  return encBuf(new TextEncoder().encode(JSON.stringify({t:o.title||'',m:o.message||'',ir}))).then(b=>{let x='';b.forEach(c=>x+=String.fromCharCode(c));
+    const e={topic:o.topic,title:'Nuestro lugar',message:'nl1:'+btoa(x),priority:o.priority||4};if(o.delay)e.delay=o.delay;return go(e)},()=>{if(o.claro){delete o.claro;return go(o)}return gen()})}
+window.NTFY=NTFY;
+/* Jon puede pausar los avisos que le llegan a Ale (solo en su dispositivo) */
+const MUTE_E={get(){let u=0;try{u=+localStorage.getItem('mute-ella')||0}catch(e){}if(u&&u<Date.now()){try{localStorage.removeItem('mute-ella')}catch(e){}u=0}return u},
+  on(){return !!this.get()},
+  set(u){try{u?localStorage.setItem('mute-ella',String(u)):localStorage.removeItem('mute-ella')}catch(e){}
+    try{if(window.AndroidApp&&AndroidApp.setOther&&VIEWER()==='yo')AndroidApp.setOther(u?'':(AV.ntfyElla||''),C.yo)}catch(e){}
+    window.dispatchEvent(new Event('muteElla'))}};
+function avisarElla(txt,tipo){
+  if(tipo==='entrada'||tipo==='secreto')return;
+  let m=txt.split(C.ella+' ').join(C.yo+' ');
+  if(tipo==='pregunta')m='💭 '+C.yo+' ya contestó la pregunta del día. Contesta para ver su respuesta';
+  ACT_LOG(m,tipo,'yo');
+  if(!AV.ntfyElla||MUTE_E.on())return;
+  try{if(ELLA_PREF.off()[tipo])return}catch(e){}
+  const title=({cancion:'Nuestras canciones',chat:'Nuestro chat',zumbido:'¡Zumbido!',noches:'Buenas noches',tregua:'Botón de tregua',lista:'Nuestra lista',bingo:'Bingo de citas',historia:'Nuestra historia',botella:'Mensaje en una botella',debo:'Me debes…',dibujo:'Un dibujito',corazones:'Corazones escondidos',insignia:'¡Nueva insignia!',fotoreto:'Reto de fotos',sello:'El sello del día',probable:'¿Quién es más probable?',fotocom:'Nuestras fotos',detalle:'Un detalle de '+C.yo,termo:'¿Cuánto te extraña '+C.yo+'?',nota:'Notita de '+C.yo,voz:'Mensaje de voz de '+C.yo,pregunta:'Pregunta del día',animo:'¿Cómo se siente '+C.yo+'?',cartames:'Carta del mes',plan:'Nuestros planes',aprender:'Cosas que aprender',peli:'Pelis y series',evento:'Lo que viene',foto:'Fotos nuevas',recuerdo:'Un recuerdo nuevo',abrazo:'Un abrazo de '+C.yo,deseo:'Lista de deseos',diario:'Nuestro diario',reto:'Reto de la semana',extrano:''+C.yo+' te extraña',receta:'Nuestro recetario',adivina:'Adivina la foto',like:'A '+C.yo+' le gustó',parajon:''+C.yo}[tipo])||''+C.yo;
+  NTFY({topic:AV.ntfyElla.trim(),title,message:m,tags:['love_letter'],priority:4,click:location.origin+location.pathname+'?ir='+encodeURIComponent(tipo||'')}).catch(()=>{});
+}
+function avisar(txt,tipo){
+  const soyYo=VIEWER()==='yo';
+  if(soyYo)avisarElla(txt,tipo); else ACT_LOG(txt,tipo,'ella');
+  if(!AV.ntfy)return;
+  if(soyYo&&AV.yo!==true)return;
+  if(!avOn(tipo))return;
+  const gap=({abrazo:1,secreto:1}[tipo]?60*1000:tipo==='extrano'?20*1000:0);
+  try{const k='av-last-'+tipo,l=+(localStorage.getItem(k)||AV_LAST[tipo]||0);if(gap&&Date.now()-l<gap)return;AV_LAST[tipo]=Date.now();localStorage.setItem(k,String(Date.now()))}catch(e){}
+  const quien=soyYo?C.yo:C.ella;
+  if(soyYo){ txt=txt.split(C.ella+' ').join(C.yo+' ').replace(/ te (dejó|mandó)/,' le $1'); }
+  const title=({cancion:'Nuestras canciones',chat:'Nuestro chat',zumbido:'¡Zumbido!',noches:'Buenas noches',tregua:'Botón de tregua',lista:'Nuestra lista',bingo:'Bingo de citas',historia:'Nuestra historia',botella:'Mensaje en una botella',debo:'Me debes…',dibujo:'Un dibujito',corazones:'Corazones escondidos',insignia:'¡Nueva insignia!',fotoreto:'Reto de fotos',sello:'El sello del día',probable:'¿Quién es más probable?',fotocom:'Nuestras fotos',detalle:'Un detalle para ti',termo:'¿Cuánto te extraña?',vale:'Vale canjeado',nota:'Notita de '+quien,ruleta:'Ruleta de citas',abrela:'Abrió una carta',abrazo:'Un abrazo',rasca:'Rasca y gana',plan:'Nuestros planes',aprender:'Cosas que aprender',evento:'Lo que viene',foto:'Fotos nuevas',recuerdo:'Un recuerdo nuevo',sorpresa:'Sorpresa del mes',capsula:'Cápsula del tiempo',secreto:'Mensaje secreto',racha:'Racha de visitas',animo:'¿Cómo se siente?',voz:'Mensaje de voz',cartames:'Carta del mes',comida:'¿Qué comemos?',especial:'Fecha especial',parajon:'Para '+C.yo,extrano:'Te extraña',receta:'Nuestro recetario',adivina:'Adivina la foto',like:'Le gustó',cumple:'Cumpleaños',pregunta:'Pregunta del día',deseo:'Lista de deseos',diario:'Nuestro diario',reto:'Reto de la semana',peli:'Pelis y series',entrada:''+quien+' está en la app'}[tipo]||''+quien); const title2=title.includes(quien)?title:title+' ('+quien+')';
+  NTFY({topic:AV.ntfy.trim(),title:title2,message:txt,tags:['heart'],priority:4,click:location.origin+location.pathname+'?ir='+encodeURIComponent(tipo||'')}).catch(()=>{});
+}
+/* Quién mira (una sola regla para toda la página): la vista previa siempre es Ale; Jon se reconoce por ?editar,
+   por «Soy Jon» en el buzón (yo-soy) o por el token del editor (gh-token, que solo existe en sus dispositivos). */
+/* ---- Aviso a Jon cuando un token de GitHub está por vencer (≤30, ≤7, ≤1 días o vencido); un aviso por umbral ---- */
+(function(){
+  if(PV_MODE)return;
+  const TH=[30,7,1,0];
+  async function claim(key){ /* para «Planes Ale» (lo abren Ale y Jon): campo compartido en el gist para no avisar dos veces */
+    if(!GG.on)return true; let first=true;
+    try{await GG.update('tokaviso.bin',r=>{r=(r&&typeof r==='object')?r:{};if(r[key]){first=false;return r}r[key]=Date.now();return r})}catch(e){return true}
+    return first;
+  }
+  async function chk(k){
+    let e;try{e=TOK.info(k,C)}catch(x){return} if(!e||e.days>30)return;
+    const crossed=TH.filter(t=>e.days<=t), tgt=crossed[crossed.length-1], lk=t=>'tok-aviso-'+k+'-'+t;
+    let seen='';try{seen=localStorage.getItem(lk(tgt))||''}catch(x){}
+    if(seen===e.ymd)return;
+    const mark=()=>{try{crossed.forEach(t=>localStorage.setItem(lk(t),e.ymd))}catch(x){}};
+    mark();
+    if(!AV.ntfy)return;
+    if(k==='planes'&&!(await claim('planes-'+e.ymd+'-'+tgt)))return;
+    /* directo a ntfy (no con avisar(): desde el celular de Jon avisar() también le llegaría a Ale) */
+    NTFY({topic:AV.ntfy.trim(),title:'Token por vencer',message:TOK.text(e),tags:['key'],priority:4,claro:true,click:location.origin+location.pathname}).catch(()=>{});
+  }
+  setTimeout(()=>{chk('planes');chk('editor')},6000);
+})();
+/* textos en masculino cuando es Jon */
+const MASC=(()=>{const W={enamorada:'enamorado',cansada:'cansado',estresada:'estresado',enojada:'enojado',querida:'querido',contenta:'contento',emocionada:'emocionado',nerviosa:'nervioso',preocupada:'preocupado',aburrida:'aburrido',agradecida:'agradecido',tranquila:'tranquilo',sola:'solo',lista:'listo',consentida:'consentido',ilusionada:'ilusionado',orgullosa:'orgulloso',enferma:'enfermo',relajada:'relajado',motivada:'motivado',celosa:'celoso',apapachada:'apapachado',amada:'amado',bonita:'guapo',hermosa:'guapo'};
+  const re=new RegExp('\\b('+Object.keys(W).join('|')+')\\b','gi');
+  return t=>String(t||'').replace(re,m=>{const r=W[m.toLowerCase()];return m[0]===m[0].toUpperCase()?r[0].toUpperCase()+r.slice(1):r})})();
+const GEN=(t,w)=>(w||VIEWER())==='yo'?MASC(t):String(t||'');
+/* texto de cuenta regresiva de cumpleaños según los días que falten */
+const CUMPLE_TXT=(days,propio,heart)=>propio
+  ?(days===1?'¡Mañana es tu gran día!':days<=7?'¡Ya casi! esta semana es tu cumpleaños':days<=31?'falta menos de un mes para celebrarte':days<=90?'faltan unos meses, pero ya se siente cerca':'todavía falta, pero ya cuento los días '+heart)
+  :(days===1?'¡Mañana es su cumpleaños! ten todo listo':days<=7?'¡Ya casi! prepárale algo bonito':days<=31?'falta menos de un mes, ve pensando en su regalo':days<=90?'faltan unos meses, hay tiempo de planear algo especial':'todavía falta mucho, pero que no se te olvide');
+const MXD=(()=>{let F=null;try{F=new Intl.DateTimeFormat('en-US',{timeZone:'America/Mexico_City',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',second:'numeric',hourCycle:'h23'})}catch(e){}
+  return t=>{const d=new Date(t==null?Date.now():t);if(!F)return new Date(d.toLocaleString('en-US',{timeZone:'America/Mexico_City'}));
+    const o={};F.formatToParts(d).forEach(p=>{o[p.type]=p.value});return new Date(+o.year,+o.month-1,+o.day,(+o.hour)%24,+o.minute,+o.second)}})();
+const DK=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const UID=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+/* lista compartida y cifrada en el gist (se combina por id) */
+function SHARED(file,field,LK,max,onChange,{readOnly=false}={}){
+  let L=[]; try{L=JSON.parse(localStorage.getItem(LK)||'[]')||[]}catch(e){}
+  const CUT=(()=>{try{return +((C.resets||{})[file])||0}catch(e){return 0}})();
+  const prune=()=>{if(CUT)L=L.filter(x=>(x.a||x.u||0)>CUT)};
+  const keep=()=>{prune();L=L.sort((a,b)=>(a.a||0)-(b.a||0)).slice(-max);if(!readOnly)try{localStorage.setItem(LK,JSON.stringify(L))}catch(e){}};
+  prune();
+  let busy=false,again=false;
+  let sync=async function(){ if(!GG.on)return; if(busy){again=true;return} busy=true;
+    try{await GG.update(file,r=>{L=GG.merge(L,(r||{})[field]);keep();return {[field]:L}}); GG.ok('sh:'+file); try{localStorage.removeItem(LK+'-pend')}catch(_){} onChange()}catch(e){GG.retry('sh:'+file,()=>sync())}
+    busy=false; if(again){again=false;sync()} };
+  async function refresh(){ if(!GG.on)return; try{const r=await GG.pull(file)||{}; const b=JSON.stringify(L); L=GG.merge(L,r[field]); keep(); if(JSON.stringify(L)!==b)onChange()}catch(e){} }
+  setTimeout(refresh,400); document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+  const DK2=LK+'-pend', mark=v=>{try{v?localStorage.setItem(DK2,'1'):localStorage.removeItem(DK2)}catch(e){}};
+  const sync0=sync; sync=async function(){if(readOnly)return;mark(1);await sync0();};
+  { let p=false; try{p=localStorage.getItem(DK2)==='1'}catch(e){} if(p)setTimeout(sync,900); }
+  window.addEventListener('online',()=>{let p=false;try{p=localStorage.getItem(DK2)==='1'}catch(e){}if(p)sync()});
+  return {all:()=>L, add(x){if(readOnly)return;L.push(x);keep();onChange();sync()}, save(){if(readOnly)return;keep();onChange();sync()}, _ok:()=>mark(0)};
+}
+const PEND=window.PEND=(()=>{const m={},subs=[];return {set(k,v){if(v&&v.n)m[k]=Object.assign({k},v);else delete m[k];subs.forEach(f=>{try{f()}catch(e){}})},all:()=>Object.values(m),on:f=>subs.push(f)}})();
+const ELLA_PREF=(()=>{let off={};const subs=[];
+  const S=SHARED('prefs.bin','p','prefs-cache',20,()=>{const x=S.all().find(y=>y.id==='ella');off=(x&&x.off)||{};subs.forEach(f=>{try{f()}catch(e){}})});
+  {const x=S.all().find(y=>y.id==='ella');off=(x&&x.off)||{}}
+  return {off:()=>off,on:f=>subs.push(f),set(o){off=o;const x=S.all().find(y=>y.id==='ella');if(x){x.off=o;x.u=Date.now();S.save()}else S.add({id:'ella',off:o,a:Date.now(),u:Date.now()});subs.forEach(f=>{try{f()}catch(e){}})}};
+})();
+function deleteSharedItem(store,id){
+  const current=store.all().find(x=>x.id===id&&!x.x);
+  if(!current)return;
+  current.x=1;current.u=Date.now();store.save();
+}
+const unopened='<small class="gift-unopened">Sin abrir</small>', unused='<small class="gift-unopened">Sin canjear</small>';
+const fmtDia=t=>new Date(t).toLocaleDateString('es-MX',{day:'numeric',month:'short'});
+const fmtHora=t=>new Date(t).toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit'});
+
