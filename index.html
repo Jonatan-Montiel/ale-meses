@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ve8sDoCyf/m/Q7+PHWVXbbck7OC9DhF1VpmVO3NTayU='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-z5Jed9Sf7mHYg7xjIVCzyBIqvIwqCxxHwwTQ8VzS8LU='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1784,8 +1784,20 @@
   #lock.booting > :not(#slowMsg){display:none}
   #slowMsg{max-width:300px;text-align:center;font-size:13px}
   .boot-dot{display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:var(--acento)}
-  #inicio{min-height:calc(100svh - 228px - var(--sat,0px))}
-  #inicio .greet,#inicio .kicker,#inicio .since{display:none}
+  #inicio{min-height:calc(100svh - 110px - var(--sat,0px));padding-bottom:90px;box-sizing:border-box}
+  #inicio .greet,#inicio .kicker{display:none}
+  #inicio .since{font-size:12.5px;opacity:.6;margin-top:6px}
+  .subtabs.solo>button{display:none}
+  /* 3. editor en la portada: enlace discreto mientras está cerrado */
+  #inicio .sec-ed:not(.open){border:0;background:none;width:auto;margin:14px auto 0}
+  #inicio .sec-ed:not(.open) .sec-ed-h{font:600 12.5px var(--f-body);color:var(--texto-suave);text-align:center;padding:6px 10px;text-decoration:underline;text-underline-offset:3px}
+  /* 4. flecha para bajar */
+  #inicio .scrollhint{margin-top:26px;opacity:.5;transition:opacity .3s}
+  #inicio .scrollhint svg{display:block;margin:0 auto;animation:hint-bob 2.2s ease-in-out infinite}
+  @keyframes hint-bob{50%{transform:translateY(5px)}}
+  @media (prefers-reduced-motion:reduce){#inicio .scrollhint svg{animation:none}}
+  html.lite #inicio .scrollhint svg{animation:none}
+  body.scrolled #inicio .scrollhint{opacity:0}
   #inicio .beat{font-size:26px;margin-top:20px}
   #inicio .cu-banner{font-size:12px;background:none;padding:0;color:var(--texto);opacity:.8}
   .subtabs,.subtabs.tight{padding:calc(67px + var(--sat,0px)) 8px 10px;min-height:calc(110px + var(--sat,0px))}
@@ -1863,8 +1875,7 @@
     <div class="kicker">nuestro lugar ♥</div>
     <div class="together"><span class="big8" id="big8">8</span><span class="meses" id="mesesTxt">meses juntos</span></div>
     <div class="since" id="since"></div>
-    <button class="beat" id="beat" aria-label="Lluvia de corazones" title="Lluvia de corazones">❤️</button>
-    <div class="scrollhint">tócalo y desliza hacia abajo</div>
+    <div class="scrollhint" aria-label="Desliza hacia abajo" role="img"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
   </section>
 
   <!-- CONTADOR -->
@@ -2897,7 +2908,7 @@ const fdate=d=>{const [y,m,dd]=d.split('-').map(Number);return `${dd} de ${MESN[
 document.title=C.ella+' & '+C.yo+' ♥';
 document.getElementById('heroMe').textContent=C.yo;
 document.getElementById('heroName').textContent=C.ella;
-document.getElementById('since').textContent=`Desde el ${SD} de ${MESN[SM-1]} de ${SY}`;
+document.getElementById('since').textContent=`desde el ${SD} de ${MESN[SM-1]} de ${SY}`;
 document.getElementById('vinylLabel').textContent=INI;
 document.getElementById('songTitle').textContent=C.cancion.titulo;
 document.getElementById('songArtist').textContent=C.cancion.artista;
@@ -3222,6 +3233,7 @@ function galRender(keep){
   carCount();
 }
 let lbOpenId=null;
+addEventListener('scroll',()=>document.body.classList.toggle('scrolled',scrollY>40),{passive:true});
 const fmtShort=t=>t?new Date(t).toLocaleDateString('es-MX',{day:'numeric',month:'short'}):'';
 function carCount(){document.getElementById('carCount').textContent=GAL.items.length?`${carIdx+1} / ${GAL.items.length}`:'';try{window.dispatchEvent(new Event('carmove'))}catch(e){}}
 const slideW=s=>parseFloat(getComputedStyle(s).width)||s.offsetWidth;
@@ -6415,6 +6427,7 @@ const PJSEC={};DUO.forEach(([id,k])=>PJSEC[k]=id);
     gs.filter(([k])=>[...document.querySelectorAll('main section')].some(s=>s.dataset.tab===cur&&s.dataset.grp===k&&!isOff(s))).forEach(([k,l])=>{const b=document.createElement('button');b.type='button';b.textContent=l.replace(/^[^\p{L}\p{N}]+/u,'').trim();b.className=(k===g?'cur':'')+([...DOT].some(id=>{const s=document.getElementById(id);return s&&s.dataset.tab===cur&&s.dataset.grp===k})&&k!==g?' dot':'');b.onclick=()=>setGrp(cur,k);subBar.append(b)});
     topActions.querySelector('.pr-b').hidden=!window.PR_ON;
     topActions.querySelector('.pr-b').classList.toggle('live',!!window.PR_LIVE);
+    subBar.classList.toggle('solo',subBar.querySelectorAll(':scope>button').length<2);
     const key=cur+':'+g;fitSub(key!==activeSub);
   }
   // Solo listas con un estado vacío inequívoco y el lado receptor de DUO.
@@ -7820,7 +7833,6 @@ window.LITE=(()=>{try{const f=localStorage.getItem('modo-ligero');if(f==='1')ret
   const m=navigator.deviceMemory, c=navigator.hardwareConcurrency;return (m&&m<=4)||(c&&c<=4)||false})();
 if(window.LITE)document.documentElement.classList.add('lite'); window.dispatchEvent(new Event('lite'));
 function burst(n=30){const L=window.LITE;if(L)n=Math.ceil(n/2);for(let i=0;i<n;i++)setTimeout(()=>heart(true),i*(L?60:40))}
-document.getElementById('beat').addEventListener('click',()=>burst(40));
 
 /* ====== Carta ====== */
 const env=document.getElementById('env');
