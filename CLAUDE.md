@@ -43,7 +43,7 @@ git push origin main
 Commits en español, descriptivos.
 
 ## CI (`.github/workflows`)
-- `csp.yml`: revisa el hash de la CSP.
+- `csp.yml`: revisa el hash de la CSP y, si no coincide, lo corrige y hace push solo.
 - `apk.yml` (al tocar `android/` o el workflow): compila y firma las dos apps (secreto `NL_SIGN`), las prueba en emulador (`android/test-emulador.sh`, con aserciones) y **solo si pasa** publica la release `apk` y `dl/` (APK + `.sha256` + `dl/version.json` = `{"vc":N,"sha":{...}}`). La versión es el `run_number`.
 - Actions fijadas por SHA. No publiques logs del emulador en ramas públicas.
 

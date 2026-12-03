@@ -36,7 +36,6 @@ self.addEventListener('fetch', e => {
 async function networkFirst(e, req) {
   const c = await caches.open(V);
   const net = fetch(req).then(r => { if (r && r.ok && r.type === 'basic') c.put(INDEX, r.clone()); return r; });
-  net.catch(() => {});
   e.waitUntil(net.catch(() => {}));
   try {
     return await Promise.race([net, new Promise((_, ko) => setTimeout(() => ko(new Error('lento')), 5000))]);
