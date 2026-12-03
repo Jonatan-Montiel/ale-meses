@@ -66,7 +66,7 @@
   else if(h>=12&&h<19)cls='';
   else cls='night';
   if(cls)document.body.classList.add(cls);
-  if(cls==='night'&&!document.body.dataset.t&&temaActivo!=='auto')try{applyTema('vino')}catch(e){}
+  if(cls==='night'&&!document.body.dataset.t&&temaActivo!=='auto')try{applyTema()}catch(e){}
 })();
 
 /* ====== Polaroid que se revela (foto al azar de la galería) ====== */

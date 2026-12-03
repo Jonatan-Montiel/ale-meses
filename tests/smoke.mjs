@@ -123,7 +123,28 @@ async function runScenario(browser, origin, key, scenario) {
     step = 'bienvenida';
     await page.waitForSelector('#hoyOv.open #hoyBtn', { visible: true });
     await page.$eval('#hoyBtn', button => button.click());
+    assert.equal(await page.$('#novedades[open]'), null, 'Novedades no debe tapar la bienvenida');
     await page.waitForFunction(() => !document.querySelector('#hoyOv.open'));
+    if (scenario.name === 'ale' || scenario.name === 'jon') {
+      const novedades = await page.waitForSelector('#novedades[open]');
+      const info = await novedades.evaluate(dialog => ({
+        foco: dialog.contains(document.activeElement),
+        respaldo: dialog.textContent.includes('respaldo cada semana'),
+        visto: localStorage.getItem('novedades-v'),
+      }));
+      assert.deepEqual(info, { foco: true, respaldo: scenario.viewer === 'yo', visto: '1' });
+      if (scenario.name === 'jon') await page.evaluate(() => history.back());
+      else await page.keyboard.press('Escape');
+      await page.waitForSelector('#novedades', { hidden: true });
+    } else {
+      assert.equal(await page.evaluate(() => localStorage.getItem('novedades-v')), null);
+    }
+    const arranques = await page.evaluate(() => JSON.parse(localStorage.getItem('arranque-ms') || '[]'));
+    assert.equal(arranques.length, scenario.preview ? 0 : 1);
+    if (arranques.length) {
+      const [{ t, carga, boot, listo, lite }] = arranques;
+      assert.ok(t > 0 && carga >= 0 && boot >= carga && listo >= 0 && typeof lite === 'boolean');
+    }
 
     for (const tab of tabs) {
       step = tab;
@@ -144,17 +165,31 @@ async function runScenario(browser, origin, key, scenario) {
     }
 
     step = 'temas';
+    const temaAnterior = await page.evaluate(() => ({
+      guardado: localStorage.getItem('tema'), efectivo: document.body.dataset.t,
+    }));
+    await page.evaluate(() => TEMA_OPEN());
+    await page.waitForSelector('.th-sheet.open', { visible: true });
+    await page.click('.th-op[aria-label="Océano claro"]');
+    assert.equal(await page.$eval('body', body => body.dataset.t), 'oceano-claro');
+    await page.goBack();
+    await page.waitForSelector('.th-sheet.open', { hidden: true });
+    assert.equal(await page.$eval('body', body => body.dataset.t), temaAnterior.efectivo);
+    assert.equal(await page.evaluate(() => localStorage.getItem('tema')), temaAnterior.guardado);
     await page.evaluate(() => TEMA_OPEN());
     await page.waitForSelector('.th-sheet.open', { visible: true });
     for (const [theme, label] of [['bosque', 'Bosque'], ['galaxia', 'Galaxia']]) {
       await page.$$eval('.th-grid button', (buttons, name) => {
-        buttons.find(button => button.textContent.trim() === name).click();
+        buttons.find(button => button.getAttribute('aria-label') === name).click();
       }, label);
       assert.equal(await page.$eval('body', body => body.dataset.t), theme);
       await checkStructure(page, label);
     }
     await page.screenshot({ path: join(output, `${scenario.name}-temas.png`) });
-    await page.click('.th-sheet.open .th-box .btn');
+    assert.equal(await page.evaluate(() => localStorage.getItem('tema')), temaAnterior.guardado);
+    await page.click('.th-sheet.open .th-listo button');
+    assert.equal(await page.evaluate(() => localStorage.getItem('tema')),
+      scenario.preview ? temaAnterior.guardado : 'galaxia');
     await page.$eval('nav.tabbar button[data-k="inicio"]', button => button.click());
     await page.waitForNetworkIdle({ idleTime: 300, timeout: 8000 });
     await page.screenshot({ path: join(output, `${scenario.name}-inicio.png`) });

@@ -76,7 +76,6 @@
   const night=()=>{if(!enabled())return false;const h=MXD().getHours();return h>=23||h<5};
   const key=()=>{const d=MXD();if(d.getHours()<5)d.setDate(d.getDate()-1);return 'noche-off-'+DK(d)};
   const off=()=>{try{return localStorage.getItem(key())==='1'}catch(e){return false}};
-  const tema=()=>{try{return localStorage.getItem('tema')||'vino'}catch(e){return 'vino'}};
   let on=null;
   function apply(){
     const n=night()&&!off(); box.hidden=!night();
@@ -85,7 +84,7 @@
       document.getElementById('niteT').textContent=`🌙 Buenas noches, ${ella?C.ella:C.yo}`;
       document.getElementById('niteM').textContent=ella?(L.length?FILL(L[doy%L.length]):'Descansa mucho, mi amor 💤'):`Descansa mucho, ${C.yo}. Mañana es otro día bonito 💙`;
       document.getElementById('niteOff').textContent=off()?'Volver al modo noche':'Ver con mi tema';}
-    if(n===on)return; on=n; const t=tema(); applyTema(n&&t!=='auto'?'noche':t);
+    if(n===on)return; on=n; temaNoche=n; applyTema();
   }
   document.getElementById('niteOff').onclick=()=>{try{off()?localStorage.removeItem(key()):localStorage.setItem(key(),'1')}catch(e){}on=null;apply()};
   apply(); setInterval(()=>{if(!document.hidden)apply()},60000); document.addEventListener('visibilitychange',()=>{if(!document.hidden)apply()});

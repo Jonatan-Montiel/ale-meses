@@ -260,6 +260,28 @@ function scheduleAutoBackup(){
   document.addEventListener('visibilitychange',schedule);
   navigator.connection?.addEventListener?.('change',schedule);
 }
+function leerArranques(){
+  try{
+    const datos=JSON.parse(localStorage.getItem('arranque-ms')||'[]');
+    if(Array.isArray(datos))return datos.filter(x=>Number.isFinite(x?.boot)&&Number.isFinite(x?.listo)).slice(-10);
+  }catch(e){}
+  return [];
+}
+const duracionArranque=x=>x.boot+x.listo;
+let terminarArranque;
+const arranqueListo=new Promise(resolve=>{terminarArranque=resolve});
+const NOVEDADES_V=1;
+// Revisar antes de que la carga inicial cree su propio caché.
+const estadoNovedades=(()=>{
+  if(PV_MODE||EDIT)return 'omitir';
+  try{
+    const visto=localStorage.getItem('novedades-v');
+    if(Number(visto)>=NOVEDADES_V)return 'omitir';
+    const usoPrevio=Array.from({length:localStorage.length},(_,i)=>localStorage.key(i))
+      .some(k=>k==='tema'||k==='hoy-visto'||k==='arranque-ms'||k?.endsWith('-cache'));
+    return visto===null&&!usoPrevio?'primera':'mostrar';
+  }catch(e){return 'omitir'}
+})();
 let CUR=null;
 (async()=>{
   if(!KEY_B64||!window.crypto||!crypto.subtle){clearTimeout(openingTimer);noKeyScreen('Ábrela desde el link especial que te mandaron');return}
@@ -267,6 +289,7 @@ let CUR=null;
   try{remote=await loadContent()}catch(e){clearTimeout(openingTimer);noKeyScreen(e.message==='nodata'?'No pude cargar el contenido. Revisa tu conexión e intenta de nuevo.':'El link no es correcto. Ábrela desde el link especial que te mandaron');return}
   clearTimeout(openingTimer);
   CUR=mergeC(DEFAULTS,remote); DG('contenido listo, cargando fotos');
+  const carga=performance.now()-ARRANQUE_INICIO;
   /* migración silenciosa: el viejo grupo «De Ale» (ocultas['pj-*'] y ocultas.parajon) ya no existe; se borran sus claves (las secciones DUO solo se ocultan con su propia fila) */
   if(CUR.ocultas&&typeof CUR.ocultas==='object'&&!Array.isArray(CUR.ocultas))Object.keys(CUR.ocultas).forEach(k=>{if(k==='parajon'||/^pj-/.test(k))delete CUR.ocultas[k]});
   // no esperamos las fotos: se abre con un marcador y cada foto se pone en cuanto se descifra
@@ -288,7 +311,16 @@ let CUR=null;
     return;
   }
   scheduleAutoBackup();
-  try{boot(VIEW);document.getElementById('slowMsg')?.remove();document.getElementById('lock').classList.remove('booting')}catch(e){console.error(e);slowScreen('Algo falló al abrir la página ('+String(e&&e.message||e).slice(0,80)+').');throw e}
+  let bootMs;
+  if(!PV_MODE)window.addEventListener('unlocked',()=>{
+    const desbloqueo=performance.now();
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      const muestra={t:Date.now(),carga,boot:bootMs,listo:performance.now()-desbloqueo,lite:!!window.LITE};
+      try{localStorage.setItem('arranque-ms',JSON.stringify([...leerArranques(),muestra].slice(-10)))}catch(e){}
+      terminarArranque(muestra);
+    }));
+  },{once:true});
+  try{boot(VIEW);bootMs=performance.now()-ARRANQUE_INICIO;document.getElementById('slowMsg')?.remove();document.getElementById('lock').classList.remove('booting')}catch(e){console.error(e);slowScreen('Algo falló al abrir la página ('+String(e&&e.message||e).slice(0,80)+').');throw e}
   setTimeout(lazy,50);
   /* abrir sin internet: service worker solo de la cáscara (no dentro de la app Android, ni en vista previa ni al editar) */
   try{if('serviceWorker' in navigator&&!window.AndroidApp&&!PV_MODE&&!EDIT&&/^https?:$/.test(location.protocol))

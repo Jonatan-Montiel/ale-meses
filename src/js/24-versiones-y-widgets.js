@@ -1,6 +1,6 @@
 /* ====== Aviso de versión nueva de la app (por si el de la app no salió) ====== */
 (function(){
-  const A=window.AndroidApp; if(!A)return;
+  const A=window.AndroidApp; if(PV_MODE||!A)return;
   const url=APK_URL(VIEWER());
   const show=label=>{const bar=document.getElementById('updBar');
     const title=label?'Hay una versión nueva de la app ('+label+')':'Hay una versión nueva de la app';
@@ -50,9 +50,14 @@
       box.innerHTML=A?`<div class="ver ver-ella">${row('Tu app',`<b>${esc(myLabel(mv))}</b>${st(mv)}`)}<div class="ver-btns"><button type="button" class="ver-chk">Buscar actualización</button></div><div class="ver-msg"></div>${lastUpd()}</div>`:'';
       const c2=box.querySelector('.ver-chk'); if(c2)c2.onclick=()=>chk(true);
       if(A&&latest&&num(mv)<latest)showUpdate(); return}
+    const tiempos=leerArranques().map(duracionArranque).sort((a,b)=>a-b), mitad=Math.floor(tiempos.length/2);
+    const mediana=tiempos.length%2?tiempos[mitad]:(tiempos[mitad-1]+tiempos[mitad])/2;
+    const abre=ms=>row('Abre en',Number.isFinite(ms)&&ms>=0?`<b>${(ms/1000).toFixed(1)} s</b>`:'—');
     box.innerHTML=`<div class="ver"><div class="ver-h">Versiones de la app</div>
       ${row('Tú',`<b>${esc(myLabel(mv))}</b>${st(mv)}`)}
+      ${abre(mediana)}
       ${row(esc(nm(oth)),o?`<b>${esc(VER_NAME(o.v,o.n))}</b>${st(o.v)}`:'<b>todavía no se sabe</b>',o?'visto el '+fmtDia(o.u)+' a las '+fmtHora(o.u):'')}
+      ${abre(o?.ms)}
       ${hbl}
       ${latest?row('La más nueva',`<b>${esc(VER_NAME(latest,latestName))}</b>`):''}
       ${A&&latest&&num(mv)<latest?`<a class="ver-upd" href="${url(me)}" target="_blank" rel="noopener">Actualizar mi app</a>`:''}
@@ -72,7 +77,7 @@
   async function ask(){
     if(Date.now()<askUntil)return;
     const tp=(AV.ntfyElla||'').trim();
-    if(!tp){askMsg='Primero configura los avisos de '+nm(oth)+' en Editar → Avisos';askTick();return}
+    if(!tp){askMsg='Primero configura los avisos de '+nm(oth)+' en Editar → Avisos a tu celular';askTick();return}
     askUntil=Date.now()+60000;askMsg='Enviando…';askTick();
     try{await NTFY({topic:tp,title:'Actualiza nuestra app',message:C.yo+' te pide que actualices la app. Toca aquí y se descarga la versión nueva',tags:['love_letter'],priority:5,claro:true,click:location.origin+location.pathname+'?ir=actualizar'});askMsg='Aviso enviado a '+nm(oth)}
     catch(e){askUntil=0;askMsg='No se pudo enviar el aviso. Revisa tu internet e intenta otra vez.'}
@@ -102,12 +107,21 @@
     if(m2)m2.textContent='Hay una nueva ('+label+'). Se está descargando: ábrela e instálala encima, no se borra nada.';
     location.href=url(me)}
   const mv=mine(), mn=myName();
-  if(!PV_MODE)setTimeout(()=>{
+  if(!PV_MODE)setTimeout(async ()=>{
+    let limite;
+    const muestra=await Promise.race([
+      arranqueListo,
+      new Promise(resolve=>{limite=setTimeout(resolve,60000)})
+    ]);
+    clearTimeout(limite);
     const ex=S.all().find(x=>x.id===me), t=Date.now();
     if(!ex||ex.x||ex.v!==mv||(ex.n||'')!==mn||t-(ex.u||0)>6*3600e3){
-      if(ex){Object.assign(ex,{v:mv,n:mn,x:0,u:t});S.save()}else S.add({id:me,v:mv,n:mn,a:t,u:t})
+      const cambios={v:mv,n:mn,x:0,u:t};
+      if(muestra&&Number.isFinite(duracionArranque(muestra)))cambios.ms=Math.round(duracionArranque(muestra));
+      if(ex){Object.assign(ex,cambios);S.save()}else S.add({id:me,a:t,...cambios})
     }
   },2500);
+  if(!PV_MODE)arranqueListo.then(render);
   if(!latest)fetch('dl/version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(!latest&&j&&+j.vc){saveLatest(+j.vc,j.vn||'');render()}}).catch(()=>{});
   render();
 })();

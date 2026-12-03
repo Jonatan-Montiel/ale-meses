@@ -100,4 +100,57 @@
     draw();
   };
 })();
+/* ====== Novedades después de la bienvenida ====== */
+(function(){
+  if(estadoNovedades==='omitir')return;
+  const marcar=()=>LS.set('novedades-v',String(NOVEDADES_V));
+  if(estadoNovedades==='primera'){marcar();return}
+  const jon=VIEWER()==='yo';
+  const nombre=jon?C.yo:C.ella;
+  const novedades=[
+    'Busca mensajes y cartas: toca la lupa de arriba y escribe una palabra.',
+    'Nuevos temas: agrupados en oscuros y claros, uno con tu color, y pueden cambiar solos con el modo del celular.',
+    jon&&'Tu app guarda un respaldo cada semana y en el editor puedes ver versiones anteriores.',
+    window.AndroidApp&&'Si llegan varios avisos, ahora se juntan en uno.'
+  ].filter(Boolean);
+  const abiertos=overlaysCandado+', dialog[open], [role="dialog"].open, #hoyOv.open, .th-sheet.open, .pr-sheet.open, .pend-ov.open, .idx-ov, .an-ov, .al-ov, .al-big, .celebrate.open';
+  let reintentos=0;
+  function mostrar(){
+    if(Number(LS.get('novedades-v'))>=NOVEDADES_V)return;
+    if(document.hidden||document.body.classList.contains('locked')||document.querySelector(abiertos)){
+      if(reintentos++<10)setTimeout(mostrar,3000);
+      return;
+    }
+    const previo=document.activeElement;
+    const boton=h('button',{type:'button',class:'btn small',autofocus:true},'Entendido');
+    const hoja=h('dialog',{id:'novedades',class:'th-box',role:'dialog','aria-modal':'true','aria-labelledby':'novedades-titulo'},
+      h('h3',{id:'novedades-titulo'},nombre?'Novedades, '+nombre:'Novedades'),
+      h('ul',null,novedades.map(texto=>h('li',null,texto))),boton);
+    const candado=new MutationObserver(()=>{
+      if(document.body.classList.contains('locked'))aceptar();
+    });
+    function cerrar(){
+      candado.disconnect();
+      hoja.close();
+      hoja.remove();
+      window.removeEventListener('popstate',atras);
+      if(!document.body.classList.contains('locked')&&previo?.getClientRects().length)previo.focus({preventScroll:true});
+    }
+    function atras(){if(!history.state?.hojaNovedades)cerrar()}
+    function aceptar(){
+      cerrar();
+      if(history.state?.hojaNovedades)history.back();
+    }
+    boton.onclick=aceptar;
+    hoja.addEventListener('cancel',e=>{e.preventDefault();aceptar()});
+    document.body.append(hoja);
+    hoja.showModal();
+    candado.observe(document.body,{attributes:true,attributeFilter:['class']});
+    if(!history.state?.hojaNovedades)history.pushState({...history.state,hojaNovedades:true},'');
+    window.addEventListener('popstate',atras);
+    marcar();
+  }
+  Promise.all([arranqueListo,bienvenidaLista]).then(mostrar);
+})();
+
 } /* fin de boot() */

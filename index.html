@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wB6u9aQsCmvtyvbIU9frgdEYrsSNk1pi9eMxeUqzXFw=' 'sha256-Xb0v3pV4MU9vbBN2zygKIJpUZN+n/dtaa94+4RFkWWg='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ODtoo7eRV79LYiMb0DJ9e5WP7iSHm0jObbV9gPEoHC8=' 'sha256-ldv/wkZaQVaRCTMqCvamnkEkxYghEtJ0QluxB7eJpig='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -24,7 +24,7 @@
   /* waive 30a · los emojis son parte del contenido y el cariño de la app; decisión de Jon */
   /* waive 2a · los fondos de Noche y Galaxia (cielo morado y azul con estrellas) son la identidad de esos temas, los eligió Jon */
   /* waive 24b · espaciados heredados fuera de la escala de 4px en controles chicos; se corrigieron los de superficies */
-  :root {
+  :root, .th-cover {
     --esquema: dark;
     --claro-exito-texto: #306445;
     --claro-peligro-texto: #98233e;
@@ -170,7 +170,7 @@
   body {--rose:var(--acento)}
   body.light { --esquema: light; --exito-texto: var(--claro-exito-texto); --peligro-texto: var(--claro-peligro-texto); }
   body.night:not([data-t]):not([data-tema-auto]) { --fondo-imagen: var(--img-vino-noche); --fondo: var(--vino-noche-fondo); --superficie: var(--vino-noche-superficie); --superficie-2: var(--vino-noche-superficie-2); --borde: var(--vino-noche-borde); }
-  body[data-t=noche] {
+  :is(body,.th-cover)[data-t=noche] {
     --fondo-imagen: var(--img-noche);
     --fondo: var(--noche-fondo);
     --superficie: var(--noche-superficie);
@@ -183,7 +183,7 @@
 
     --dorado: var(--noche-dorado);
   }
-  body[data-t=atardecer] {
+  :is(body,.th-cover)[data-t=atardecer] {
     --fondo-imagen: var(--img-atardecer);
     --fondo: var(--atardecer-fondo);
     --superficie: var(--atardecer-superficie);
@@ -196,7 +196,7 @@
 
     --dorado: var(--atardecer-dorado);
   }
-  body[data-t=oceano] {
+  :is(body,.th-cover)[data-t=oceano] {
     --fondo-imagen: var(--img-oceano);
     --fondo: var(--oceano-fondo);
     --superficie: var(--oceano-superficie);
@@ -209,7 +209,7 @@
 
     --dorado: var(--oceano-dorado);
   }
-  body[data-t=bosque] {
+  :is(body,.th-cover)[data-t=bosque] {
     --fondo-imagen: var(--img-bosque);
     --fondo: var(--bosque-fondo);
     --superficie: var(--bosque-superficie);
@@ -222,7 +222,7 @@
 
     --dorado: var(--bosque-dorado);
   }
-  body[data-t=galaxia] {
+  :is(body,.th-cover)[data-t=galaxia] {
     --fondo-imagen: var(--img-galaxia);
     --fondo: var(--galaxia-fondo);
     --superficie: var(--galaxia-superficie);
@@ -235,7 +235,7 @@
 
     --dorado: var(--galaxia-dorado);
   }
-  body[data-t=pastel] {
+  :is(body,.th-cover)[data-t=pastel] {
     --fondo-imagen: var(--img-pastel);
     --fondo: var(--pastel-fondo);
     --superficie: var(--pastel-superficie);
@@ -248,7 +248,7 @@
 
     --dorado: var(--pastel-dorado);
   }
-  body[data-t=minimal] {
+  :is(body,.th-cover)[data-t=minimal] {
     --fondo-imagen: var(--img-minimal);
     --fondo: var(--minimal-fondo);
     --superficie: var(--minimal-superficie);
@@ -261,7 +261,7 @@
 
     --dorado: var(--minimal-dorado);
   }
-  body[data-t=lavanda] {
+  :is(body,.th-cover)[data-t=lavanda] {
     --fondo-imagen: var(--img-lavanda);
     --fondo: var(--lavanda-fondo);
     --superficie: var(--lavanda-superficie);
@@ -274,7 +274,7 @@
 
     --dorado: var(--lavanda-dorado);
   }
-  body[data-t=durazno] {
+  :is(body,.th-cover)[data-t=durazno] {
     --fondo-imagen: var(--img-durazno);
     --fondo: var(--durazno-fondo);
     --superficie: var(--durazno-superficie);
@@ -288,6 +288,38 @@
     --dorado: var(--durazno-dorado);
   }
 
+
+  :is(body,.th-cover)[data-t=oceano-claro] {
+    --fondo: #deedf0;
+    --superficie: #f7fcfd;
+    --superficie-2: #e6f3f6;
+    --texto: #193a46;
+    --texto-suave: #3c5e69;
+    --acento: #1d5f76;
+    --acento-fondo: #225d71;
+    --acento-texto: #f5fdff;
+    --borde: #91b3bd;
+    --dorado: #76551f;
+    --fondo-imagen: none;
+  }
+  :is(body,.th-cover)[data-t=bosque-claro] {
+    --fondo: #e0eddf;
+    --superficie: #f9fcf5;
+    --superficie-2: #e9f2e4;
+    --texto: #233d2b;
+    --texto-suave: #435f47;
+    --acento: #33623d;
+    --acento-fondo: #345a3b;
+    --acento-texto: #f6fff4;
+    --borde: #a1b89b;
+    --dorado: #76551f;
+    --fondo-imagen: none;
+  }
+  @media (prefers-reduced-motion: no-preference){
+    html.tema-cambio:not(.lite) :is(body,.card,.paper,.tabbar,.subtabs,.th-box,.th-op,.th-lite,.btn){
+      transition:background-color 300ms,color 300ms,border-color 300ms;
+    }
+  }
 
   *{box-sizing:border-box;margin:0;padding:0}
   html{scroll-behavior:smooth;overflow-x:clip}
@@ -1469,12 +1501,27 @@
   .th-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
   .th-op{border:2px solid transparent;border-radius:var(--radio-tarjeta);padding:8px 6px 10px;background:var(--superficie);box-shadow:none;font:700 12.5px var(--f-body);color:var(--texto);cursor:pointer}
   .th-op.sel{border-color:var(--borde)}
-  .th-op i{display:block;height:54px;border-radius:11px;margin-bottom:6px;position:relative;overflow:hidden}
-  .th-op i::after{content:'';position:absolute;left:10%;right:10%;bottom:9px;height:14px;border-radius:6px;background:var(--c,var(--borde))}
+  .th-principales{grid-template-columns:repeat(2,1fr)}
+  .th-grupo{margin:16px 0 8px;text-align:left;font:800 13px var(--f-body);color:var(--texto-suave)}
+  .th-cover{display:grid;place-items:center;height:54px;border-radius:10px;margin-bottom:6px;
+    background:var(--fondo);color:var(--texto);border:1px solid var(--borde);pointer-events:none}
+  .th-box:focus{outline:none}
+  .th-mini{display:grid;justify-items:center;gap:4px;padding:3px 6px;border-radius:6px;
+    width:82%;background:var(--superficie);font:600 11px var(--f-display)}
+  .th-mini i{width:48%;height:9px;border-radius:8px;background:var(--acento-fondo);color:var(--acento-texto);font:8px/10px var(--f-body)}
+  .th-lite[hidden]{display:none}
+  .th-color input{width:42px;height:28px;cursor:pointer}
+  .th-listo{position:sticky;bottom:-28px;z-index:1;background:var(--superficie);padding:12px 0 calc(28px + env(safe-area-inset-bottom,0px));margin:6px 0 -28px;box-shadow:0 -12px 16px -8px var(--superficie)}
   /* --- Noche estrellada --- */
   /* --- Atardecer --- */
   /* --- Temas claros: base --- */
 .sh-ask{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:9000;background:var(--superficie);color:var(--texto);font:700 14px var(--f-body);border-radius:var(--radio-tarjeta);padding:14px;box-shadow:none;text-align:center}.sh-th{display:flex;gap:6px;justify-content:center;margin:10px 0;flex-wrap:wrap}.sh-th img{width:54px;height:54px;object-fit:cover;border-radius:10px}.sh-b{display:flex;gap:10px;justify-content:center}.sh-b button{border:0;border-radius:var(--radio-chip);padding:10px 20px;font-weight:700;font-family:inherit}.sh-b .si{background:var(--acento-fondo);color:var(--acento-texto)}.sh-b .no{background:var(--superficie-2);color:var(--texto)}
+
+  #novedades{position:fixed;inset:auto 0 0;margin:0 auto;border:1px solid var(--borde);
+    padding-bottom:calc(28px + env(safe-area-inset-bottom,0px))}
+  #novedades::backdrop{background:var(--velo)}
+  #novedades ul{margin:14px 0 18px;padding-left:1.25em;text-align:left}
+  #novedades li+li{margin-top:8px}
   /* ===== Orden: sub-pestañas, puntitos, índice, temporadas ===== */
   .fuera,.oculta{display:none!important}
   .subtabs{position:sticky;top:0;z-index:40;display:flex;gap:5px;align-items:center;overflow-x:auto;scrollbar-width:none;padding:calc(22px + var(--sat,0px)) 62px 12px;min-height:calc(78px + var(--sat,0px));margin:0 calc(50% - 50vw);background:transparent;transition:background-color .25s}
@@ -1801,7 +1848,89 @@
 </head>
 <body class="locked">
 <script>
-try{var t=localStorage.getItem('tema')||'vino',b=document.body;if(t==='auto'){b.setAttribute('data-tema-auto','');t=matchMedia('(prefers-color-scheme: dark)').matches?'vino':'minimal'}if(t!=='vino')b.dataset.t=t;if(/^(pastel|minimal|lavanda|durazno)$/.test(t))b.classList.add('light')}catch(e){}
+/* Corre antes de pintar y también lo usa el selector. */
+const temaMotor=(()=>{
+  const parejas=[['vino','pastel'],['noche','minimal'],['galaxia','lavanda'],['atardecer','durazno'],
+    ['oceano','oceano-claro'],['bosque','bosque-claro']];
+  const claros=parejas.map(([,claro])=>claro);
+  const sistema=matchMedia('(prefers-color-scheme: dark)');
+  const color=c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)?c.toLowerCase():'#e85d84';
+  const valido=t=>t==='auto'||t==='propio'||parejas.some(p=>p.includes(t));
+  const leer=()=>{
+    try{
+      const t=localStorage.getItem('tema');
+      return {t:valido(t)?t:'vino',par:localStorage.getItem('tema-par')==='1',c:color(localStorage.getItem('tema-color'))};
+    }catch(e){return {t:'vino',par:false,c:color()}}
+  };
+  function resolver({t,par},oscuro=sistema.matches){
+    if(t==='auto')return oscuro?'vino':'minimal';
+    const pareja=par&&parejas.find(p=>p.includes(t));
+    return pareja?pareja[oscuro?0:1]:t;
+  }
+  const rgbHex=c=>c.slice(1).match(/../g).map(x=>parseInt(x,16)/255);
+  function tono(c){
+    const [r,g,b]=rgbHex(color(c)), max=Math.max(r,g,b), min=Math.min(r,g,b), d=max-min;
+    if(!d)return [0,0];
+    const h=max===r?(g-b)/d:max===g?(b-r)/d+2:(r-g)/d+4;
+    return [(h*60+360)%360,100*d/(1-Math.abs(max+min-1))];
+  }
+  function rgbHsl([h,s,l]){
+    const a=s/100*Math.min(l/100,1-l/100);
+    return [0,8,4].map(n=>{
+      const k=(n+h/30)%12;
+      return l/100-a*Math.max(-1,Math.min(k-3,9-k,1));
+    });
+  }
+  const luminancia=rgb=>rgb.reduce((sum,v,i)=>sum+[.2126,.7152,.0722][i]*(v<=.04045?v/12.92:((v+.055)/1.055)**2.4),0);
+  const contraste=(a,b)=>(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+  const css=([h,s,l])=>`hsl(${h} ${s}% ${l}%)`;
+  function paleta(c,claro){
+    const [h,s]=tono(c);
+    const muestra=(sMax,l)=>[h,Math.min(s,sMax),l];
+    const fondo=muestra(34,claro?89:12), superficie=muestra(30,claro?98:22);
+    const segunda=muestra(28,claro?93:26);
+    const lum=x=>luminancia(rgbHsl(x));
+    const sobre=(t, fondos, paso)=>{
+      while(t[2]>0&&t[2]<100&&fondos.some(f=>contraste(lum(t),lum(f))<4.55))t[2]+=paso;
+      return t;
+    };
+    const fondos=[fondo,superficie,segunda], paso=claro?-1:1;
+    const texto=sobre(muestra(22,claro?23:95),fondos,paso);
+    const suave=sobre(muestra(24,claro?44:68),fondos,paso);
+    const acento=sobre(muestra(78,claro?36:66),fondos,paso);
+    const acentoFondo=sobre(muestra(72,claro?42:34),[[0,0,98]],-1);
+    const valores={fondo,superficie,'superficie-2':segunda,texto,'texto-suave':suave,acento,
+      'acento-fondo':acentoFondo,'acento-texto':[0,0,98],borde:muestra(26,claro?62:42),
+      dorado:sobre([40,55,claro?34:76],fondos,paso),
+      'exito-texto':sobre([145,38,claro?32:72],fondos,paso),
+      'peligro-texto':sobre([350,60,claro?38:74],fondos,paso)};
+    const vars=Object.fromEntries(Object.entries(valores).map(([k,v])=>['--'+k,css(v)]));
+    vars['--fondo-imagen']='none';
+    const barra='#'+rgbHsl(fondo).map(v=>Math.round(v*255).toString(16).padStart(2,'0')).join('');
+    return {vars,barra};
+  }
+  let estilosPropios=[];
+  const esClaro=(t,par)=>claros.includes(t)||(t==='propio'&&par&&!sistema.matches);
+  function aplicar(b,estado,t=resolver(estado)){
+    const claro=esClaro(t,estado.par);
+    const propio=t==='propio'?paleta(estado.c,claro):null;
+    b.toggleAttribute('data-tema-auto',estado.t==='auto');
+    if(t==='vino')delete b.dataset.t;else b.dataset.t=t;
+    b.classList.toggle('light',claro);
+    if(propio){
+      estilosPropios=Object.keys(propio.vars);
+      for(const [k,v] of Object.entries(propio.vars))b.style.setProperty(k,v);
+    }else if(estilosPropios.length){
+      for(const k of estilosPropios)b.style.removeProperty(k);
+      estilosPropios=[];
+    }
+    return propio;
+  }
+  const inicial=leer();
+  const propio=aplicar(document.body,inicial);
+  if(propio)document.querySelector('meta[name=theme-color]').content=propio.barra;
+  return {color,valido,leer,resolver,paleta,aplicar,esClaro,sistema};
+})();
 </script>
 <div id="lock" class="booting">
   <div id="slowMsg" role="status"><i class="boot-dot" aria-hidden="true"></i>Abriendo Nuestro lugar…</div>
@@ -2683,6 +2812,7 @@ try{var t=localStorage.getItem('tema')||'vino',b=document.body;if(t==='auto'){b.
 </nav>
 
 <script>
+const ARRANQUE_INICIO=performance.now();
 const PV_MODE=/[?&]pv=1\b/.test(location.search);
 /* Vista previa «así lo ve Ale» (iframe del editor): solo lectura, sin escribir nada ni avisar */
 if(PV_MODE){try{
@@ -2845,35 +2975,63 @@ function photoBatchResult(status,done,total,failed,retry,note=''){
   status.append(' ',b);
 }
 /* ====== Temas ====== */
-const sistemaOscuro=matchMedia('(prefers-color-scheme: dark)');
-let temaActivo;
-const TEMAS=[['auto','Automático',null,'linear-gradient(90deg,var(--superficie) 50%,var(--acento-fondo) 50%)','var(--borde)'],['vino','Vino','#5a1430','radial-gradient(circle at 50% 0,#7a1d40,#2a0a18)','rgba(255,255,255,.18)'],
-  ['noche','Noche estrellada','#141a3a','radial-gradient(circle at 50% 0,#2b2f6b,#070a1c)','rgba(207,200,255,.3)'],
-  ['atardecer','Atardecer','#a8475f','linear-gradient(180deg,#a8475f,#8a3560,#5a2358)','rgba(255,255,255,.35)'],
-  ['pastel','Rosa pastel','#fde3ea','linear-gradient(180deg,#fff6f0,#f8d3df)','#fff'],
-  ['minimal','Minimalista','#faf8f7','#faf8f7','#fff'],
-  ['oceano','Océano','#0e3349','radial-gradient(circle at 50% 0,#1d5f7a,#04141f)','rgba(191,233,255,.3)'],
-  ['bosque','Bosque','#173323','radial-gradient(circle at 50% 0,#2f5a3f,#08140d)','rgba(205,232,200,.3)'],
-  ['galaxia','Galaxia','#24123f','radial-gradient(circle at 50% 0,#4b2a7a,#0b0516)','rgba(226,200,255,.3)'],
-  ['lavanda','Lavanda','#e6dcff','linear-gradient(180deg,#f7f2ff,#dccffb)','#fff'],
-  ['durazno','Durazno','#ffe3cc','linear-gradient(180deg,#fff6ee,#ffc9a8)','#fff']];
-function applyTema(t){
-  temaActivo=t;
-  document.body.toggleAttribute('data-tema-auto',t==='auto');
-  if(t==='auto')t=sistemaOscuro.matches?'vino':'minimal';
-  if(!TEMAS.some(x=>x[0]===t))t='vino';
-  if(t==='vino')delete document.body.dataset.t; else document.body.dataset.t=t;
-  document.body.classList.toggle('light',['pastel','minimal','lavanda','durazno'].includes(t));
-  const m=document.querySelector('meta[name=theme-color]'); if(m)m.content=TEMAS.find(x=>x[0]===t)[2];
-  // en la app: barra de arriba y de abajo del mismo color que el tema
-  const BAR={vino:['#5e1532','#1e0610',0,0],noche:['#232860','#070a1c',0,0],atardecer:['#a8475f','#2b0f33',0,0],pastel:['#fff6f0','#f8d3df',1,1],minimal:['#faf8f7','#faf8f7',1,1],oceano:['#174e66','#04141f',0,0],bosque:['#274c35','#08140d',0,0],galaxia:['#3e2266','#0b0516',0,0],lavanda:['#f7f2ff','#dccffb',1,1],durazno:['#fff6ee','#ffc9a8',1,1]}[t];
-  if(t==='vino'&&temaActivo!=='auto'&&document.body.classList.contains('night')){BAR[0]='#3a1f5c';BAR[1]='#0c0514';if(m)m.content='#3a1f5c'}
-  try{const A=window.AndroidApp;if(BAR&&A&&A.setEdge){
-    A.setEdge(BAR[1],!!BAR[2],!!BAR[3]);const i=+A.statusInset()||0;if(i>0)document.documentElement.style.setProperty('--sat',i+'px')
-  }}catch(e){}
+const TEMAS=[
+  ['auto','Automático'],['propio','Tu color'],
+  ['vino','Vino'],['noche','Noche estrellada'],['atardecer','Atardecer'],
+  ['oceano','Océano'],['bosque','Bosque'],['galaxia','Galaxia'],
+  ['pastel','Rosa pastel'],['minimal','Minimalista'],['lavanda','Lavanda'],
+  ['durazno','Durazno'],['oceano-claro','Océano claro'],['bosque-claro','Bosque claro']
+];
+const BAR={
+  vino:['#5a1430','#1e0610',false], noche:['#141a3a','#070a1c',false],
+  atardecer:['#a8475f','#2b0f33',false], pastel:['#fde3ea','#f8d3df',true],
+  minimal:['#faf8f7','#faf8f7',true], oceano:['#0e3349','#04141f',false],
+  bosque:['#173323','#08140d',false], galaxia:['#24123f','#0b0516',false],
+  lavanda:['#e6dcff','#dccffb',true], durazno:['#ffe3cc','#ffc9a8',true],
+  'oceano-claro':['#deedf0','#deedf0',true], 'bosque-claro':['#e0eddf','#e0eddf',true]
+};
+let temaGuardado=temaMotor.leer(), temaBorrador=null, temaNoche=false;
+let temaActivo, temaPintado, temaCambioTimer;
+const temaSinMovimiento=matchMedia('(prefers-reduced-motion: reduce)');
+function applyTema(animar=true){
+  const estado=temaBorrador||temaGuardado;
+  temaActivo=estado.t;
+  const t=temaNoche&&!temaBorrador&&!estado.par&&temaActivo!=='auto'&&temaActivo!=='propio'
+    ?'noche':temaMotor.resolver(estado);
+  const vinoNoche=t==='vino'&&temaActivo!=='auto'&&document.body.classList.contains('night');
+  const firma=t==='propio'?t+estado.c+temaMotor.esClaro(t,estado.par):t+vinoNoche;
+  const html=document.documentElement;
+  if(animar&&firma!==temaPintado&&!html.classList.contains('lite')&&!temaSinMovimiento.matches){
+    html.classList.add('tema-cambio');
+    clearTimeout(temaCambioTimer);
+    temaCambioTimer=setTimeout(()=>html.classList.remove('tema-cambio'),400);
+  }
+  temaPintado=firma;
+  const propio=temaMotor.aplicar(document.body,estado,t);
+  const [meta,barra,claro]=propio?[propio.barra,propio.barra,temaMotor.esClaro(t,estado.par)]
+    :vinoNoche?['#3a1f5c','#0c0514',false]:BAR[t];
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=meta;
+  try{
+    const A=window.AndroidApp;
+    if(A?.setEdge){
+      A.setEdge(barra,claro,claro);
+      const i=+A.statusInset()||0;
+      if(i>0)html.style.setProperty('--sat',i+'px');
+    }
+  }catch(e){}
 }
-sistemaOscuro.addEventListener('change',()=>{if(temaActivo==='auto')applyTema('auto')});
-try{applyTema(localStorage.getItem('tema')||'vino')}catch(e){}
+function guardarTema(estado){
+  temaGuardado=estado;
+  temaNoche=false;
+  if(!PV_MODE)try{
+    localStorage.setItem('tema',estado.t);
+    localStorage.setItem('tema-par',estado.par?'1':'0');
+    localStorage.setItem('tema-color',estado.c);
+  }catch(e){}
+  applyTema();
+}
+temaMotor.sistema.addEventListener('change',()=>applyTema());
+applyTema(false);
 // nombre visible de una versión de la app (1.0.0.N; las viejas como vNN). Global: lo usan la tarjeta de versiones y el editor
 function VER_NAME(vc, vn){return vc==='old'?'muy vieja':vn||(vc==='web'?'navegador (sin app)':'v'+vc)}
 // quién mira (la única regla): global para que la usen boot(), el arranque y el respaldo automático
@@ -3370,6 +3528,7 @@ galRender();
 })();
 
 /* ====== Candado ====== */
+const overlaysCandado='.lb.open,.modal.open,.secret.open,.credits.open';
 (function(){
   const CODE=String(C.pin||'').padStart(4,'0'), lock=document.getElementById('lock'), pad=document.getElementById('pad'), dots=document.querySelectorAll('#pinDots i'), msg=document.getElementById('pinMsg');
   const MAX=5, WAIT=5*60*1000, IDLE=5*60*1000, AWAY=2*60*1000;
@@ -3433,7 +3592,7 @@ galRender();
   /* ---- Volver a bloquear si se deja sin usar o al regresar de otra app ---- */
   function relock(){
     if(PV_MODE||!open||!document.getElementById('lock'))return; open=false; v=''; paint();
-    document.querySelectorAll('.lb.open,.modal.open,.secret.open,.credits.open').forEach(e=>e.classList.remove('open'));
+    document.querySelectorAll(overlaysCandado).forEach(e=>e.classList.remove('open'));
     msg.textContent='';
     lock.style.display=''; void lock.offsetWidth; lock.classList.remove('out'); document.body.classList.add('locked'); checkWait(); setTimeout(askBio,400);
   }
@@ -3452,7 +3611,7 @@ galRender();
   const b=document.getElementById('logoutBtn'); b.style.display=''; b.textContent='Cerrar sesión en este dispositivo';
   b.onclick=()=>{
     confirmAction(b,'Cerrar sesión',()=>{
-      try{Object.keys(localStorage).filter(k=>/^(app-key|planes-cache|aprender-cache|notas-cache|notas-visto|racha-|animo-cache|preguntas-cache|deseos-cache|data-cache|rs-visto|versiones-cache|ver-latest|botella-cache|debo-cache|elige-cache|corazones-cache|dibujos-cache|dw-visto|sellos-cache|fotoreto-cache|probable-cache|fotocom-cache|fc-visto|dt-visto-|detalles-cache|pend-quitados|actividad-cache|act-visto|act-desde|insignias-cache|insig-init|hoy-visto|especiales-cache|sv-av-|an-av-|prefs-cache|voz-visto|like-visto|tip-|parajon-cache|cumpleyo-av-|extrano-cache|recetas-cache|cumple-av-|diario-cache|retos-cache|voz-cache|pelis-cache|cm-av-|eventos-cache|canciones-cache|juegos-cache|yo-soy|av-last-|fotos-ale-cache|gh-token|gh-repo|pin-fails|pin-until|vales-ale-|abrela-ale-|lista-ale-)/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}
+      try{Object.keys(localStorage).filter(k=>/^(app-key|planes-cache|aprender-cache|notas-cache|notas-visto|racha-|animo-cache|preguntas-cache|deseos-cache|data-cache|rs-visto|versiones-cache|ver-latest|botella-cache|debo-cache|elige-cache|corazones-cache|dibujos-cache|dw-visto|sellos-cache|fotoreto-cache|probable-cache|fotocom-cache|fc-visto|dt-visto-|detalles-cache|pend-quitados|actividad-cache|act-visto|act-desde|insignias-cache|insig-init|hoy-visto|especiales-cache|sv-av-|an-av-|prefs-cache|tema-cache|tema-compartido-u|voz-visto|like-visto|tip-|parajon-cache|cumpleyo-av-|extrano-cache|recetas-cache|cumple-av-|diario-cache|retos-cache|voz-cache|pelis-cache|cm-av-|eventos-cache|canciones-cache|juegos-cache|yo-soy|av-last-|fotos-ale-cache|gh-token|gh-repo|pin-fails|pin-until|vales-ale-|abrela-ale-|lista-ale-)/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}
       try{sessionStorage.clear()}catch(e){}
       try{if(window.AndroidApp){window.AndroidApp.relink();return}}catch(e){}
       location.replace(location.pathname);
@@ -3511,6 +3670,8 @@ const WHENS=C.abrela.map(o=>[o.emoji,FILL(o.cuando),FILL(o.texto)]);
 })();
 
 /* ====== Mensaje del día ====== */
+let terminarBienvenida;
+const bienvenidaLista=new Promise(resolve=>{terminarBienvenida=resolve});
 (function(){
   const D=(C.mensajesDia.length?C.mensajesDia:['Te quiero']).map(FILL), now=new Date();
   const doy=Math.floor((now-new Date(now.getFullYear(),0,0))/86400000);
@@ -3523,14 +3684,14 @@ const WHENS=C.abrela.map(o=>[o.emoji,FILL(o.cuando),FILL(o.texto)]);
   document.getElementById('hoyFix').textContent=FILL(C.mensajeFijo||'Te amo mucho {ella}, y siempre estaré para ti en todo momento.');
   document.getElementById('hoySign').textContent=SIGN;
   let shown=false;
-  const close=()=>{if(!ov.classList.contains('open'))return;ov.classList.add('out');setTimeout(()=>{ov.classList.remove('open','out');if(ov.dataset.bell){delete ov.dataset.bell;window.dispatchEvent(new Event('bellClosed'))}else window.dispatchEvent(new Event('hoyClosed'))},480)};
+  const close=()=>{if(!ov.classList.contains('open'))return;ov.classList.add('out');setTimeout(()=>{ov.classList.remove('open','out');if(ov.dataset.bell){delete ov.dataset.bell;window.dispatchEvent(new Event('bellClosed'))}else window.dispatchEvent(new Event('hoyClosed'));terminarBienvenida()},480)};
   window.addEventListener('unlocked',()=>{if(VIEWER()!=='yo')avisar(`👀 ${C.ella} entró a nuestra app`,'entrada');if(shown)return;shown=true;
     // la pantalla del mensaje sale solo la primera vez de cada día
     // …o cuando Jon la reinicia desde el editor
     /* interruptores del editor «pantalla del día al abrir» (C.pantallaDia.ella / .yo; ausente = activado). La vista previa no cambia. */
-    if(!PV_MODE&&C.pantallaDia&&C.pantallaDia[VIEWER()==='yo'?'yo':'ella']===false){setTimeout(()=>window.dispatchEvent(new Event('hoyClosed')),600);return}
+    if(!PV_MODE&&C.pantallaDia&&C.pantallaDia[VIEWER()==='yo'?'yo':'ella']===false){setTimeout(()=>{window.dispatchEvent(new Event('hoyClosed'));terminarBienvenida()},600);return}
     const k=DK(MXD()), rc=String(CUTOF('rhoy')); let seen='',sr='0'; try{seen=localStorage.getItem('hoy-visto')||'';sr=localStorage.getItem('hoy-visto-r')||'0'}catch(e){}
-    if(seen===k&&sr===rc)return;
+    if(seen===k&&sr===rc){terminarBienvenida();return}
     try{localStorage.setItem('hoy-visto',k);localStorage.setItem('hoy-visto-r',rc)}catch(e){}
     setTimeout(()=>{ov.classList.add('open');burst(35)},500)});
   document.getElementById('hoyBtn').onclick=close;
@@ -3797,7 +3958,7 @@ makeBoard({avTipo:'aprender',avNew:'📚 '+C.ella+' quiere que aprendamos:',avDo
   else if(h>=12&&h<19)cls='';
   else cls='night';
   if(cls)document.body.classList.add(cls);
-  if(cls==='night'&&!document.body.dataset.t&&temaActivo!=='auto')try{applyTema('vino')}catch(e){}
+  if(cls==='night'&&!document.body.dataset.t&&temaActivo!=='auto')try{applyTema()}catch(e){}
 })();
 
 /* ====== Polaroid que se revela (foto al azar de la galería) ====== */
@@ -4675,7 +4836,6 @@ let indexNotes=()=>[];
   const night=()=>{if(!enabled())return false;const h=MXD().getHours();return h>=23||h<5};
   const key=()=>{const d=MXD();if(d.getHours()<5)d.setDate(d.getDate()-1);return 'noche-off-'+DK(d)};
   const off=()=>{try{return localStorage.getItem(key())==='1'}catch(e){return false}};
-  const tema=()=>{try{return localStorage.getItem('tema')||'vino'}catch(e){return 'vino'}};
   let on=null;
   function apply(){
     const n=night()&&!off(); box.hidden=!night();
@@ -4684,7 +4844,7 @@ let indexNotes=()=>[];
       document.getElementById('niteT').textContent=`🌙 Buenas noches, ${ella?C.ella:C.yo}`;
       document.getElementById('niteM').textContent=ella?(L.length?FILL(L[doy%L.length]):'Descansa mucho, mi amor 💤'):`Descansa mucho, ${C.yo}. Mañana es otro día bonito 💙`;
       document.getElementById('niteOff').textContent=off()?'Volver al modo noche':'Ver con mi tema';}
-    if(n===on)return; on=n; const t=tema(); applyTema(n&&t!=='auto'?'noche':t);
+    if(n===on)return; on=n; temaNoche=n; applyTema();
   }
   document.getElementById('niteOff').onclick=()=>{try{off()?localStorage.removeItem(key()):localStorage.setItem(key(),'1')}catch(e){}on=null;apply()};
   apply(); setInterval(()=>{if(!document.hidden)apply()},60000); document.addEventListener('visibilitychange',()=>{if(!document.hidden)apply()});
@@ -5139,7 +5299,7 @@ let indexNotes=()=>[];
 
 /* ====== Aviso de versión nueva de la app (por si el de la app no salió) ====== */
 (function(){
-  const A=window.AndroidApp; if(!A)return;
+  const A=window.AndroidApp; if(PV_MODE||!A)return;
   const url=APK_URL(VIEWER());
   const show=label=>{const bar=document.getElementById('updBar');
     const title=label?'Hay una versión nueva de la app ('+label+')':'Hay una versión nueva de la app';
@@ -5189,9 +5349,14 @@ let indexNotes=()=>[];
       box.innerHTML=A?`<div class="ver ver-ella">${row('Tu app',`<b>${esc(myLabel(mv))}</b>${st(mv)}`)}<div class="ver-btns"><button type="button" class="ver-chk">Buscar actualización</button></div><div class="ver-msg"></div>${lastUpd()}</div>`:'';
       const c2=box.querySelector('.ver-chk'); if(c2)c2.onclick=()=>chk(true);
       if(A&&latest&&num(mv)<latest)showUpdate(); return}
+    const tiempos=leerArranques().map(duracionArranque).sort((a,b)=>a-b), mitad=Math.floor(tiempos.length/2);
+    const mediana=tiempos.length%2?tiempos[mitad]:(tiempos[mitad-1]+tiempos[mitad])/2;
+    const abre=ms=>row('Abre en',Number.isFinite(ms)&&ms>=0?`<b>${(ms/1000).toFixed(1)} s</b>`:'—');
     box.innerHTML=`<div class="ver"><div class="ver-h">Versiones de la app</div>
       ${row('Tú',`<b>${esc(myLabel(mv))}</b>${st(mv)}`)}
+      ${abre(mediana)}
       ${row(esc(nm(oth)),o?`<b>${esc(VER_NAME(o.v,o.n))}</b>${st(o.v)}`:'<b>todavía no se sabe</b>',o?'visto el '+fmtDia(o.u)+' a las '+fmtHora(o.u):'')}
+      ${abre(o?.ms)}
       ${hbl}
       ${latest?row('La más nueva',`<b>${esc(VER_NAME(latest,latestName))}</b>`):''}
       ${A&&latest&&num(mv)<latest?`<a class="ver-upd" href="${url(me)}" target="_blank" rel="noopener">Actualizar mi app</a>`:''}
@@ -5211,7 +5376,7 @@ let indexNotes=()=>[];
   async function ask(){
     if(Date.now()<askUntil)return;
     const tp=(AV.ntfyElla||'').trim();
-    if(!tp){askMsg='Primero configura los avisos de '+nm(oth)+' en Editar → Avisos';askTick();return}
+    if(!tp){askMsg='Primero configura los avisos de '+nm(oth)+' en Editar → Avisos a tu celular';askTick();return}
     askUntil=Date.now()+60000;askMsg='Enviando…';askTick();
     try{await NTFY({topic:tp,title:'Actualiza nuestra app',message:C.yo+' te pide que actualices la app. Toca aquí y se descarga la versión nueva',tags:['love_letter'],priority:5,claro:true,click:location.origin+location.pathname+'?ir=actualizar'});askMsg='Aviso enviado a '+nm(oth)}
     catch(e){askUntil=0;askMsg='No se pudo enviar el aviso. Revisa tu internet e intenta otra vez.'}
@@ -5241,12 +5406,21 @@ let indexNotes=()=>[];
     if(m2)m2.textContent='Hay una nueva ('+label+'). Se está descargando: ábrela e instálala encima, no se borra nada.';
     location.href=url(me)}
   const mv=mine(), mn=myName();
-  if(!PV_MODE)setTimeout(()=>{
+  if(!PV_MODE)setTimeout(async ()=>{
+    let limite;
+    const muestra=await Promise.race([
+      arranqueListo,
+      new Promise(resolve=>{limite=setTimeout(resolve,60000)})
+    ]);
+    clearTimeout(limite);
     const ex=S.all().find(x=>x.id===me), t=Date.now();
     if(!ex||ex.x||ex.v!==mv||(ex.n||'')!==mn||t-(ex.u||0)>6*3600e3){
-      if(ex){Object.assign(ex,{v:mv,n:mn,x:0,u:t});S.save()}else S.add({id:me,v:mv,n:mn,a:t,u:t})
+      const cambios={v:mv,n:mn,x:0,u:t};
+      if(muestra&&Number.isFinite(duracionArranque(muestra)))cambios.ms=Math.round(duracionArranque(muestra));
+      if(ex){Object.assign(ex,cambios);S.save()}else S.add({id:me,a:t,...cambios})
     }
   },2500);
+  if(!PV_MODE)arranqueListo.then(render);
   if(!latest)fetch('dl/version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(!latest&&j&&+j.vc){saveLatest(+j.vc,j.vn||'');render()}}).catch(()=>{});
   render();
 })();
@@ -5352,22 +5526,144 @@ let indexNotes=()=>[];
 /* ====== Selector de tema ====== */
 (function(){
   const hero=document.getElementById('inicio'); if(!hero)return;
+  const campos=['t','c','par'];
+  const mismoTema=(a,b)=>campos.every(k=>a[k]===b[k]);
+  let temaVisto=0;
+  try{temaVisto=+localStorage.getItem('tema-compartido-u')||0}catch(e){}
+  const entrada=()=>S.all().find(x=>x.id==='tema');
+  const temaCompartido=()=>!PV_MODE&&entrada()?.on===true;
+  const estadoRemoto=x=>({t:x.t,c:temaMotor.color(x.c),par:typeof x.par==='boolean'?x.par:temaGuardado.par});
+  const S=SHARED('tema.bin','t','tema-cache',4,actualizarTema,{readOnly:PV_MODE});
+  function actualizarTema(){
+    if(PV_MODE)return;
+    const x=entrada();
+    if(x&&Number.isFinite(x.u)&&x.u>temaVisto){
+      temaVisto=x.u;
+      try{localStorage.setItem('tema-compartido-u',String(temaVisto))}catch(e){}
+      if(x.on&&x.w!==VIEWER()&&['yo','ella'].includes(x.w)&&temaMotor.valido(x.t)){
+        const estado=estadoRemoto(x);
+        if(!mismoTema(estado,temaGuardado)){
+          guardarTema(estado);
+          const aviso=h('div',{class:'ins-pop',role:'status'},(x.w==='yo'?C.yo:C.ella)+' cambió el tema');
+          document.body.append(aviso);
+          setTimeout(()=>aviso.remove(),3200);
+        }
+      }
+    }
+    if(!compartirEditado)compartir.checked=temaCompartido();
+    if(temaBorrador){
+      for(const k of campos)if(!editados.has(k))temaBorrador[k]=temaGuardado[k];
+      par.checked=temaBorrador.par;
+      color.value=temaBorrador.c;
+      applyTema();
+      pintar();
+    }
+  }
+  function publicarTema(on,estado){
+    if(PV_MODE||!GG.on)return;
+    const x=entrada();
+    if(on===temaCompartido()&&(!on||mismoTema(estado,estadoRemoto(x))))return;
+    const u=Math.max(Date.now(),(x?.u||0)+1,temaVisto+1);
+    const valores={on,...estado,u,w:VIEWER()};
+    if(x){Object.assign(x,valores);S.save()}
+    else S.add({id:'tema',a:u,...valores});
+  }
   const b=document.createElement('button'); b.className='th-btn'; buttonIcon(b,'tema','Cambiar tema',20); hero.append(b);
   const sh=document.createElement('div'); sh.className='th-sheet';
-  sh.innerHTML='<div class="th-box"><h3>Elige un tema</h3><p>se queda guardado en este celular</p><div class="th-grid"></div><div class="th-sub">Este celular</div><label class="th-lite"><span><b>Modo ligero</b><small>más rápido en celulares sencillos: menos efectos y animaciones</small></span><input type="checkbox"></label><div class="th-out"></div><button class="btn small" style="margin-top:16px">Listo</button></div>';
+  sh.innerHTML=`<div class="th-box" role="dialog" aria-label="Elige un tema">
+    <h3>Elige un tema</h3>
+    <div class="th-grid th-principales"></div>
+    <label class="th-lite th-color" hidden><b>Elige tu color</b><input type="color"></label>
+    <h4 class="th-grupo">Oscuros</h4><div class="th-grid th-oscuros"></div>
+    <h4 class="th-grupo">Claros</h4><div class="th-grid th-claros"></div>
+    <label class="th-lite"><b>Cambiar con el modo claro/oscuro del celular</b><input class="th-par" type="checkbox"></label>
+    <label class="th-lite th-compartir"><b>Usar el mismo tema los dos</b><input type="checkbox"></label>
+    <label class="th-lite"><span><b>Modo ligero</b><small>más rápido en celulares sencillos: menos efectos y animaciones</small></span><input class="th-ligero" type="checkbox"></label>
+    <div class="th-out"></div>
+    <div class="th-listo"><button class="btn small" type="button">Listo</button></div>
+  </div>`;
   {const vb=document.getElementById('verBox'),w=sh.querySelector('.th-out');if(vb&&w&&!vb.classList.contains('oculta'))w.before(vb)}
   {const lb=document.getElementById('logoutBtn'),w=sh.querySelector('.th-out');if(lb&&w){const p=lb.parentNode;w.append(lb);if(p&&!p.children.length)p.remove()}}
-  {const lc=sh.querySelector('.th-lite input');const sync=()=>{lc.checked=document.documentElement.classList.contains('lite')};sync();window.addEventListener('lite',sync);
+  {const lc=sh.querySelector('.th-ligero');const sync=()=>{lc.checked=document.documentElement.classList.contains('lite')};sync();window.addEventListener('lite',sync);
    lc.onchange=()=>{try{localStorage.setItem('modo-ligero',lc.checked?'1':'0')}catch(e){}window.LITE=lc.checked;document.documentElement.classList.toggle('lite',lc.checked)}}
   document.body.append(sh);
-  const grid=sh.querySelector('.th-grid'), cur=()=>{try{return localStorage.getItem('tema')||'vino'}catch(e){return 'vino'}};
-  let previewTema;
-  function paint(){grid.innerHTML='';TEMAS.forEach(([k,n,,bg,c])=>{const o=document.createElement('button');o.className='th-op'+((previewTema||cur())===k?' sel':'');
-    o.innerHTML=`<i style="background:${bg};--c:${c};border:1px solid var(--borde)"></i>${n}`;
-    o.onclick=()=>{if(PV_MODE)previewTema=k;else try{localStorage.setItem('tema',k)}catch(e){}applyTema(k);paint()};grid.append(o)})}
-  b.onclick=()=>{paint();sh.classList.add('open')};
+  const par=sh.querySelector('.th-par'), color=sh.querySelector('.th-color input');
+  const compartir=sh.querySelector('.th-compartir input'), listo=sh.querySelector('.th-listo button');
+  compartir.closest('label').hidden=PV_MODE||!GG.on;
+  const editados=new Set();
+  let compartirEditado=false;
+  compartir.onchange=()=>{compartirEditado=true};
+  const opciones=TEMAS.map(([t,n])=>{
+    const o=document.createElement('button');
+    o.type='button';
+    o.className='th-op';
+    o.innerHTML='<span class="th-cover" aria-hidden="true"><span class="th-mini">Ale &amp; Jon<i></i></span></span>';
+    o.setAttribute('aria-label',n);
+    o.append(n);
+    const portada=o.firstElementChild;
+    const grupo=t==='auto'||t==='propio'?'principales':temaMotor.esClaro(t)?'claros':'oscuros';
+    sh.querySelector('.th-'+grupo).append(o);
+    o.onclick=()=>{editados.add('t');temaBorrador.t=t;applyTema();pintar()};
+    return {t,o,portada};
+  });
+  function pintar(){
+    color.closest('label').hidden=temaBorrador.t!=='propio';
+    for(const {t,o,portada} of opciones){
+      const seleccionado=t===temaBorrador.t;
+      o.classList.toggle('sel',seleccionado);
+      o.setAttribute('aria-pressed',String(seleccionado));
+      portada.dataset.t=temaMotor.resolver({t,par:false});
+      if(t==='propio'){
+        const {vars}=temaMotor.paleta(temaBorrador.c,temaMotor.esClaro(t,temaBorrador.par));
+        for(const [k,v] of Object.entries(vars))portada.style.setProperty(k,v);
+      }
+    }
+  }
+  par.onchange=()=>{editados.add('par');temaBorrador.par=par.checked;applyTema();pintar()};
+  color.oninput=()=>{editados.add('c');temaBorrador.c=temaMotor.color(color.value);applyTema();pintar()};
+  temaMotor.sistema.addEventListener('change',()=>{if(temaBorrador)pintar()});
+  function abrir(){
+    if(temaBorrador)return;
+    temaBorrador={...temaGuardado};
+    par.checked=temaBorrador.par;
+    color.value=temaBorrador.c;
+    editados.clear();
+    compartirEditado=false;
+    compartir.checked=temaCompartido();
+    pintar();
+    sh.classList.add('open');
+    sh.querySelector('.th-box').scrollTop=0;
+    {const bx=sh.querySelector('.th-box');bx.tabIndex=-1;bx.focus({preventScroll:true})}
+  }
+  function cerrar(confirmar=false){
+    if(!temaBorrador)return;
+    const estado={...temaGuardado};
+    for(const k of editados)estado[k]=temaBorrador[k];
+    const cambioTema=!mismoTema(estado,temaGuardado);
+    const on=compartirEditado?compartir.checked:temaCompartido();
+    temaBorrador=null;
+    sh.classList.remove('open');
+    if(confirmar&&cambioTema)guardarTema(estado);
+    else applyTema();
+    if(confirmar&&(cambioTema||on!==temaCompartido()))publicarTema(on,estado);
+  }
+  b.onclick=()=>{
+    if(temaBorrador)return;
+    if(!history.state?.hojaTema)history.pushState({...history.state,hojaTema:true},'');
+    abrir();
+  };
+  function salir(confirmar){
+    cerrar(confirmar);
+    if(history.state?.hojaTema)history.back();
+  }
+  window.addEventListener('popstate',e=>{if(e.state?.hojaTema)abrir();else cerrar()});
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&temaBorrador&&!e.defaultPrevented){e.preventDefault();salir(false)}
+  });
   window.TEMA_OPEN=b.onclick; b.style.display='none';
-  sh.addEventListener('click',e=>{if(e.target===sh||e.target.classList.contains('btn'))sh.classList.remove('open')});
+  sh.addEventListener('click',e=>{if(e.target===sh)salir(false)});
+  listo.onclick=()=>salir(true);
+  actualizarTema();
 })();
 
 /* ====== App de Android: recibe su nombre secreto de avisos ====== */
@@ -8435,6 +8731,59 @@ function REACT(btn,x,w,save,what){
     draw();
   };
 })();
+/* ====== Novedades después de la bienvenida ====== */
+(function(){
+  if(estadoNovedades==='omitir')return;
+  const marcar=()=>LS.set('novedades-v',String(NOVEDADES_V));
+  if(estadoNovedades==='primera'){marcar();return}
+  const jon=VIEWER()==='yo';
+  const nombre=jon?C.yo:C.ella;
+  const novedades=[
+    'Busca mensajes y cartas: toca la lupa de arriba y escribe una palabra.',
+    'Nuevos temas: agrupados en oscuros y claros, uno con tu color, y pueden cambiar solos con el modo del celular.',
+    jon&&'Tu app guarda un respaldo cada semana y en el editor puedes ver versiones anteriores.',
+    window.AndroidApp&&'Si llegan varios avisos, ahora se juntan en uno.'
+  ].filter(Boolean);
+  const abiertos=overlaysCandado+', dialog[open], [role="dialog"].open, #hoyOv.open, .th-sheet.open, .pr-sheet.open, .pend-ov.open, .idx-ov, .an-ov, .al-ov, .al-big, .celebrate.open';
+  let reintentos=0;
+  function mostrar(){
+    if(Number(LS.get('novedades-v'))>=NOVEDADES_V)return;
+    if(document.hidden||document.body.classList.contains('locked')||document.querySelector(abiertos)){
+      if(reintentos++<10)setTimeout(mostrar,3000);
+      return;
+    }
+    const previo=document.activeElement;
+    const boton=h('button',{type:'button',class:'btn small',autofocus:true},'Entendido');
+    const hoja=h('dialog',{id:'novedades',class:'th-box',role:'dialog','aria-modal':'true','aria-labelledby':'novedades-titulo'},
+      h('h3',{id:'novedades-titulo'},nombre?'Novedades, '+nombre:'Novedades'),
+      h('ul',null,novedades.map(texto=>h('li',null,texto))),boton);
+    const candado=new MutationObserver(()=>{
+      if(document.body.classList.contains('locked'))aceptar();
+    });
+    function cerrar(){
+      candado.disconnect();
+      hoja.close();
+      hoja.remove();
+      window.removeEventListener('popstate',atras);
+      if(!document.body.classList.contains('locked')&&previo?.getClientRects().length)previo.focus({preventScroll:true});
+    }
+    function atras(){if(!history.state?.hojaNovedades)cerrar()}
+    function aceptar(){
+      cerrar();
+      if(history.state?.hojaNovedades)history.back();
+    }
+    boton.onclick=aceptar;
+    hoja.addEventListener('cancel',e=>{e.preventDefault();aceptar()});
+    document.body.append(hoja);
+    hoja.showModal();
+    candado.observe(document.body,{attributes:true,attributeFilter:['class']});
+    if(!history.state?.hojaNovedades)history.pushState({...history.state,hojaNovedades:true},'');
+    window.addEventListener('popstate',atras);
+    marcar();
+  }
+  Promise.all([arranqueListo,bienvenidaLista]).then(mostrar);
+})();
+
 } /* fin de boot() */
 
 /* =====================================================================
@@ -8703,6 +9052,28 @@ function scheduleAutoBackup(){
   document.addEventListener('visibilitychange',schedule);
   navigator.connection?.addEventListener?.('change',schedule);
 }
+function leerArranques(){
+  try{
+    const datos=JSON.parse(localStorage.getItem('arranque-ms')||'[]');
+    if(Array.isArray(datos))return datos.filter(x=>Number.isFinite(x?.boot)&&Number.isFinite(x?.listo)).slice(-10);
+  }catch(e){}
+  return [];
+}
+const duracionArranque=x=>x.boot+x.listo;
+let terminarArranque;
+const arranqueListo=new Promise(resolve=>{terminarArranque=resolve});
+const NOVEDADES_V=1;
+// Revisar antes de que la carga inicial cree su propio caché.
+const estadoNovedades=(()=>{
+  if(PV_MODE||EDIT)return 'omitir';
+  try{
+    const visto=localStorage.getItem('novedades-v');
+    if(Number(visto)>=NOVEDADES_V)return 'omitir';
+    const usoPrevio=Array.from({length:localStorage.length},(_,i)=>localStorage.key(i))
+      .some(k=>k==='tema'||k==='hoy-visto'||k==='arranque-ms'||k?.endsWith('-cache'));
+    return visto===null&&!usoPrevio?'primera':'mostrar';
+  }catch(e){return 'omitir'}
+})();
 let CUR=null;
 (async()=>{
   if(!KEY_B64||!window.crypto||!crypto.subtle){clearTimeout(openingTimer);noKeyScreen('Ábrela desde el link especial que te mandaron');return}
@@ -8710,6 +9081,7 @@ let CUR=null;
   try{remote=await loadContent()}catch(e){clearTimeout(openingTimer);noKeyScreen(e.message==='nodata'?'No pude cargar el contenido. Revisa tu conexión e intenta de nuevo.':'El link no es correcto. Ábrela desde el link especial que te mandaron');return}
   clearTimeout(openingTimer);
   CUR=mergeC(DEFAULTS,remote); DG('contenido listo, cargando fotos');
+  const carga=performance.now()-ARRANQUE_INICIO;
   /* migración silenciosa: el viejo grupo «De Ale» (ocultas['pj-*'] y ocultas.parajon) ya no existe; se borran sus claves (las secciones DUO solo se ocultan con su propia fila) */
   if(CUR.ocultas&&typeof CUR.ocultas==='object'&&!Array.isArray(CUR.ocultas))Object.keys(CUR.ocultas).forEach(k=>{if(k==='parajon'||/^pj-/.test(k))delete CUR.ocultas[k]});
   // no esperamos las fotos: se abre con un marcador y cada foto se pone en cuanto se descifra
@@ -8731,7 +9103,16 @@ let CUR=null;
     return;
   }
   scheduleAutoBackup();
-  try{boot(VIEW);document.getElementById('slowMsg')?.remove();document.getElementById('lock').classList.remove('booting')}catch(e){console.error(e);slowScreen('Algo falló al abrir la página ('+String(e&&e.message||e).slice(0,80)+').');throw e}
+  let bootMs;
+  if(!PV_MODE)window.addEventListener('unlocked',()=>{
+    const desbloqueo=performance.now();
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      const muestra={t:Date.now(),carga,boot:bootMs,listo:performance.now()-desbloqueo,lite:!!window.LITE};
+      try{localStorage.setItem('arranque-ms',JSON.stringify([...leerArranques(),muestra].slice(-10)))}catch(e){}
+      terminarArranque(muestra);
+    }));
+  },{once:true});
+  try{boot(VIEW);bootMs=performance.now()-ARRANQUE_INICIO;document.getElementById('slowMsg')?.remove();document.getElementById('lock').classList.remove('booting')}catch(e){console.error(e);slowScreen('Algo falló al abrir la página ('+String(e&&e.message||e).slice(0,80)+').');throw e}
   setTimeout(lazy,50);
   /* abrir sin internet: service worker solo de la cáscara (no dentro de la app Android, ni en vista previa ni al editar) */
   try{if('serviceWorker' in navigator&&!window.AndroidApp&&!PV_MODE&&!EDIT&&/^https?:$/.test(location.protocol))
@@ -8757,31 +9138,31 @@ const SCHEMA=[
   {t:'Saber si usa la app',special:'actividad'},
   {t:'Nombres, fecha y candado',f:[['ella','Su nombre','text'],['yo','Tu nombre (firma)','text'],['inicio','Fecha en que empezó todo','date'],['pin','Código del candado (4 números)','text']]},
   {g:'Inicio'},
-  {t:'Mensaje del día',sec:'hoy',f:[['pantallaDia.ella','Mostrar a {ella} la pantalla del día al abrir (el mensaje en grande, la primera vez de cada día)','switch'],['pantallaDia.yo','Mostrármela a mí (la pantalla del día al abrir)','switch'],['mensajeFijo','Lo que siempre le aparece abajo del mensaje del día','textarea',2]]},
+  {t:'Mensaje del día',sec:'hoy',f:[['pantallaDia.ella','Mostrar a {ella} el mensaje de hoy en grande la primera vez que desbloquee cada día','switch'],['pantallaDia.yo','Mostrarme el mensaje de hoy en grande la primera vez que desbloquee cada día','switch'],['mensajeFijo','Texto debajo del mensaje en la pantalla del día','textarea',2]]},
   {t:'Horóscopo del amor',sec:'horoscopo',f:[['horoscopo','Predicciones (salen dos distintas cada día; puedes usar {ella} y {yo})','list']]},
   {t:'Corazones escondidos',sec:'corazones',f:[['corazonesN','¿Cuántos corazones esconder cada mes? (3 a 12, normalmente 6)','text'],['premioCorazones','Premio cuando los encuentre todos (opcional)','textarea',2]]},
   {t:'Reto de fotos (uno por semana)',sec:'fotoreto',f:[['retosFoto','Temas (cambia cada lunes)','list']]},
   {t:'¿Quién es más probable que…?',sec:'probable',f:[['probable','Preguntas (una distinta cada día; escribe solo el final, ej. «se quede dormido viendo una peli»)','list']]},
-  {t:'Modo noche (11 pm – 5 am)',f:[['modoNoche.on','Activar modo noche (aviso y tema nocturno de 11 pm a 5 am)','switch'],['buenasNoches','Mensajes de buenas noches para Ale (cambia uno cada noche)','list']]},
+  {t:'Modo noche (11 pm – 5 am)',f:[['modoNoche.on','Activar modo noche (aviso y tema nocturno de 11 pm a 5 am)','switch'],['buenasNoches','Mensajes de «Buenas noches» para Ale (uno distinto cada noche)','list']]},
   {t:'Cumpleaños de Ale',sec:'cumple',f:[['cumple','Fecha de su cumpleaños (el año no importa)','date'],['cartaCumple','Carta de cumpleaños (se abre solo ese día). Deja una línea vacía entre párrafos','textarea',8]]},
   {t:'Cumpleaños de Jon',sec:'cumpleyo',f:[['cumpleYo','Tu fecha de cumpleaños (el año no importa)','date']]},
-  {t:'Fechas especiales',sec:'sanvalentin',f:[['cartaSanValentin','Carta de San Valentín para Ale (se abre el 14 de febrero)','textarea',6]]},
+  {t:'Fechas especiales',label:'San Valentín',sec:'sanvalentin',f:[['cartaSanValentin','Carta de San Valentín para Ale (se abre el 14 de febrero)','textarea',6]]},
   {t:'Racha de visitas',sec:'racha',f:[['racha','Premios por días seguidos','objlist',[['dias','Días seguidos (número)','text'],['emoji','Emoji','text'],['titulo','Título','text'],['texto','Texto del premio','textarea',2]]]]},
   {t:'¿Cómo te sientes hoy?',sec:'animo',f:[['animo','Caritas y lo que le respondes','objlist',[['emoji','Emoji','text'],['nombre','Cómo se siente','text'],['respuesta','Lo que le respondes','textarea',2]]]]},
   {t:'Pregunta del día',sec:'pregunta',f:[['preguntas','Preguntas (sale una distinta cada día, en orden)','list']]},
-  {t:'Frase final y mensajitos',sec:'final',f:[['fraseFinal','Frase final (*palabra* para cursiva rosa)','textarea',3],['mensajitos','Mensajitos del botón «un poquito más de amor»','list']]},
+  {t:'Frase final y mensajitos',sec:'final',f:[['fraseFinal','Frase final (*palabra* para cursiva rosa)','textarea',3],['mensajitos','Mensajitos del botón «Toca para un poquito más de amor»','list']]},
   {t:'WhatsApp',sec:'final',f:[['whatsapp.numero','Tu número (con lada, ej. 5255…)','text'],['whatsapp.numeroElla','Número de Ale (para que tú le mandes mensajes; con lada, ej. 5255…)','text'],['whatsapp.mensajes','Botones (los usan los dos: Ale te los manda a ti y tú se los mandas a ella)','objlist',[['emoji','Emoji','text'],['boton','Texto del botón','text'],['mensaje','Mensaje que se envía','textarea',2]]]]},
   {g:'Nosotros'},
-  {t:'Nuestras canciones',sec:'cancion',f:[['cancion.titulo','Título','text'],['cancion.artista','Artista','text'],['cancion.link','Link (Spotify, YouTube…)','text'],['cancion.mia','Una canción que tú le hiciste (MP3, aparece abajo con su propio reproductor)','audio'],['cancion.miaTitulo','Nombre de tu canción','text'],['cancion.letra','Letra de tu canción (pégala y luego toca «Sincronizar» para que avance con la canción)','letra']]},
-  {t:'Fotos',sec:'momentos',f:[['fotos','Galería (también se usan en el memorama y los créditos)','photos'],['polaroidTexto','Texto al revelar la polaroid (la foto sale al azar)','text'],['fotoRompecabezas','Número de foto para el rompecabezas','number']]},
+  {t:'Nuestras canciones',sec:'cancion',f:[['cancion.titulo','Título','text'],['cancion.artista','Artista','text'],['cancion.link','Link (Spotify, YouTube…)','text'],['cancion.mia','Una canción que tú le hiciste (MP3, aparece abajo con su propio reproductor)','audio'],['cancion.miaTitulo','Nombre de tu canción','text'],['cancion.letra','Letra de tu canción (pégala y luego toca «Sincronizar la letra con la canción» para que avance con la canción)','letra']]},
+  {t:'Fotos',label:'Nuestros momentos',sec:'momentos',f:[['fotos','Galería (también se usan en el memorama y los créditos)','photos'],['polaroidTexto','Texto al revelar la polaroid (la foto sale al azar)','text'],['fotoRompecabezas','Número de foto para el rompecabezas','number']]},
   {t:'El cielo de esa noche',sec:'cielo',f:[['horaCielo','Hora del cielo (el día que empezó todo)','time']]},
   {t:'Créditos de película',sec:'final',f:[['creditos','Créditos','objlist',[['rol','Rol','text'],['quien','Quién / qué','text']]]]},
   {g:'Cartas'},
-  {t:'Carta que se escribe sola',sec:'escribir',f:[['cartaSola','Texto','textarea',9]]},
+  {t:'Carta que se escribe sola',label:'Una carta que se escribe sola',sec:'escribir',f:[['cartaSola','Texto','textarea',9]]},
   {t:'Mensaje secreto (easter egg)',sec:'final',f:[['secreto','Texto','textarea',4]]},
   {g:'Juegos'},
   {t:'Ruleta de citas',sec:'ruleta',f:[['ruleta','Opciones (máximo 12)','list']]},
-  {t:'Rueda de la comida',sec:'comida',f:[['comida','Opciones (máximo 12)','list']]},
+  {t:'Rueda de la comida',label:'¿Qué comemos?',sec:'comida',f:[['comida','Opciones (máximo 12)','list']]},
   {g:'Planes'},
   {t:'Reto de la semana',sec:'reto',f:[['retos','Retos (sale uno distinto cada lunes, en orden)','list']]},
   {t:'Bingo de citas',sec:'bingo',f:[['bingo','Citas de la tarjeta (16; si pones menos, se completan con ideas)','list'],['premioBingo','Premio por hacer línea','textarea',2],['premioBingoTodo','Premio por llenar toda la tarjeta','textarea',2]]},
@@ -8869,7 +9250,7 @@ function initEditor(){
   const markDirty=()=>{dirty=true;draftRevision++;saveBtn.textContent='Publicar cambios •'};
   let loadingVersion=false,contentEvents;
   document.body.classList.add('editing');
-  document.body.append(h('div',{class:'ed-bar'},'Modo edición. Tus cambios van directo a la página publicada'));
+  document.body.append(h('div',{class:'ed-bar'},'Modo edición. Toca «Publicar cambios» para actualizar la página'));
   /* alto real de la barra (con la página inactiva ocupa dos renglones): lo de arriba se acomoda debajo */
   {const eb=document.querySelector('.ed-bar');const setH=()=>document.documentElement.style.setProperty('--edbar',(eb.offsetHeight||0)+'px');setH();try{new ResizeObserver(setH).observe(eb)}catch(e){}}
   const fab=h('button',{class:'ed-fab',onclick:()=>openPanel(true)},'Editar');
@@ -8883,7 +9264,7 @@ function initEditor(){
   const saveBtn=h('button',{class:'ed-save',onclick:()=>save()},'Publicar cambios');
   const body=h('div',{class:'ed-body'});
   const panel=h('aside',{class:'ed-panel'},
-    h('div',{class:'ed-head'},h('div',null,h('div',{class:'ed-title'},'Editar tu página'),h('div',{class:'ed-subt'},'Al guardar, Ale ve los cambios en cuanto abre o recarga la app.'),
+    h('div',{class:'ed-head'},h('div',null,h('div',{class:'ed-title'},'Editar tu página'),h('div',{class:'ed-subt'},'Después de publicar, Ale ve los cambios cuando abre o recarga la app.'),
         h('button',{class:'ed-btn pv-all',type:'button',onclick:()=>openPV(null,'toda la app')},'Ver toda la app como la ve '+(CUR.ella||'Ale'))),
       h('button',{class:'ed-x',onclick:()=>openPanel(false),'aria-label':'Cerrar'},'×')),
     body, h('div',{class:'ed-foot'},status,saveBtn));
@@ -8896,14 +9277,14 @@ function initEditor(){
     const fr=h('iframe',{class:'ale-pv-f',title:'Vista previa',src:location.pathname+'?ver=ella&pv=1'+(id?'&ir='+encodeURIComponent(id):'')+location.hash});
     const ov=h('div',{class:'ale-pv'},
       h('div',{class:'ale-pv-h'},h('div',{class:'ale-pv-t'},'Así lo ve '+(CUR.ella||'Ale')+': '+title),h('button',{class:'ale-pv-x',type:'button','aria-label':'Cerrar',onclick:close,html:icoSVG('x',16)})),
-      dirty?h('div',{class:'ale-pv-n'},'Tienes cambios sin guardar; aquí se ve lo último guardado'):null,fr);
+      dirty?h('div',{class:'ale-pv-n'},'Esta vista muestra lo último publicado. Tienes cambios pendientes de publicar.'):null,fr);
     document.body.append(ov);document.body.classList.add('ale-pv-open');document.addEventListener('keydown',esc2);
   }
   function previewButton(sec){
     if(!sec.sec)return null;
     return h('button',{class:'ed-btn pv-b',type:'button',onclick:e=>{
       const hidden=CUR.ocultas?.[sec.sec];
-      if(hidden!=='ella'&&hidden!=='dos'){openPV(sec.sec,sec.t);return}
+      if(hidden!=='ella'&&hidden!=='dos'){openPV(sec.sec,sec.label||sec.t);return}
       const button=e.currentTarget;
       if(!button.nextElementSibling?.classList.contains('pv-hidden-note'))
         button.after(h('div',{class:'ed-note pv-hidden-note',role:'status'},'Ale no ve esta sección (está oculta)'));
@@ -8915,7 +9296,7 @@ function initEditor(){
   window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
 
   // Ayuda de comodines
-  if(!KEY_B64) body.append(h('div',{class:'ed-help',html:'Abre esta página con tu link de edición completo (el que trae <b>#k=…</b>) para poder guardar.'}));
+  if(!KEY_B64) body.append(h('div',{class:'ed-help',html:'Abre esta página con tu link de edición completo (el que trae <b>#k=…</b>) para poder publicar.'}));
   const jumpBox=h('div',{class:'ed-jump'});body.append(jumpBox);
   /* aviso visible cuando a un token le faltan ≤30 días */
   const tokBn=h('div',{class:'ed-help',role:'status'});tokBn.hidden=true;body.append(tokBn);
@@ -8944,7 +9325,7 @@ function initEditor(){
       if(!r.ok){conMsg.textContent='No encontré el repositorio «'+R.owner+'/'+R.repo+'» con ese token.';conMsg.className='ed-note bad';return false}
       const j=await r.json();
       if(j.permissions&&j.permissions.push===false){conMsg.textContent='El token puede leer pero no escribir: dale permiso «Contents: Read and write».';conMsg.className='ed-note bad';return false}
-      conMsg.textContent='Conectado a '+j.full_name+'. Ya puedes guardar.';conMsg.className='ed-note ok';return true;
+      conMsg.textContent='Conectado a '+j.full_name+'. Ya puedes publicar cambios.';conMsg.className='ed-note ok';return true;
     }catch(e){conMsg.textContent='No me pude conectar a GitHub ('+e.message+').';conMsg.className='ed-note bad';return false}
   }
   const conSec=section('Conexión con GitHub',[
@@ -8998,7 +9379,7 @@ function initEditor(){
         btn.onclick=()=>{
           if(loadingVersion||saveBtn.disabled||backupBusy)return;
           confirmAction(btn,'Cargar en el editor',()=>loadVersion(base,branch,sha,date),
-            `¿Cargar la versión del ${date}? Reemplazará el contenido que tienes en el editor, incluidos los cambios sin guardar.`);
+            `¿Cargar la versión del ${date}? Reemplazará el contenido que tienes en el editor, incluidos los cambios sin publicar.`);
         };
         versionsList.append(h('li',null,h('div',{class:'ed-flab'},date),
           h('div',{class:'ed-note',style:'white-space:pre-wrap;overflow-wrap:anywhere'},commit.message),btn));
@@ -9056,12 +9437,12 @@ function initEditor(){
       {const host=inlineEl(sec);
         if(host){
           const key='sec-ed-'+sec.t; let open=false; try{open=sessionStorage.getItem(key)==='1'}catch(e){}
-          const st=h('div',{class:'ed-status'},'Se aplica al guardar. La app se recarga');
+          const st=h('div',{class:'ed-status'},'Al tocar «Publicar todos los cambios», la app se recarga');
           const sb=h('button',{class:'ed-btn',title:'Publica todos los cambios del borrador, incluidos los de otras secciones',onclick:()=>save(sec.sec)},'Publicar todos los cambios');
           inSt.push(st); inBtn.push(sb);
           const pvb=previewButton(sec);
           const card=h('div',{class:'sec-ed'+(open?' open':'')});
-          const hd=h('button',{class:'sec-ed-h',type:'button',onclick:()=>{card.classList.toggle('open');try{sessionStorage.setItem(key,card.classList.contains('open')?'1':'')}catch(e){};const fit=()=>card.querySelectorAll('textarea').forEach(t=>autosize(t));fit();requestAnimationFrame(fit);setTimeout(fit,120)}},'Editar '+sec.t);
+          const hd=h('button',{class:'sec-ed-h',type:'button',onclick:()=>{card.classList.toggle('open');try{sessionStorage.setItem(key,card.classList.contains('open')?'1':'')}catch(e){};const fit=()=>card.querySelectorAll('textarea').forEach(t=>autosize(t));fit();requestAnimationFrame(fit);setTimeout(fit,120)}},'Editar '+(sec.label||sec.t));
           card.append(hd,h('div',{class:'sec-ed-b'},sec.f.map(fd=>field(fd,true,D,markDirty)),h('div',{class:'sec-ed-f'},sb,pvb,st)));
           host.append(card);inlineCards.push(card);
           {const fitC=()=>{if(card.classList.contains('open'))card.querySelectorAll('textarea').forEach(t=>autosize(t))};
@@ -9088,7 +9469,7 @@ function initEditor(){
         paint();
         content.append(section(sec.t,[h('div',{class:'ed-note'},'Con un botón, '+(D.ella||'Ale')+' deja de ver la página y solo le aparece un aviso de que está inactiva. Nada se borra: al reactivarla todo vuelve a estar igual. Tú sigues viendo todo aquí en el editor.'),
           tg,h('label',{class:'ed-lab'},desinstalar,'Además, pedirle que desinstale la app'),
-          h('div',{class:'ed-note'},'Cada vez que abra la app le aparecerá la ventana de Android para desinstalarla; ella decide si acepta. No se borra nada. Necesita la app '+VER_NAME(42)+' o más nueva (en versiones anteriores y en el navegador solo verá el aviso).'),
+          h('div',{class:'ed-note'},'Cada vez que abra la app le aparecerá la ventana de Android para desinstalarla; ella decide si acepta. No se borra nada. Funciona desde la antigua v42, incluidas las versiones 1.0.0.N. En el navegador y en apps anteriores a v42 solo verá el aviso.'),
           st,h('label',{class:'ed-lab'},h('span',null,'Título que verá'),t1),h('label',{class:'ed-lab'},h('span',null,'Mensaje que verá'),t2)]));
         return;
       }
@@ -9130,7 +9511,7 @@ function initEditor(){
           }
           list.append(h('div',{style:'display:flex;align-items:center;gap:8px;justify-content:space-between;padding:6px 0;border-top:1px solid rgba(247,198,211,.12)'},h('span',{style:'font-weight:700;font-size:14px'},x.n),ctl))});
         paintC();
-        content.append(section(sec.t,[h('div',{class:'ed-note'},'Elige qué secciones no se ven. «Ocultar a '+(D.ella||'Ale')+'» la quita solo de su app; «a los dos» la quita también de la tuya. Nada se borra: si la vuelves a poner visible, todo sigue ahí.'),h('div',{class:'ed-note'},'Cumpleaños, aniversario y San Valentín solo se ven cerca de su fecha. Si quieres que se vean todo el año, elige «Mostrar siempre» en su fila.'),cnt,list]));
+        content.append(section(sec.t,[h('div',{class:'ed-note'},'Elige qué secciones no se ven. «Ocultar a '+(D.ella||'Ale')+'» la quita solo de su app; «Ocultar a los dos» la quita también de la tuya. Nada se borra: si la vuelves a poner visible, todo sigue ahí.'),h('div',{class:'ed-note'},'Cumpleaños, aniversario y San Valentín solo se ven cerca de su fecha. Si quieres que se vean todo el año, elige «Mostrar siempre» en su fila.'),cnt,list]));
         return;
       }
       if(sec.special==='avisos'){
@@ -9141,11 +9522,11 @@ function initEditor(){
         async function test(){
           msg.textContent='Enviando prueba…';msg.className='ed-note'; const add=t=>{if(msg.textContent==='Enviando prueba…')msg.textContent='';msg.textContent+=t}; const txt='Prueba: así te va a llegar el aviso cuando '+(D.ella||'Ale')+' canjee un vale'; let any=false;
           if(A.ntfy){any=true;try{const r=await NTFY({topic:A.ntfy,title:'Prueba de aviso',message:txt,tags:['heart'],priority:4,claro:true});add(r.ok?'Notificación enviada a ntfy. ':'No se pudo mandar a ntfy. ')}catch(e){add('No se pudo mandar a ntfy. ')}}
-          if(!any){msg.textContent='Primero genera tu nombre secreto de ntfy y guarda.';msg.className='ed-note bad'}else msg.className='ed-note ok';
+          if(!any){msg.textContent='Primero toca «Generar nombre secreto» y luego «Publicar cambios».';msg.className='ed-note bad'}else msg.className='ed-note ok';
         }
         content.append(section(sec.t,[
-          h('div',{class:'ed-note',html:'Cuando Ale use la app (canjea un vale, gira la ruleta, te deja una notita…) te llega un aviso automático, sin que ella haga nada. Abajo eliges de qué cosas. Te llega como <b>notificación en tu celular</b> con la app gratuita <b>ntfy</b>. Guarda y luego toca «Enviar prueba».'}),
-          (()=>{const t=inp('ntfy','toca «Generar» abajo');
+          h('div',{class:'ed-note',html:'Cuando Ale use la app (canjea un vale, gira la ruleta, te deja una notita…) te llega un aviso automático, sin que ella haga nada. Abajo eliges de qué cosas. Te llega como <b>notificación en tu celular</b> con la app gratuita <b>ntfy</b>. Toca «Publicar cambios» y luego «Enviar prueba».'}),
+          (()=>{const t=inp('ntfy','Toca «Generar nombre secreto»');
             const gen=h('button',{class:'ed-btn',style:'background:#7a6168',onclick:()=>{const r=[...crypto.getRandomValues(new Uint8Array(15))].map(x=>'abcdefghijkmnpqrstuvwxyz23456789'[x%32]).join('');t.value='nl-'+r;A.ntfy=t.value;markDirty()}},'Generar nombre secreto');
             return h('div',null,h('label',{class:'ed-lab'},h('span',null,'Nombre secreto para la notificación en tu celular (app ntfy)'),t),gen,
               h('details',{class:'ed-how',open:!A.ntfy},h('summary',null,'¿Cómo activo las notificaciones?'),h('ol',{html:
@@ -9161,11 +9542,11 @@ function initEditor(){
           h('button',{class:'ed-btn',onclick:test},'Enviar prueba'),msg,
           (()=>{const cb=h('input',{type:'checkbox'}); cb.checked=A.yo===true; cb.addEventListener('change',()=>{A.yo=cb.checked;markDirty()});
             return h('label',{class:'ed-lab',style:'display:flex;gap:10px;align-items:center;margin-top:8px'},cb,h('span',{style:'margin:0;font-size:14px;color:#2a0a14;font-weight:700'},'Avisarme también de lo que haga yo (sale con mi nombre)'))})(),
-          h('div',{class:'ed-note',html:'Nota: el texto del aviso (ej. «Ale canjeó un vale: Un masaje») pasa por el servidor de ntfy; el resto de la app sigue cifrado.'}),
-          (()=>{const t=inp('ntfyElla','toca «Generar» abajo'); const m2=h('div',{class:'ed-note'});
+          h('div',{class:'ed-note',html:'Los avisos normales se envían cifrados cuando la otra app lo admite. En versiones anteriores llega un aviso genérico. Los avisos de prueba se envían como texto.'}),
+          (()=>{const t=inp('ntfyElla','Toca «Generar»'); const m2=h('div',{class:'ed-note'});
             const ok=(x,good)=>{m2.textContent=x;m2.className='ed-note '+(good?'ok':'bad')};
             const gen=h('button',{class:'ed-btn',style:'background:#7a6168',onclick:()=>{const r=[...crypto.getRandomValues(new Uint8Array(15))].map(x=>'abcdefghijkmnpqrstuvwxyz23456789'[x%32]).join('');t.value='al-'+r;A.ntfyElla=t.value;markDirty();ok('Listo. Toca «Publicar cambios»: su app lo toma sola la próxima vez que la abra.',true)}},'Generar');
-            const send=async(title,message)=>{if(!A.ntfyElla){ok('Primero toca «Generar» y guarda.',false);return}
+            const send=async(title,message)=>{if(!A.ntfyElla){ok('Primero toca «Generar» para crear su nombre secreto.',false);return}
               try{const r=await NTFY({topic:A.ntfyElla,title,message,tags:['love_letter'],priority:4,claro:true});ok(r.ok?'Enviado a su celular.':'No se pudo enviar.',r.ok)}catch(e){ok('No se pudo enviar.',false)}};
             const cm=h('input',{class:'ed-in',placeholder:'Ej. Te dejé algo en nuestro lugar',maxlength:200});
             return h('div',{style:'margin-top:18px;padding-top:14px;border-top:1px solid #f0e2dc'},
@@ -9206,7 +9587,7 @@ function initEditor(){
           }catch(e){restMsg.textContent='No se pudo: '+e.message;restMsg.className='ed-note bad'}
         }
         async function activate(){
-          const t=tk.value.trim(); if(!t){msg.textContent='Pega primero el token de Gists.';msg.className='ed-note bad';return}
+          const t=tk.value.trim(); if(!t){msg.textContent='Pega el token en «Token solo de Gists».';msg.className='ed-note bad';return}
           msg.textContent='Activando…';msg.className='ed-note';
           try{
             const H={Authorization:'Bearer '+t,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'};
@@ -9248,7 +9629,7 @@ function initEditor(){
         window.addEventListener('backupchange',updateLast,{signal:contentEvents.signal});
         async function backup(){
           if(PV_MODE||VIEWER()!=='yo'||backupBusy)return;
-          const K=D.kanban||{}; if(!K.gist||!K.token){msg.textContent='Primero activa el guardado compartido (sección «Planes, fotos…»).';msg.className='ed-note bad';return}
+          const K=D.kanban||{}; if(!K.gist||!K.token){msg.textContent='Toca «Activar planes compartidos» en «Planes, fotos, vales, notitas y eventos de Ale».';msg.className='ed-note bad';return}
           backupBusy=download.disabled=true;
           msg.textContent='Armando el respaldo… (puede tardar un poco por las fotos y audios)';msg.className='ed-note';
           try{
@@ -9288,7 +9669,7 @@ function initEditor(){
           h('div',{class:'ed-note',html:'Descarga en un archivo <b>todo</b> lo de la página: notitas, audios, diario, fotos, cartas, respuestas, planes… (sigue cifrado). Hazlo de vez en cuando y guárdalo en tu Drive o compu.'}),
           download,last,msg,
           h('div',{class:'ed-flab',style:'margin-top:14px'},'Vencimiento de tus tokens'),
-          h('div',{class:'ed-note'},'Si un token vence, ya no se guarda nada. Revisa aquí cuándo vencen.'),
+          h('div',{class:'ed-note'},'Si vence el token del editor, no puedes publicar. Si vence el de Gists, el guardado compartido deja de sincronizar.'),
           h('button',{class:'ed-btn',onclick:tokens},'Revisar tokens'),tmsg,
           h('div',{class:'ed-note'},'Si GitHub deja leer la fecha, se llena sola; si no, escríbela aquí. Te avisamos 30, 7 y 1 día antes (y si ya venció).'),
           h('label',{class:'ed-lab'},h('span',null,'«Planes Ale» (el que usa '+(D.ella||'Ale')+' para guardar planes y fotos) vence'),vdP),
@@ -9318,14 +9699,14 @@ function initEditor(){
             R('Tus vales','rpjv','tus vales vuelven a estar sin canjear.'),
             R('Tu rasca y gana','rpjr','los premios vuelven a estar disponibles y no quedan rascas pendientes.'),
             R('Volver a cerrar tus cartas','rpjc','su carta, las cartas del mes y las «Ábrela cuando» vuelven a estar sin abrir.'),
-            X('Borrar todo lo que se han dejado los dos','rpj','se borra todo lo que se dejan en las secciones de los dos (vales, cartas, razones…), incluida la carta de cumpleaños.')]),
+            X('todo lo que se han dejado los dos','rpj','se borra todo lo que se dejan en las secciones de los dos (vales, cartas, razones…), incluida la carta de cumpleaños.')]),
           grp('Inicio (Hoy y Logros)',[
             R('Pantalla del mensaje de hoy','rhoy','la próxima vez que '+E+' desbloquee la página le vuelve a salir la pantalla del mensaje del día (aunque ya la haya visto hoy).'),
             R('¿Cómo te sientes hoy?','ra','las caritas vuelven a estar sin elegir para los dos.'),
             R('Pregunta del día','rpr','se borran las respuestas y la pregunta de hoy queda sin contestar.'),
             R('Racha de visitas','rrc','la racha vuelve a empezar desde hoy y los premios se vuelven a bloquear.'),
             R('Te extraño','rex','los contadores de «Te extraño» vuelven a cero.'),
-            F('El sello del día','sellos.bin','el sello del día queda como nuevo.'),
+            F('El sello de tu día','sellos.bin','el sello del día queda como nuevo.'),
             F('Buenas noches y su racha','noches.bin','Buenas noches y su racha quedan como nuevos.'),
             F('Insignias','insignias.bin','las insignias quedan en cero (se vuelven a ganar solas).'),
             F('Fechas especiales','especiales.bin','las fechas especiales (San Valentín y aniversario) quedan como nuevas.'),
@@ -9344,7 +9725,7 @@ function initEditor(){
             F('Botón de tregua','tregua.bin','el botón de tregua queda como nuevo.')]),
           grp('Juegos',[
             R('Ruleta de citas','rq','todas las opciones de la ruleta vuelven a estar disponibles.'),
-            F('¿Quién es más probable?','probable.bin','«¿Quién es más probable?» queda como nuevo.'),
+            F('¿Quién es más probable que…?','probable.bin','«¿Quién es más probable?» queda como nuevo.'),
             F('Reto de fotos','fotoreto.bin','el reto de fotos queda como nuevo.'),
             F('Corazones escondidos','corazones.bin','los corazones escondidos quedan como nuevos.'),
             F('¿Quién elige hoy?','elige.bin','«¿Quién elige hoy?» queda como nuevo.'),
@@ -9352,10 +9733,10 @@ function initEditor(){
           grp('Planes',[
             R('Reto de la semana','rre','los retos cumplidos se borran y el de esta semana queda pendiente.'),
             X('Nuestros planes','rpl','el tablero de planes queda vacío.'),
-            X('Cosas que aprender','rap','el tablero de aprender queda vacío.'),
+            X('Cosas que aprender juntos','rap','el tablero de aprender queda vacío.'),
             X('Pelis y series','rpe','la lista de pelis y series queda vacía.'),
             X('Lista de deseos','rds','la lista de deseos queda vacía.'),
-            X('Recetario','rrt','el recetario queda vacío.'),
+            X('Nuestro recetario','rrt','el recetario queda vacío.'),
             X('Lo que viene','rev','la cuenta regresiva queda vacía.'),
             F('Nuestra lista','lista.bin','Nuestra lista queda vacía.'),
             F('Bingo de citas','bingo.bin','el bingo de citas queda como nuevo.')])];
@@ -9363,28 +9744,28 @@ function initEditor(){
           h('div',{class:'ed-flab'},'Reiniciar todo'),
           btD('Reiniciar todo',()=>{D.reinicio=String(Date.now());D.rpev=D.rper=D.rpec=Date.now()},'vales sin usar, cartas sin abrir, rasca y gana, ruleta y «¿Cómo te sientes hoy?» listos para usarse otra vez (planes, notitas, eventos y fotos no se borran).','all'));
         content.append(section(sec.t,[
-          h('div',{class:'ed-note'},'Hay dos tipos de botón: ↺ Reiniciar deja algo como nuevo sin borrar lo que escribieron (vales sin canjear, cartas sin abrir…). Borrar quita lo que hay en esa sección para los dos y pide confirmación. Nada se aplica hasta que toques «Publicar cambios».'),
+          h('div',{class:'ed-note'},'Los botones con ↺ reinician el progreso (por ejemplo, vuelven a cerrar cartas). Los botones «Borrar…» piden confirmación. Toca «Publicar cambios» para aplicar lo que elegiste.'),
           ...groups,danger]));
         return;
       }
-      content.append(section(sec.t, [...sec.f.map(fd=>field(fd,false,D,markDirty)),previewButton(sec)]));
+      content.append(section(sec.t, [...sec.f.map(fd=>field(fd,false,D,markDirty)),previewButton(sec)],false,sec.label));
     });
     if(emptyEnts.length){
       content.append(h('div',{class:'ed-group',id:'edg-vacias'},'Secciones vacías'),
-        h('div',{class:'ed-note'},'No se ven porque no tienen contenido. Agrega algo aquí y aparecerán.'));
-      emptyEnts.forEach(sec=>content.append(section(sec.t,[...sec.f.map(fd=>field(fd,false,D,markDirty)),previewButton(sec)])));
+        h('div',{class:'ed-note'},'Agrega contenido y toca «Publicar cambios» para que aparezca en la app.'));
+      emptyEnts.forEach(sec=>content.append(section(sec.t,[...sec.f.map(fd=>field(fd,false,D,markDirty)),previewButton(sec)],false,sec.label)));
       jumpBox.append(h('button',{onclick:()=>{const e=document.getElementById('edg-vacias');if(e)body.scrollTo({top:e.offsetTop-8,behavior:'smooth'})}},'Vacías'));
     }
 
   }
   renderContent(D);
 
-  function section(title,kids,open){
+  function section(title,kids,open,label=title){
     const key='ed-sec-'+title;
     let isOpen=open; try{if(sessionStorage.getItem(key)==='1')isOpen=true}catch(e){}
     const content=h('div',{class:'ed-sec-body'},kids);
     const s=h('div',{class:'ed-sec'+(isOpen?' open':'')},
-      h('button',{class:'ed-sec-h',onclick:()=>{s.classList.toggle('open');try{sessionStorage.setItem(key,s.classList.contains('open')?'1':'')}catch(e){};s.querySelectorAll('textarea').forEach(autosize)}},h('span',null,title),h('i',null,'⌄')),content);
+      h('button',{class:'ed-sec-h',onclick:()=>{s.classList.toggle('open');try{sessionStorage.setItem(key,s.classList.contains('open')?'1':'')}catch(e){};s.querySelectorAll('textarea').forEach(autosize)}},h('span',null,label),h('i',null,'⌄')),content);
     return s;
   }
   function scBox(box,n,unit){
@@ -9450,7 +9831,7 @@ function initEditor(){
           if(prev.hidden&&!prev.src)photoBlobURL(cur,'audio/mpeg',60000).then(u=>{if(u&&getP(D,path)===cur&&!prev.src){prev.src=u;prev.hidden=false}}).catch(()=>{})}
         else row.append(h('button',{class:'ed-add',type:'button',onclick:e=>{e.preventDefault();file.click()}},'Subir MP3'))};
       file.addEventListener('change',async()=>{const f=file.files[0];file.value='';if(!f)return;
-        const R=ghRepo(),t=ghToken(); if(!R||!t){msg.textContent='Primero conecta GitHub (arriba) para poder subir la canción.';msg.className='ed-note bad';conSec.classList.add('open');return}
+        const R=ghRepo(),t=ghToken(); if(!R||!t){msg.textContent='Primero configura «Conexión con GitHub» para poder subir la canción.';msg.className='ed-note bad';conSec.classList.add('open');return}
         if(!/\.mp3$/i.test(f.name)&&!/^audio\/(mpeg|mp3)$/.test(f.type)){msg.textContent='Solo se pueden subir canciones en MP3.';msg.className='ed-note bad';return}
         if(f.size>40*1024*1024){msg.textContent='La canción pesa más de 40 MB. Expórtala como MP3 más ligero.';msg.className='ed-note bad';return}
         msg.textContent='Subiendo «'+f.name+'» ('+Math.round(f.size/1024/1024*10)/10+' MB)… puede tardar un poquito.';msg.className='ed-note';
@@ -9482,7 +9863,7 @@ function initEditor(){
       let uploading=false;
       async function uploadPhotos(files,total=files.length,done=0){
         if(PV_MODE||uploading||!files.length)return;
-        const R=ghRepo(),t=ghToken(); if(!R||!t){msg.textContent='Primero conecta GitHub (arriba) para poder subir fotos.';msg.className='ed-note bad';conSec.classList.add('open');return}
+        const R=ghRepo(),t=ghToken(); if(!R||!t){msg.textContent='Primero configura «Conexión con GitHub» para poder subir fotos.';msg.className='ed-note bad';conSec.classList.add('open');return}
         uploading=file.disabled=true;
         const failed=[];
         for(let k=0;k<files.length;k++){
@@ -9530,7 +9911,7 @@ function initEditor(){
     if(!R||!t){say('Primero conecta GitHub en «Conexión con GitHub».','bad');conSec.classList.add('open');conSec.scrollIntoView({behavior:'smooth'});return}
     if(!/^\d{4}-\d{2}-\d{2}$/.test(D.inicio||'')){say('Revisa la fecha en que empezó todo.','bad');return}
     if(D.cancion&&D.cancion.link&&!/^https:\/\//.test(D.cancion.link)){say('El link de la canción debe empezar con https://','bad');return}
-    saveBtn.disabled=true;inBtn.forEach(b=>b.disabled=true);say('Guardando…');
+    saveBtn.disabled=true;inBtn.forEach(b=>b.disabled=true);say('Publicando…');
     try{
       const url=`https://api.github.com/repos/${R.owner}/${R.repo}/contents/data.bin`;
       let sha; const g=await fetch(url+`?ref=${encodeURIComponent(R.branch||'main')}&t=${Date.now()}`,{headers:ghH(t),cache:'no-store'});
@@ -9539,10 +9920,10 @@ function initEditor(){
       const bodyJ={message:'Actualizar contenido',content:b64buf(enc.buffer),branch:R.branch||'main'}; if(sha)bodyJ.sha=sha;
       const p=await fetch(url,{method:'PUT',headers:Object.assign(ghH(t),{'Content-Type':'application/json'}),body:JSON.stringify(bodyJ)});
       if(!p.ok){const m={401:'el token no es válido',403:'el token no tiene permiso de escritura',404:'no encontré el repositorio',409:'alguien guardó al mismo tiempo, intenta otra vez',422:'GitHub rechazó el archivo'}[p.status]||('GitHub respondió '+p.status);throw new Error(m)}
-      dirty=false; say('¡Guardado! Actualizando la página…','ok');
+      dirty=false; say('¡Publicado! Actualizando la página…','ok');
       try{sessionStorage.setItem('ed-open',back?'':'1');if(back)sessionStorage.setItem('ed-sec-back',back);sessionStorage.setItem('ed-unlock',String(Date.now()+60000))}catch(e){}
       setTimeout(()=>location.reload(),900);
-    }catch(e){say('No se pudo guardar: '+e.message+'.','bad');saveBtn.disabled=false;inBtn.forEach(b=>b.disabled=false)}
+    }catch(e){say('No se pudo publicar: '+e.message+'.','bad');saveBtn.disabled=false;inBtn.forEach(b=>b.disabled=false)}
   }
   try{if(sessionStorage.getItem('ed-open')==='1')openPanel(true)}catch(e){}
   try{const bk=sessionStorage.getItem('ed-sec-back'); if(bk){sessionStorage.removeItem('ed-sec-back');setTimeout(()=>{try{window.GOTO&&GOTO(bk)}catch(e){}},700)}}catch(e){}

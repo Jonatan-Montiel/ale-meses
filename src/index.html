@@ -34,7 +34,7 @@
 </head>
 <body class="locked">
 <script>
-try{var t=localStorage.getItem('tema')||'vino',b=document.body;if(t==='auto'){b.setAttribute('data-tema-auto','');t=matchMedia('(prefers-color-scheme: dark)').matches?'vino':'minimal'}if(t!=='vino')b.dataset.t=t;if(/^(pastel|minimal|lavanda|durazno)$/.test(t))b.classList.add('light')}catch(e){}
+//@include js/00-tema-inicial.js
 </script>
 <div id="lock" class="booting">
   <div id="slowMsg" role="status"><i class="boot-dot" aria-hidden="true"></i>Abriendo Nuestro lugar…</div>

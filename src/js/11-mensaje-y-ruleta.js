@@ -1,4 +1,6 @@
 /* ====== Mensaje del día ====== */
+let terminarBienvenida;
+const bienvenidaLista=new Promise(resolve=>{terminarBienvenida=resolve});
 (function(){
   const D=(C.mensajesDia.length?C.mensajesDia:['Te quiero']).map(FILL), now=new Date();
   const doy=Math.floor((now-new Date(now.getFullYear(),0,0))/86400000);
@@ -11,14 +13,14 @@
   document.getElementById('hoyFix').textContent=FILL(C.mensajeFijo||'Te amo mucho {ella}, y siempre estaré para ti en todo momento.');
   document.getElementById('hoySign').textContent=SIGN;
   let shown=false;
-  const close=()=>{if(!ov.classList.contains('open'))return;ov.classList.add('out');setTimeout(()=>{ov.classList.remove('open','out');if(ov.dataset.bell){delete ov.dataset.bell;window.dispatchEvent(new Event('bellClosed'))}else window.dispatchEvent(new Event('hoyClosed'))},480)};
+  const close=()=>{if(!ov.classList.contains('open'))return;ov.classList.add('out');setTimeout(()=>{ov.classList.remove('open','out');if(ov.dataset.bell){delete ov.dataset.bell;window.dispatchEvent(new Event('bellClosed'))}else window.dispatchEvent(new Event('hoyClosed'));terminarBienvenida()},480)};
   window.addEventListener('unlocked',()=>{if(VIEWER()!=='yo')avisar(`👀 ${C.ella} entró a nuestra app`,'entrada');if(shown)return;shown=true;
     // la pantalla del mensaje sale solo la primera vez de cada día
     // …o cuando Jon la reinicia desde el editor
     /* interruptores del editor «pantalla del día al abrir» (C.pantallaDia.ella / .yo; ausente = activado). La vista previa no cambia. */
-    if(!PV_MODE&&C.pantallaDia&&C.pantallaDia[VIEWER()==='yo'?'yo':'ella']===false){setTimeout(()=>window.dispatchEvent(new Event('hoyClosed')),600);return}
+    if(!PV_MODE&&C.pantallaDia&&C.pantallaDia[VIEWER()==='yo'?'yo':'ella']===false){setTimeout(()=>{window.dispatchEvent(new Event('hoyClosed'));terminarBienvenida()},600);return}
     const k=DK(MXD()), rc=String(CUTOF('rhoy')); let seen='',sr='0'; try{seen=localStorage.getItem('hoy-visto')||'';sr=localStorage.getItem('hoy-visto-r')||'0'}catch(e){}
-    if(seen===k&&sr===rc)return;
+    if(seen===k&&sr===rc){terminarBienvenida();return}
     try{localStorage.setItem('hoy-visto',k);localStorage.setItem('hoy-visto-r',rc)}catch(e){}
     setTimeout(()=>{ov.classList.add('open');burst(35)},500)});
   document.getElementById('hoyBtn').onclick=close;

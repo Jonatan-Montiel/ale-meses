@@ -1,3 +1,4 @@
+const ARRANQUE_INICIO=performance.now();
 const PV_MODE=/[?&]pv=1\b/.test(location.search);
 /* Vista previa «así lo ve Ale» (iframe del editor): solo lectura, sin escribir nada ni avisar */
 if(PV_MODE){try{

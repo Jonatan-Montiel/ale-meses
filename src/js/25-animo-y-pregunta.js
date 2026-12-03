@@ -77,22 +77,144 @@
 /* ====== Selector de tema ====== */
 (function(){
   const hero=document.getElementById('inicio'); if(!hero)return;
+  const campos=['t','c','par'];
+  const mismoTema=(a,b)=>campos.every(k=>a[k]===b[k]);
+  let temaVisto=0;
+  try{temaVisto=+localStorage.getItem('tema-compartido-u')||0}catch(e){}
+  const entrada=()=>S.all().find(x=>x.id==='tema');
+  const temaCompartido=()=>!PV_MODE&&entrada()?.on===true;
+  const estadoRemoto=x=>({t:x.t,c:temaMotor.color(x.c),par:typeof x.par==='boolean'?x.par:temaGuardado.par});
+  const S=SHARED('tema.bin','t','tema-cache',4,actualizarTema,{readOnly:PV_MODE});
+  function actualizarTema(){
+    if(PV_MODE)return;
+    const x=entrada();
+    if(x&&Number.isFinite(x.u)&&x.u>temaVisto){
+      temaVisto=x.u;
+      try{localStorage.setItem('tema-compartido-u',String(temaVisto))}catch(e){}
+      if(x.on&&x.w!==VIEWER()&&['yo','ella'].includes(x.w)&&temaMotor.valido(x.t)){
+        const estado=estadoRemoto(x);
+        if(!mismoTema(estado,temaGuardado)){
+          guardarTema(estado);
+          const aviso=h('div',{class:'ins-pop',role:'status'},(x.w==='yo'?C.yo:C.ella)+' cambió el tema');
+          document.body.append(aviso);
+          setTimeout(()=>aviso.remove(),3200);
+        }
+      }
+    }
+    if(!compartirEditado)compartir.checked=temaCompartido();
+    if(temaBorrador){
+      for(const k of campos)if(!editados.has(k))temaBorrador[k]=temaGuardado[k];
+      par.checked=temaBorrador.par;
+      color.value=temaBorrador.c;
+      applyTema();
+      pintar();
+    }
+  }
+  function publicarTema(on,estado){
+    if(PV_MODE||!GG.on)return;
+    const x=entrada();
+    if(on===temaCompartido()&&(!on||mismoTema(estado,estadoRemoto(x))))return;
+    const u=Math.max(Date.now(),(x?.u||0)+1,temaVisto+1);
+    const valores={on,...estado,u,w:VIEWER()};
+    if(x){Object.assign(x,valores);S.save()}
+    else S.add({id:'tema',a:u,...valores});
+  }
   const b=document.createElement('button'); b.className='th-btn'; buttonIcon(b,'tema','Cambiar tema',20); hero.append(b);
   const sh=document.createElement('div'); sh.className='th-sheet';
-  sh.innerHTML='<div class="th-box"><h3>Elige un tema</h3><p>se queda guardado en este celular</p><div class="th-grid"></div><div class="th-sub">Este celular</div><label class="th-lite"><span><b>Modo ligero</b><small>más rápido en celulares sencillos: menos efectos y animaciones</small></span><input type="checkbox"></label><div class="th-out"></div><button class="btn small" style="margin-top:16px">Listo</button></div>';
+  sh.innerHTML=`<div class="th-box" role="dialog" aria-label="Elige un tema">
+    <h3>Elige un tema</h3>
+    <div class="th-grid th-principales"></div>
+    <label class="th-lite th-color" hidden><b>Elige tu color</b><input type="color"></label>
+    <h4 class="th-grupo">Oscuros</h4><div class="th-grid th-oscuros"></div>
+    <h4 class="th-grupo">Claros</h4><div class="th-grid th-claros"></div>
+    <label class="th-lite"><b>Cambiar con el modo claro/oscuro del celular</b><input class="th-par" type="checkbox"></label>
+    <label class="th-lite th-compartir"><b>Usar el mismo tema los dos</b><input type="checkbox"></label>
+    <label class="th-lite"><span><b>Modo ligero</b><small>más rápido en celulares sencillos: menos efectos y animaciones</small></span><input class="th-ligero" type="checkbox"></label>
+    <div class="th-out"></div>
+    <div class="th-listo"><button class="btn small" type="button">Listo</button></div>
+  </div>`;
   {const vb=document.getElementById('verBox'),w=sh.querySelector('.th-out');if(vb&&w&&!vb.classList.contains('oculta'))w.before(vb)}
   {const lb=document.getElementById('logoutBtn'),w=sh.querySelector('.th-out');if(lb&&w){const p=lb.parentNode;w.append(lb);if(p&&!p.children.length)p.remove()}}
-  {const lc=sh.querySelector('.th-lite input');const sync=()=>{lc.checked=document.documentElement.classList.contains('lite')};sync();window.addEventListener('lite',sync);
+  {const lc=sh.querySelector('.th-ligero');const sync=()=>{lc.checked=document.documentElement.classList.contains('lite')};sync();window.addEventListener('lite',sync);
    lc.onchange=()=>{try{localStorage.setItem('modo-ligero',lc.checked?'1':'0')}catch(e){}window.LITE=lc.checked;document.documentElement.classList.toggle('lite',lc.checked)}}
   document.body.append(sh);
-  const grid=sh.querySelector('.th-grid'), cur=()=>{try{return localStorage.getItem('tema')||'vino'}catch(e){return 'vino'}};
-  let previewTema;
-  function paint(){grid.innerHTML='';TEMAS.forEach(([k,n,,bg,c])=>{const o=document.createElement('button');o.className='th-op'+((previewTema||cur())===k?' sel':'');
-    o.innerHTML=`<i style="background:${bg};--c:${c};border:1px solid var(--borde)"></i>${n}`;
-    o.onclick=()=>{if(PV_MODE)previewTema=k;else try{localStorage.setItem('tema',k)}catch(e){}applyTema(k);paint()};grid.append(o)})}
-  b.onclick=()=>{paint();sh.classList.add('open')};
+  const par=sh.querySelector('.th-par'), color=sh.querySelector('.th-color input');
+  const compartir=sh.querySelector('.th-compartir input'), listo=sh.querySelector('.th-listo button');
+  compartir.closest('label').hidden=PV_MODE||!GG.on;
+  const editados=new Set();
+  let compartirEditado=false;
+  compartir.onchange=()=>{compartirEditado=true};
+  const opciones=TEMAS.map(([t,n])=>{
+    const o=document.createElement('button');
+    o.type='button';
+    o.className='th-op';
+    o.innerHTML='<span class="th-cover" aria-hidden="true"><span class="th-mini">Ale &amp; Jon<i></i></span></span>';
+    o.setAttribute('aria-label',n);
+    o.append(n);
+    const portada=o.firstElementChild;
+    const grupo=t==='auto'||t==='propio'?'principales':temaMotor.esClaro(t)?'claros':'oscuros';
+    sh.querySelector('.th-'+grupo).append(o);
+    o.onclick=()=>{editados.add('t');temaBorrador.t=t;applyTema();pintar()};
+    return {t,o,portada};
+  });
+  function pintar(){
+    color.closest('label').hidden=temaBorrador.t!=='propio';
+    for(const {t,o,portada} of opciones){
+      const seleccionado=t===temaBorrador.t;
+      o.classList.toggle('sel',seleccionado);
+      o.setAttribute('aria-pressed',String(seleccionado));
+      portada.dataset.t=temaMotor.resolver({t,par:false});
+      if(t==='propio'){
+        const {vars}=temaMotor.paleta(temaBorrador.c,temaMotor.esClaro(t,temaBorrador.par));
+        for(const [k,v] of Object.entries(vars))portada.style.setProperty(k,v);
+      }
+    }
+  }
+  par.onchange=()=>{editados.add('par');temaBorrador.par=par.checked;applyTema();pintar()};
+  color.oninput=()=>{editados.add('c');temaBorrador.c=temaMotor.color(color.value);applyTema();pintar()};
+  temaMotor.sistema.addEventListener('change',()=>{if(temaBorrador)pintar()});
+  function abrir(){
+    if(temaBorrador)return;
+    temaBorrador={...temaGuardado};
+    par.checked=temaBorrador.par;
+    color.value=temaBorrador.c;
+    editados.clear();
+    compartirEditado=false;
+    compartir.checked=temaCompartido();
+    pintar();
+    sh.classList.add('open');
+    sh.querySelector('.th-box').scrollTop=0;
+    {const bx=sh.querySelector('.th-box');bx.tabIndex=-1;bx.focus({preventScroll:true})}
+  }
+  function cerrar(confirmar=false){
+    if(!temaBorrador)return;
+    const estado={...temaGuardado};
+    for(const k of editados)estado[k]=temaBorrador[k];
+    const cambioTema=!mismoTema(estado,temaGuardado);
+    const on=compartirEditado?compartir.checked:temaCompartido();
+    temaBorrador=null;
+    sh.classList.remove('open');
+    if(confirmar&&cambioTema)guardarTema(estado);
+    else applyTema();
+    if(confirmar&&(cambioTema||on!==temaCompartido()))publicarTema(on,estado);
+  }
+  b.onclick=()=>{
+    if(temaBorrador)return;
+    if(!history.state?.hojaTema)history.pushState({...history.state,hojaTema:true},'');
+    abrir();
+  };
+  function salir(confirmar){
+    cerrar(confirmar);
+    if(history.state?.hojaTema)history.back();
+  }
+  window.addEventListener('popstate',e=>{if(e.state?.hojaTema)abrir();else cerrar()});
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&temaBorrador&&!e.defaultPrevented){e.preventDefault();salir(false)}
+  });
   window.TEMA_OPEN=b.onclick; b.style.display='none';
-  sh.addEventListener('click',e=>{if(e.target===sh||e.target.classList.contains('btn'))sh.classList.remove('open')});
+  sh.addEventListener('click',e=>{if(e.target===sh)salir(false)});
+  listo.onclick=()=>salir(true);
+  actualizarTema();
 })();
 
 /* ====== App de Android: recibe su nombre secreto de avisos ====== */

@@ -3,7 +3,7 @@
   /* waive 30a · los emojis son parte del contenido y el cariño de la app; decisión de Jon */
   /* waive 2a · los fondos de Noche y Galaxia (cielo morado y azul con estrellas) son la identidad de esos temas, los eligió Jon */
   /* waive 24b · espaciados heredados fuera de la escala de 4px en controles chicos; se corrigieron los de superficies */
-  :root {
+  :root, .th-cover {
     --esquema: dark;
     --claro-exito-texto: #306445;
     --claro-peligro-texto: #98233e;
@@ -149,7 +149,7 @@
   body {--rose:var(--acento)}
   body.light { --esquema: light; --exito-texto: var(--claro-exito-texto); --peligro-texto: var(--claro-peligro-texto); }
   body.night:not([data-t]):not([data-tema-auto]) { --fondo-imagen: var(--img-vino-noche); --fondo: var(--vino-noche-fondo); --superficie: var(--vino-noche-superficie); --superficie-2: var(--vino-noche-superficie-2); --borde: var(--vino-noche-borde); }
-  body[data-t=noche] {
+  :is(body,.th-cover)[data-t=noche] {
     --fondo-imagen: var(--img-noche);
     --fondo: var(--noche-fondo);
     --superficie: var(--noche-superficie);
@@ -162,7 +162,7 @@
 
     --dorado: var(--noche-dorado);
   }
-  body[data-t=atardecer] {
+  :is(body,.th-cover)[data-t=atardecer] {
     --fondo-imagen: var(--img-atardecer);
     --fondo: var(--atardecer-fondo);
     --superficie: var(--atardecer-superficie);
@@ -175,7 +175,7 @@
 
     --dorado: var(--atardecer-dorado);
   }
-  body[data-t=oceano] {
+  :is(body,.th-cover)[data-t=oceano] {
     --fondo-imagen: var(--img-oceano);
     --fondo: var(--oceano-fondo);
     --superficie: var(--oceano-superficie);
@@ -188,7 +188,7 @@
 
     --dorado: var(--oceano-dorado);
   }
-  body[data-t=bosque] {
+  :is(body,.th-cover)[data-t=bosque] {
     --fondo-imagen: var(--img-bosque);
     --fondo: var(--bosque-fondo);
     --superficie: var(--bosque-superficie);
@@ -201,7 +201,7 @@
 
     --dorado: var(--bosque-dorado);
   }
-  body[data-t=galaxia] {
+  :is(body,.th-cover)[data-t=galaxia] {
     --fondo-imagen: var(--img-galaxia);
     --fondo: var(--galaxia-fondo);
     --superficie: var(--galaxia-superficie);
@@ -214,7 +214,7 @@
 
     --dorado: var(--galaxia-dorado);
   }
-  body[data-t=pastel] {
+  :is(body,.th-cover)[data-t=pastel] {
     --fondo-imagen: var(--img-pastel);
     --fondo: var(--pastel-fondo);
     --superficie: var(--pastel-superficie);
@@ -227,7 +227,7 @@
 
     --dorado: var(--pastel-dorado);
   }
-  body[data-t=minimal] {
+  :is(body,.th-cover)[data-t=minimal] {
     --fondo-imagen: var(--img-minimal);
     --fondo: var(--minimal-fondo);
     --superficie: var(--minimal-superficie);
@@ -240,7 +240,7 @@
 
     --dorado: var(--minimal-dorado);
   }
-  body[data-t=lavanda] {
+  :is(body,.th-cover)[data-t=lavanda] {
     --fondo-imagen: var(--img-lavanda);
     --fondo: var(--lavanda-fondo);
     --superficie: var(--lavanda-superficie);
@@ -253,7 +253,7 @@
 
     --dorado: var(--lavanda-dorado);
   }
-  body[data-t=durazno] {
+  :is(body,.th-cover)[data-t=durazno] {
     --fondo-imagen: var(--img-durazno);
     --fondo: var(--durazno-fondo);
     --superficie: var(--durazno-superficie);
@@ -267,6 +267,38 @@
     --dorado: var(--durazno-dorado);
   }
 
+
+  :is(body,.th-cover)[data-t=oceano-claro] {
+    --fondo: #deedf0;
+    --superficie: #f7fcfd;
+    --superficie-2: #e6f3f6;
+    --texto: #193a46;
+    --texto-suave: #3c5e69;
+    --acento: #1d5f76;
+    --acento-fondo: #225d71;
+    --acento-texto: #f5fdff;
+    --borde: #91b3bd;
+    --dorado: #76551f;
+    --fondo-imagen: none;
+  }
+  :is(body,.th-cover)[data-t=bosque-claro] {
+    --fondo: #e0eddf;
+    --superficie: #f9fcf5;
+    --superficie-2: #e9f2e4;
+    --texto: #233d2b;
+    --texto-suave: #435f47;
+    --acento: #33623d;
+    --acento-fondo: #345a3b;
+    --acento-texto: #f6fff4;
+    --borde: #a1b89b;
+    --dorado: #76551f;
+    --fondo-imagen: none;
+  }
+  @media (prefers-reduced-motion: no-preference){
+    html.tema-cambio:not(.lite) :is(body,.card,.paper,.tabbar,.subtabs,.th-box,.th-op,.th-lite,.btn){
+      transition:background-color 300ms,color 300ms,border-color 300ms;
+    }
+  }
 
   *{box-sizing:border-box;margin:0;padding:0}
   html{scroll-behavior:smooth;overflow-x:clip}
