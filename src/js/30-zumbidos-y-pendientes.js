@@ -59,7 +59,7 @@
     const wk=Date.now()-7*864e5, today='in:'+DK(MXD());
     S.all().filter(x=>!x.x&&fromOther(x)&&!DUP(x)&&(x.k!=='entrada'||x.id===today)&&(x.a||0)>since&&(x.a||0)>wk&&!seen.has(sk(x))).sort((a,b)=>b.a-a.a).slice(0,20).forEach(x=>{
       const k='act-'+x.id; shown.push(k);
-      PEND.set(k,{n:1,t:txt(x),act:1,sid:sidA(x),del:()=>{seen.add(sk(x));save();show()},go:()=>{seen.add(sk(x));save();show();ir(x)}})});
+      PEND.set(k,{n:1,t:txt(x),act:1,at:x.a,sid:sidA(x),del:()=>{seen.add(sk(x));save();show()},go:()=>{seen.add(sk(x));save();show();ir(x)}})});
   };
   show(); everyVis(show,60000);
 })();
@@ -73,7 +73,7 @@
   let dis=new Set(); try{dis=new Set(JSON.parse(localStorage.getItem('pend-quitados')||'[]'))}catch(e){}
   const dk=v=>v.k+'|'+v.t, VIS=()=>PEND.all().filter(v=>{if(dis.has(dk(v)))return false;try{const id=window.SEC_OF&&SEC_OF(v),e=id&&document.getElementById(id);if(e&&(e.hidden||e.classList.contains('oculta')||e.classList.contains('fuera')))return false}catch(x){}return true}); window.PEND_VIS=VIS;
   const quitar=v=>{if(v.del)v.del();else{dis.add(dk(v));try{localStorage.setItem('pend-quitados',JSON.stringify([...dis].slice(-200)))}catch(e){}}count();render();try{window.TABNAV&&TABNAV.refresh()}catch(e){}};
-  function swipe(b,v){
+  function swipe(b,onOut){
     let x0=null,y0=0,dx=0,drag=false;
     b.addEventListener('pointerdown',e=>{x0=e.clientX;y0=e.clientY;dx=0;drag=false;b.style.transition='none'});
     b.addEventListener('pointermove',e=>{if(x0==null)return;const mx=e.clientX-x0,my=e.clientY-y0;
@@ -82,7 +82,7 @@
     const end=()=>{if(x0==null)return;x0=null;b.style.transition='transform .22s,opacity .22s,height .22s,margin .22s,padding .22s';
       if(drag&&Math.abs(dx)>90){b.style.transform=`translateX(${dx>0?420:-420}px)`;b.style.opacity='0';
         setTimeout(()=>{b.style.height=b.offsetHeight+'px';void b.offsetWidth;b.style.height='0';b.style.paddingTop=b.style.paddingBottom='0';b.style.marginTop='-10px';b.style.borderWidth='0'},200);
-        setTimeout(()=>{quitar(v);b.remove();head()},430)}
+        setTimeout(()=>{onOut();b.remove();head()},430)}
       else{b.style.transform='';b.style.opacity=''}
       if(drag){b.dataset.drag='1';setTimeout(()=>delete b.dataset.drag,50)}};
     b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end);
@@ -107,11 +107,29 @@
       draw()}
     if(!L.length)l.innerHTML='<div class="pend-empty">Sin avisos nuevos</div>';
     else{const tip=document.createElement('div');tip.className='pend-tip';tip.textContent='desliza a un lado para quitar ↔';l.append(tip)}
-    L.forEach(v=>{const b=document.createElement('button');b.className='pend-i';const t=String(v.t||'');
-      b.innerHTML=`<span class="pend-t">${esc(t.replace(/^(?:\p{Extended_Pictographic}\uFE0F?\s*)+/u,'').trimStart())}</span><span class="pend-go">Ver →</span>`;
+    /* los avisos iguales (mismo tipo y mismo texto) van juntos en un grupo que se abre para ver cada uno con su hora */
+    const limpio=v=>String(v.t||'').replace(/^(?:\p{Extended_Pictographic}\uFE0F?\s*)+/u,'').trimStart();
+    const cuando=a=>{if(!a)return '';const d=new Date(a),o={timeZone:'America/Mexico_City'},dia=x=>x.toLocaleDateString('es-MX',o),h=d.toLocaleTimeString('es-MX',Object.assign({hour:'numeric',minute:'2-digit'},o));
+      const hoy=new Date(),ay=new Date(Date.now()-864e5);return dia(d)===dia(hoy)?'Hoy, '+h:dia(d)===dia(ay)?'Ayer, '+h:d.toLocaleDateString('es-MX',Object.assign({weekday:'long',day:'numeric',month:'short'},o))+', '+h};
+    const abrir=v=>{ps.classList.remove('open');setTimeout(()=>v.go&&v.go(),250)};
+    const item=(v,txt,cls)=>{const b=document.createElement('button');b.className='pend-i'+(cls?' '+cls:'');
+      b.innerHTML=`<span class="pend-t">${esc(txt)}</span><span class="pend-go">Ver →</span>`;
       if(v.act)b.dataset.act='1';
-      b.onclick=()=>{if(b.dataset.drag)return;ps.classList.remove('open');setTimeout(()=>v.go&&v.go(),250)};swipe(b,v);l.append(b)});
-    if(L.some(v=>v.act)&&window.ACT_SEEN_ALL){const a=document.createElement('button');a.className='pend-all';a.textContent='Marcar lo nuevo como visto';a.onclick=()=>{l.querySelectorAll('.pend-i').forEach(x=>{if(x.dataset.act){x.style.transition='opacity .2s';x.style.opacity='0';setTimeout(()=>x.remove(),200)}});ACT_SEEN_ALL();setTimeout(head,220)};l.append(a)}
+      b.onclick=()=>{if(b.dataset.drag)return;abrir(v)};swipe(b,()=>quitar(v));return b};
+    const G=[],GM={};L.forEach(v=>{const g=v.k&&String(v.k).startsWith('act-')?'a|'+limpio(v):'u|'+v.k;if(!GM[g])G.push(GM[g]=[]);GM[g].push(v)});
+    G.forEach(vs=>{
+      if(vs.length===1){l.append(item(vs[0],limpio(vs[0])));return}
+      vs.sort((a,b)=>(b.at||0)-(a.at||0));
+      const wrap=document.createElement('div');wrap.className='pend-g';
+      const b=document.createElement('button');b.className='pend-i pend-gh';b.setAttribute('aria-expanded','false');
+      b.innerHTML=`<span class="pend-t">${esc(limpio(vs[0]))}</span><span class="pend-n">${vs.length}</span><span class="pend-go">Ver todos ▾</span>`;
+      if(vs.every(v=>v.act))b.dataset.act='1';
+      const sub=document.createElement('div');sub.className='pend-sub';sub.hidden=true;
+      vs.forEach(v=>sub.append(item(v,cuando(v.at)||limpio(v),'pend-si')));
+      b.onclick=()=>{if(b.dataset.drag)return;const o=sub.hidden;sub.hidden=!o;b.setAttribute('aria-expanded',String(o));b.querySelector('.pend-go').textContent=o?'Ocultar ▴':'Ver todos ▾'};
+      swipe(b,()=>{vs.forEach(quitar);wrap.remove()});
+      wrap.append(b,sub);l.append(wrap)});
+    if(L.some(v=>v.act)&&window.ACT_SEEN_ALL){const a=document.createElement('button');a.className='pend-all';a.textContent='Marcar lo nuevo como visto';a.onclick=()=>{l.querySelectorAll('.pend-i').forEach(x=>{if(x.dataset.act){x.style.transition='opacity .2s';x.style.opacity='0';setTimeout(()=>x.remove(),200)}});setTimeout(()=>l.querySelectorAll('.pend-g').forEach(g=>{if(!g.querySelector('.pend-si'))g.remove()}),210);ACT_SEEN_ALL();setTimeout(head,220)};l.append(a)}
     ps.querySelector('.pend-x').onclick=()=>ps.classList.remove('open');
     ps.classList.add('open');
   }
