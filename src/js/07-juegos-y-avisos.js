@@ -26,6 +26,15 @@ const AV_TIPOS=window.AV_TIPOS=[['cancion','Sube una canción'],['chat','Te escr
   ['capsula','Abre la cápsula del tiempo'],['racha','Desbloquea un premio de su racha'],['insignia','Desbloquean una insignia'],['probable','Vota en «¿Quién es más probable?»'],['botella','Encuentra tu mensaje en una botella'],['debo','Anota o paga algo en «Me debes…»'],['dibujo','Te manda un dibujito'],['corazones','Encuentra todos los corazones escondidos'],['fotoreto','Sube su foto del reto de la semana'],['sello','Elige el sello de su día'],['fotocom','Comenta o le da like a una foto'],['detalle','Te deja un detalle (canción, reto, foto o antojo)'],['termo','Te dice cuánto te extraña'],['animo','Dice cómo se siente'],['voz','Te manda un mensaje de voz'],['cartames','Abre la carta del mes'],['comida','Gira la rueda de la comida'],['pregunta','Responde la pregunta del día'],['deseo','Agrega algo a su lista de deseos'],['diario','Guarda un momento en el diario'],['reto','Cumplen el reto de la semana'],['extrano','Te dice que te extraña'],['receta','Agrega una receta'],['adivina','Adivina una foto'],['like','Le da like a tus notitas o audios'],['cumple','Abre su carta de cumpleaños'],['especial','Fechas especiales (San Valentín, aniversario)'],['parajon','Te deja algo en «Para ti» (vales, cartas, rasca…)'],['peli','Agrega, ve o califica una peli o serie'],['secreto','Encuentra el mensaje secreto'],['noches','Te da las buenas noches'],['tregua','Usa el botón de tregua'],['lista','Agrega algo a la lista'],['bingo','Marca una cita del bingo'],['historia','Agrega un momento a nuestra historia'],['entrada','Entra a la app (cada vez que entra)']];
 const AV_OFF_DEF=window.AV_OFF_DEF={};
 const avOn=t=>{const off=Object.assign({},AV_OFF_DEF,(AV.off||{}));if(t==='nota'&&AV.notas===false)return false;return !off[t]};
+/* sección de cada tipo de aviso: si quien recibe no ve ninguna (C.ocultas: 'ella' = oculta para Ale, 'dos' = para los dos), no se le manda notificación */
+const AV_SEC=window.AV_SEC={cancion:['cancion'],chat:['chat'],nota:['buzon'],voz:['voz'],like:['buzon','voz'],extrano:['extrano'],pregunta:['pregunta'],animo:['animo'],diario:['diario'],
+  plan:['planes'],aprender:['aprender'],peli:['pelis'],evento:['viene'],deseo:['deseos'],receta:['recetas'],reto:['reto'],insignia:['insignias'],probable:['probable'],botella:['botella'],
+  debo:['debo'],dibujo:['pizarra'],corazones:['corazones'],fotoreto:['fotoreto'],sello:['sello'],fotocom:['momentos','albumes'],detalle:['detalles'],termo:['termo'],
+  foto:['momentos','albumes','polaroid'],recuerdo:['momentos','albumes','diario','planes'],parajon:['vales','rasca','carta','cartames','abrela','razones','galleta','sorpresas','capsula'],
+  zumbido:['buzon'],noches:['noches'],tregua:['tregua'],lista:['lista'],bingo:['bingo'],historia:['historia'],racha:['racha'],abrazo:['abrazo'],cartames:['cartames'],comida:['comida'],
+  adivina:['adivina'],especial:['sanvalentin','aniversario'],vale:['vales'],ruleta:['ruleta'],abrela:['abrela'],rasca:['rasca'],sorpresa:['sorpresas'],capsula:['capsula']};
+const AV_VE=window.AV_VE=(t,w)=>{const ids=AV_SEC[t];if(!ids)return true;const O=(C.ocultas&&typeof C.ocultas==='object')?C.ocultas:{};
+  return ids.some(id=>O[id]!=='dos'&&(w!=='ella'||O[id]!=='ella'))};
 const AV_LAST={};
 const ACT_Q=window.ACT_Q=[];
 function ACT_LOG(t,k,w){if((k==='entrada'||k==='secreto')&&w!=='ella')return;try{window.ACT_PUT?ACT_PUT(t,k,w):ACT_Q.push([t,k,w])}catch(e){}}
@@ -60,7 +69,7 @@ function avisarElla(txt,tipo){
   let m=txt.split(C.ella+' ').join(C.yo+' ');
   if(tipo==='pregunta')m='💭 '+C.yo+' ya contestó la pregunta del día. Contesta para ver su respuesta';
   ACT_LOG(m,tipo,'yo');
-  if(!AV.ntfyElla||MUTE_E.on())return;
+  if(!AV.ntfyElla||MUTE_E.on()||!AV_VE(tipo,'ella'))return;
   try{if(ELLA_PREF.off()[tipo])return}catch(e){}
   const title=({cancion:'Nuestras canciones',chat:'Nuestro chat',zumbido:'¡Zumbido!',noches:'Buenas noches',tregua:'Botón de tregua',lista:'Nuestra lista',bingo:'Bingo de citas',historia:'Nuestra historia',botella:'Mensaje en una botella',debo:'Me debes…',dibujo:'Un dibujito',corazones:'Corazones escondidos',insignia:'¡Nueva insignia!',fotoreto:'Reto de fotos',sello:'El sello del día',probable:'¿Quién es más probable?',fotocom:'Nuestras fotos',detalle:'Un detalle de '+C.yo,termo:'¿Cuánto te extraña '+C.yo+'?',nota:'Notita de '+C.yo,voz:'Mensaje de voz de '+C.yo,pregunta:'Pregunta del día',animo:'¿Cómo se siente '+C.yo+'?',cartames:'Carta del mes',plan:'Nuestros planes',aprender:'Cosas que aprender',peli:'Pelis y series',evento:'Lo que viene',foto:'Fotos nuevas',recuerdo:'Un recuerdo nuevo',abrazo:'Un abrazo de '+C.yo,deseo:'Lista de deseos',diario:'Nuestro diario',reto:'Reto de la semana',extrano:''+C.yo+' te extraña',receta:'Nuestro recetario',adivina:'Adivina la foto',like:'A '+C.yo+' le gustó',parajon:''+C.yo}[tipo])||''+C.yo;
   NTFY({topic:AV.ntfyElla.trim(),title,message:m,tags:['love_letter'],priority:4,click:location.origin+location.pathname+'?ir='+encodeURIComponent(tipo||'')}).catch(()=>{});
@@ -70,7 +79,7 @@ function avisar(txt,tipo){
   if(soyYo)avisarElla(txt,tipo); else ACT_LOG(txt,tipo,'ella');
   if(!AV.ntfy)return;
   if(soyYo&&AV.yo!==true)return;
-  if(!avOn(tipo))return;
+  if(!avOn(tipo)||!AV_VE(tipo,'yo'))return;
   const gap=({abrazo:1,secreto:1}[tipo]?60*1000:tipo==='extrano'?20*1000:0);
   try{const k='av-last-'+tipo,l=+(localStorage.getItem(k)||AV_LAST[tipo]||0);if(gap&&Date.now()-l<gap)return;AV_LAST[tipo]=Date.now();localStorage.setItem(k,String(Date.now()))}catch(e){}
   const quien=soyYo?C.yo:C.ella;

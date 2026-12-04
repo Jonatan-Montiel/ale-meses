@@ -37,6 +37,7 @@ public class Reminder extends BroadcastReceiver {
         if (!sp.getBoolean("linked", false)) return;
         if (today().equals(sp.getString("visto", ""))) return;
         int racha = sp.getInt("racha", 0);
+        if (racha < 0) return; // la sección Racha está oculta para quien usa esta app
         String msg = racha > 0 ? "Tu racha de " + racha + (racha == 1 ? " día" : " días") + " está en peligro 🔥 Entra hoy para no perderla"
                 : "Hoy no has entrado a nuestro lugar 💗 Pásate un ratito";
         Notif.show(c, 2121, "🔥 Tu racha", msg);

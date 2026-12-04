@@ -48,7 +48,7 @@
   }
   $('btForm').onsubmit=e=>{e.preventDefault();const i=$('btIn'),t=i.value.trim();if(!t)return;const at=when();
     const rec={id:UID(),w:me,t,at,a:Date.now(),u:Date.now()}; S.add(rec);i.value='';burst(10);$('btSt').textContent='¡Al agua! Le va a llegar a una hora sorpresa';
-    const tp=topic(oth); if(tp&&!(oth==='ella'&&MUTE_E.on()))NTFY({topic:tp.trim(),title:'Mensaje en una botella',message:'Te llegó un mensaje en una botella de '+nm(me)+'. Ábrelo en Nuestro lugar',tags:['love_letter'],priority:4,click:location.origin+location.pathname+'?ir=botella',delay:String(Math.round(at/1000))})
+    const tp=topic(oth); if(tp&&!(oth==='ella'&&MUTE_E.on())&&AV_VE('botella',oth))NTFY({topic:tp.trim(),title:'Mensaje en una botella',message:'Te llegó un mensaje en una botella de '+nm(me)+'. Ábrelo en Nuestro lugar',tags:['love_letter'],priority:4,click:location.origin+location.pathname+'?ir=botella',delay:String(Math.round(at/1000))})
       .then(r=>r&&r.json?r.json():null).then(j=>{if(j&&j.id){const x=S.all().find(y=>y.id===rec.id);if(x){x.nid=String(j.id);x.u=Date.now();S.save()}}}).catch(()=>{})};
   render(); pollVisible(float,30000); window.addEventListener('unlocked',()=>setTimeout(float,1500));
 })();

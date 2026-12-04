@@ -122,7 +122,8 @@ let indexNotes=()=>[];
       $('rchBar').style.width=Math.min(100,Math.round(cur/next.d*100))+'%';
       $('rchNext').textContent=cur?`Faltan ${next.d-cur} ${next.d-cur===1?'día':'días'} para desbloquear: ${next.e} ${next.t}`:(soyElla?'Entra mañana otra vez y empieza tu racha':`${C.ella} todavía no empieza una racha nueva`);}
     else{$('rchBar').style.width='100%';$('rchNext').textContent=PR.length?'¡Desbloqueaste todos los premios!':''}
-    try{if(window.AndroidApp&&AndroidApp.setRacha)AndroidApp.setRacha(soyElla?cur:J.cur)}catch(e){}
+    /* -1 = la racha no se ve para quien usa esta app: el recordatorio de las 9 pm (Reminder.java) ya no sale */
+    try{if(window.AndroidApp&&AndroidApp.setRacha)AndroidApp.setRacha(AV_VE('racha',ME)?(soyElla?cur:J.cur):-1)}catch(e){}
     $('rchOther').textContent=`Mejor racha de ${nm('ella')}: ${A.best} y de ${nm('yo')}: ${J.best}`;
     const box=$('rchPrizes'); box.innerHTML='';
     PR.forEach(p=>{const ok=best>=p.d,b=document.createElement('button');b.className='rch-p '+(ok?'ok':'lock');
