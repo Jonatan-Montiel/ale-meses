@@ -26,11 +26,12 @@
   let show=()=>{};
   const S=window.ACT=SHARED('actividad.bin','e','actividad-cache',150,()=>show());
   window.ACT_PUT=(t,k,w)=>{const now=Date.now();
-    if(k==='entrada'){const id='in:'+DK(MXD()),ex=S.all().find(x=>x.id===id);if(ex){ex.n=(ex.n||1)+1;ex.a=ex.u=now;S.save()}else S.add({id,k,w,n:1,t,a:now,u:now});return}
+    if(k==='entrada'){const id=(w==='ella'?'in:':'in:yo:')+DK(MXD()),ex=S.all().find(x=>x.id===id);if(ex){ex.n=(ex.n||1)+1;ex.a=ex.u=now;S.save()}else S.add({id,k,w,n:1,t,a:now,u:now});return}
     if(k==='animo'||k==='termo'||k==='sello'){const id=k.slice(0,2)+':'+w+':'+DK(MXD()),ex=S.all().find(x=>x.id===id);if(ex){ex.t=t;ex.a=ex.u=now;S.save()}else S.add({id,k,w,t,a:now,u:now});return}
     S.add({id:UID(),t,k,w,a:now,u:now})};
   ACT_Q.splice(0).forEach(x=>ACT_PUT(...x));
-  const ELLA=VIEWER()==='ella', fromOther=x=>ELLA?x.w!=='ella':x.w==='ella';
+  const ELLA=VIEWER()==='ella', fromOther=x=>VIEWER()==='ella'?x.w!=='ella':x.w==='ella';
+  window.addEventListener('viewerchange',()=>show());
   // lo que ya tiene su propio pendiente en la campana no se repite
   const DUP=x=>x.k==='probable'||x.k==='dibujo'||x.k==='fotoreto'||(x.k==='fotocom'&&/comentó/.test(x.t||''))||(x.k==='detalle'&&/te dejó un reto|te propone/.test(x.t||''))||x.k==='nota'||x.k==='voz'||x.k==='pregunta'||(x.k==='parajon'&&/te dejó una carta: «Ábrela|te escribió una carta$|te regaló un vale|te regaló un rasca/.test(x.t||''))||(x.k==='like'&&/notita/.test(x.t||'')&&/like/.test(x.t||''));
   const SEC={vernos:'contador',cancion:'cancion',noches:'noches',tregua:'tregua',lista:'lista',bingo:'bingo',historia:'historia',plan:'planes',aprender:'aprender',peli:'pelis',evento:'viene',foto:'momentos',recuerdo:'planes',deseo:'deseos',diario:'diario',reto:'reto',extrano:'extrano',receta:'recetas',animo:'animo',insignia:'insignias',abrazo:'abrazo',racha:'racha',cartames:'cartames',comida:'comida',adivina:'adivina',cumple:ELLA?'cumpleyo':'cumple',especial:'sanvalentin',parajon:'parajon',vale:'vales',ruleta:'ruleta',abrela:'abrela',rasca:'rasca',sorpresa:'sorpresas',capsula:'capsula',like:'voz',secreto:'final',entrada:'inicio',voz:'voz',pregunta:'pregunta',detalle:'detalles',termo:'termo',probable:'probable',fotocom:'momentos',fotoreto:'fotoreto',sello:'sello',dibujo:'pizarra',corazones:'corazones',botella:'botella',debo:'debo'};
@@ -51,14 +52,14 @@
     if(x.k==='especial')return GOTO(/año en números/.test(t)?'aniversario':'sanvalentin');
     GOTO(SEC[x.k]||'inicio')}
   const hora=t=>new Date(t).toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit',timeZone:'America/Mexico_City'});
-  const txt=x=>x.k==='entrada'?`👀 ${C.ella} entró a la app${x.n>1?' '+x.n+' veces hoy. La última fue':''} a las ${hora(x.a)}`:x.t;
+  const txt=x=>x.k==='entrada'?`👀 ${x.w==='ella'?C.ella:C.yo} entró a la app${x.n>1?' '+x.n+' veces hoy. La última fue':''} a las ${hora(x.a)}`:x.t;
   let shown=[], shownKey, expiry;
   window.ACT_SEEN_ALL=()=>{S.all().forEach(x=>seen.add(sk(x)));save();show()};
   show=function(){
     clearTimeout(expiry);
     if(document.hidden)return;
-    const now=Date.now(), local=MXD(now), wk=now-7*864e5, today='in:'+DK(local);
-    const live=S.all().filter(x=>!x.x&&fromOther(x)&&!DUP(x)&&(x.k!=='entrada'||x.id===today)&&(x.a||0)>since&&(x.a||0)>wk&&!seen.has(sk(x))).sort((a,b)=>b.a-a.a).slice(0,20);
+    const now=Date.now(), local=MXD(now), wk=now-7*864e5, today=DK(local);
+    const live=S.all().filter(x=>!x.x&&fromOther(x)&&!DUP(x)&&(x.k!=='entrada'||x.id===(x.w==='ella'?'in:':'in:yo:')+today)&&(x.a||0)>since&&(x.a||0)>wk&&!seen.has(sk(x))).sort((a,b)=>b.a-a.a).slice(0,20);
     let next=Infinity;
     for(const x of live){
       const until=x.a-wk;

@@ -37,7 +37,7 @@ const AV_VE=window.AV_VE=(t,w)=>{const ids=AV_SEC[t];if(!ids)return true;const O
   return ids.some(id=>O[id]!=='dos'&&(w!=='ella'||O[id]!=='ella'))};
 const AV_LAST={};
 const ACT_Q=window.ACT_Q=[];
-function ACT_LOG(t,k,w){if((k==='entrada'||k==='secreto')&&w!=='ella')return;try{window.ACT_PUT?ACT_PUT(t,k,w):ACT_Q.push([t,k,w])}catch(e){}}
+function ACT_LOG(t,k,w){if(k==='secreto'&&w!=='ella')return;try{window.ACT_PUT?ACT_PUT(t,k,w):ACT_Q.push([t,k,w])}catch(e){}}
 /* ntfy: si la app del que recibe ya sabe descifrar (v26+), el aviso viaja cifrado con la llave */
 /* link para bajar la app: dentro de la app de Android tiene que ser de otro sitio (GitHub) para que se abra en el navegador y se descargue;
    un link de la misma página se quedaba cargando dentro de la app y no pasaba nada */
@@ -75,13 +75,13 @@ function extranoEnvio(dest,mandar){
   return Promise.resolve(mandar()).then(r=>{if(!r||!r.ok)libera()},libera);
 }
 function avisarElla(txt,tipo,directo=false){
-  if(PV_MODE||tipo==='entrada'||tipo==='secreto')return;
+  if(PV_MODE||tipo==='secreto')return;
   let m=directo?txt:txt.split(C.ella+' ').join(C.yo+' ');
   if(tipo==='pregunta')m='💭 '+C.yo+' ya contestó la pregunta del día. Contesta para ver su respuesta';
   ACT_LOG(m,tipo,'yo');
   if(!AV.ntfyElla||MUTE_E.on()||!AV_VE(tipo,'ella'))return;
   try{if(ELLA_PREF.off()[tipo])return}catch(e){}
-  const title=({vernos:'Para vernos',cancion:'Nuestras canciones',chat:'Nuestro chat',zumbido:'¡Zumbido!',noches:'Buenas noches',tregua:'Botón de tregua',lista:'Nuestra lista',bingo:'Bingo de citas',historia:'Nuestra historia',botella:'Mensaje en una botella',debo:'Me debes…',dibujo:'Un dibujito',corazones:'Corazones escondidos',insignia:'¡Nueva insignia!',fotoreto:'Reto de fotos',sello:'El sello del día',probable:'¿Quién es más probable?',fotocom:'Nuestras fotos',detalle:'Un detalle de '+C.yo,termo:'¿Cuánto te extraña '+C.yo+'?',nota:'Notita de '+C.yo,voz:'Mensaje de voz de '+C.yo,pregunta:'Pregunta del día',animo:'¿Cómo se siente '+C.yo+'?',cartames:'Carta del mes',plan:'Nuestros planes',aprender:'Cosas que aprender',peli:'Pelis y series',evento:'Lo que viene',foto:'Fotos nuevas',recuerdo:'Un recuerdo nuevo',abrazo:'Un abrazo de '+C.yo,deseo:'Lista de deseos',diario:'Nuestro diario',reto:'Reto de la semana',extrano:''+C.yo+' te extraña',receta:'Nuestro recetario',adivina:'Adivina la foto',like:'A '+C.yo+' le gustó',parajon:''+C.yo}[tipo])||''+C.yo;
+  const title=({entrada:C.yo+' está en la app',vernos:'Para vernos',cancion:'Nuestras canciones',chat:'Nuestro chat',zumbido:'¡Zumbido!',noches:'Buenas noches',tregua:'Botón de tregua',lista:'Nuestra lista',bingo:'Bingo de citas',historia:'Nuestra historia',botella:'Mensaje en una botella',debo:'Me debes…',dibujo:'Un dibujito',corazones:'Corazones escondidos',insignia:'¡Nueva insignia!',fotoreto:'Reto de fotos',sello:'El sello del día',probable:'¿Quién es más probable?',fotocom:'Nuestras fotos',detalle:'Un detalle de '+C.yo,termo:'¿Cuánto te extraña '+C.yo+'?',nota:'Notita de '+C.yo,voz:'Mensaje de voz de '+C.yo,pregunta:'Pregunta del día',animo:'¿Cómo se siente '+C.yo+'?',cartames:'Carta del mes',plan:'Nuestros planes',aprender:'Cosas que aprender',peli:'Pelis y series',evento:'Lo que viene',foto:'Fotos nuevas',recuerdo:'Un recuerdo nuevo',abrazo:'Un abrazo de '+C.yo,deseo:'Lista de deseos',diario:'Nuestro diario',reto:'Reto de la semana',extrano:''+C.yo+' te extraña',receta:'Nuestro recetario',adivina:'Adivina la foto',like:'A '+C.yo+' le gustó',parajon:''+C.yo}[tipo])||''+C.yo;
   const go=()=>NTFY({topic:AV.ntfyElla.trim(),title,message:m,tags:['love_letter'],priority:4,click:location.origin+location.pathname+'?ir='+encodeURIComponent(tipo||'')});
   return (tipo==='extrano'?extranoEnvio('ella',go):go()).catch(()=>{});
 }
@@ -204,6 +204,15 @@ const PEND=window.PEND=(()=>{
     all:()=>Object.values(m),on:f=>subs.push(f)
   };
 })();
+/* Jon entra a la app: confirma la preferencia de Ale en el gist antes de avisarle (si no se puede leer, no se avisa) */
+async function avisarEntradaJon(){
+  if(PV_MODE||VIEWER()!=='yo')return;
+  if(GG.on){
+    try{const r=await GG.pull('prefs.bin',true);const x=((r||{}).p||[]).find(y=>y&&y.id==='ella'&&!y.x);if(x&&x.off&&x.off.entrada)return}
+    catch(e){return}
+  }
+  avisarElla(`👀 ${C.yo} entró a nuestra app`,'entrada',true);
+}
 const ELLA_PREF=(()=>{let off={};const subs=[];
   const S=SHARED('prefs.bin','p','prefs-cache',20,()=>{const x=S.all().find(y=>y.id==='ella');off=(x&&x.off)||{};subs.forEach(f=>{try{f()}catch(e){}})});
   {const x=S.all().find(y=>y.id==='ella');off=(x&&x.off)||{}}

@@ -58,7 +58,7 @@ const overlaysCandado='.lb.open,.modal.open,.secret.open,.credits.open';
   window.__bioOk=()=>{if(open)return; if(nativeBio()&&!nativeOk())return; v='';paint();ok()};
   // después de guardar en el editor, la página se recarga: no vuelvas a pedir el código
   let edU=0; if(!PV_MODE)try{edU=+(sessionStorage.getItem('ed-unlock')||0);sessionStorage.removeItem('ed-unlock')}catch(e){}
-  if(PV_MODE||(EDIT&&edU>Date.now())){lock.style.display='none';lock.classList.add('out');document.body.classList.remove('locked');open=true;setTimeout(()=>{try{last=Date.now()}catch(e){}window.dispatchEvent(new Event('unlocked'))},50)}
+  if(PV_MODE||(EDIT&&edU>Date.now())){lock.style.display='none';lock.classList.add('out');document.body.classList.remove('locked');open=true;window.__unlockRestore=true;setTimeout(()=>{try{last=Date.now()}catch(e){}window.dispatchEvent(new Event('unlocked'))},50)}
   else if(hasBio()){bioB.hidden=false;bioB.onclick=askBio;if(nativeBio())lock.classList.add('nat');setTimeout(askBio,500)}
   /* ---- Volver a bloquear si se deja sin usar o al regresar de otra app ---- */
   function relock(){

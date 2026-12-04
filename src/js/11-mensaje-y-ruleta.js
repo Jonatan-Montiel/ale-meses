@@ -16,7 +16,7 @@ const bienvenidaLista=new Promise(resolve=>{terminarBienvenida=resolve});
   document.getElementById('hoySign').textContent=SIGN;
   let shown=false;
   const close=()=>{if(!ov.classList.contains('open'))return;ov.querySelector('.voice-note')?.pauseVoiceNote();ov.classList.add('out');setTimeout(()=>{ov.classList.remove('open','out');if(ov.dataset.bell){delete ov.dataset.bell;window.dispatchEvent(new Event('bellClosed'))}else window.dispatchEvent(new Event('hoyClosed'));terminarBienvenida()},480)};
-  window.addEventListener('unlocked',()=>{if(VIEWER()!=='yo')avisar(`👀 ${C.ella} entró a nuestra app`,'entrada');if(shown)return;shown=true;
+  window.addEventListener('unlocked',()=>{if(VIEWER()!=='yo')avisar(`👀 ${C.ella} entró a nuestra app`,'entrada');else if(window.__unlockRestore)window.__unlockRestore=false;else avisarEntradaJon();if(shown)return;shown=true;
     // la pantalla del mensaje sale solo la primera vez de cada día
     // …o cuando Jon la reinicia desde el editor
     /* interruptores del editor «pantalla del día al abrir» (C.pantallaDia.ella / .yo; ausente = activado). La vista previa no cambia. */
