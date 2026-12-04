@@ -2,6 +2,11 @@
 const PHOTOS = (C.fotos||[]).map(photoURL);
 const tilts = [-3,2,-1.5,3,-2,1,2.5,-2.5,1.5,-1,3,-3,2];
 const GAL={items:PHOTOS.map((src,i)=>({src,own:false,id:'r:'+((C.fotoPaths||[])[i]||i)}))}; GAL.repo=GAL.items.slice();
+function diaFotoGaleria(photo){
+  const date=photo.fecha||photo.d||photo.a;
+  const day=Number.isFinite(date)&&date>0?DK(MXD(date)):date;
+  return CAL.valid(day)?day:'';
+}
 function actualizarCacheGaleria(){
   const subidas=GAL.items.filter(it=>it.own).sort((a,b)=>b.a-a.a);
   // El editor agrega las fotos del repo al final de C.fotos.
@@ -29,7 +34,7 @@ function galRender(keep){
   const sl=car.scrollLeft; car.innerHTML='';
   GAL.items.forEach((it,i)=>{
     const s=document.createElement('figure'); s.className='slide'+(i===carIdx?' on':''); s.style.setProperty('--r',tilts[i%tilts.length]+'deg'); if(it.id)s.dataset.id=it.id;
-    s.innerHTML=`<div class="ph">${it.src?`<img src="${esc(it.src)}" alt="" loading="lazy" decoding="async">`:'<span class="photo-status">Cargando foto…</span>'}</div><figcaption>${it.own?(''+esc(fmtShort(it.a))):'&nbsp;'}</figcaption>`;
+    s.innerHTML=`<div class="ph">${it.src?`<img src="${esc(it.src)}" alt="Foto de un momento" loading="lazy" decoding="async">`:'<span class="photo-status">Cargando foto…</span>'}</div><figcaption>${it.own?(''+esc(fmtShort(it.a))):'&nbsp;'}</figcaption>`;
     const ph=s.querySelector('.ph');
     if(!it.src)GAL.retryPhoto?.(it.id,ph.querySelector('.photo-status'));
     if(repoPhotoStates.has(it.src)){
@@ -44,7 +49,7 @@ function galRender(keep){
   carPad(); if(keep)car.scrollLeft=sl;
   frame.innerHTML=''; dots.innerHTML='';
   const sh=galShown();
-  sh.forEach(it=>{const im=new Image();im.dataset.s=it.src;im.alt='';im.decoding='async';frame.appendChild(im)});
+  sh.forEach(it=>{const im=new Image();im.dataset.s=it.src;im.alt='Foto de un momento';im.decoding='async';frame.appendChild(im)});
   if(sh.length<=20)sh.forEach(()=>dots.appendChild(document.createElement('i')));
   if(lb.classList.contains('open')&&sh.length){const k=lbOpenId!=null?sh.findIndex(x=>x.id===lbOpenId):-1;show(k>=0?k:Math.min(cur,sh.length-1))}
   carCount();
@@ -175,7 +180,7 @@ galRender();
   file.onchange=()=>{const fs=[...file.files]; file.value=''; upFiles(fs)};
   window.__sharePhotos=list=>{const fs=(list||[]).map(d=>{const b=atob(String(d).split(',')[1]||'');const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new Blob([u],{type:'image/jpeg'})});if(!fs.length)return;GOTO('momentos');
     // otra app puede mandar fotos: se suben solo si tú confirmas
-    const q=document.createElement('div');q.className='sh-ask';const n=fs.length;
+    const q=document.createElement('div');q.className='sh-ask';q.setAttribute('role','dialog');q.setAttribute('aria-label','Compartir fotos');const n=fs.length;
     q.innerHTML=`<b>¿Subir ${n} ${n===1?'foto compartida':'fotos compartidas'} a nuestras fotos?</b><div class="sh-th"></div><div class="sh-b"><button class="no">Cancelar</button><button class="si">Subir</button></div>`;
     const th=q.querySelector('.sh-th'),tu=[];fs.slice(0,6).forEach(f=>{const im=new Image(),u=URL.createObjectURL(f);tu.push(u);im.loading='lazy';im.decoding='async';im.src=u;im.alt='Vista previa de la foto compartida';th.append(im)});
     const rv=()=>tu.forEach(u=>{try{URL.revokeObjectURL(u)}catch(e){}});

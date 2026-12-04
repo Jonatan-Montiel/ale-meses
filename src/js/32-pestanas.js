@@ -155,6 +155,36 @@ const pendingSince=new Map();
     window.dispatchEvent(new Event('resize'));
     dots();
   }
+  const gestureMain=document.querySelector('main');
+  const gestureControls='#momentos, .lb-frame, #calendario, .pend-i, .pend-ov, .subtabs, .ed-panel, .ch-bubble, .ch-compose, .voice-note-editor, #voz, input, textarea, select, canvas, [contenteditable], [role="slider"]';
+  const gestureOverlays=overlaysCandado+', dialog[open], [aria-modal="true"], [role="dialog"].open, #hoyOv.open, .th-sheet.open, .pr-sheet.open, .pend-ov.open, .ed-panel.open, .idx-ov, .an-ov, .al-ov, .al-big, .celebrate.open, .sh-ask';
+  const gestureBlocked=()=>document.body.classList.contains('locked')||Boolean(window.getSelection()?.toString())||
+    [...document.querySelectorAll(gestureOverlays)].some(el=>el.getClientRects().length&&getComputedStyle(el).visibility==='visible');
+  let tabTouch=null;
+  window.addEventListener('touchstart',e=>{
+    tabTouch=null;
+    const target=e.target;
+    if(e.touches.length!==1||!gestureMain.contains(target)||target.closest(gestureControls)||gestureBlocked())return;
+    for(let el=target;el&&el!==document.documentElement;el=el.parentElement){
+      const style=getComputedStyle(el);
+      if(style.overflowX==='scroll'||(style.overflowX==='auto'&&el.scrollWidth>el.clientWidth)||
+        style.touchAction==='none'||style.touchAction==='pan-y')return;
+    }
+    tabTouch={finger:e.touches[0],tab:cur};
+  },{passive:true,capture:true});
+  window.addEventListener('touchcancel',()=>{tabTouch=null},{passive:true});
+  window.addEventListener('touchend',e=>{
+    const start=tabTouch;tabTouch=null;
+    if(!start||start.tab!==cur||e.touches.length||e.changedTouches.length!==1||gestureBlocked())return;
+    const end=e.changedTouches[0];
+    if(end.identifier!==start.finger.identifier)return;
+    const dx=end.clientX-start.finger.clientX, dy=end.clientY-start.finger.clientY;
+    if(Math.abs(dx)<=70||Math.abs(dx)<=Math.abs(dy)*1.6)return;
+    const buttons=[...nav.querySelectorAll('button[data-k]')];
+    const index=buttons.findIndex(b=>b.dataset.k===cur);
+    const next=index<0?null:buttons[index+(dx<0?1:-1)];
+    if(next)setTab(next.dataset.k);
+  },{passive:true});
   function buildNav(){
     nav.querySelectorAll('button[data-k]').forEach(b=>b.remove());
     const ed=nav.querySelector('.tab-ed');

@@ -15,7 +15,7 @@
     bottle.onclick=()=>openB(L[0]);
   }
   function openB(x){
-    if(!modal){modal=document.createElement('div');modal.className='modal';modal.innerHTML='<div class="paper bt-paper"><button class="x" aria-label="Cerrar">×</button><div class="when-t"></div><p class="bt-t"></p></div>';document.body.append(modal);
+    if(!modal){modal=document.createElement('div');modal.className='modal';modal.setAttribute('aria-label','Mensaje en una botella');modal.innerHTML='<div class="paper bt-paper"><button class="x" aria-label="Cerrar">×</button><div class="when-t"></div><p class="bt-t"></p></div>';document.body.append(modal);
       modal.querySelector('.x').onclick=()=>modal.classList.remove('open');modal.addEventListener('click',e=>{if(e.target===modal)modal.classList.remove('open')})}
     modal.querySelector('.when-t').textContent='Un mensaje en una botella de '+nm(x.w);
     modal.querySelector('.bt-t').textContent=x.t; modal.classList.add('open'); burst(20);

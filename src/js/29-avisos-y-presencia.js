@@ -55,7 +55,7 @@ let ultimaPresenciaAle=()=>0;
 (function(){
   const sec=document.getElementById('presencia'); if(!sec)return;
   // vive en su propia hoja (botón 👀 arriba), no en Inicio
-  const sheet=document.createElement('div'); sheet.className='pr-sheet'; const sbox=document.createElement('div'); sbox.className='pr-sbox';
+  const sheet=document.createElement('div'); sheet.className='pr-sheet'; const sbox=document.createElement('div'); sbox.className='pr-sbox'; sbox.setAttribute('role','dialog'); sbox.setAttribute('aria-label','Cómo vamos');
   const x=document.createElement('button'); x.className='pend-x pr-x'; x.setAttribute('aria-label','Cerrar'); x.textContent='×'; sbox.append(x,sec); sheet.append(sbox); document.body.append(sheet);
   const isOpen=()=>sheet.classList.contains('open');
   window.PR_OPEN=()=>{render();sheet.classList.add('open');poll()};

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es-MX">
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wB6u9aQsCmvtyvbIU9frgdEYrsSNk1pi9eMxeUqzXFw=' 'sha256-xrfR8Xe0oOnXzOaEZYj7xkB9H8RNfQw5OoVYHIxNZuw='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
@@ -30,6 +30,7 @@
 <!--@include css/09-chat-y-temas.css-->
 <!--@include css/10-navegacion-y-tablero.css-->
 <!--@include css/11-reacciones-y-accesibilidad.css-->
+<!--@include css/12-tamano-de-letra.css-->
 </style>
 </head>
 <body class="locked">
@@ -62,8 +63,8 @@
   <button class="btn small" id="memoSave">Guardar recuerdo</button><div class="memo-st" id="memoSt"></div></div>
 </div></div>
 <button class="nb-pill" id="nbPill" hidden></button>
-<div class="celebrate" id="celebrate"><div class="cel-t">¡Feliz</div><div class="cel-n" id="celN">8</div><div class="cel-t" id="celT">meses, mi amor!</div><button class="btn" id="celBtn" style="margin-top:26px">Gracias</button></div>
-<div class="credits" id="credits"><button class="cr-x" id="crX" aria-label="Cerrar">×</button><div id="crBgs"></div><div class="cr-roll" id="crRoll"></div></div>
+<div class="celebrate" id="celebrate" role="dialog" aria-label="Celebración"><div class="cel-t">¡Feliz</div><div class="cel-n" id="celN">8</div><div class="cel-t" id="celT">meses, mi amor!</div><button class="btn" id="celBtn" style="margin-top:26px">Gracias</button></div>
+<div class="credits" id="credits" role="dialog" aria-label="Créditos"><button class="cr-x" id="crX" aria-label="Cerrar">×</button><div id="crBgs"></div><div class="cr-roll" id="crRoll"></div></div>
 <div id="hearts"></div>
 
 <main>

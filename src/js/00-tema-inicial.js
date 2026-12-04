@@ -1,4 +1,16 @@
 /* Corre antes de pintar y también lo usa el selector. */
+const tamanosLetra=Object.freeze({'1':'Normal','1.15':'Grande','1.3':'Más grande'});
+let tamanoLetra='1';
+try{
+  const guardado=localStorage.getItem('tamano-letra');
+  if(Object.prototype.hasOwnProperty.call(tamanosLetra,guardado))tamanoLetra=guardado;
+}catch(e){}
+function aplicarTamanoLetra(tamano){
+  document.documentElement.style.setProperty('--escala-letra',tamano);
+  document.documentElement.toggleAttribute('data-letra-grande',tamano!=='1');
+}
+aplicarTamanoLetra(tamanoLetra);
+
 const temaMotor=(()=>{
   const parejas=[['vino','pastel'],['noche','minimal'],['galaxia','lavanda'],['atardecer','durazno'],
     ['oceano','oceano-claro'],['bosque','bosque-claro']];

@@ -35,7 +35,7 @@
   const get=(k,w)=>S.all().find(x=>x.id===k+':'+w&&!x.x);
   const urls={}; let hist=false, busy=false;
   function img(el,x){loadPhotoInto(el,async()=>urls[x.g]||(urls[x.g]=await GG.photo(x.g)))}
-  function card(x,who,blur){const c=document.createElement('div');c.className='fr-c';c.innerHTML=`<div class="fr-ph${blur?' blur':''}">${x?'<img loading="lazy" decoding="async" alt="">':'Sin foto'}${x&&blur?'<span class="lk">sube la tuya para verla</span>':''}</div>${esc(who)}`;if(x)img(c.querySelector('img'),x);return c}
+  function card(x,who,blur){const c=document.createElement('div');c.className='fr-c';c.innerHTML=`<div class="fr-ph${blur?' blur':''}">${x?'<img loading="lazy" decoding="async" alt="Foto compartida">':'Sin foto'}${x&&blur?'<span class="lk">sube la tuya para verla</span>':''}</div>${esc(who)}`;if(x)img(c.querySelector('img'),x);return c}
   function render(){
     const k=monK(), mine=get(k,me), o=get(k,oth), box=$('frBox');
     const end=new Date(k+'T12:00:00');end.setDate(end.getDate()+6);
@@ -127,7 +127,7 @@
   function render(){
     const L=S.all().filter(y=>!y.x).sort((a,b)=>b.a-a.a), g=$('dwG'), sn=seen(); g.innerHTML='';
     if(!L.length)g.innerHTML='<div class="kb-empty" style="grid-column:1/-1">todavía no hay dibujitos</div>';
-    L.slice(0,20).forEach(y=>{const f=document.createElement('figure');if(y.w===oth&&y.a>sn)f.className='new';f.innerHTML=`<img loading="lazy" decoding="async" alt=""><figcaption>${y.w===me?'Tú':esc(nm(y.w))} el ${fmtDia(y.a)}</figcaption>`;
+    L.slice(0,20).forEach(y=>{const f=document.createElement('figure');if(y.w===oth&&y.a>sn)f.className='new';f.innerHTML=`<img loading="lazy" decoding="async" alt="Foto compartida"><figcaption>${y.w===me?'Tú':esc(nm(y.w))} el ${fmtDia(y.a)}</figcaption>`;
       loadPhotoInto(f.querySelector('img'),async()=>urls[y.g]||(urls[y.g]=await GG.photo(y.g)));
       if(y.w===me){const d=document.createElement('button');d.className='x';buttonIcon(d,'trash','Borrar');d.onclick=()=>{confirmAction(d,'Borrar para los dos',()=>deleteSharedItem(S,y.id))};f.append(d)}
       if(window.SHARE){const sb=SHARE.btn('📤',async()=>{const src=urls[y.g]||(urls[y.g]=await GG.photo(y.g));SHARE.blob(await SHARE.photos([src],'🎨 Un dibujito de '+(y.w==='yo'?C.yo:C.ella)))});sb.style.cssText='position:absolute;top:4px;left:4px;padding:3px 8px;font-size:12px';f.append(sb)}

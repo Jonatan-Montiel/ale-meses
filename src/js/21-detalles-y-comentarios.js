@@ -63,7 +63,7 @@
           try{const blob=await GG.shrink(fi.files[0]),g=await GG.newPhoto(blob);add({k:'foto',g,c:f.querySelector('.pq-in').value.trim()});avisar(`📸 ${C.ella} guardó una foto tuya que le encanta`,'detalle');st.textContent='Guardada';burst(12)}
           catch(err){st.textContent='No se pudo subir la foto, intenta otra vez'}b.disabled=false};box.append(f)}
       const g=el('<div class="dt-ph"></div>');if(!L.length)box.append(empty(mine?'sube fotos de '+esc(nm(oth))+' que te encanten':esc(nm(oth))+' todavía no guarda fotos tuyas'));
-      L.slice().reverse().forEach(x=>{const fg=el(`<figure><img loading="lazy" decoding="async" alt=""><figcaption>${tag(mine)}<br>${x.c?esc(x.c):''}<div style="font-size:11px;opacity:.6">${fmtDia(x.a)}</div></figcaption></figure>`);photoInto(fg.querySelector('img'),x);
+      L.slice().reverse().forEach(x=>{const fg=el(`<figure><img loading="lazy" decoding="async" alt="Foto de un detalle"><figcaption>${tag(mine)}<br>${x.c?esc(x.c):''}<div style="font-size:11px;opacity:.6">${fmtDia(x.a)}</div></figcaption></figure>`);photoInto(fg.querySelector('img'),x);
         if(mine){const d=document.createElement('button');d.className='ds-b';buttonIcon(d,'trash','Borrar');del(d,x);fg.append(d)}g.append(fg)});box.append(g);
     }
     if(tab==='antojo'){
@@ -85,7 +85,7 @@
   async function extra(){
     const x=$('hoyExtra'); if(!x)return; x.innerHTML='';
     const s=songOfDay(oth); if(s){const a=el(`<${okL(s.l)?'a':'div'} ${okL(s.l)?`href="${esc(s.l)}" target="_blank" rel="noopener"`:''}>${esc(nm(oth))} te dedica hoy: <b>${esc(s.t)}</b>${s.ar?', de '+esc(s.ar):''}</${okL(s.l)?'a':'div'}>`);x.append(a)}
-    const F=live('foto',oth); if(F.length){const f=F[(doy()*7)%F.length];const w=el(`<div><img loading="lazy" decoding="async" alt=""><div style="margin-top:6px">${f.c?'“'+esc(f.c)+'”': 'una foto tuya que le encanta a '+esc(nm(oth))}</div></div>`);x.append(w);photoInto(w.querySelector('img'),f)}
+    const F=live('foto',oth); if(F.length){const f=F[(doy()*7)%F.length];const w=el(`<div><img loading="lazy" decoding="async" alt="Foto de un detalle"><div style="margin-top:6px">${f.c?'“'+esc(f.c)+'”': 'una foto tuya que le encanta a '+esc(nm(oth))}</div></div>`);x.append(w);photoInto(w.querySelector('img'),f)}
   }
   window.DT_GO=(t,w)=>{if(t)tab=t;who=w||'mi';render();GOTO('detalles')};
   window.addEventListener('detalles',()=>{render();extra()}); render(); extra();

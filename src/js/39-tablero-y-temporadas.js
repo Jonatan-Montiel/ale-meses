@@ -129,7 +129,7 @@ function REACT(btn,x,w,save,what){
       if(!list.length){const c=mk('div','card');c.append(mk('div','tr-h','Todavía no hay recuerdos de un día como hoy… ¡hoy puede ser el primero!'));box.append(c);return}
       list.forEach(([i,t,L])=>{const c=mk('div','card ud');
         c.append(mk('div','daily-l',(i%12===0?'Hace '+(i/12)+(i===12?' año':' años'):'Hace '+i+(i===1?' mes':' meses'))+', el '+t.toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'})));
-        L.slice(0,6).forEach(([,tx,ph])=>{const r=mk('div','ud-i');r.append(mk('span',null,tx));if(ph){const im=mk('img','ud-ph');im.alt='';im.loading='lazy';im.decoding='async';loadPhotoInto(im,()=>pic(ph));r.append(im)}c.append(r)});
+        L.slice(0,6).forEach(([,tx,ph])=>{const r=mk('div','ud-i');r.append(mk('span',null,tx));if(ph){const im=mk('img','ud-ph');im.alt='Foto del recuerdo';im.loading='lazy';im.decoding='async';loadPhotoInto(im,()=>pic(ph));r.append(im)}c.append(r)});
         box.append(c)});
     }
     render(); setInterval(()=>{if(!document.hidden)render()},30000); window.addEventListener('resize',()=>render());

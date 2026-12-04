@@ -101,7 +101,7 @@
     if(C.cancion&&C.cancion.titulo)slides.push(`<p>La canción de nuestro año</p><div class="an-n" style="font-size:30px">${esc(C.cancion.titulo)}</div><small>${esc(C.cancion.artista||'')}</small>`);
     fav.forEach(x=>slides.push(`<p>Un momento que guardamos</p><div class="an-q">“${esc(x.t||'')}”</div><small>${esc(x.d||'')}</small>`));
     slides.push(`<h2>Por muchos años más</h2><p>${J?'te amo, '+esc(C.ella):'te amo, mi amor'}</p>`);
-    const ov=document.createElement('div');ov.className='an-ov';let i=0;
+    const ov=document.createElement('div');ov.className='an-ov';ov.setAttribute('role','dialog');ov.setAttribute('aria-label','Nuestro aniversario');let i=0;
     const paint=()=>{ov.innerHTML=`<div class="an-bar">${slides.map((_,k)=>`<i class="${k<=i?'on':''}"></i>`).join('')}</div><button class="an-x" aria-label="Cerrar">×</button><div class="an-s">${slides[i]}</div><div class="an-h">${i<slides.length-1?'toca para seguir →':'toca para cerrar'}</div>`;
       keyboardClick(ov.querySelector('.an-h'),i<slides.length-1?'Ver siguiente diapositiva':'Cerrar resumen');
       ov.querySelector('.an-x').onclick=e=>{e.stopPropagation();ov.remove()}};

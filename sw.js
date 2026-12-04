@@ -28,19 +28,19 @@ self.addEventListener('fetch', e => {
   if (url.origin !== self.location.origin) return;            // otros dominios (GitHub, ntfy, fuentes): ni se tocan
   if (!url.href.startsWith(SCOPE)) return;
   const isIndex = req.mode === 'navigate' || url.pathname === new URL(INDEX).pathname || url.pathname === new URL(SCOPE).pathname;
-  if (isIndex) { e.respondWith(networkFirst(e, req)); return; }
+  if (isIndex) { e.respondWith(networkFirst(e, req, url.searchParams.get('pv') === '1')); return; }
   if (STATIC.includes(url.origin + url.pathname)) { e.respondWith(staleWhileRevalidate(e, req)); return; }
   // todo lo demás (data.bin, fotos, apk, sw.js…): directo a la red
 });
 
-async function networkFirst(e, req) {
-  const c = await caches.open(V);
-  const net = fetch(req).then(r => { if (r && r.ok && r.type === 'basic') c.put(INDEX, r.clone()); return r; });
+async function networkFirst(e, req, preview) {
+  const c = preview ? null : await caches.open(V);
+  const net = fetch(req).then(r => { if (c && r && r.ok && r.type === 'basic') c.put(INDEX, r.clone()); return r; });
   e.waitUntil(net.catch(() => {}));
   try {
     return await Promise.race([net, new Promise((_, ko) => setTimeout(() => ko(new Error('lento')), 5000))]);
   } catch (err) {
-    const hit = await c.match(INDEX);
+    const hit = await (preview ? caches.match(INDEX, { cacheName: V }) : c.match(INDEX));
     return hit || net;
   }
 }

@@ -97,6 +97,81 @@ function makeLetraSync(ta,getAudioURL,onChange,{shared=false}={}){
   }};
 }
 
+function backupReview(){
+  const allowed=()=>!PV_MODE&&VIEWER()==='yo';
+  if(!allowed())return null;
+  const input=h('input',{type:'file',accept:'.json,application/json',hidden:true});
+  const status=h('div',{class:'ed-note',role:'status'});
+  const results=h('ul',{class:'ed-note'});
+  const button=h('button',{type:'button',class:'ed-btn',onclick:()=>{if(allowed())input.click()}},'Revisar un respaldo');
+  const frame=()=>new Promise(resolve=>setTimeout(resolve,0));
+  const record=o=>o!==null&&typeof o==='object'&&!Array.isArray(o);
+  async function bytes(text){
+    const encoded=text.trim();
+    const output=new Uint8Array(Math.floor(encoded.length*3/4));
+    let offset=0;
+    for(let i=0;i<encoded.length;i+=262144){
+      const block=atob(encoded.slice(i,i+262144));
+      for(let j=0;j<block.length;j++)output[offset++]=block.charCodeAt(j);
+      await frame();
+    }
+    if(offset<28)throw new Error('Archivo incompleto');
+    return output.subarray(0,offset);
+  }
+  input.onchange=async()=>{
+    const file=input.files[0];
+    input.value='';
+    if(!file||!allowed()||button.disabled)return;
+    button.disabled=true;results.replaceChildren();
+    status.className='ed-note';status.textContent='Leyendo el respaldo…';
+    try{
+      await frame();
+      const backup=await new Response(file).json();
+      const date=new Date(backup?.fecha);
+      if(backup?.tipo!=='respaldo-nuestro-lugar'||backup.v!==2||typeof backup.fecha!=='string'||isNaN(date)||
+        (backup.dataBin!==undefined&&typeof backup.dataBin!=='string')||typeof backup.nota!=='string'||!record(backup.gist)||!record(backup.media))
+        throw new Error('Formato');
+      const shared=Object.entries(backup.gist);
+      const media=Object.values(backup.media);
+      if(shared.some(([,content])=>typeof content!=='string')||media.some(parts=>
+        !record(parts)||Object.values(parts).some(content=>typeof content!=='string')))
+        throw new Error('Formato');
+      const files=backup.dataBin?[['data.bin',backup.dataBin],...shared]:shared;
+      const entries=files.map(([name,content])=>[name,content,true]).concat(media.flatMap((parts,i)=>Object.entries(parts).map(
+        ([name,content])=>['Adjunto '+(i+1)+' · '+name,content])));
+      const summary=date.toLocaleString('es-MX',{dateStyle:'long',timeStyle:'short'})+
+        ' · '+files.length+' archivos · '+media.length+' fotos y audios';
+      let checked=0, passed=0, authFailures=0;
+      const ids=new Set(), decoder=new TextDecoder();
+      for(const [name,content,isIndex] of entries){
+        if(!allowed()||!input.isConnected)return;
+        status.textContent=summary+' · Revisando '+(checked+1)+'/'+entries.length+'…';
+        await frame();
+        let ok=false;
+        try{
+          const plain=await decBuf(await bytes(content));
+          if(isIndex)backupAttachments(name,JSON.parse(decoder.decode(plain)),ids);
+          ok=true;passed++;
+        }
+        catch(e){if(e.name==='OperationError')authFailures++}
+        results.append(h('li',null,(ok?'✓ ':'✗ ')+name));
+        checked++;
+      }
+      let message=entries.length?'Archivos descifrados '+passed+'/'+entries.length:'El respaldo está vacío';
+      if(!passed&&authFailures)message='Este respaldo es de otra llave o sus archivos están dañados';
+      const missing=[...ids].filter(id=>!Object.hasOwn(backup.media,id)||!backup.media[id]['f.bin']?.trim()).length;
+      const omissions=[];
+      if(!backup.dataBin)omissions.push('falta data.bin');
+      if(missing)omissions.push(missing===1?'falta 1 adjunto':'faltan '+missing+' adjuntos');
+      status.textContent=summary+' · '+message+(omissions.length?' · Respaldo incompleto ('+omissions.join(', ')+')':'');
+      if(passed!==entries.length||omissions.length)status.className='ed-note bad';
+    }catch(e){
+      status.className='ed-note bad';status.textContent='No pude leer un respaldo válido';
+    }finally{button.disabled=false}
+  };
+  return h('div',null,button,input,status,results);
+}
+
 function initEditor(){
   if(PV_MODE||VIEWER()!=='yo')return;
   // ¿esta entrada se edita dentro de su sección de la página? Siempre que la sección exista, su .sec-ed vive dentro de ella:
@@ -135,7 +210,7 @@ function initEditor(){
   const status=h('div',{class:'ed-status'});
   const saveBtn=h('button',{class:'ed-save',onclick:()=>save()},'Publicar cambios');
   const body=h('div',{class:'ed-body'});
-  const panel=h('aside',{class:'ed-panel'},
+  const panel=h('aside',{class:'ed-panel',inert:'',role:'dialog','aria-label':'Editar Nuestro lugar'},
     h('div',{class:'ed-head'},h('div',null,h('div',{class:'ed-title'},'Editar tu página'),h('div',{class:'ed-subt'},'Después de publicar, Ale ve los cambios cuando abre o recarga la app.'),
         h('button',{class:'ed-btn pv-all',type:'button',onclick:()=>openPV(null,'toda la app')},'Ver toda la app como la ve '+(CUR.ella||'Ale'))),
       h('button',{class:'ed-x',onclick:()=>openPanel(false),'aria-label':'Cerrar'},'×')),
@@ -147,7 +222,7 @@ function initEditor(){
     const close=()=>{ov.remove();document.body.classList.remove('ale-pv-open');document.removeEventListener('keydown',esc2)};
     const esc2=ev=>{if(ev.key==='Escape')close()};
     const fr=h('iframe',{class:'ale-pv-f',title:'Vista previa',src:location.pathname+'?ver=ella&pv=1'+(id?'&ir='+encodeURIComponent(id):'')+location.hash});
-    const ov=h('div',{class:'ale-pv'},
+    const ov=h('div',{class:'ale-pv',role:'dialog','aria-label':'Vista previa de la página'},
       h('div',{class:'ale-pv-h'},h('div',{class:'ale-pv-t'},'Así lo ve '+(CUR.ella||'Ale')+': '+title),h('button',{class:'ale-pv-x',type:'button','aria-label':'Cerrar',onclick:close,html:icoSVG('x',16)})),
       dirty?h('div',{class:'ale-pv-n'},'Esta vista muestra lo último publicado. Tienes cambios pendientes de publicar.'):null,fr);
     document.body.append(ov);document.body.classList.add('ale-pv-open');document.addEventListener('keydown',esc2);
@@ -162,9 +237,20 @@ function initEditor(){
         button.after(h('div',{class:'ed-note pv-hidden-note',role:'status'},'Ale no ve esta sección (está oculta)'));
     }},'Ver esta sección como Ale');
   }
-  function openPanel(v){panel.classList.toggle('open',v);try{sessionStorage.setItem('ed-open',v?'1':'')}catch(e){}}
+  function openPanel(v){panel.classList.toggle('open',v);panel.inert=!v;try{sessionStorage.setItem('ed-open',v?'1':'')}catch(e){}}
   const inSt=[], inBtn=[];
   const say=(t,kind)=>{status.textContent=t;status.className='ed-status '+(kind||'');inSt.forEach(e=>{e.textContent=t;e.className='ed-status '+(kind||'')})};
+  const voicePending=()=>window.voiceNoteEditor?.hasPending();
+  const voiceWait='Espera a que termine de subir la nota de voz';
+  let publishing=false;
+  function syncPublishButtons(){
+    const pending=voicePending();
+    saveBtn.disabled=publishing||pending;
+    inBtn.forEach(b=>b.disabled=saveBtn.disabled);
+    if(pending)say(voiceWait,'bad');
+    else if(status.textContent===voiceWait)say('');
+  }
+  window.addEventListener('voice-note-pending',syncPublishButtons);
   window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
 
   // Ayuda de comodines
@@ -276,7 +362,7 @@ function initEditor(){
         old=await decodeContent(await r.arrayBuffer());
         if(!old||typeof old!=='object'||Array.isArray(old))throw new Error('Formato inválido');
       }catch(e){throw new Error('No pude abrir esta versión con la llave actual.')}
-      if(revision!==draftRevision||backupBusy)throw new Error('El borrador cambió mientras se cargaba la versión. Intenta de nuevo.');
+      if(revision!==draftRevision||backupBusy||voicePending())throw new Error('El borrador cambió mientras se cargaba la versión. Intenta de nuevo.');
       const next=mergeC(DEFAULTS,old);
       try{renderContent(next)}catch(e){renderContent(D);throw new Error('No pude mostrar el contenido de esta versión en el editor.')}
       D=next;
@@ -312,6 +398,7 @@ function initEditor(){
           const st=h('div',{class:'ed-status'},'Al tocar «Publicar todos los cambios», la app se recarga');
           const sb=h('button',{class:'ed-btn',title:'Publica todos los cambios del borrador, incluidos los de otras secciones',onclick:()=>save(sec.sec)},'Publicar todos los cambios');
           inSt.push(st); inBtn.push(sb);
+          sb.disabled=saveBtn.disabled;
           const pvb=previewButton(sec);
           const card=h('div',{class:'sec-ed'+(open?' open':'')});
           const hd=h('button',{class:'sec-ed-h',type:'button',onclick:()=>{card.classList.toggle('open');try{sessionStorage.setItem(key,card.classList.contains('open')?'1':'')}catch(e){};const fit=()=>card.querySelectorAll('textarea').forEach(t=>autosize(t));fit();requestAnimationFrame(fit);setTimeout(fit,120)}},'Editar '+(sec.label||sec.t));
@@ -539,7 +626,7 @@ function initEditor(){
           const he=TOK.hdr('editor',ghToken());if(he)vdE.value=he}catch(e){}},{signal:contentEvents.signal});
         content.append(section(sec.t,[
           h('div',{class:'ed-note',html:'Descarga en un archivo <b>todo</b> lo de la página: notitas, audios, diario, fotos, cartas, respuestas, planes… (sigue cifrado). Hazlo de vez en cuando y guárdalo en tu Drive o compu.'}),
-          download,last,msg,
+          download,backupReview(),last,msg,
           h('div',{class:'ed-flab',style:'margin-top:14px'},'Vencimiento de tus tokens'),
           h('div',{class:'ed-note'},'Si vence el token del editor, no puedes publicar. Si vence el de Gists, el guardado compartido deja de sincronizar.'),
           h('button',{class:'ed-btn',onclick:tokens},'Revisar tokens'),tmsg,
@@ -725,7 +812,7 @@ function initEditor(){
     const list=h('div',{class:'ed-list'});
     const weeks=h('div');
     const calendar=h('details',{class:'ed-cal'},h('summary',null,'Calendario'),weeks);
-    const targets=new Map();
+    const targets=new Map(), voices=new WeakMap();
     const refreshCalendar=()=>{
       if(calendar.open)weeks.replaceChildren(...calendarioProgramados(draft,item=>{
         const card=targets.get(item);
@@ -751,13 +838,21 @@ function initEditor(){
         date.onchange=()=>{item.desde=date.value;markDirty();render()};
         const status=item.desde?(pubOk(item)?'Ya publicado':
           'Se publica el '+format.format(new Date(item.desde+'T12:00:00')).replace(/\.$/,'')):'';
+        let voice=voices.get(item);
+        if(!voice&&window.voiceNoteEditor){
+          voice=window.voiceNoteEditor(item.voz,voz=>{if(voz)item.voz=voz;else delete item.voz;markDirty()});
+          voices.set(item,voice);
+        }
         const remove=h('button',{type:'button',class:'ed-btn',onclick:()=>{
+          if(voice?.voicePending?.()&&!confirm('¿Quitar este mensaje y descartar la nota de voz pendiente?'))return;
+          voice?.discardVoice?.();
           items.splice(items.indexOf(item),1);markDirty();render();
         }},'Quitar');
         const card=h('div',{class:'ed-card',tabindex:'-1'},
           h('label',{class:'ed-lab'},h('span',null,'Dónde'),where),
           h('label',{class:'ed-lab'},h('span',null,'Texto'),text),
           h('label',{class:'ed-lab'},h('span',null,'Publicar el'),date),
+          voice,
           h('div',{class:'ed-card-tools'},h('span',{class:'ed-note'},status),remove));
         targets.set(item,card);
         return card;
@@ -854,7 +949,7 @@ function initEditor(){
       const render=()=>{grid.innerHTML='';const arr=D.fotos;
         arr.forEach((src,i)=>{
           /* las fotos .bin están cifradas: si aún no se descifran (lazy en segundo plano) se pone un marcador y se cambia por la foto real al estar lista; nunca se apunta el <img> al .bin */
-          const enc=/\.bin$/.test(src), im=h('img',{alt:''});
+          const enc=/\.bin$/.test(src), im=h('img',{alt:'Foto de un momento'});
           if(enc&&!PHOTO_CACHE.has(src))loadPhotoInto(im,()=>photoBlobURL(src));
           else im.src=enc?PHOTO_CACHE.get(src):src;
           grid.append(h('div',{class:'ed-ph'},im,h('b',null,String(i+1)),tools(arr,i,render,markDirty)))});
@@ -992,13 +1087,20 @@ function initEditor(){
     document.body.append(dialog);
     dialog.showModal();
   }
+  function endPublishing(){
+    publishing=false;
+    if(window.voiceNoteEditor)window.voiceNoteEditor.publishing=false;
+    syncPublishButtons();
+  }
   async function publish(back,snapshot,revision){
     if(PV_MODE||VIEWER()!=='yo'||loadingVersion||saveBtn.disabled)return;
     const R=ghRepo(),t=ghToken();
     if(!R||!t){say('Primero conecta GitHub en «Conexión con GitHub».','bad');conSec.classList.add('open');conSec.scrollIntoView({behavior:'smooth'});return}
     if(!/^\d{4}-\d{2}-\d{2}$/.test(snapshot.inicio||'')){say('Revisa la fecha en que empezó todo.','bad');return}
     if(snapshot.cancion&&snapshot.cancion.link&&!/^https:\/\//.test(snapshot.cancion.link)){say('El link de la canción debe empezar con https://','bad');return}
-    saveBtn.disabled=true;inBtn.forEach(b=>b.disabled=true);say('Publicando…');
+    publishing=true;
+    if(window.voiceNoteEditor)window.voiceNoteEditor.publishing=true;
+    syncPublishButtons();say('Publicando…');
     try{
       const url=`https://api.github.com/repos/${R.owner}/${R.repo}/contents/data.bin`;
       let sha; const g=await fetch(url+`?ref=${encodeURIComponent(R.branch||'main')}&t=${Date.now()}`,{headers:ghH(t),cache:'no-store'});
@@ -1010,13 +1112,13 @@ function initEditor(){
       published=snapshot;
       if(revision!==draftRevision){
         say('Publicado. Tienes cambios nuevos pendientes.','ok');
-        saveBtn.disabled=false;inBtn.forEach(b=>b.disabled=false);
+        endPublishing();
         return;
       }
       dirty=false; say('¡Publicado! Actualizando la página…','ok');
       try{sessionStorage.setItem('ed-open',back?'':'1');if(back)sessionStorage.setItem('ed-sec-back',back);sessionStorage.setItem('ed-unlock',String(Date.now()+60000))}catch(e){}
       setTimeout(()=>location.reload(),900);
-    }catch(e){say('No se pudo publicar: '+e.message+'.','bad');saveBtn.disabled=false;inBtn.forEach(b=>b.disabled=false)}
+    }catch(e){say('No se pudo publicar: '+e.message+'.','bad');endPublishing()}
   }
   try{if(sessionStorage.getItem('ed-open')==='1')openPanel(true)}catch(e){}
   try{const bk=sessionStorage.getItem('ed-sec-back'); if(bk){sessionStorage.removeItem('ed-sec-back');setTimeout(()=>{try{window.GOTO&&GOTO(bk)}catch(e){}},700)}}catch(e){}

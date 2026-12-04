@@ -20,7 +20,11 @@ let li=0;
 document.getElementById('moreLove').addEventListener('click',()=>{
   const el=document.getElementById('loveMsg');
   el.style.opacity=0;
-  setTimeout(()=>{el.textContent=LOVE[li++%LOVE.length]+' 💗';el.style.opacity=1},200);
+  setTimeout(()=>{
+    const i=li++%LOVE.length;
+    el.textContent=LOVE[i]+' 💗';el.style.opacity=1;
+    renderVoiceNote(el,VIEWER()==='ella'?C.vozProgramada.mensajitos[i]:null);
+  },200);
   burst(15);
 });
 

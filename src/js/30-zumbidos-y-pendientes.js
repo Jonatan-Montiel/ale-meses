@@ -95,7 +95,7 @@
   }
   function openList(){
     const L=VIS();
-    ps.innerHTML=`<div class="pend-box"><div class="pend-h"><div><h3>Pendientes</h3><p>${L.length?(L.length===1?'tienes 1 cosa esperándote':'tienes '+L.length+' cosas esperándote'):'todo al día'}</p></div><button class="pend-x" aria-label="Cerrar">×</button></div><div class="pend-l"></div></div>`;
+    ps.innerHTML=`<div class="pend-box" role="dialog" aria-label="Pendientes"><div class="pend-h"><div><h3>Pendientes</h3><p>${L.length?(L.length===1?'tienes 1 cosa esperándote':'tienes '+L.length+' cosas esperándote'):'todo al día'}</p></div><button class="pend-x" aria-label="Cerrar">×</button></div><div class="pend-l"></div></div>`;
     const l=ps.querySelector('.pend-l');
     if(VIEWER()==='yo'){const mb=document.createElement('div');mb.className='mute-e';ps.querySelector('.pend-box').append(mb);
       const draw=()=>{const u=MUTE_E.get();mb.innerHTML='';const t=document.createElement('div');t.className='mute-t';

@@ -22,8 +22,14 @@
     const all=(sel)=>{const r=[...root.querySelectorAll(sel)];if(root.matches&&root.matches(sel))r.unshift(root);return r};
     all('input,textarea,select').forEach(lab);
     all('button,a[href],[role=button]').forEach(btn);
-    all('.modal,.lb,.secret').forEach(d=>{if(!d.hasAttribute('role'))d.setAttribute('role','dialog');if(!d.hasAttribute('aria-modal'))d.setAttribute('aria-modal','true');
-      if(d.classList.contains('lb')&&!d.hasAttribute('aria-label'))d.setAttribute('aria-label','Fotos')});
+    all('dialog,.modal,.lb,.secret').forEach(d=>{
+      if(!d.hasAttribute('role'))d.setAttribute('role','dialog');
+      if(!d.hasAttribute('aria-modal'))d.setAttribute('aria-modal','true');
+      if(!d.hasAttribute('aria-label')&&!d.hasAttribute('aria-labelledby')&&!d.matches('dialog')){
+        const nombres={secret:'Mensaje secreto',memoM:'Recuerdo'};
+        d.setAttribute('aria-label',nombres[d.id]||(d.matches('.lb')?'Fotos':'Carta'));
+      }
+    });
     all(LIVE).forEach(e=>{if(!e.hasAttribute('aria-live'))e.setAttribute('aria-live','polite')});
   }
   let q=new Set(),raf=0;

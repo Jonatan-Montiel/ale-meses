@@ -177,3 +177,15 @@
   .bg-pz{margin-top:12px;font:700 14px var(--f-body)}
   .bg-pz b{display:block;font-size:16px;margin-bottom:4px}
 
+
+  .mesario{margin-block:12px;background:var(--superficie)}
+  .mesario:has(+ #inicio:is(.tab-off,.oculta,.fuera,[hidden])){display:none}
+  .mesario-encabezado{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .mesario-encabezado h2{margin:0;font-size:1.35rem;text-align:left}
+  .mesario ul{list-style:none;padding:0;margin:10px 0 0;text-align:left;display:grid;gap:4px}
+  .mesario li::before{content:'♥ ';color:var(--acento)}
+  .mesario-p{margin:10px 0 0;text-align:left}
+  .mesario-fotos{margin-top:12px}
+  .mesario-fotos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .mesario-fotos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:var(--radio-tarjeta);background:var(--acento-fondo)}
+  .al-dia{grid-column:1/-1;margin:10px 0 2px;color:var(--texto)}

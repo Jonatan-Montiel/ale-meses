@@ -33,7 +33,7 @@
   window.IDX_OPEN=()=>{
     const locked=()=>document.body.classList.contains('locked');
     if(locked())return;
-    const ov=h('div',{class:'idx-ov'}), panel=h('div',{class:'idx-p'});
+    const ov=h('div',{class:'idx-ov'}), panel=h('div',{class:'idx-p',role:'dialog','aria-label':'Todas las secciones'});
     const input=h('input',{type:'search',placeholder:'Buscar secciones, mensajes o cartas…','aria-label':'Buscar secciones, mensajes o cartas'});
     const list=h('div',{class:'idx-l'});
     const lockObserver=new MutationObserver(()=>{if(locked())close()});
@@ -115,6 +115,14 @@
       'Aviso claro cuando no hay internet; lo que mandes se envía al volver.',
       'Las fotos pesan menos y cargan más rápido.',
       'Nuevo widget con la foto del día (con la app nueva).'
+    ]},
+    {v:3,items:[
+      'El día de nuestro mes, Inicio te muestra un resumen con fotos.',
+      'Desliza a los lados para cambiar de pestaña.',
+      'Las cartas pueden traer una nota de voz.',
+      'Letra más grande: en el botón de temas, «Tamaño de letra».',
+      'Las fotos de cada día se juntan en los álbumes.',
+      window.AndroidApp&&'Horario sin sonido de noche en «Mis avisos», y en «Te extraña» puedes responder «Yo también» o «Te quiero».'
     ]}
   ];
   const NOVEDADES_V=Math.max(...NOVEDADES.map(({v})=>v));

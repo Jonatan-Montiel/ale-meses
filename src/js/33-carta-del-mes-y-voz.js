@@ -29,7 +29,7 @@
 (function(){
   const $=id=>document.getElementById(id), list=$('vzList'), btn=$('vzBtn'), prev=$('vzPrev'), aud=$('vzAud'), st=$('vzSt');
   const voiceIcon=(b,on=false)=>buttonIcon(b,on?'pause':'play',on?'Pausar mensaje de voz':'Escuchar mensaje de voz',18);
-  const S=SHARED('voz.bin','v','voz-cache',40,render);
+  const S=SHARED('voz.bin','v','voz-cache',40,render,{readOnly:PV_MODE});
   const fmtT=s=>{s=Math.max(0,Math.round(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
   const player=new Audio(); let playing=null;
   player.addEventListener('timeupdate',()=>{if(!playing)return;const bar=list.querySelector(`[data-id="${playing}"] .vz-bar i`);if(bar&&player.duration&&isFinite(player.duration))bar.style.width=(player.currentTime/player.duration*100)+'%'});
@@ -52,6 +52,7 @@
         try{const u=await GG.photo(x.g,x.mt||'audio/webm');player.src=u;playing=x.id;await player.play();voiceIcon(pl,true)}catch(e){voiceIcon(pl);st.textContent='No se pudo reproducir, intenta de nuevo'}
       };
       d.append(pl,bd);
+      if(PV_MODE){list.append(d);return}
       const lk=x.lk||{}, oth=x.w==='yo'?'ella':'yo';
       if(x.w!==me){const h=document.createElement('button');h.className='lk';h.textContent=lk[me]?'❤️':'🤍';h.setAttribute('aria-label','Me gusta');
         h.onclick=()=>{const on=!(x.lk||{})[me];x.lk=Object.assign({},x.lk,{[me]:on?Date.now():0});x.u=Date.now();S.save();if(on){burst(6);avisar(`❤️ ${C.ella} le dio like a tu mensaje de voz`,'like')}};d.append(h)}
@@ -72,8 +73,9 @@
     if(v==='n'){d.setHours(22,0,0,0);return +d>Date.now()?+d:0}
     if(v==='f'){const t=new Date($('vzAt').value).getTime();return t>Date.now()?t:0}
     return 0}
-  if(!GG.on){btn.hidden=true;st.textContent='Los mensajes de voz necesitan el guardado compartido activado';return}
-  if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder)){btn.hidden=true;st.textContent='Este celular no deja grabar audio desde aquí';return}
+  if(PV_MODE){btn.hidden=true;return}
+  const notice=voiceRecordNotice();
+  if(notice){btn.hidden=true;st.textContent=notice;return}
   let rec=null, chunks=[], t0=0, tick=null, blob=null, secs=0, stream=null;
   const MT=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'].find(t=>{try{return MediaRecorder.isTypeSupported(t)}catch(e){return false}})||'';
   function stop(){if(rec&&rec.state!=='inactive')rec.stop()}
@@ -102,3 +104,170 @@
   };
 })();
 
+
+function voiceRecordNotice(){
+  if(!GG.on)return 'Los mensajes de voz necesitan el guardado compartido activado';
+  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)return 'Este celular no deja grabar audio desde aquí';
+  return '';
+}
+
+function voiceNotePlayer(note,localURL){
+  const wrap=document.createElement('div');
+  if(!note?.g&&!localURL)return wrap;
+  const button=document.createElement('button'), status=document.createElement('span'), audio=new Audio();
+  wrap.className='voice-note';wrap.pauseVoiceNote=()=>audio.pause();button.type='button';button.className='vz-play';
+  status.setAttribute('role','status');
+  const icon=()=>buttonIcon(button,audio.paused?'play':'pause',audio.paused?'Escuchar nota de voz':'Pausar nota de voz',18);
+  icon();audio.onpause=audio.onended=icon;
+  button.onclick=async()=>{
+    if(!audio.paused){audio.pause();return}
+    button.disabled=true;status.textContent='';
+    try{
+      if(!audio.src)audio.src=localURL||await GG.photo(note.g,note.mt||'audio/webm');
+      if(wrap.isConnected)await audio.play();
+    }catch(e){status.textContent='No se pudo reproducir, intenta de nuevo'}
+    finally{button.disabled=false;icon()}
+  };
+  audio.onplay=()=>{
+    icon();
+    const observer=new MutationObserver(()=>{
+      if(!wrap.isConnected)audio.pause();
+    });
+    observer.observe(document.body,{childList:true,subtree:true});
+    const stop=()=>observer.disconnect();
+    audio.addEventListener('pause',stop,{once:true});
+  };
+  wrap.append(button,status);
+  return wrap;
+}
+
+function renderVoiceNote(anchor,note){
+  const current=anchor.nextElementSibling;
+  if(current?.classList.contains('voice-note')&&current.voiceRef===note)return;
+  if(current?.classList.contains('voice-note'))current.remove();
+  if(note?.g){
+    const player=voiceNotePlayer(note);player.voiceRef=note;anchor.after(player);
+  }
+}
+
+window.voiceNoteEditor=voiceNoteEditor;
+voiceNoteEditor.hasPending=()=>!!voiceNoteEditor.pending?.size;
+function voiceNoteEditor(note,change){
+  const wrap=document.createElement('div');
+  const allowed=()=>!PV_MODE&&VIEWER()==='yo';
+  if(!allowed())return wrap;
+  wrap.className='voice-note-editor';
+  const pendingVoiceNotes=voiceNoteEditor.pending??=new Set();
+  const button=(label)=>{
+    const b=document.createElement('button');b.type='button';b.className='btn small alt';b.textContent=label;return b;
+  };
+  const record=button('🎙️ Grabar nota de voz'), attach=button('Adjuntar nota'), remove=button('Borrar nota');
+  const status=document.createElement('span'), playback=document.createElement('div');
+  status.setAttribute('role','status');
+  const notice=voiceRecordNotice();
+  let current=note, blob, url, duration, recorder, busy=false, disposed=false, edited=false;
+  wrap.voiceValue=previous=>edited?current:previous;
+  wrap.voicePending=()=>busy||!!blob;
+  wrap.refreshVoice=value=>{
+    if(edited||current===value)return;
+    current=value;
+    remove.hidden=!blob&&!current?.g;
+    playback.replaceChildren(voiceNotePlayer(current,url));
+  };
+  wrap.discardVoice=()=>{
+    disposed=true;
+    if(recorder?.state==='recording')recorder.stop();
+    clearDraft();sync();
+  };
+  const guardedForms=new WeakSet();
+  wrap.guardVoiceSubmit=form=>{
+    if(guardedForms.has(form))return;
+    guardedForms.add(form);
+    form.addEventListener('submit',e=>{
+      if(!form.contains(wrap)||!wrap.voicePending())return;
+      e.preventDefault();e.stopImmediatePropagation();
+      status.textContent=busy?'Espera a que termine de subir la nota de voz':'Adjunta o borra la grabación antes de guardar';
+    },true);
+  };
+  function setNote(value){
+    current=value;edited=true;change?.(value);
+  }
+  function sync(){
+    const pendingBefore=!!pendingVoiceNotes.size;
+    if(!disposed&&wrap.voicePending())pendingVoiceNotes.add(wrap);
+    else pendingVoiceNotes.delete(wrap);
+    if(pendingBefore!==!!pendingVoiceNotes.size)window.dispatchEvent(new Event('voice-note-pending'));
+    if(disposed)return;
+    record.hidden=!!notice;record.disabled=busy||!!blob;
+    attach.hidden=!blob;attach.disabled=remove.disabled=busy;
+    remove.hidden=!blob&&!current?.g;
+    playback.replaceChildren(voiceNotePlayer(current,url));
+  }
+  function clearDraft(){
+    if(url)URL.revokeObjectURL(url);
+    blob=url=null;
+  }
+  remove.onclick=()=>{
+    if(!allowed()||busy)return;
+    if(blob)clearDraft();
+    else setNote(null);
+    status.textContent=notice;sync();
+  };
+  record.onclick=async()=>{
+    if(!allowed()||!GG.on||disposed||voiceNoteEditor.publishing)return;
+    if(recorder?.state==='recording'){recorder.stop();record.disabled=true;return}
+    let stream, timer;
+    const cleanup=()=>{
+      clearTimeout(timer);
+      stream?.getTracks().forEach(track=>track.stop());
+      recorder=null;busy=false;record.textContent='🎙️ Grabar nota de voz';
+    };
+    busy=true;sync();status.textContent='';
+    try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}
+    catch(e){
+      cleanup();sync();
+      status.textContent=e.name==='NotFoundError'?'Este celular no deja grabar audio desde aquí':'Necesito permiso para usar el micrófono';
+      if(e.name==='NotFoundError')record.hidden=true;
+      return;
+    }
+    if(!allowed()||disposed){cleanup();sync();return}
+    try{
+      const mt=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus']
+        .find(type=>MediaRecorder.isTypeSupported(type));
+      const rec=recorder=new MediaRecorder(stream,mt?{mimeType:mt}:undefined);
+      const chunks=[], start=performance.now();
+      let failed=false;
+      rec.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data)};
+      rec.onerror=()=>{failed=true;cleanup();sync();status.textContent='No se pudo grabar la nota'};
+      rec.onstop=()=>{
+        cleanup();
+        if(failed||!allowed()||disposed){sync();return}
+        if(chunks.length){
+          blob=new Blob(chunks,{type:(rec.mimeType||mt||'audio/webm').split(';')[0]});
+          url=URL.createObjectURL(blob);
+          duration=Math.min(120,Math.round((performance.now()-start)/1000));
+          status.textContent='Escúchala antes de adjuntarla';
+        }else status.textContent='No se pudo grabar la nota';
+        sync();
+      };
+      rec.start();
+      const stop=()=>{if(rec.state!=='inactive')rec.stop()};
+      timer=setTimeout(stop,120000);
+      record.textContent='Detener grabación';record.disabled=false;
+    }catch(e){cleanup();sync();status.textContent='No se pudo grabar la nota'}
+  };
+  attach.onclick=async()=>{
+    if(!allowed()||!GG.on||disposed||busy||!blob)return;
+    busy=true;sync();status.textContent='Adjuntando nota…';
+    try{
+      const g=await GG.newPhoto(blob);
+      if(!allowed()||disposed)return;
+      const value={g,mt:blob.type,d:duration};clearDraft();setNote(value);
+      status.textContent='Nota adjunta';
+    }catch(e){status.textContent='No se pudo adjuntar, intenta de nuevo'}
+    finally{busy=false;sync()}
+  };
+  status.textContent=notice;sync();
+  wrap.append(record,playback,attach,remove,status);
+  return wrap;
+}

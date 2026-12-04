@@ -1,19 +1,21 @@
 /* ====== Mensaje del día ====== */
-let terminarBienvenida;
+let terminarBienvenida, baseDailyText, baseDailyVoice;
 const bienvenidaLista=new Promise(resolve=>{terminarBienvenida=resolve});
 (function(){
   const D=(C.mensajesDia.length?C.mensajesDia:['Te quiero']).map(FILL), now=new Date();
   const doy=Math.floor((now-new Date(now.getFullYear(),0,0))/86400000);
-  document.getElementById('daily').textContent=D[doy%D.length];
+  const index=doy%D.length;
+  baseDailyText=D[index];baseDailyVoice=C.vozProgramada.mensajesDia[index];
+  document.getElementById('daily').textContent=baseDailyText;
   document.getElementById('dailyL').textContent='Mensaje de hoy, '+now.toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'});
   // Mensaje en grande cada vez que entra (después del candado)
   const ov=document.getElementById('hoyOv');
   document.getElementById('hoyDate').textContent=now.toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'});
-  document.getElementById('hoyMsg').textContent=D[doy%D.length];
+  document.getElementById('hoyMsg').textContent=baseDailyText;
   document.getElementById('hoyFix').textContent=FILL(C.mensajeFijo||'Te amo mucho {ella}, y siempre estaré para ti en todo momento.');
   document.getElementById('hoySign').textContent=SIGN;
   let shown=false;
-  const close=()=>{if(!ov.classList.contains('open'))return;ov.classList.add('out');setTimeout(()=>{ov.classList.remove('open','out');if(ov.dataset.bell){delete ov.dataset.bell;window.dispatchEvent(new Event('bellClosed'))}else window.dispatchEvent(new Event('hoyClosed'));terminarBienvenida()},480)};
+  const close=()=>{if(!ov.classList.contains('open'))return;ov.querySelector('.voice-note')?.pauseVoiceNote();ov.classList.add('out');setTimeout(()=>{ov.classList.remove('open','out');if(ov.dataset.bell){delete ov.dataset.bell;window.dispatchEvent(new Event('bellClosed'))}else window.dispatchEvent(new Event('hoyClosed'));terminarBienvenida()},480)};
   window.addEventListener('unlocked',()=>{if(VIEWER()!=='yo')avisar(`👀 ${C.ella} entró a nuestra app`,'entrada');if(shown)return;shown=true;
     // la pantalla del mensaje sale solo la primera vez de cada día
     // …o cuando Jon la reinicia desde el editor

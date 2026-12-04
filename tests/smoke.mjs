@@ -191,10 +191,10 @@ async function runScenario(browser, origin, key, scenario) {
       const novedades = await page.waitForSelector('#novedades[open]');
       const info = await novedades.evaluate(dialog => ({
         foco: dialog.contains(document.activeElement),
-        respaldo: dialog.textContent.includes('hace un año'),
+        respaldo: dialog.textContent.includes('nota de voz'),
         visto: localStorage.getItem('novedades-v'),
       }));
-      assert.deepEqual(info, { foco: true, respaldo: true, visto: '2' });
+      assert.deepEqual(info, { foco: true, respaldo: true, visto: '3' });
       if (scenario.name === 'jon') await page.evaluate(() => history.back());
       else await page.keyboard.press('Escape');
       await page.waitForFunction(() => !document.querySelector('#novedades') && !history.state?.hojaNovedades);

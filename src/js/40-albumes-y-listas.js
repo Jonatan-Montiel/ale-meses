@@ -2,11 +2,14 @@
   safe(()=>{
     const box=$('alBox'); if(!box)return;
     let started=false;
-    const S=SHARED('albumes.bin','t','albumes-cache',200,()=>{if(started)render(true)});
+    const S=SHARED('albumes.bin','t','albumes-cache',200,()=>{if(started)render(true)},{readOnly:PV_MODE});
     const title=k=>{const x=S.all().find(y=>y.id===k&&!y.x&&y.t);if(x)return x.t;if(k==='siempre')return 'Nuestras fotos de siempre';const [y,m]=k.split('-').map(Number);return MESN[m-1].charAt(0).toUpperCase()+MESN[m-1].slice(1)+' '+y};
     function photos(){
       const P=[], seen=new Set(), add=(k,o)=>{const id=o.g||o.src;if(!id||seen.has(id))return;seen.add(id);P.push(Object.assign({k},o))};
-      (GAL.items||[]).forEach(x=>{if(x.own&&x.a)add(dayOf(x.a).slice(0,7),{g:x.id,src:x.src,a:x.a});else if(!x.own&&x.src)add('siempre',{src:x.src,a:0})});
+      GAL.items.forEach(x=>{
+        const day=diaFotoGaleria(x);
+        if(x.src||x.own)add(day?day.slice(0,7):'siempre',{g:x.own?x.id:null,src:x.src,a:x.a||0,day});
+      });
       LSA('diario-cache').filter(x=>!x.x&&x.ph).forEach(x=>add((x.d||dayOf(x.a)).slice(0,7),{g:x.ph,a:x.a}));
       LSA('planes-cache').filter(x=>!x.x&&x.ph).forEach(x=>add(dayOf(x.d||x.a).slice(0,7),{g:x.ph,a:x.d||x.a}));
       LSA('fotoreto-cache').filter(x=>!x.x&&x.g&&x.a).forEach(x=>add(dayOf(x.a).slice(0,7),{g:x.g,a:x.a}));
@@ -24,7 +27,8 @@
     };
     let key='';
     function render(force){
-      const P=photos(), sig=P.length+'|'+JSON.stringify(S.all().map(x=>[x.id,x.t,x.u])); if(!force&&sig===key)return; key=sig;
+      const P=photos(), sig=JSON.stringify([P.map(p=>[p.k,p.day,p.g||p.src,!!p.src]),S.all().map(x=>[x.id,x.t,x.u])]);
+      if(!force&&sig===key)return; key=sig;
       const by={}; P.forEach(p=>(by[p.k]=by[p.k]||[]).push(p));
       const ks=Object.keys(by).filter(k=>k!=='siempre').sort().reverse(); if(by.siempre)ks.push('siempre');
       box.innerHTML='';
@@ -32,20 +36,37 @@
       const g=mk('div','al-g');
       ks.forEach(k=>{const L=by[k].sort((a,b)=>(b.a||0)-(a.a||0)), b=mk('button','al-c'); b.type='button';
         const cover=mk('div','al-cover');cover.append(b);
-        const im=mk('img');im.alt='';im.loading='lazy';im.decoding='async';setImg(im,L[0],cover);const t=mk('div');t.append(mk('b',null,title(k)),mk('small',null,L.length+(L.length===1?' foto':' fotos')));b.append(im,t);b.onclick=()=>openA(k,L);g.append(cover)});
+        const im=mk('img');im.alt='Foto de portada del álbum';im.loading='lazy';im.decoding='async';setImg(im,L[0],cover);const t=mk('div');t.append(mk('b',null,title(k)),mk('small',null,L.length+(L.length===1?' foto':' fotos')));b.append(im,t);b.onclick=()=>openA(k,L);g.append(cover)});
       box.append(g);
     }
     function openA(k,L){
       const ov=mk('div','al-ov'), hd=mk('div','al-hd'), x=mk('button',null,'Cerrar'); x.type='button'; x.onclick=()=>ov.remove();
+      ov.setAttribute('role','dialog');ov.setAttribute('aria-label','Álbum: '+title(k));
       hd.append(mk('b',null,title(k)),x); ov.append(hd);
-      if(k!=='siempre'){const f=mk('form','al-nm'),i=mk('input');i.placeholder='Ponle nombre (ej. «El mes del viaje»)';i.maxLength=40;i.value=(S.all().find(y=>y.id===k&&!y.x)||{}).t||'';
+      if(k!=='siempre'&&!PV_MODE){const f=mk('form','al-nm'),i=mk('input');i.placeholder='Ponle nombre (ej. «El mes del viaje»)';i.maxLength=40;i.value=(S.all().find(y=>y.id===k&&!y.x)||{}).t||'';
         const sv=mk('button',null,'Guardar');f.append(i,sv);f.onsubmit=e=>{e.preventDefault();const t=i.value.trim(),ex=S.all().find(y=>y.id===k);if(ex){ex.t=t;ex.x=0;ex.u=Date.now();S.save()}else S.add({id:k,t,w:ME(),a:Date.now(),u:Date.now()});hd.querySelector('b').textContent=title(k);burst(8)};ov.append(f)}
-      const th=mk('div','al-th'); L.forEach(p=>{const thumb=mk('div','al-thumb'),im=mk('img');thumb.append(im);im.alt='';im.loading='lazy';im.decoding='async';setImg(im,p,thumb);keyboardClick(im,'Ampliar foto del álbum');im.onclick=()=>{
+      const byDay=new Map();
+      L.forEach(p=>{const day=p.day||'';if(!byDay.has(day))byDay.set(day,[]);byDay.get(day).push(p)});
+      const th=mk('div','al-th');
+      function appendPhoto(p){
+        const thumb=mk('div','al-thumb'),im=mk('img');thumb.append(im);im.alt='Foto de un momento';im.loading='lazy';im.decoding='async';setImg(im,p,thumb);keyboardClick(im,'Ampliar foto del álbum');im.onclick=()=>{
         if(!im.src||repoPhotoStates.has(im.getAttribute('src')))return;
         const bg=mk('div','al-big'),b2=mk('img');b2.decoding='async';b2.src=im.src;b2.alt='Foto ampliada del álbum';bg.append(b2);
-        keyboardClick(bg,'Cerrar foto ampliada');bg.onclick=()=>{bg.remove();im.focus({preventScroll:true})};
-        document.body.append(bg);bg.focus({preventScroll:true});
-      };th.append(thumb)});
+        bg.setAttribute('role','dialog');bg.setAttribute('aria-label','Foto ampliada');
+        const cerrar=mk('button','lb-close','×');cerrar.type='button';cerrar.setAttribute('aria-label','Cerrar foto ampliada');
+        bg.onclick=()=>{bg.remove();im.focus({preventScroll:true})};
+        bg.append(cerrar);document.body.append(bg);cerrar.focus({preventScroll:true});
+        };th.append(thumb);
+      }
+      [...byDay.keys()].sort().reverse().forEach(day=>{
+        if(day){
+          const date=CAL.format(day,{weekday:'long',day:'numeric',month:'long'});
+          th.append(mk('h3','al-dia',date.charAt(0).toUpperCase()+date.slice(1)));
+        }else if(byDay.size>1){
+          th.append(mk('h3','al-dia','Más fotos'));
+        }
+        byDay.get(day).forEach(appendPhoto);
+      });
       ov.append(th); document.body.append(ov);
     }
     LAZY('albumes',()=>{
@@ -54,6 +75,7 @@
       const renderCurrent=()=>{if(!$('albumes').classList.contains('tab-off'))render()};
       pollVisible(renderCurrent,8000);
       window.addEventListener('resize',renderCurrent);
+      window.addEventListener('foto-lista',renderCurrent);
     });
   });
 
@@ -80,7 +102,7 @@
         const r=mk('div','hi-e'+(x.sm?' sm':'')), c=mk('div','card');
         c.append(mk('small',null,new Date(x.d+'T12:00:00').toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'})),mk('div',null,x.t));
         if(x.own&&x.own.w===ME()){const del=mk('button','hi-x');buttonIcon(del,'trash','Borrar');del.type='button';del.onclick=()=>{confirmAction(del,'Borrar para los dos',()=>deleteSharedItem(S,x.own.id))};c.prepend(del)}
-        if(x.g){const im=mk('img');im.alt='';im.loading='lazy';im.decoding='async';loadPhotoInto(im,()=>pic(x.g));c.append(im)}
+        if(x.g){const im=mk('img');im.alt='Foto de un momento';im.loading='lazy';im.decoding='async';loadPhotoInto(im,()=>pic(x.g));c.append(im)}
         r.append(mk('span',null,x.e),c); l.append(r)});
       box.append(l);
       if(E.length>10){const b=mk('button','pq-ed',all?'Ver menos':'Ver toda nuestra historia ('+E.length+')');b.type='button';b.onclick=()=>{all=!all;render(true)};const w=mk('div');w.style.textAlign='center';w.append(b);box.append(w)}
@@ -194,7 +216,7 @@
         }else g.append(b)});
       c.append(g);
       if(sel!=null){const t=L[sel], m=mark(r,sel), s=mk('div','bg-s');s.append(mk('div','t',m?t+' · Marcada':t));
-        if(m){if(m.g){const im=mk('img');im.alt='';im.loading='lazy';im.decoding='async';loadPhotoInto(im,()=>pic(m.g));s.append(im)}s.append(mk('div','tr-w','La marcó '+NM(m.w)+' el '+fmtDia(m.a)));
+        if(m){if(m.g){const im=mk('img');im.alt='Foto de un momento';im.loading='lazy';im.decoding='async';loadPhotoInto(im,()=>pic(m.g));s.append(im)}s.append(mk('div','tr-w','La marcó '+NM(m.w)+' el '+fmtDia(m.a)));
           const un=mk('button','pq-ed','Desmarcar');un.type='button';un.onclick=()=>{confirmAction(un,'Desmarcar',()=>deleteSharedItem(S,m.id))};s.append(un)}
         else{const fi=mk('input');fi.type='file';fi.accept='image/*';fi.hidden=true;
           const bp=mk('button','btn small',busy?'Subiendo…':'Marcar con foto'), bn=mk('button','btn small alt','Marcar sin foto');bp.type=bn.type='button';bp.disabled=busy;

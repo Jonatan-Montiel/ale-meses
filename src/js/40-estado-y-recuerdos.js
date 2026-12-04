@@ -92,15 +92,18 @@ function abrirEstado(versionAle,{ask,askTick}){
     return sec&&!sec.hidden&&!sec.matches('.oculta,.fuera')&&flag!=='dos'&&(flag!=='ella'||VIEWER()!=='ella');
   };
   function recuerdos(today){
-    const matches=[];
+    const matches=[], fallback=new Map([6,1].map(n=>[CAL.shiftMonth(today,-n),n]));
     function add(id,item,date,body,photo){
       if(!item||item.x||!publicadoHoy(item,today)||!visible(id)||(!body&&!photo))return;
       const day=typeof date==='string'?date:Number.isFinite(date)&&date>0?DK(MXD(date)):'';
-      if(!CAL.valid(day)||day>=today||day.slice(5)!==today.slice(5))return;
-      matches.push({id,day,body,photo});
+      if(!CAL.valid(day)||day>=today)return;
+      const months=day.slice(5)===today.slice(5)
+        ?12*(Number(today.slice(0,4))-Number(day.slice(0,4)))
+        :fallback.get(day);
+      if(months)matches.push({id,day,body,photo,months});
     }
     for(const photo of GAL.items){
-      add('momentos',photo,photo.fecha||photo.d||photo.a,photo.titulo||photo.pie||photo.t||'Una foto de nuestra galería',
+      add('momentos',photo,diaFotoGaleria(photo),photo.titulo||photo.pie||photo.t||'Una foto de nuestra galería',
         photo.src?()=>fuenteFotoGaleria(photo):null);
     }
     for(const item of datosLocales('diario-cache')){
@@ -134,7 +137,8 @@ function abrirEstado(versionAle,{ask,askTick}){
     add('aniversario',{},C.inicio,'El día que empezó todo');
     add('cumple',{},C.cumple,'Cumpleaños de '+C.ella);
     add('cumpleyo',{},C.cumpleYo,'Cumpleaños de '+C.yo);
-    return matches.sort((a,b)=>b.day.localeCompare(a.day)||Number(!!b.photo)-Number(!!a.photo));
+    const priority=m=>m===6?1:m===1?2:0;
+    return matches.sort((a,b)=>priority(a.months)-priority(b.months)||b.day.localeCompare(a.day)||Number(!!b.photo)-Number(!!a.photo));
   }
 
   let shown='', timer;
@@ -152,8 +156,8 @@ function abrirEstado(versionAle,{ask,askTick}){
       if(attempt<3)timer=setTimeout(()=>show(attempt+1),3000);
       return;
     }
-    const years=Number(today.slice(0,4))-Number(item.day.slice(0,4));
-    const title='Hace '+years+(years===1?' año':' años');
+    const n=item.months, years=n/12;
+    const title='Hace '+(n===1?'1 mes':n===6?'6 meses':years+(years===1?' año':' años'));
     const content=h('div',{class:'recuerdo-contenido'});
     const caption=String(item.body||'').replace(/\s+/g,' ').trim();
     content.append(h('p',null,caption.length>160?caption.slice(0,157)+'…':caption||'Una foto de nuestro diario'));

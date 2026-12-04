@@ -38,7 +38,10 @@ let indexDuoLetters=()=>[];
   const live=(k,para)=>S.all().filter(x=>!x.x&&x.k===k&&P(x)===para&&NEWER(x,'rpj')).sort((a,b)=>a.a-b.a);
   const add=o=>S.add(Object.assign({id:UID(),a:Date.now(),u:Date.now(),para:RC()},o));
   const upd=(x,o)=>{Object.assign(x,o,{u:Date.now()});S.save()};
-  const del=(btn,x)=>{btn.onclick=()=>{confirmAction(btn,'Borrar para los dos',()=>{const current=live(x.k,P(x)).find(y=>y.id===x.id);if(current)upd(current,{x:1})})}};
+  const del=(btn,x)=>{btn.onclick=()=>{confirmAction(btn,'Borrar para los dos',()=>{const current=live(x.k,P(x)).find(y=>y.id===x.id);if(current){
+    if(x.k==='mes'){discardLetterVoice('edit:'+x.id);discardLetterVoice('mes:'+x.m)}
+    upd(current,{x:1});
+  }})}};
   let scratching=false, mesSel=0;
   /* vista del receptor: RV = quien recibe; PV = vista previa del creador (sin efectos); estado local separado real/previa */
   let RV=ME_(), PV=false; const rS={}, pvS={}, pvm={};
@@ -60,13 +63,16 @@ let indexDuoLetters=()=>[];
   function myDaily(){
     pending(); const me=ME(), sn=OTN();
     /* los mensajes programados que Jon dejó en data.bin y ya se publicaron entran en la misma rotación */
-    const LL=live('msg',me), PG=me==='ella'&&LL.length?(C.programados||[]).filter(x=>x.campo==='mensajesDia').map(x=>({t:x.t})):[];
+    const LL=live('msg',me), PG=me==='ella'&&LL.length?(C.programados||[]).filter(x=>x.campo==='mensajesDia'):[];
     const L=LL.concat(PG), m=L.length?L[doy()%L.length]:null, Lm=L.map(x=>FILL(x.t));
-    try{if(window.AndroidApp&&AndroidApp.setWidget&&(Lm.length||me==='yo'))AndroidApp.setWidget(JSON.stringify({inicio:C.inicio,msgs:Lm.length?Lm:['Que tengas un día bonito, '+C.yo+' 💙']}))}catch(e){}
+    try{if(!PV_MODE&&window.AndroidApp&&AndroidApp.setWidget&&(Lm.length||me==='yo'))AndroidApp.setWidget(JSON.stringify({inicio:C.inicio,msgs:Lm.length?Lm:['Que tengas un día bonito, '+C.yo+' 💙']}))}catch(e){}
     if(me==='yo'){$('hoyFix').style.display='none'; $('hoyFix').previousElementSibling.style.display='none'}
     $('hoy').querySelector('.dp-a > .duo-empty-action')?.remove();
     if(!m&&!Lm.length&&(me==='yo'||!C.mensajesDia.length))$('hoy').querySelector('.dp-a').append(giftAction('hoy'));
-    if(!m){if(me==='yo'){$('hoyMsg').textContent='Que tengas un día bonito, '+C.yo+'';$('hoySign').textContent=''}return}
+    for(const id of ['daily','hoyMsg'])renderVoiceNote($(id),m?m.voz:me==='ella'?baseDailyVoice:null);
+    if(!m){if(me==='yo'){$('hoyMsg').textContent='Que tengas un día bonito, '+C.yo+'';$('hoySign').textContent=''}
+      else {$('hoyMsg').textContent=$('daily').textContent=baseDailyText;$('hoySign').textContent=SIGN}
+      return}
     $('hoyMsg').textContent=FILL(m.t); $('daily').textContent=FILL(m.t);
     $('hoySign').textContent='— '+sn+' '+HRT();
     $('dailyL').textContent='Mensaje de '+sn+' para ti, '+MXD().toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'});
@@ -154,6 +160,22 @@ let indexDuoLetters=()=>[];
   /* ---- Editar lo que le dejaste al otro (solo quien lo creó; no aparece en la vista previa) ----
      Si cambia el texto (txt) se resetea el estado de abierta/canjeada y se avisa; cambios menores (emoji) no. */
   let editing=null;
+  const letterVoices=new Map();
+  function letterVoice(key,note,form){
+    if(!soyJon()||PV_MODE)return;
+    let editor=letterVoices.get(key);
+    if(!editor){
+      editor=voiceNoteEditor(note);
+      letterVoices.set(key,editor);
+    }
+    editor.refreshVoice(note);
+    editor.guardVoiceSubmit(form);
+    return editor;
+  }
+  function discardLetterVoice(key){
+    letterVoices.get(key)?.discardVoice();
+    letterVoices.delete(key);
+  }
   const nz=v=>String(v==null?'':v).trim();
   const EDS={
     carta:{f:[['w','Ábrela cuando…','in',80],['t','La carta','ta',2000]],req:['w','t'],txt:['w','t'],reset:{o:0},st:x=>x.o,nt:'Ya la abrió; si la cambias le aparece como nueva',av:x=>`✏️ ${C.ella} cambió una carta «Ábrela cuando ${x.w}»`},
@@ -175,16 +197,25 @@ let indexDuoLetters=()=>[];
     const bs=document.createElement('div');bs.className='pj-ed-b';
     const ok=document.createElement('button');ok.className='btn small';ok.textContent='Guardar cambios';
     const no=document.createElement('button');no.type='button';no.className='ds-b pj-ed-c';no.textContent='Cancelar';
+    const voiceKey='edit:'+x.id, editor=x.k==='mes'?letterVoice(voiceKey,x.voz,f):null;
+    if(editor)f.append(editor);
     bs.append(ok,no);f.append(bs);
-    no.onclick=()=>{editing=null;render()};
+    no.onclick=()=>{
+      if(editor?.voicePending()&&!confirm('¿Cancelar y descartar la nota de voz pendiente?'))return;
+      discardLetterVoice(voiceKey);editing=null;render();
+    };
     f.onsubmit=e=>{e.preventDefault();const v={};sp.f.forEach(([k])=>v[k]=nz(f.elements[k].value));
       const miss=sp.req.find(k=>!v[k]);if(miss)return f.elements[miss].focus();
       if(sp.def)Object.keys(sp.def).forEach(k=>{if(!v[k])v[k]=sp.def[k]});
       const txtCh=sp.txt.some(k=>nz(x[k])!==v[k]),any=sp.f.some(([k])=>nz(x[k])!==nz(v[k]));
       editing=null;
-      if(!any){render();return}
-      upd(x,txtCh&&sp.reset?Object.assign(v,sp.reset):v);
-      if(txtCh&&sp.av)avisar(sp.av(x),'parajon');
+      const voz=editor?editor.voiceValue(x.voz):x.voz;
+      const voiceChanged=voz!==x.voz, changed=txtCh||voiceChanged;
+      discardLetterVoice(voiceKey);
+      if(!any&&!voiceChanged){render();return}
+      if(voiceChanged)v.voz=voz;
+      upd(x,changed&&sp.reset?Object.assign(v,sp.reset):v);
+      if(changed&&sp.av)avisar(sp.av(x),'parajon');
       burst(10);render()};
     r.append(f);return r;
   }
@@ -229,7 +260,16 @@ let indexDuoLetters=()=>[];
       listAle(live('razon',RC()),x=>esc(x.t),EDS.razon))},
     cartaj(){const L=live('cartaj',RC()),cur=L[L.length-1];
       box.append(el(`<div class="pj-note">Una carta para ${esc(OTN())}, como «Una carta para ti». Le aparece en un sobre para abrir${cur?'. Si la cambias, le vuelve a llegar como nueva':''}</div>`));
-      const f=form([['t','Escribe tu carta para '+OTN(),'ta',4000]],cur?'Guardar cambios':'Guardar carta',v=>{if(cur){if(nz(cur.t)!==v.t){upd(cur,{t:v.t,o:0});avisar(`✏️ ${C.ella} cambió su carta «Una carta para ti»`,'parajon')}}else{add({k:'cartaj',t:v.t});avisar(`💌 ${C.ella} te escribió una carta`,'parajon')}},true);
+      const voiceKey='cartaj';
+      const f=form([['t','Escribe tu carta para '+OTN(),'ta',4000]],cur?'Guardar cambios':'Guardar carta',v=>{
+        const voz=editor?editor.voiceValue(cur?.voz):cur?.voz;
+        if(cur&&nz(cur.t)===v.t&&voz===cur.voz)return;
+        discardLetterVoice(voiceKey);
+        if(cur){if(nz(cur.t)!==v.t||voz!==cur.voz){upd(cur,{t:v.t,o:0,...(voz!==cur.voz?{voz}:{})});avisar(`✏️ ${C.ella} cambió su carta «Una carta para ti»`,'parajon')}}
+        else{add({k:'cartaj',t:v.t,...(voz?{voz}:{})});avisar(`💌 ${C.ella} te escribió una carta`,'parajon')}
+      },true);
+      const editor=letterVoice(voiceKey,cur?.voz,f);
+      if(editor)f.lastElementChild.before(editor);
       if(cur){const ta=f.querySelector('textarea');ta.value=cur.t;ta.dataset.fresh='1';ta.rows=8}
       box.append(f); if(cur)box.append(el(`<div class="pj-note">${cur.o?`${esc(OTN())} la abrió el ${fmtDia(cur.o)}. Si la cambias le aparece como nueva`:'Sin abrir'}</div>`))},
     mes(){const L=live('mes',RC()),cm=curM(),have=new Set(L.map(x=>+x.m));
@@ -237,9 +277,18 @@ let indexDuoLetters=()=>[];
       box.append(el(`<div class="pj-note">Cada mes que cumplen se abre una carta tuya para ${esc(OTN())} (igual que la tuya de cada mes)</div>`));
       const f=el(`<form class="di-add card pj-f" autocomplete="off"><select class="pq-in" name="m">${opts.map(m=>`<option value="${m}">Carta de los ${m} ${m===1?'mes':'meses'} (se abre el ${fecha(opensAt(m))})${have.has(m)?' · Ya escrita':''}</option>`).join('')}</select><input class="pq-in" name="h" maxlength="80" placeholder="Título (opcional, ej. Nueve meses contigo)"><textarea class="pq-in" name="t" rows="6" maxlength="4000" placeholder="Escribe la carta"></textarea><button class="btn small">Guardar carta del mes</button></form>`);
       if(mesSel&&opts.includes(mesSel))f.elements.m.value=mesSel;
-      const fillSel=()=>{mesSel=+f.elements.m.value;const x=L.find(y=>+y.m===mesSel);f.elements.t.value=x?x.t:'';f.elements.h.value=x?x.h||'':'';f.elements.t.dataset.fresh=f.elements.h.dataset.fresh='1'};f.elements.m.onchange=fillSel;fillSel();
+      let editor;
+      const voiceKey=m=>'mes:'+m;
+      const fillSel=()=>{mesSel=+f.elements.m.value;const x=L.find(y=>+y.m===mesSel);f.elements.t.value=x?x.t:'';f.elements.h.value=x?x.h||'':'';f.elements.t.dataset.fresh=f.elements.h.dataset.fresh='1';
+        editor?.remove();
+        editor=letterVoice(voiceKey(mesSel),x?.voz,f);
+        if(editor)f.lastElementChild.before(editor);
+      };f.elements.m.onchange=fillSel;fillSel();
       f.onsubmit=e=>{e.preventDefault();const m=+f.elements.m.value,t=f.elements.t.value.trim(),h=f.elements.h.value.trim();if(!t)return f.elements.t.focus();
-        const x=L.find(y=>+y.m===m);if(x){const ch=nz(x.t)!==t||nz(x.h)!==h;if(ch){upd(x,{t,h,o:0});avisar(`✏️ ${C.ella} cambió la carta de los ${m} meses`,'parajon')}}else{add({k:'mes',m,t,h});avisar(`✉️ ${C.ella} te dejó la carta de los ${m} meses (se abre el ${fecha(opensAt(m))})`,'parajon')}burst(10)};
+        const x=L.find(y=>+y.m===m), voz=editor?editor.voiceValue(x?.voz):x?.voz;
+        if(x&&nz(x.t)===t&&nz(x.h)===h&&voz===x.voz){burst(10);return}
+        discardLetterVoice(voiceKey(m));
+        if(x){const ch=nz(x.t)!==t||nz(x.h)!==h||voz!==x.voz;if(ch){upd(x,{t,h,o:0,...(voz!==x.voz?{voz}:{})});avisar(`✏️ ${C.ella} cambió la carta de los ${m} meses`,'parajon')}}else{add({k:'mes',m,t,h,...(voz?{voz}:{})});avisar(`✉️ ${C.ella} te dejó la carta de los ${m} meses (se abre el ${fecha(opensAt(m))})`,'parajon')}burst(10)};
       box.append(fold(f,'Guardar carta del mes'),listAle(L.slice().sort((a,b)=>a.m-b.m),x=>`Carta de los ${x.m} meses${x.h?': '+esc(x.h):''}<br><small>se abre el ${fecha(opensAt(+x.m))}</small>`+(x.o?` <b style="color:var(--exito-texto)">la abrió el ${fmtDia(x.o)}</b>`:unopened),EDS.mes))},
     carta(){box.append(el(`<div class="pj-note">Cartas para que ${esc(OTN())} las abra cuando las necesite</div>`),
       form([['w','Ábrela cuando… (ej. estés triste)','in',80],['t','Escribe la carta','ta',2000]],'📬 Guardar carta',v=>{if(!v.t)return;add({k:'carta',w:v.w,t:v.t});avisar(`📬 ${C.ella} te dejó una carta: «Ábrela cuando ${v.w}»`,'parajon')}),
@@ -278,6 +327,9 @@ let indexDuoLetters=()=>[];
   function giftAction(id){
     return h('button',{type:'button',class:'btn small alt duo-empty-action',onclick:()=>DUO_GO(id,'b')},'Dejarle algo a '+OTN());
   }
+  function voicedPaper(html,note){
+    const p=el(html);if(note?.g)p.append(voiceNotePlayer(note));return p;
+  }
   const JON={
     msg(){const {pv,s,upd,add,avisar}=CX();const m=todayMsg(RV); box.append(m?el(`<div class="card"><div class="daily-l">Mensaje de hoy de ${esc(SN())}</div><div class="daily">${esc(FILL(m.t))}</div><div class="cu-t">— ${esc(SN())} ${HT()}</div></div>`):empty(esc(SN())+' todavía no te escribe mensajes del día'))},
     razon(){const {pv,s,upd,add,avisar}=CX();const L=live('razon',RV); if(!L.length){box.append(empty('tu frasco todavía está vacío… '+esc(SN())+' lo irá llenando'));return}
@@ -285,12 +337,12 @@ let indexDuoLetters=()=>[];
     cartaj(){const {pv,s,upd,add,avisar}=CX();const L=live('cartaj',RV),x=L[L.length-1]; if(!x){box.append(empty(esc(SN())+' todavía no te escribe una carta'));return}
       if(!s.cjOpen||(!x.o&&!pv)){const b=el(`<button class="pj-env" aria-label="Abrir carta"><div>Una carta de ${esc(SN())} para ti</div><small>toca para abrirla</small>${!x.o?unopened:''}</button>`);
         b.onclick=()=>{s.cjOpen=true;if(!x.o&&!pv){upd(x,{o:Date.now()});avisar(`💌 ${C.ella} abrió la carta que le escribiste`,'parajon')}else render();burst(16)};box.append(b);return}
-      box.append(el(paper(x.t)))},
+      box.append(voicedPaper(paper(x.t),x.voz))},
     mes(){const {pv,s,upd,add,avisar}=CX();const L=live('mes',RV).slice().sort((a,b)=>a.m-b.m).sort((a,b)=>!!(a.o&&!PV)-!!(b.o&&!PV)),now=MXD().getTime(); if(!L.length){box.append(empty('cuando '+esc(SN())+' te escriba cartas del mes aparecerán aquí'));return}
       const g=document.createElement('div');g.className='whens';
       L.forEach(x=>{const ok=opensAt(+x.m)<=now,b=el(`<button class="when${x.o&&!pv?' read':''}"><div class="when-t">Carta de los ${x.m} meses</div><small style="opacity:.7">${ok?(x.h?esc(FILL(x.h)):'ya la puedes abrir'):'se abre el '+fecha(opensAt(+x.m))}</small>${ok&&!x.o&&!pv?unopened:''}</button>`);
         b.onclick=()=>{if(!ok){alertBox('Esta carta se abre el '+fecha(opensAt(+x.m)));return}s.mesOpen=s.mesOpen===x?null:x;if(!x.o&&!pv){upd(x,{o:Date.now()});avisar(`✉️ ${C.ella} abrió la carta de los ${x.m} meses que le escribiste`,'parajon');burst(14)}else render()};g.append(b)});
-      box.append(scr(g,L.length));if(PV)L.filter(x=>opensAt(+x.m)>now).forEach(x=>box.append(peek(()=>{s.mesOpen=s.mesOpen===x?null:x;render()},'Carta de los '+x.m+' meses')));if(s.mesOpen)box.append(el(paper(s.mesOpen.t,s.mesOpen.h||('Carta de los '+s.mesOpen.m+' meses'))))},
+      box.append(scr(g,L.length));if(PV)L.filter(x=>opensAt(+x.m)>now).forEach(x=>box.append(peek(()=>{s.mesOpen=s.mesOpen===x?null:x;render()},'Carta de los '+x.m+' meses')));if(s.mesOpen)box.append(voicedPaper(paper(s.mesOpen.t,s.mesOpen.h||('Carta de los '+s.mesOpen.m+' meses')),s.mesOpen.voz))},
     carta(){const {pv,s,upd,add,avisar}=CX();const L=live('carta',RV).sort((a,b)=>!!(a.o&&!PV)-!!(b.o&&!PV)); if(!L.length){box.append(empty('aquí aparecerán las cartas que te deje '+esc(SN())));return}
       const g=document.createElement('div');g.className='whens';
       L.forEach(x=>{const b=el(`<button class="when${x.o&&!pv?' read':''}"><div class="when-t">Ábrela cuando ${esc(x.w)}</div>${!x.o&&!pv?unopened:''}</button>`);

@@ -44,6 +44,13 @@ function applyTema(animar=true){
     }
   }catch(e){}
 }
+function guardarTamanoLetra(tamano){
+  if(PV_MODE||!Object.prototype.hasOwnProperty.call(tamanosLetra,tamano))return;
+  tamanoLetra=tamano;
+  aplicarTamanoLetra(tamano);
+  try{localStorage.setItem('tamano-letra',tamano)}catch(e){}
+  window.dispatchEvent(new Event('resize'));
+}
 function guardarTema(estado){
   temaGuardado=estado;
   temaNoche=false;

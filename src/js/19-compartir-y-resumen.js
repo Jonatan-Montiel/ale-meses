@@ -99,3 +99,79 @@
   setTimeout(render,2500); setInterval(()=>{if(!document.hidden)render()},120000); window.addEventListener('unlocked',()=>setTimeout(render,3000));
 })();
 
+/* ====== Resumen del mesario ====== */
+(function(){
+  const hero=document.getElementById('inicio'), viewer=VIEWER();
+  const dismissal='mesario-cerrado:'+viewer;
+  const visible=id=>{
+    const flag=C.ocultas?.[id];
+    return flag!=='dos'&&(flag!=='ella'||viewer!=='ella');
+  };
+  let card, signature='', closed='';
+  function render(){
+    const now=MXD(), today=DK(now), start=new Date((C.inicio||'2026-01-01')+'T00:00:00');
+    const opensAt=m=>new Date(start.getFullYear(),start.getMonth()+m,start.getDate()).getTime();
+    let months=0;
+    while(opensAt(months+1)<=now.getTime())months++;
+    if(!visible('aniversario')||closed===today||(!PV_MODE&&LS.get(dismissal)===today)||
+      months<1||DK(new Date(opensAt(months)))!==today){
+      card?.remove();card=null;
+      return;
+    }
+    const first=DK(new Date(opensAt(months-1)));
+    const inPeriod=day=>day>=first&&day<today;
+    const dated=item=>{
+      const value=item?.fecha||item?.a;
+      return typeof value==='string'?value:Number.isFinite(value)&&value>0?DK(MXD(value)):'';
+    };
+    const photos=visible('momentos')?GAL.items.map(photo=>({photo,day:diaFotoGaleria(photo)}))
+      .filter(({photo,day})=>inPeriod(day)&&publicadoHoy(photo,today))
+      .sort((a,b)=>b.day.localeCompare(a.day)):[];
+    const thumbs=photos.filter(({photo})=>photo.src&&!repoPhotoStates.has(photo.src)).slice(0,3);
+    const lines=[];
+    if(visible('momentos')&&photos.length)lines.push(photos.length+(photos.length===1?' foto nueva':' fotos nuevas'));
+    const messages=[
+      ...(visible('chat')?indexChat():[]),
+      ...(visible('buzon')?indexNotes():[]),
+      ...indexDuoLetters().filter(item=>visible(item.id))
+    ];
+    if(messages.length){
+      const n=messages.filter(item=>inPeriod(dated(item))).length;
+      if(n)lines.push(n+(n===1?' mensaje o carta':' mensajes y cartas'));
+    }
+    if(visible('extrano')){
+      let sent;
+      try{sent=JSON.parse(LS.get('extrano-cache'))}catch(e){}
+      if(Array.isArray(sent)){
+        const n=sent.filter(item=>item&&!item.x&&NEWER(item,'rex')&&inPeriod(dated(item))).length;
+        if(n)lines.push(n+(n===1?' «Te extraño» enviado':' «Te extraño» enviados'));
+      }
+    }
+    const next=JSON.stringify([today,lines,thumbs.map(({photo})=>photo.src)]);
+    if(card&&next===signature)return;
+    signature=next;
+    const close=h('button',{type:'button',class:'btn small','aria-label':'Cerrar resumen del mesario'},'Cerrar');
+    close.onclick=()=>{
+      closed=today;
+      if(!PV_MODE)LS.set(dismissal,today);
+      hero.tabIndex=-1;
+      hero.focus({preventScroll:true});
+      render();
+    };
+    const content=h('div',{class:'card mesario'},
+      h('div',{class:'mesario-encabezado'},h('h2',null,'Feliz mes '+months+' 💞'),close),
+      lines.length?h('ul',null,lines.map(line=>h('li',null,line))):h('p',{class:'mesario-p'},'Un mes más juntos.'),
+      thumbs.length?h('div',{class:'mesario-fotos'},thumbs.map(({photo})=>
+        h('img',{src:photo.src,alt:'Foto del mes',loading:'lazy',decoding:'async'}))):null
+    );
+    if(card)card.replaceWith(content);else hero.before(content);
+    card=content;
+  }
+  (PV_MODE?Promise.resolve():arranqueListo).then(()=>{
+    render();
+    GAL.ready?.then(render);
+    window.addEventListener('foto-lista',render);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+    pollVisible(render,30000);
+  });
+})();

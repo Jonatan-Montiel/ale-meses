@@ -1,0 +1,36 @@
+  /* El zoom recalcula el espacio del contenido en px. Los controles fijos
+     de navegación conservan su tamaño y su posición respecto a la pantalla. */
+  html[data-letra-grande] :is(main,#lock,.modal,.secret,.lb,.hoy-ov,.celebrate,.credits,
+    .th-sheet,.pr-sheet,.pend-ov,.idx-ov,.an-ov,.al-ov,.al-big,.sh-ask,.ed-panel,
+    dialog:not(main dialog,.ed-panel dialog)){zoom:var(--escala-letra)}
+
+  /* Las unidades de ventana se miden antes del zoom. */
+  html[data-letra-grande] .subtabs{margin-inline:calc(50% - 50vw / var(--escala-letra))}
+  html[data-letra-grande] .hero{min-height:calc(100svh / var(--escala-letra) - 196px - var(--sat,0px))}
+  html[data-letra-grande] #chat .ch-shell{height:calc(100dvh / var(--escala-letra) - 215px - var(--sat,0px) - env(safe-area-inset-bottom,0px))}
+  html[data-letra-grande] :is(.th-box,.pr-sbox){max-height:calc(88dvh / var(--escala-letra))}
+  html[data-letra-grande] .idx-p{max-height:calc(82dvh / var(--escala-letra))}
+  html[data-letra-grande] :is(.pend-box,#calEditor,#songEditor,.modal .paper,.secret .paper,.hoy-card){
+    max-height:calc(100dvh / var(--escala-letra) - 48px);overflow:auto
+  }
+  html[data-letra-grande] .lb-frame{width:calc(92vw / var(--escala-letra));height:calc(72dvh / var(--escala-letra))}
+  html[data-letra-grande] :is(#chat dialog,.confirm-action){max-width:calc(92vw / var(--escala-letra))}
+  html[data-letra-grande] #chat dialog img{max-height:calc(75dvh / var(--escala-letra))}
+  html[data-letra-grande] .sm-dlg{height:calc(100dvh / var(--escala-letra));max-height:calc(100dvh / var(--escala-letra))}
+
+  .th-tamano{flex-wrap:wrap}
+  .th-tamano select{max-width:100%;font:inherit;color:var(--texto);background:var(--superficie);
+    border:1px solid var(--borde);border-radius:var(--radio-chip);padding:6px 8px}
+  html[data-letra-grande] :is(main,.th-box,.pend-box,.pr-sbox,.idx-p,.ed-panel,.al-ov){overflow-wrap:anywhere}
+  html[data-letra-grande] :is(.sm-dtitle,.pr-vi span,.rs-g>summary span,.slide figcaption,.rch-nm,.kb-rr span){
+    white-space:normal;overflow-wrap:anywhere
+  }
+  html[data-letra-grande] :is(.pj-slot .pj-l .ds-f,.pj-slot .pj-l .ds-b.ed,.ver-pill){white-space:normal;height:auto}
+  html[data-letra-grande] .th-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  html[data-letra-grande] .th-cover{min-height:54px;height:auto}
+  html[data-letra-grande] .ch-compose{flex-wrap:wrap}
+  html[data-letra-grande] .al-nm{flex-wrap:wrap}
+  html[data-letra-grande] .an-ov{overflow:auto;justify-content:safe center}
+  html[data-letra-grande] :is(.ch-menu,.sh-b,.ed-head){flex-wrap:wrap}
+  html[data-letra-grande] .cal-day{min-height:52px;height:auto}
+  html[data-letra-grande] .cal-marks{flex-wrap:wrap;justify-content:center}

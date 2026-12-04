@@ -2,7 +2,7 @@
 (function(){
   const S=C.sorpresas.map(o=>[o.emoji,FILL(o.nombre),o.fecha,FILL(o.titulo),FILL(o.texto)]), dec=t=>t;
   const w=document.getElementById('months'); document.getElementById('surSub').textContent=`cada día ${SD} se abre una nueva`;
-  const m=document.createElement('div'); m.className='modal';
+  const m=document.createElement('div'); m.className='modal';m.setAttribute('aria-label','Sorpresa');
   m.innerHTML='<div class="paper"><button class="x" aria-label="Cerrar">×</button><div class="when-t"></div><p class="stxt"></p><p class="sign"></p></div>';
   document.body.appendChild(m); m.querySelector('.x').onclick=()=>m.classList.remove('open');
   const enc=x=>x;

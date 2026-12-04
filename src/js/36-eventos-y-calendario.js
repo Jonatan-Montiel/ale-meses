@@ -76,6 +76,13 @@ const CAL=(()=>{
   const day=86400000, date=f=>new Date(f+'T00:00:00Z'), key=d=>d.toISOString().slice(0,10);
   const valid=f=>/^\d{4}-\d\d-\d\d$/.test(f)&&!isNaN(date(f))&&key(date(f))===f;
   const shift=(f,n)=>key(new Date(+date(f)+n*day)), today=()=>DK(MXD());
+  function shiftMonth(f,n){
+    const d=date(f), target=new Date(+d), anchor=d.getUTCDate();
+    target.setUTCDate(1);
+    target.setUTCMonth(target.getUTCMonth()+n+1,0);
+    target.setUTCDate(Math.min(anchor,target.getUTCDate()));
+    return key(target);
+  }
   const MAXSPAN={semana:6,mes:27,'año':364};
   const span=e=>valid(e.ff)&&e.ff>=e.f?Math.min((date(e.ff)-date(e.f))/day,MAXSPAN[e.r]??366):0;
   function* starts(e,from,to){
@@ -123,7 +130,7 @@ const CAL=(()=>{
     return starts(e,from,shift(from,366*8)).next().value;
   }
   const format=(f,options)=>date(f).toLocaleDateString('es-MX',{...options,timeZone:'UTC'});
-  return {colors,color,date,valid,shift,today,occurrences,next,format,order};
+  return {colors,color,date,valid,shift,shiftMonth,today,occurrences,next,format,order};
 })();
 
 (function(){

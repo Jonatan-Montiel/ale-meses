@@ -281,6 +281,16 @@ async function decodeContent(buf){
 let manualBackupAt=0, backupBusy=false;
 const lastBackup=(draft)=>Math.max(+draft?.ultimoRespaldo||0,+CUR?.ultimoRespaldo||0,
   manualBackupAt,+LS.get('respaldo-auto-t')||0);
+function backupAttachments(name,data,ids){
+  const add=id=>{if(typeof id==='string'&&/^[0-9a-f]{20,}$/.test(id))ids.add(id)};
+  if(name==='data.bin'){
+    for(const item of Array.isArray(data?.programados)?data.programados:[])add(item?.voz?.g);
+    return;
+  }
+  JSON.stringify(data,(k,v)=>{if(k==='ph'||k==='g')add(v);return v});
+  if(name==='fotos.bin'&&Array.isArray(data?.fotos))
+    for(const foto of data.fotos)if(foto&&!foto.x)add(foto.id);
+}
 async function makeBackup(K,onProgress,canContinue){
   const strict=!!canContinue;
   if(!K?.gist||!K.token)throw new Error('Primero activa el guardado compartido (sección «Planes, fotos…»).');
@@ -294,20 +304,27 @@ async function makeBackup(K,onProgress,canContinue){
   const g=await (await read('https://api.github.com/gists/'+K.gist+'?t='+Date.now(),{headers:H,cache:'no-store'})).json();
   if(strict&&!g.files)throw new Error('No se encontraron los archivos compartidos.');
   const files={}, ids=new Set();
-  function addAttachment(id){
-    if(typeof id==='string'&&/^[0-9a-f]{20,}$/.test(id))ids.add(id);
-  }
   for(const [n,f] of Object.entries(g.files||{})){
     const t=f.truncated&&f.raw_url?await (await read(f.raw_url)).text():f.content;
     files[n]=t;
     try{
       const o=await decodeContent(Uint8Array.from(atob(String(t).trim()),c=>c.charCodeAt(0)).buffer);
-      JSON.stringify(o,(k,v)=>{if(k==='ph'||k==='g')addAttachment(v);return v});
-      if(n==='fotos.bin'&&Array.isArray(o?.fotos)){
-        for(const foto of o.fotos)if(foto&&!foto.x)addAttachment(foto.id);
-      }
+      backupAttachments(n,o,ids);
     }catch(e){}
   }
+  let dataBin='';
+  try{
+    const R=ghRepo();
+    if(!R)throw new Error('Conecta el repositorio de GitHub.');
+    const r=await read(`https://api.github.com/repos/${R.owner}/${R.repo}/contents/data.bin?ref=${encodeURIComponent(R.branch||'main')}&t=${Date.now()}`,
+      {headers:Object.assign(ghH(ghToken()),{Accept:'application/vnd.github.raw+json'}),cache:'no-store'});
+    if(r.ok){
+      const buf=await r.arrayBuffer();
+      dataBin=b64buf(buf);
+      const data=await decodeContent(buf);
+      backupAttachments('data.bin',data,ids);
+    }
+  }catch(e){if(strict)throw e}
   const media={};let i=0;
   for(const id of ids){
     onProgress?.(`Descargando fotos y audios… ${++i}/${ids.size}`);
@@ -325,14 +342,6 @@ async function makeBackup(K,onProgress,canContinue){
       media[id]=parts;
     }catch(e){if(strict)throw e}
   }
-  let dataBin='';
-  try{
-    const R=ghRepo();
-    if(!R)throw new Error('Conecta el repositorio de GitHub.');
-    const r=await read(`https://api.github.com/repos/${R.owner}/${R.repo}/contents/data.bin?ref=${encodeURIComponent(R.branch||'main')}&t=${Date.now()}`,
-      {headers:Object.assign(ghH(ghToken()),{Accept:'application/vnd.github.raw+json'}),cache:'no-store'});
-    if(r.ok)dataBin=b64buf(await r.arrayBuffer());
-  }catch(e){if(strict)throw e}
   const fecha=new Date().toISOString();
   const out=JSON.stringify({tipo:'respaldo-nuestro-lugar',v:2,fecha,nota:'Todo va cifrado: sin el link especial no se puede leer.',dataBin,gist:files,media});
   return {name:'respaldo-nuestro-lugar-'+fecha.slice(0,10)+'.json',out,files,media,missing:ids.size-Object.keys(media).length};
@@ -412,8 +421,12 @@ let CUR=null;
   VIEW.programados=(Array.isArray(CUR.programados)?CUR.programados:[])
     .filter(x=>x?.desde&&pubOk(x)&&typeof x.t==='string'&&
       (x.campo==='mensajesDia'||x.campo==='mensajitos'));
+  VIEW.vozProgramada={};
   for(const campo of ['mensajesDia','mensajitos']){
-    VIEW[campo]=CUR[campo].map(pubTexto).concat(VIEW.programados.filter(x=>x.campo===campo).map(x=>x.t));
+    const items=VIEW.programados.filter(x=>x.campo===campo);
+    VIEW[campo]=CUR[campo].map(pubTexto).concat(items.map(x=>x.t));
+    VIEW.vozProgramada[campo]=Array(CUR[campo].length);
+    VIEW.vozProgramada[campo].push(...items.map(x=>x.voz));
   }
   const queued=paths.flatMap((path,i)=>{
     if(!/\.bin$/.test(path)||PHOTO_CACHE.has(path))return [];

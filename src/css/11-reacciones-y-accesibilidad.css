@@ -141,3 +141,10 @@
   .photo-status[hidden],.top-actions .bell[hidden],.sync-pill[hidden]{display:none}
   .ed-ph:has(.photo-status){height:auto;min-height:80px}
 
+
+  .voice-note,.voice-note-editor{margin-block:8px}
+  .voice-note{display:flex;align-items:center;justify-content:center;gap:8px}
+  .voice-note:empty,.voice-note-editor:empty{display:none}
+  .voice-note-editor > span,.voice-note > span{color:var(--texto-suave);font-size:.85em}
+  .voice-note-editor > span:not(:empty){display:block;margin-top:6px}
+  .voice-note-editor button[hidden]{display:none}

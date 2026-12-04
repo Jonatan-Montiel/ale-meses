@@ -13,7 +13,8 @@ let indexChat=()=>[];
   const editable=!PV_MODE, name=w=>w==='yo'?C.yo:C.ella;
   const file=m=>'chat-'+m+'.bin', cache=m=>'chat-cache-'+m, pattern=/^\d{4}-(0[1-9]|1[0-2])$/;
   const month=t=>DK(MXD(t)).slice(0,7), months=new Map(), shown=new Set(), available=new Set();
-  const uploads=new Map(), visibleUnread=new Map(), dirtyMonths=new Set(), reactions=['😂','❤️','😮','😢','🙏','👍'];
+  const uploads=new Map(), visibleUnread=new Map(), dirtyMonths=new Set(), reactionNames={'😂':'Risa','❤️':'Me encanta','😮':'Sorpresa','😢':'Tristeza','🙏':'Gracias','👍':'Me gusta'};
+  const reactions=Object.keys(reactionNames);
   const limit=8*1024*1024, pendingKey=m=>'chat:'+file(m);
   const timeFormat=new Intl.DateTimeFormat('es-MX',{timeZone:'America/Mexico_City',hour:'numeric',minute:'2-digit'});
   const dayFormat=new Intl.DateTimeFormat('es-MX',{weekday:'long',day:'numeric',month:'long'});
@@ -196,7 +197,7 @@ let indexChat=()=>[];
     const line=element('div','ch-menu'), close=()=>actions.close();
     line.append(button('Responder',null,()=>{close();chooseReply(x)}),
       button('Reaccionar',null,()=>{
-        line.replaceChildren(...reactions.map(r=>button(r,'Reaccionar '+r,()=>{
+        line.replaceChildren(...reactions.map(r=>button(r,'Reaccionar: '+reactionNames[r],()=>{
           const current=messages.get(x.id);
           close();
           if(current)edit(current,{re:{...current.re,[VIEWER()]:current.re?.[VIEWER()]===r?'':r}});
