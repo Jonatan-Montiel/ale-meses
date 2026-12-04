@@ -141,7 +141,7 @@ function initEditor(){
       h('button',{class:'ed-x',onclick:()=>openPanel(false),'aria-label':'Cerrar'},'×')),
     body, h('div',{class:'ed-foot'},status,saveBtn));
   document.body.append(fab,panel);
-  {const nav=document.querySelector('nav'); if(nav){const eb=h('button',{class:'tab-ed','aria-label':'Editar',onclick:()=>openPanel(true)});eb.innerHTML='<span>'+icoSVG('editar')+'</span>Editar';nav.append(eb);document.body.classList.add('ed-nav')}}
+  {const nav=document.querySelector('nav'); if(nav){const eb=h('button',{class:'tab-ed','aria-label':'Editar',onclick:()=>openPanel(true)});eb.innerHTML='<span>'+icoSVG('editar')+'</span><b class="tb-l">Editar</b>';eb.title='Editar';nav.append(eb);document.body.classList.add('ed-nav')}}
   function openPV(id,title){
     document.querySelectorAll('.ale-pv').forEach(e=>e.remove());
     const close=()=>{ov.remove();document.body.classList.remove('ale-pv-open');document.removeEventListener('keydown',esc2)};

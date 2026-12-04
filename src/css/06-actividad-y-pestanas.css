@@ -217,6 +217,14 @@
   body.ed-nav .ed-fab{display:none!important}
   body.ed-nav nav.tabbar button{padding:6px 6px;font-size:10.5px}
   nav.tabbar .tab-ed{color:var(--dorado)!important;opacity:1}
+  /* Barra inferior flotante tipo pastilla (solo íconos) */
+  nav.tabbar{left:14px;right:14px;transform:none;width:auto;max-width:492px;margin:0 auto;bottom:calc(12px + env(safe-area-inset-bottom,0px));justify-content:space-between;gap:4px;padding:7px;border-radius:999px;background:color-mix(in srgb,var(--superficie) 90%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--borde);overflow:visible}
+  nav.tabbar button,body.ed-nav nav.tabbar button{flex:1 1 0;min-width:0;padding:11px 0;border-radius:999px;opacity:.7;transition:background-color .2s,opacity .2s}
+  nav.tabbar button span{height:26px}
+  nav.tabbar button span svg{width:26px;height:26px}
+  nav.tabbar button.cur{opacity:1}
+  nav.tabbar .tb-l{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  @media (prefers-reduced-motion:reduce){nav.tabbar button{transition:none}}
   body.editing:not(.ed-inactiva) .nb-pill{top:12px}
   /* Fechas especiales */
   .esp-b{background:var(--superficie-2)}

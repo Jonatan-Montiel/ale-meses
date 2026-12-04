@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ODtoo7eRV79LYiMb0DJ9e5WP7iSHm0jObbV9gPEoHC8=' 'sha256-a91aYHgQjMcZDA2j9gE94Q4rPUDQkgsIsDifUybZZlM='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ODtoo7eRV79LYiMb0DJ9e5WP7iSHm0jObbV9gPEoHC8=' 'sha256-KVz0EpQswQoDjZ2tRrYKBUj4y/43EXgVFQVT5MAnIdo='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1200,6 +1200,14 @@
   body.ed-nav .ed-fab{display:none!important}
   body.ed-nav nav.tabbar button{padding:6px 6px;font-size:10.5px}
   nav.tabbar .tab-ed{color:var(--dorado)!important;opacity:1}
+  /* Barra inferior flotante tipo pastilla (solo íconos) */
+  nav.tabbar{left:14px;right:14px;transform:none;width:auto;max-width:492px;margin:0 auto;bottom:calc(12px + env(safe-area-inset-bottom,0px));justify-content:space-between;gap:4px;padding:7px;border-radius:999px;background:color-mix(in srgb,var(--superficie) 90%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--borde);overflow:visible}
+  nav.tabbar button,body.ed-nav nav.tabbar button{flex:1 1 0;min-width:0;padding:11px 0;border-radius:999px;opacity:.7;transition:background-color .2s,opacity .2s}
+  nav.tabbar button span{height:26px}
+  nav.tabbar button span svg{width:26px;height:26px}
+  nav.tabbar button.cur{opacity:1}
+  nav.tabbar .tb-l{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  @media (prefers-reduced-motion:reduce){nav.tabbar button{transition:none}}
   body.editing:not(.ed-inactiva) .nb-pill{top:12px}
   /* Fechas especiales */
   .esp-b{background:var(--superficie-2)}
@@ -1594,7 +1602,7 @@
   .lb-close,.cr-x{top:calc(16px + var(--sat,0px))}
   .subtabs button.dot::after,nav.tabbar button.dot::after{content:'';position:absolute;top:3px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--superficie);box-shadow:none}
   nav.tabbar button{position:relative}
-  nav.tabbar button.dot::after{top:4px;right:12px}
+  nav.tabbar button.dot::after{top:8px;right:calc(50% - 17px)}
 
   .idx-ov{position:fixed;inset:0;z-index:9500;background:var(--velo);display:flex;align-items:flex-end;justify-content:center}
   .idx-p{background:var(--superficie);color:var(--texto);width:min(520px,100%);max-height:82vh;border-radius:24px 24px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
@@ -7111,7 +7119,7 @@ const pendingSince=new Map();
   function buildNav(){
     nav.querySelectorAll('button[data-k]').forEach(b=>b.remove());
     const ed=nav.querySelector('.tab-ed');
-    TABS.forEach(([k,i,n])=>{if(![...document.querySelectorAll('main section')].some(s=>s.dataset.tab===k&&!isOff(s)))return;const b=document.createElement('button');b.dataset.k=k;b.innerHTML=`<span>${icoSVG(k)}</span>${esc(n)}`;b.onclick=()=>setTab(k);if(ed)nav.insertBefore(b,ed);else nav.append(b)});
+    TABS.forEach(([k,i,n])=>{if(![...document.querySelectorAll('main section')].some(s=>s.dataset.tab===k&&!isOff(s)))return;const b=document.createElement('button');b.dataset.k=k;b.innerHTML=`<span>${icoSVG(k)}</span><b class="tb-l">${esc(n)}</b>`;b.setAttribute('aria-label',n);b.title=n;b.onclick=()=>setTab(k);if(ed)nav.insertBefore(b,ed);else nav.append(b)});
   }
   buildNav();
   {const secs=[...document.querySelectorAll('main section')], sig=()=>secs.map(s=>isOff(s)?1:0).join(''); let lastS=sig();
@@ -9977,7 +9985,7 @@ function initEditor(){
       h('button',{class:'ed-x',onclick:()=>openPanel(false),'aria-label':'Cerrar'},'×')),
     body, h('div',{class:'ed-foot'},status,saveBtn));
   document.body.append(fab,panel);
-  {const nav=document.querySelector('nav'); if(nav){const eb=h('button',{class:'tab-ed','aria-label':'Editar',onclick:()=>openPanel(true)});eb.innerHTML='<span>'+icoSVG('editar')+'</span>Editar';nav.append(eb);document.body.classList.add('ed-nav')}}
+  {const nav=document.querySelector('nav'); if(nav){const eb=h('button',{class:'tab-ed','aria-label':'Editar',onclick:()=>openPanel(true)});eb.innerHTML='<span>'+icoSVG('editar')+'</span><b class="tb-l">Editar</b>';eb.title='Editar';nav.append(eb);document.body.classList.add('ed-nav')}}
   function openPV(id,title){
     document.querySelectorAll('.ale-pv').forEach(e=>e.remove());
     const close=()=>{ov.remove();document.body.classList.remove('ale-pv-open');document.removeEventListener('keydown',esc2)};

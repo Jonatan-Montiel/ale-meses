@@ -23,7 +23,7 @@
   .lb-close,.cr-x{top:calc(16px + var(--sat,0px))}
   .subtabs button.dot::after,nav.tabbar button.dot::after{content:'';position:absolute;top:3px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--superficie);box-shadow:none}
   nav.tabbar button{position:relative}
-  nav.tabbar button.dot::after{top:4px;right:12px}
+  nav.tabbar button.dot::after{top:8px;right:calc(50% - 17px)}
 
   .idx-ov{position:fixed;inset:0;z-index:9500;background:var(--velo);display:flex;align-items:flex-end;justify-content:center}
   .idx-p{background:var(--superficie);color:var(--texto);width:min(520px,100%);max-height:82vh;border-radius:24px 24px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}

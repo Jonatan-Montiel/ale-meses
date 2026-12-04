@@ -158,7 +158,7 @@ const pendingSince=new Map();
   function buildNav(){
     nav.querySelectorAll('button[data-k]').forEach(b=>b.remove());
     const ed=nav.querySelector('.tab-ed');
-    TABS.forEach(([k,i,n])=>{if(![...document.querySelectorAll('main section')].some(s=>s.dataset.tab===k&&!isOff(s)))return;const b=document.createElement('button');b.dataset.k=k;b.innerHTML=`<span>${icoSVG(k)}</span>${esc(n)}`;b.onclick=()=>setTab(k);if(ed)nav.insertBefore(b,ed);else nav.append(b)});
+    TABS.forEach(([k,i,n])=>{if(![...document.querySelectorAll('main section')].some(s=>s.dataset.tab===k&&!isOff(s)))return;const b=document.createElement('button');b.dataset.k=k;b.innerHTML=`<span>${icoSVG(k)}</span><b class="tb-l">${esc(n)}</b>`;b.setAttribute('aria-label',n);b.title=n;b.onclick=()=>setTab(k);if(ed)nav.insertBefore(b,ed);else nav.append(b)});
   }
   buildNav();
   {const secs=[...document.querySelectorAll('main section')], sig=()=>secs.map(s=>isOff(s)?1:0).join(''); let lastS=sig();
