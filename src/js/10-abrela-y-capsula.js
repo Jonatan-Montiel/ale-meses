@@ -7,15 +7,22 @@ const WHENS=C.abrela.map(o=>[o.emoji,FILL(o.cuando),FILL(o.texto)]);
   document.body.appendChild(m);
   const close=()=>m.classList.remove('open');
   m.querySelector('.x').onclick=close; m.addEventListener('click',e=>{if(e.target===m)close()});
-  let read={}; try{read=JSON.parse(localStorage.getItem('abrela-ale-'+RK+(C.rab?'.'+C.rab:''))||'{}')}catch(e){}
+  const readKey='abrela-ale-'+RK+(C.rab?'.'+C.rab:'');
+  let read={}; try{read=JSON.parse(localStorage.getItem(readKey)||'{}')||{}}catch(e){}
   WHENS.forEach((w,i)=>{
     const b=document.createElement('button'); b.className='when'+(read[i]?' read':'');
     b.innerHTML=`<span class="we">${esc(w[0])}</span><small>Ábrela cuando…</small>${esc(w[1])}`;
     b.onclick=()=>{
+      if(m.classList.contains('open'))return;
       m.querySelector('.when-t').textContent=`Ábrela cuando ${w[1]} ${w[0]}`;
       m.querySelector('.wtxt').textContent=w[2];
-      m.classList.add('open'); b.classList.add('read'); read[i]=1; burst(10); avisar(`💌 ${C.ella} abrió la carta «Ábrela cuando ${w[1]}» ${w[0]}`,'abrela');
-      try{localStorage.setItem('abrela-ale-'+RK+(C.rab?'.'+C.rab:''),JSON.stringify(read))}catch(e){}
+      m.classList.add('open'); b.classList.add('read'); burst(10);
+      if(PV_MODE||EDIT||VIEWER()!=='ella')return;
+      const primera=!read[i], titulo=`Ábrela cuando ${w[1]}`;
+      read[i]=1;
+      try{localStorage.setItem(readKey,JSON.stringify(read))}catch(e){}
+      cartaLeida('abrela',JSON.stringify(['data',RK,C.rab||0,i]),primera,titulo,
+        nombre=>`💌 ${nombre} abrió la carta «${titulo}» ${w[0]}`,'abrela');
     };
     wrap.appendChild(b);
   });

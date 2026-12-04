@@ -6,6 +6,8 @@
   const opened=L.filter(o=>o.m<=MONTHS), next=L.find(o=>o.m>MONTHS);
   let cur=opened.length?opened[opened.length-1]:null, isOpen=false;
   const body=t=>FILL(t).split(/\n\s*\n/).map(p=>'<p>'+esc(p).replace(/\n/g,'<br>')+'</p>').join('');
+  const avisarLectura=o=>cartaLeidaLocal('cartames','data:'+o.m,'cm-av-'+o.m,
+    `de los ${o.m} meses`,nombre=>`✉️ ${nombre} abrió la carta de los ${o.m} meses`,'cartames');
   function render(){
     box.innerHTML='';
     PEND.set('cartames',null); // ahora lo avisa «Para ti» (pj-mes)
@@ -13,13 +15,12 @@
     const c=document.createElement('div');c.className='card cm-env';
     c.innerHTML=`<h3>Carta de los ${cur.m} meses</h3><div class="t">${esc(cur.t)}</div>`;
     const b=document.createElement('button');b.className='btn small';b.textContent=isOpen?'Guardar carta':'Abrir carta';
-    b.onclick=()=>{isOpen=!isOpen;render();if(isOpen){burst(16);let done=false;try{done=localStorage.getItem('cm-av-'+cur.m)==='1';localStorage.setItem('cm-av-'+cur.m,'1')}catch(e){}
-      if(!done)avisar(`✉️ ${C.ella} abrió la carta de los ${cur.m} meses`,'cartames');
+    b.onclick=()=>{isOpen=!isOpen;render();if(isOpen){burst(16);avisarLectura(cur);
       setTimeout(()=>box.querySelector('.paper')?.scrollIntoView({behavior:'smooth',block:'start'}),80)}};
     c.append(b); box.append(c);
     if(isOpen){const p=document.createElement('div');p.className='paper';p.innerHTML=body(cur.x)+`<p class="sign">${esc(SIGN)}</p>`;box.append(p)}
     if(opened.length>1){const ch=document.createElement('div');ch.className='cm-chips';
-      opened.slice().reverse().forEach(o=>{const x=document.createElement('button');x.className=o===cur?'cur':'';x.textContent=o.m+' meses';x.onclick=()=>{cur=o;isOpen=true;render()};ch.append(x)});box.append(ch)}
+      opened.slice().reverse().forEach(o=>{const x=document.createElement('button');x.className=o===cur?'cur':'';x.textContent=o.m+' meses';x.onclick=()=>{if(cur===o&&isOpen)return;cur=o;isOpen=true;render();avisarLectura(o)};ch.append(x)});box.append(ch)}
     if(next){const n=document.createElement('div');n.className='cm-next';n.textContent='La siguiente carta se abre el '+dateOf(next.m);box.append(n)}
   }
   render();

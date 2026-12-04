@@ -7,6 +7,8 @@ function closeLetter(){
 env.addEventListener('click',()=>{
   if(env.classList.contains('open')){closeLetter();return}
   env.classList.add('open');
+  cartaLeidaLocal('carta','data:'+RK,'carta-data-leida:'+RK,'Una carta para ti',
+    nombre=>`💌 ${nombre} abrió la carta que le escribiste`);
   const h=document.getElementById('tapHint'); h.textContent='toca el sobre para cerrarla'; 
   setTimeout(()=>{document.getElementById('letter').classList.add('show');burst(20)},500);
 });

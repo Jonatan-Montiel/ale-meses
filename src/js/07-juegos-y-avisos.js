@@ -74,21 +74,22 @@ function extranoEnvio(dest,mandar){
   const libera=()=>{try{if(localStorage.getItem(k)===String(now))localStorage.removeItem(k)}catch(e){}};
   return Promise.resolve(mandar()).then(r=>{if(!r||!r.ok)libera()},libera);
 }
-function avisarElla(txt,tipo){
+function avisarElla(txt,tipo,directo=false){
   if(PV_MODE||tipo==='entrada'||tipo==='secreto')return;
-  let m=txt.split(C.ella+' ').join(C.yo+' ');
+  let m=directo?txt:txt.split(C.ella+' ').join(C.yo+' ');
   if(tipo==='pregunta')m='💭 '+C.yo+' ya contestó la pregunta del día. Contesta para ver su respuesta';
   ACT_LOG(m,tipo,'yo');
   if(!AV.ntfyElla||MUTE_E.on()||!AV_VE(tipo,'ella'))return;
   try{if(ELLA_PREF.off()[tipo])return}catch(e){}
   const title=({vernos:'Para vernos',cancion:'Nuestras canciones',chat:'Nuestro chat',zumbido:'¡Zumbido!',noches:'Buenas noches',tregua:'Botón de tregua',lista:'Nuestra lista',bingo:'Bingo de citas',historia:'Nuestra historia',botella:'Mensaje en una botella',debo:'Me debes…',dibujo:'Un dibujito',corazones:'Corazones escondidos',insignia:'¡Nueva insignia!',fotoreto:'Reto de fotos',sello:'El sello del día',probable:'¿Quién es más probable?',fotocom:'Nuestras fotos',detalle:'Un detalle de '+C.yo,termo:'¿Cuánto te extraña '+C.yo+'?',nota:'Notita de '+C.yo,voz:'Mensaje de voz de '+C.yo,pregunta:'Pregunta del día',animo:'¿Cómo se siente '+C.yo+'?',cartames:'Carta del mes',plan:'Nuestros planes',aprender:'Cosas que aprender',peli:'Pelis y series',evento:'Lo que viene',foto:'Fotos nuevas',recuerdo:'Un recuerdo nuevo',abrazo:'Un abrazo de '+C.yo,deseo:'Lista de deseos',diario:'Nuestro diario',reto:'Reto de la semana',extrano:''+C.yo+' te extraña',receta:'Nuestro recetario',adivina:'Adivina la foto',like:'A '+C.yo+' le gustó',parajon:''+C.yo}[tipo])||''+C.yo;
   const go=()=>NTFY({topic:AV.ntfyElla.trim(),title,message:m,tags:['love_letter'],priority:4,click:location.origin+location.pathname+'?ir='+encodeURIComponent(tipo||'')});
-  (tipo==='extrano'?extranoEnvio('ella',go):go()).catch(()=>{});
+  return (tipo==='extrano'?extranoEnvio('ella',go):go()).catch(()=>{});
 }
-function avisar(txt,tipo){
+function avisar(txt,tipo,destino){
   if(PV_MODE)return;
   const soyYo=VIEWER()==='yo';
-  if(soyYo)avisarElla(txt,tipo); else ACT_LOG(txt,tipo,'ella');
+  if(destino==='ella')return avisarElla(txt,tipo,true);
+  if(!destino&&soyYo)avisarElla(txt,tipo); else ACT_LOG(txt,tipo,'ella');
   if(!AV.ntfy)return;
   if(soyYo&&AV.yo!==true)return;
   if(!avOn(tipo)||!AV_VE(tipo,'yo'))return;
@@ -98,7 +99,29 @@ function avisar(txt,tipo){
   if(soyYo){ txt=txt.split(C.ella+' ').join(C.yo+' ').replace(/ te (dejó|mandó)/,' le $1'); }
   const title=({vernos:'Para vernos',cancion:'Nuestras canciones',chat:'Nuestro chat',zumbido:'¡Zumbido!',noches:'Buenas noches',tregua:'Botón de tregua',lista:'Nuestra lista',bingo:'Bingo de citas',historia:'Nuestra historia',botella:'Mensaje en una botella',debo:'Me debes…',dibujo:'Un dibujito',corazones:'Corazones escondidos',insignia:'¡Nueva insignia!',fotoreto:'Reto de fotos',sello:'El sello del día',probable:'¿Quién es más probable?',fotocom:'Nuestras fotos',detalle:'Un detalle para ti',termo:'¿Cuánto te extraña?',vale:'Vale canjeado',nota:'Notita de '+quien,ruleta:'Ruleta de citas',abrela:'Abrió una carta',abrazo:'Un abrazo',rasca:'Rasca y gana',plan:'Nuestros planes',aprender:'Cosas que aprender',evento:'Lo que viene',foto:'Fotos nuevas',recuerdo:'Un recuerdo nuevo',sorpresa:'Sorpresa del mes',capsula:'Cápsula del tiempo',secreto:'Mensaje secreto',racha:'Racha de visitas',animo:'¿Cómo se siente?',voz:'Mensaje de voz',cartames:'Carta del mes',comida:'¿Qué comemos?',especial:'Fecha especial',parajon:'Para '+C.yo,extrano:'Te extraña',receta:'Nuestro recetario',adivina:'Adivina la foto',like:'Le gustó',cumple:'Cumpleaños',pregunta:'Pregunta del día',deseo:'Lista de deseos',diario:'Nuestro diario',reto:'Reto de la semana',peli:'Pelis y series',entrada:''+quien+' está en la app'}[tipo]||''+quien); const title2=title.includes(quien)?title:title+' ('+quien+')';
   const go=()=>NTFY({topic:AV.ntfy.trim(),title:title2,message:txt,tags:['heart'],priority:4,click:location.origin+location.pathname+'?ir='+encodeURIComponent(tipo||'')});
-  (tipo==='extrano'?extranoEnvio('yo',go):go()).catch(()=>{});
+  return (tipo==='extrano'?extranoEnvio('yo',go):go()).catch(()=>{});
+}
+function cartaLeida(seccion,id,primera,titulo,textoInicial,tipo='parajon'){
+  if(PV_MODE)return;
+  const lector=VIEWER(), destino=lector==='ella'?'yo':'ella';
+  if(!AV_VE(seccion,lector)||!AV_VE(seccion,destino))return;
+  const k='carta-aviso:'+JSON.stringify([lector,seccion,id]), now=Date.now();
+  const marca=String(now)+':'+Math.random();
+  try{
+    const anterior=parseInt(localStorage.getItem(k),10);
+    if(anterior&&now>=anterior&&now-anterior<10*60*1000)return;
+    localStorage.setItem(k,marca);
+  }catch(e){}
+  const libera=()=>{try{if(localStorage.getItem(k)===marca)localStorage.removeItem(k)}catch(e){}};
+  const nombre=lector==='ella'?C.ella:C.yo;
+  const texto=primera?textoInicial(nombre):`📖 ${nombre} volvió a leer tu carta «${titulo}»`;
+  Promise.resolve().then(()=>avisar(texto,tipo,destino)).then(r=>{if(!r?.ok)libera()},libera);
+}
+function cartaLeidaLocal(seccion,id,clave,titulo,textoInicial,tipo){
+  if(PV_MODE||VIEWER()!=='ella')return;
+  let primera=true;
+  try{primera=localStorage.getItem(clave)!=='1';localStorage.setItem(clave,'1')}catch(e){}
+  cartaLeida(seccion,id,primera,titulo,textoInicial,tipo);
 }
 /* Quién mira (una sola regla para toda la página): la vista previa siempre es Ale; Jon se reconoce por ?editar,
    por «Soy Jon» en el buzón (yo-soy) o por el token del editor (gh-token, que solo existe en sus dispositivos). */

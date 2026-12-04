@@ -246,6 +246,16 @@ let indexDuoLetters=()=>[];
     myDaily(); cumple();
     SLOTS().forEach(sl=>{const k=sl.dataset.k,r=sl.dataset.r,s=sl.closest('section'),mine=r===ME();
       box=sl; SCP[k+r]=[...sl.querySelectorAll('.pj-sc')].map(e=>e.scrollTop); sl.innerHTML='';
+      const legacy=mine?s.querySelector('.dp-legacy'):null;
+      if(legacy&&r==='ella'){
+        const respaldo=!live(k,r).length&&(
+          (k==='cartaj'&&String(C.carta||'').trim())||
+          (k==='mes'&&C.cartasMes?.some(x=>parseInt(x?.mes)>0&&String(x.texto||'').trim()))||
+          (k==='carta'&&C.abrela?.length));
+        legacy.hidden=!respaldo;
+        legacy.style.display=respaldo?'':'none';
+        if(respaldo)return;
+      }
       try{if(mine){RV=ME();PV=false;JON[k]()}else{box.append(modeBar(k));if(pvm[k]){RV=RC();PV=true;box.append(el(`<div class="pj-note">Vista previa: así lo ve ${esc(OTN())}. Nada de lo que hagas aquí cuenta ni se le avisa.</div>`));try{JON[k]()}finally{PV=false;RV=ME()}}else ALE[k]()}}catch(e){console.error(e)}
       const sv=SCP[k+r]||[];sl.querySelectorAll('.pj-sc').forEach((e,i)=>{if(sv[i]){e.scrollTop=sv[i];scUpd(e)}})});
     putVals(kv);
@@ -330,23 +340,45 @@ let indexDuoLetters=()=>[];
   function voicedPaper(html,note){
     const p=el(html);if(note?.g)p.append(voiceNotePlayer(note));return p;
   }
+  function abrirCartaDuo(cx,x,titulo,textoInicial){
+    const primera=!x.o;
+    if(!cx.pv){
+      if(primera){cx.upd(x,{o:Date.now()});if(x.k!=='cartaj')burst(14)}
+      cartaLeida(PJSEC[x.k],x.id,primera,titulo,textoInicial);
+    }
+    render();
+  }
   const JON={
     msg(){const {pv,s,upd,add,avisar}=CX();const m=todayMsg(RV); box.append(m?el(`<div class="card"><div class="daily-l">Mensaje de hoy de ${esc(SN())}</div><div class="daily">${esc(FILL(m.t))}</div><div class="cu-t">— ${esc(SN())} ${HT()}</div></div>`):empty(esc(SN())+' todavía no te escribe mensajes del día'))},
     razon(){const {pv,s,upd,add,avisar}=CX();const L=live('razon',RV); if(!L.length){box.append(empty('tu frasco todavía está vacío… '+esc(SN())+' lo irá llenando'));return}
       box.append(JARBOX(L.map(x=>FILL(x.t))))},
-    cartaj(){const {pv,s,upd,add,avisar}=CX();const L=live('cartaj',RV),x=L[L.length-1]; if(!x){box.append(empty(esc(SN())+' todavía no te escribe una carta'));return}
-      if(!s.cjOpen||(!x.o&&!pv)){const b=el(`<button class="pj-env" aria-label="Abrir carta"><div>Una carta de ${esc(SN())} para ti</div><small>toca para abrirla</small>${!x.o?unopened:''}</button>`);
-        b.onclick=()=>{s.cjOpen=true;if(!x.o&&!pv){upd(x,{o:Date.now()});avisar(`💌 ${C.ella} abrió la carta que le escribiste`,'parajon')}else render();burst(16)};box.append(b);return}
-      box.append(voicedPaper(paper(x.t),x.voz))},
-    mes(){const {pv,s,upd,add,avisar}=CX();const L=live('mes',RV).slice().sort((a,b)=>a.m-b.m).sort((a,b)=>!!(a.o&&!PV)-!!(b.o&&!PV)),now=MXD().getTime(); if(!L.length){box.append(empty('cuando '+esc(SN())+' te escriba cartas del mes aparecerán aquí'));return}
+    cartaj(){const cx=CX(), {s}=cx;const L=live('cartaj',RV),x=L[L.length-1]; if(!x){box.append(empty(esc(SN())+' todavía no te escribe una carta'));return}
+      if(s.cjOpen!==x.id||(!x.o&&!cx.pv)){const b=el(`<button class="pj-env" aria-label="Abrir carta"><div>Una carta de ${esc(SN())} para ti</div><small>toca para abrirla</small>${!x.o?unopened:''}</button>`);
+        b.onclick=()=>{s.cjOpen=x.id;abrirCartaDuo(cx,x,'Una carta para ti',
+          nombre=>`💌 ${nombre} abrió la carta que le escribiste`);burst(16)};
+        box.append(b);return}
+      const cerrar=el('<button type="button" class="btn small">Guardar carta</button>');
+      cerrar.onclick=()=>{s.cjOpen=null;render()};
+      box.append(voicedPaper(paper(x.t),x.voz),cerrar)},
+    mes(){const cx=CX(), {pv,s}=cx;const L=live('mes',RV).slice().sort((a,b)=>a.m-b.m).sort((a,b)=>!!(a.o&&!PV)-!!(b.o&&!PV)),now=MXD().getTime(); if(!L.length){box.append(empty('cuando '+esc(SN())+' te escriba cartas del mes aparecerán aquí'));return}
       const g=document.createElement('div');g.className='whens';
       L.forEach(x=>{const ok=opensAt(+x.m)<=now,b=el(`<button class="when${x.o&&!pv?' read':''}"><div class="when-t">Carta de los ${x.m} meses</div><small style="opacity:.7">${ok?(x.h?esc(FILL(x.h)):'ya la puedes abrir'):'se abre el '+fecha(opensAt(+x.m))}</small>${ok&&!x.o&&!pv?unopened:''}</button>`);
-        b.onclick=()=>{if(!ok){alertBox('Esta carta se abre el '+fecha(opensAt(+x.m)));return}s.mesOpen=s.mesOpen===x?null:x;if(!x.o&&!pv){upd(x,{o:Date.now()});avisar(`✉️ ${C.ella} abrió la carta de los ${x.m} meses que le escribiste`,'parajon');burst(14)}else render()};g.append(b)});
+        b.onclick=()=>{
+          if(!ok){alertBox('Esta carta se abre el '+fecha(opensAt(+x.m)));return}
+          if(s.mesOpen?.id===x.id){s.mesOpen=null;render();return}
+          s.mesOpen=x;
+          abrirCartaDuo(cx,x,`de los ${x.m} meses`,nombre=>`✉️ ${nombre} abrió la carta de los ${x.m} meses que le escribiste`);
+        };g.append(b)});
       box.append(scr(g,L.length));if(PV)L.filter(x=>opensAt(+x.m)>now).forEach(x=>box.append(peek(()=>{s.mesOpen=s.mesOpen===x?null:x;render()},'Carta de los '+x.m+' meses')));if(s.mesOpen)box.append(voicedPaper(paper(s.mesOpen.t,s.mesOpen.h||('Carta de los '+s.mesOpen.m+' meses')),s.mesOpen.voz))},
-    carta(){const {pv,s,upd,add,avisar}=CX();const L=live('carta',RV).sort((a,b)=>!!(a.o&&!PV)-!!(b.o&&!PV)); if(!L.length){box.append(empty('aquí aparecerán las cartas que te deje '+esc(SN())));return}
+    carta(){const cx=CX(), {pv,s}=cx;const L=live('carta',RV).sort((a,b)=>!!(a.o&&!PV)-!!(b.o&&!PV)); if(!L.length){box.append(empty('aquí aparecerán las cartas que te deje '+esc(SN())));return}
       const g=document.createElement('div');g.className='whens';
       L.forEach(x=>{const b=el(`<button class="when${x.o&&!pv?' read':''}"><div class="when-t">Ábrela cuando ${esc(x.w)}</div>${!x.o&&!pv?unopened:''}</button>`);
-        b.onclick=()=>{s.carta=s.carta===x?null:x;if(!x.o&&!pv){upd(x,{o:Date.now()});avisar(`📬 ${C.ella} abrió tu carta «Ábrela cuando ${x.w}»`,'parajon');burst(14)}else render()};g.append(b)});
+        b.onclick=()=>{
+          if(s.carta?.id===x.id){s.carta=null;render();return}
+          s.carta=x;
+          const titulo=`Ábrela cuando ${x.w}`;
+          abrirCartaDuo(cx,x,titulo,nombre=>`📬 ${nombre} abrió tu carta «${titulo}»`);
+        };g.append(b)});
       box.append(scr(g,L.length)); if(s.carta)box.append(el(`<div class="paper">${FILL(s.carta.t).split(/\n\s*\n/).map(p=>'<p>'+esc(p).replace(/\n/g,'<br>')+'</p>').join('')}<p class="sign">— ${esc(SN())} ${HT()}</p></div>`))},
     vale(){const {pv,s,upd,add,avisar}=CX();const L=live('vale',RV).sort((a,b)=>!!(a.c&&!pv)-!!(b.c&&!pv)); if(!L.length){box.append(empty('cuando '+esc(SN())+' te regale vales aparecerán aquí'));return}
       const g=document.createElement('div');g.className='coupons';
