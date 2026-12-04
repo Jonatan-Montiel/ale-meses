@@ -14,6 +14,8 @@ export async function makeData(html, destination) {
     cumple: '2027-05-02',
     cumpleYo: '2027-08-20',
     pantallaDia: { ella: true, yo: true },
+    // Sin modo noche: entre 11 pm y 5 am cambiaría el tema y la prueba dependería de la hora.
+    modoNoche: { ...(data.modoNoche || {}), on: false },
     mensajesDia: ['Mensaje de humo en formato original'],
     programados: [
       { id: 'mensaje-publicado', campo: 'mensajesDia', t: 'Mensaje de humo publicado', desde: '2000-01-01' },

@@ -103,7 +103,29 @@ class Notif {
         // a qué sección llevar al tocarla (…?ir=tipo, o dentro del aviso cifrado)
         String ir = (tp != null && tp.matches("[a-z]{2,20}")) ? "n:" + tp + "\n" + msg : null;
         if (zb) { showZb(c, id.hashCode(), title, msg, ir); return; }
+        if ("extrano".equals(tp)) { showExtrano(c, sp, title, msg, ir); return; }
         show(c, id.hashCode(), title, msg, true, ir);
+    }
+
+    /** «Te extraño» seguidos: una sola notificación que suma las veces y solo suena la primera. */
+    static final int EXTRANO_ID = 0x45787472;
+    private static boolean onlyAlertOnce = false;
+
+    static synchronized void showExtrano(Context c, SharedPreferences sp, String title, String msg, String ir) {
+        boolean activa = false;
+        try {
+            NotificationManager nm = c.getSystemService(NotificationManager.class);
+            if (nm != null) for (StatusBarNotification n : nm.getActiveNotifications()) if (n.getId() == EXTRANO_ID) { activa = true; break; }
+        } catch (Exception ignored) { }
+        long now = System.currentTimeMillis(), antes = sp.getLong("ex-in-t", 0);
+        int n = (activa ? sp.getInt("ex-in-n", 0) : 0) + 1;
+        sp.edit().putInt("ex-in-n", n).putLong("ex-in-t", now).apply();
+        // solo calla si el anterior llegó hace poco: uno nuevo horas después vuelve a sonar
+        boolean seguido = activa && now - antes >= 0 && now - antes < 10 * 60 * 1000L;
+        String base = msg.replaceAll(" te extrañ.*$", " te extraña");
+        String texto = n > 1 ? base + " · " + n + " veces" : msg;
+        onlyAlertOnce = seguido;
+        try { show(c, EXTRANO_ID, title, texto, true, ir); } finally { onlyAlertOnce = false; }
     }
 
     static void showZb(Context c, int id, String title, String msg, String ir) {
@@ -138,6 +160,7 @@ class Notif {
                 .setStyle(new Notification.BigTextStyle().bigText(msg))
                 .setAutoCancel(true)
                 .setContentIntent(pi);
+        if (onlyAlertOnce) b.setOnlyAlertOnce(true);
         try {
             b.setGroup(AVISOS_GROUP);
             if (Build.VERSION.SDK_INT >= 24) {
