@@ -6,9 +6,9 @@ async function fuenteFotoGaleria(photo){
 
 /* ====== Foto del día para el widget de Ale ====== */
 (function(){
-  const bridge=window.AndroidApp, dayKey='foto-dia-d', photoKey='foto-dia-id';
-  if(PV_MODE||VIEWER()!=='ella'||typeof bridge?.setFotoDia!=='function')return;
-  let busy=false, cleared=false, pendingClear=false;
+  const bridge=window.AndroidApp, dayKey='foto-dia-cifrada-d', photoKey='foto-dia-id';
+  if(PV_MODE||VIEWER()!=='ella'||typeof bridge?.setFotoDiaCifrada!=='function')return;
+  let busy=false, cleared=false, pendingClear=cambioLlave;
   const locked=()=>document.body.classList.contains('locked');
   const hidden=()=>['dos','ella'].includes(C.ocultas?.momentos);
   // Las fotos del repo conservan su ruta y las compartidas su id de gist.
@@ -25,23 +25,25 @@ async function fuenteFotoGaleria(photo){
     busy=true;
     try{
       await GAL.ready;
-      // sin el índice confirmado no se sabe qué fotos se retiraron: no cambiar el widget
-      if(GAL.ok===false)return;
+      // Sin una lista conocida no se puede elegir la foto del día.
+      if(pendingClear&&!clear())return;
+      if(GAL.ok===false&&!GAL.indiceLocal)return;
       const today=DK(MXD());
       const photos=hidden()?[]:GAL.items.filter(photo=>publicadoHoy(photo,today))
         .sort((a,b)=>a.id.localeCompare(b.id));
       const previous=LS.get(photoKey), day=LS.get(dayKey);
       if(!photos.length){
-        if(!cleared||previous||day)clear();
+        if((hidden()||GAL.ok!==false)&&(!cleared||previous||day))clear();
         return;
       }
-      if(pendingClear||(previous&&!photos.some(photo=>identity(photo)===previous))||(day&&!previous)){
+      if(GAL.ok!==false&&((previous&&!photos.some(photo=>identity(photo)===previous))||(day&&!previous))){
         if(!clear())return;
       }else if(day===today&&previous)return;
       if(locked()||document.hidden)return;
       const photo=photos[Number(today.replaceAll('-',''))%photos.length];
       const src=await fuenteFotoGaleria(photo);
       if(!src)return;
+      registrarUsoFoto(photo);
       let blob=await jpegFoto(src,600,.8);
       if(blob.size>300000)blob=await jpegFoto(src,420,.65);
       if(blob.size>300000)blob=await jpegFoto(src,300,.55);
@@ -52,7 +54,7 @@ async function fuenteFotoGaleria(photo){
       const date=photo.fecha||photo.d||(photo.a?DK(MXD(photo.a)):today);
       const caption=String(photo.pie||photo.titulo||photo.t||'').replace(/\s+/g,' ').trim();
       const text=String(caption||date).slice(0,60).replace(/[\uD800-\uDBFF]$/,'');
-      if(bridge.setFotoDia(base64,text)!==true)return;
+      if(bridge.setFotoDiaCifrada(base64,text)!==true)return;
       cleared=false;
       LS.set(photoKey,id);
       LS.set(dayKey,today);

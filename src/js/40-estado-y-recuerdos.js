@@ -29,7 +29,7 @@ function hojaLocal(id,title,content,action){
   return close;
 }
 
-function abrirEstado(versionAle){
+function abrirEstado(versionAle,{ask,askTick}){
   if(PV_MODE||VIEWER()!=='yo'||document.body.classList.contains('locked')||document.getElementById('estado-app'))return;
   const rows=h('dl',{class:'estado-filas','aria-live':'polite'});
   const fecha=t=>new Date(t).toLocaleString('es-MX',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Mexico_City'});
@@ -42,9 +42,11 @@ function abrirEstado(versionAle){
         if(key.startsWith('gg-pend:'))pending.push(key);
       }
     }catch(e){}
-    const v=versionAle(), last=Math.max(+v?.u||0,ultimaPresenciaAle());
+    const {v,actual,reciente,pendiente:actualizar}=versionAle(), last=Math.max(+v?.u||0,ultimaPresenciaAle());
     const configured=!!String(AV.ntfyElla||'').trim(), offline=navigator.onLine===false;
-    const version=v?VER_NAME(v.v,v.n):'Sin registro';
+    const version=h('div',null,actual,reciente?h('small',null,'Más reciente: '+reciente):null,
+      actualizar?h('button',{type:'button',class:'btn small ver-ask',onclick:ask},'Pedirle que actualice'):null,
+      h('small',{class:'ver-ask-msg',role:'status'}));
     const compatible=NTFY_ENC('ella');
     const status=ok?fecha(ok)+' · guardado correctamente':'Sin respaldo semanal guardado';
     rows.replaceChildren(
@@ -53,14 +55,15 @@ function abrirEstado(versionAle){
       row('Pendientes de GitHub',pending.length?pending.sort().map(k=>k.slice(8)).join(', '):'Nada pendiente',
         pending.some(k=>pendingSince.has(k)&&now-pendingSince.get(k)>3600e3)),
       row('Última vez que abrió '+C.ella,last?fecha(last):'Sin registro'),
-      row('Versión de '+C.ella,version),
+      row('App de Ale',version),
       row('Avisos a '+C.ella,configured?'Configurado':'Sin configurar',!configured),
       row('Cifrado de avisos (v26 o posterior)',compatible?'Compatible':v?'Actualización necesaria':'Versión sin confirmar',!!v&&!compatible),
       row('Conexión',offline?'Sin internet':'En línea',offline)
     );
+    askTick();
   }
+  hojaLocal('estado-app','Estado',h('div',null,rows,historialAvisos()));
   render();
-  hojaLocal('estado-app','Estado',rows);
   const events=['online','offline','backupchange','uso','storage'];
   for(const event of events)window.addEventListener(event,render);
   const tick=setInterval(render,10000);

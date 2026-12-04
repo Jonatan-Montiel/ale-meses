@@ -2,6 +2,12 @@
 const PHOTOS = (C.fotos||[]).map(photoURL);
 const tilts = [-3,2,-1.5,3,-2,1,2.5,-2.5,1.5,-1,3,-3,2];
 const GAL={items:PHOTOS.map((src,i)=>({src,own:false,id:'r:'+((C.fotoPaths||[])[i]||i)}))}; GAL.repo=GAL.items.slice();
+function actualizarCacheGaleria(){
+  const subidas=GAL.items.filter(it=>it.own).sort((a,b)=>b.a-a.a);
+  // El editor agrega las fotos del repo al final de C.fotos.
+  const repo=GAL.items.filter(it=>!it.own).reverse();
+  fotosSinRed.conservar([...subidas,...repo].map(it=>it.id));
+}
 /* las fotos llegan después de abrir (se descifran en segundo plano): cambia el marcador por la foto real donde se use */
 {let rz=null;window.__fotoSwap=(ph,u)=>{if(!u||u===ph)return;
   PHOTOS.forEach((x,k)=>{if(x===ph)PHOTOS[k]=u});(C.fotos||[]).forEach((x,k)=>{if(x===ph)C.fotos[k]=u});
@@ -59,7 +65,8 @@ let lastTouch=0; ['pointerdown','touchstart','wheel'].forEach(ev=>car.addEventLi
 let carVis=false; new IntersectionObserver(es=>es.forEach(e=>carVis=e.isIntersecting),{threshold:.4}).observe(car);
 setInterval(()=>{if(carVis&&!document.hidden&&Date.now()-lastTouch>7000&&GAL.items.length>1&&!lb.classList.contains('open'))carGo(carIdx<GAL.items.length-1?carIdx+1:0)},4500);
 function show(i){
-  const n=galShown().length; if(!n)return; cur=(i+n)%n; {const it=galShown()[cur];lbOpenId=it&&it.id!=null?it.id:null}
+  const shown=galShown(), n=shown.length; if(!n)return; cur=(i+n)%n;
+  lbOpenId=shown[cur].id??null;
   const ims=frame.querySelectorAll('img');
   /* solo se cargan la foto actual y sus vecinas */
   [cur,cur+1,cur-1].forEach(k=>{const im=ims[(k+n)%n];if(im&&!im.getAttribute('src')&&im.dataset.s)im.src=im.dataset.s});
@@ -82,7 +89,7 @@ galRender();
 
 /* --- Fotos que sube Ale (cada foto en su propio gist privado y cifrado) --- */
 (function(){
-  const K=C.kanban||{}; if(!(K.gist&&K.token))return;
+  const K=C.kanban||{}; if(!(K.gist&&K.token)){actualizarCacheGaleria();return}
   GAL.canEdit=true;
   const H=()=>({Authorization:'Bearer '+K.token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'});
   const st=document.getElementById('carSt'), add=document.getElementById('carAdd'), file=document.getElementById('carFile');
@@ -92,42 +99,73 @@ galRender();
   async function gistFile(id,name){
     const r=await fetch(`https://api.github.com/gists/${id}?t=${Date.now()}`,{headers:H(),cache:'no-store'}); if(!r.ok)throw new Error(r.status);
     const f=((await r.json()).files||{})[name]; if(!f)return null;
-    if(f.truncated&&f.raw_url)return await (await fetch(f.raw_url)).text();
+    if(f.truncated&&f.raw_url)return await (await fetch(f.raw_url,{cache:'no-store'})).text();
     return f.content;
   }
   async function pullIdx(force){const o=await GG.pull('fotos.bin',force);return (o&&o.fotos)||[]}
   const merge=(a,b)=>{const m={};[...a,...b].forEach(x=>{if(x&&x.id&&(!m[x.id]||(x.u||0)>(m[x.id].u||0)))m[x.id]=x});return Object.values(m)};
   /* GET fresco + mezcla por id justo antes de escribir (así subidas simultáneas no pierden entradas) */
-  async function pushIdx(){ await GG.update('fotos.bin',r=>{idx=merge(idx,(r&&r.fotos)||[]);return {fotos:idx}}) }
-  const blobUrl=u=>typeof u==='string'&&u.startsWith('blob:');
-  const dropUrl=u=>{if(blobUrl(u)){try{URL.revokeObjectURL(u)}catch(e){}}};
+  async function pushIdx(){
+    await GG.update('fotos.bin',r=>{idx=merge(idx,(r&&r.fotos)||[]);return {fotos:idx}});
+    guardarIndice();
+  }
+  const indexKey='fotos-ale-cache';
+  let indexWrites=Promise.resolve();
+  function guardarIndice(){
+    if(PV_MODE)return;
+    const snapshot=JSON.stringify({gist:K.gist,fotos:idx});
+    indexWrites=indexWrites.then(async()=>{
+      LS.set(indexKey,b64(await encBuf(new TextEncoder().encode(snapshot))));
+    }).catch(()=>{});
+  }
+  async function leerIndice(){
+    try{
+      const saved=LS.get(indexKey);
+      if(!saved)return null;
+      const data=JSON.parse(new TextDecoder().decode(await decBuf(unb64(saved).buffer)));
+      if(data.gist===K.gist&&Array.isArray(data.fotos))return data.fotos;
+    }catch(e){}
+    return null;
+  }
   const photoLoads=new Map();
   function apply(){
     const own=idx.filter(x=>!x.x&&!String(x.id).startsWith('r:')).sort((a,b)=>b.a-a.a);
     const hid=new Set(idx.filter(x=>x.x&&String(x.id).startsWith('r:')).map(x=>x.id));
     const old={}; GAL.items.filter(x=>x.own).forEach(x=>old[x.id]=x.src);
-    const keepIds=new Set(own.map(x=>x.id)); Object.keys(old).forEach(k=>{if(!keepIds.has(k))dropUrl(old[k])});
     GAL.items=[...own.map(x=>({...x,own:true,src:old[x.id]||''})),...GAL.repo.filter(x=>!hid.has(x.id))];
+    actualizarCacheGaleria();
     carIdx=Math.min(carIdx,Math.max(0,GAL.items.length-1));
     galRender(true); own.forEach(x=>{if(!old[x.id])load(x.id)});
   }
   let q=Promise.resolve();
+  async function loadBlob(id){
+    const imagen=async bytes=>new Blob([await decBuf(bytes)],{type:'image/jpeg'});
+    const local=await fotosSinRed.get(id);
+    if(local)try{return await imagen(local)}catch(e){}
+    if(navigator.onLine===false)return;
+    const t=await gistFile(id,'f.bin'); if(!t)throw new Error('foto vacía');
+    const bytes=unb64(t).buffer, blob=await imagen(bytes);
+    void fotosSinRed.save(id,bytes);
+    return blob;
+  }
   function load(id){
     if(photoLoads.get(id)==='loading')return;
     photoLoads.set(id,'loading');
     const status=[...car.children].find(el=>el.dataset.id===id)?.querySelector('.photo-status');
     if(status)paintPhotoStatus(status);
     q=q.then(async()=>{try{
-      const t=await gistFile(id,'f.bin'); if(!t)throw new Error('foto vacía');
-      const url=URL.createObjectURL(new Blob([await decBuf(unb64(t).buffer)],{type:'image/jpeg'}));
+      const blob=await loadBlob(id);
+      if(!blob)throw new Error('foto vacía');
       photoLoads.delete(id);
-      const it=GAL.items.find(x=>x.id===id); if(it){it.src=url;galRender(true)}else dropUrl(url)
+      const it=GAL.items.find(x=>x.id===id);
+      if(it){it.src=URL.createObjectURL(blob);galRender(true);window.dispatchEvent(new Event('foto-lista'))}
     }catch(e){photoLoads.set(id,'failed');galRender(true)}});
   }
   GAL.retryPhoto=(id,status)=>{
     paintPhotoStatus(status,photoLoads.get(id)==='failed'?()=>load(id):null);
   };
   GAL.remove=async id=>{
+    if(PV_MODE)return;
     const isRepo=String(id).startsWith('r:');
     let x=idx.find(y=>y.id===id); if(!x){if(!isRepo)return; x={id,a:Date.now()}; idx.push(x)}
     x.x=1;x.u=Date.now(); apply();
@@ -157,6 +195,8 @@ galRender();
         const id=(await r.json()).id, now=Date.now();
         idx.push({id,a:now,u:now}); okN++;
         GAL.items.unshift({own:true,id,a:now,src:URL.createObjectURL(blob)});
+        actualizarCacheGaleria();
+        void fotosSinRed.save(id,enc.buffer);
       }catch(e){failed.push(fs[i]);if(e.message==='formato')note='Si alguna foto tiene un formato incompatible, prueba con JPG.';continue}
       carIdx=0; galRender(); car.scrollLeft=0;
     }
@@ -164,7 +204,28 @@ galRender();
     photoBatchResult(st,done+okN,total,failed,upFiles,note);
     add.disabled=false;
   }
-  GAL.ready=pullIdx().then(r=>{idx=merge(idx,r);apply();GAL.ok=true}).catch(()=>{GAL.ok=false});
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)pullIdx().then(r=>{const b=JSON.stringify(idx);idx=merge(idx,r);if(JSON.stringify(idx)!==b)apply();GAL.ok=true}).catch(()=>{})});
+  async function refreshIdx(){
+    const remote=await pullIdx();
+    const before=JSON.stringify(idx);
+    idx=merge(idx,remote);
+    if(!GAL.ok||JSON.stringify(idx)!==before)apply();
+    GAL.ok=true;
+    guardarIndice();
+  }
+  GAL.ready=(async()=>{
+    if(navigator.onLine!==false){
+      try{await refreshIdx();return}catch(e){}
+    }
+    const saved=await leerIndice();
+    GAL.ok=false;
+    if(saved){idx=merge(idx,saved);GAL.indiceLocal=true;apply()}
+    else actualizarCacheGaleria();
+  })();
+  const refresh=()=>{GAL.ready.then(()=>{
+    GAL.items.forEach(it=>{if(it.own&&(!it.src||photoLoads.get(it.id)==='failed'))load(it.id)});
+    if(navigator.onLine!==false)return refreshIdx();
+  }).catch(()=>{})};
+  window.addEventListener('online',refresh);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
 })();
 

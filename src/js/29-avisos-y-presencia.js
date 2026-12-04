@@ -1,24 +1,54 @@
 /* ====== Avisos que Ale quiere recibir ====== */
+const TIPOS_AVISO=[['cancion','Sube una canción'],['chat','Te escribe en el chat'],['nota','Te deja una notita'],['voz','Te manda un mensaje de voz'],['like','Le da like a lo tuyo'],['extrano','Te dice que te extraña'],['pregunta','Contesta la pregunta del día'],
+    ['animo','Dice cómo se siente'],['diario','Guarda un momento en el diario'],['plan','Agrega o cumple un plan'],['aprender','Cosas que aprender'],['peli','Pelis y series'],
+    ['evento','Agrega algo a «Lo que viene»'],['deseo','Lista de deseos'],['receta','Agrega una receta'],['reto','Reto de la semana'],['insignia','Desbloquean una insignia'],['probable','Vota en «¿Quién es más probable?»'],['botella','Encuentra tu mensaje en una botella'],['debo','Anota o paga algo en «Me debes…»'],['dibujo','Te manda un dibujito'],['corazones','Encuentra todos los corazones escondidos'],['fotoreto','Sube su foto del reto de la semana'],['sello','Elige el sello de su día'],['fotocom','Comenta o le da a una foto'],['detalle','Te deja un detalle (canción, reto, foto o antojo)'],['termo','Te dice cuánto te extraña'],['foto','Sube fotos'],['recuerdo','Guarda un recuerdo'],['parajon','Usa lo que le dejas en «Para ti»'],['zumbido','Te manda un zumbido'],['noches','Te manda las buenas noches'],['tregua','Usa el botón de tregua'],['lista','Agrega algo a «Nuestra lista»'],['bingo','Marca algo en el bingo de citas'],['historia','Agrega un momento a «Nuestra historia»']];
 (function(){
   const sec=document.getElementById('misavisos'), box=document.getElementById('maBox');
   if(VIEWER()!=='ella'){sec.remove();return}
-  const LIST=[['cancion','Sube una canción'],['chat','Te escribe en el chat'],['nota','Te deja una notita'],['voz','Te manda un mensaje de voz'],['like','Le da like a lo tuyo'],['extrano','Te dice que te extraña'],['pregunta','Contesta la pregunta del día'],
-    ['animo','Dice cómo se siente'],['diario','Guarda un momento en el diario'],['plan','Agrega o cumple un plan'],['aprender','Cosas que aprender'],['peli','Pelis y series'],
-    ['evento','Agrega algo a «Lo que viene»'],['deseo','Lista de deseos'],['receta','Agrega una receta'],['reto','Reto de la semana'],['insignia','Desbloquean una insignia'],['probable','Vota en «¿Quién es más probable?»'],['botella','Encuentra tu mensaje en una botella'],['debo','Anota o paga algo en «Me debes…»'],['dibujo','Te manda un dibujito'],['corazones','Encuentra todos los corazones escondidos'],['fotoreto','Sube su foto del reto de la semana'],['sello','Elige el sello de su día'],['fotocom','Comenta o le da a una foto'],['detalle','Te deja un detalle (canción, reto, foto o antojo)'],['termo','Te dice cuánto te extraña'],['foto','Sube fotos'],['recuerdo','Guarda un recuerdo'],['parajon','Usa lo que le dejas en «Para ti»'],['zumbido','Te manda un zumbido'],['noches','Te manda las buenas noches'],['tregua','Usa el botón de tregua'],['lista','Agrega algo a «Nuestra lista»'],['bingo','Marca algo en el bingo de citas'],['historia','Agrega un momento a «Nuestra historia»']];
   /* solo las opciones de secciones que Ale sí ve */
   const SEC={cancion:['cancion'],chat:['chat'],nota:['buzon'],voz:['voz'],like:['buzon'],extrano:['extrano'],pregunta:['pregunta'],animo:['animo'],diario:['diario'],plan:['planes'],aprender:['aprender'],peli:['pelis'],evento:['viene'],deseo:['deseos'],receta:['recetas'],reto:['reto'],insignia:['insignias'],probable:['probable'],botella:['botella'],debo:['debo'],dibujo:['pizarra'],corazones:['corazones'],fotoreto:['fotoreto'],sello:['sello'],fotocom:['momentos','albumes'],detalle:['detalles'],termo:['termo'],foto:['momentos','albumes','polaroid'],recuerdo:['momentos','albumes','diario'],parajon:['vales','rasca','carta','cartames','abrela','razones','galleta','sorpresas','capsula'],zumbido:['buzon'],noches:['noches'],tregua:['tregua'],lista:['lista'],bingo:['bingo'],historia:['historia']};
   const O=(C.ocultas&&typeof C.ocultas==='object')?C.ocultas:{};
   const ve=id=>{const e=document.getElementById(id);return !!e&&!e.hidden&&O[id]!=='ella'&&O[id]!=='dos'};
   const visible=k=>!SEC[k]||SEC[k].some(ve);
-  if(!LIST.some(([k])=>visible(k))){sec.remove();return}
+  const silencio=ajustesSilencio();
+  if(!silencio&&!TIPOS_AVISO.some(([k])=>visible(k))){sec.remove();return}
   function render(){
     const off=ELLA_PREF.off(); box.innerHTML='';
-    LIST.filter(([k])=>visible(k)).forEach(([k,l])=>{const r=document.createElement('label');r.className='ma-r';
+    if(silencio)box.append(silencio);
+    TIPOS_AVISO.filter(([k])=>visible(k)).forEach(([k,l])=>{const r=document.createElement('label');r.className='ma-r';
       r.innerHTML=`<span>${l}</span><input type="checkbox" ${off[k]?'':'checked'}><i></i>`;
       r.querySelector('input').onchange=e=>{const o=Object.assign({},ELLA_PREF.off());if(e.target.checked)delete o[k];else o[k]=1;ELLA_PREF.set(o)};box.append(r)});
   }
   ELLA_PREF.on(render); render();
 })();
+
+function ajustesSilencio(){
+  const A=window.AndroidApp;
+  if(PV_MODE||VIEWER()!=='ella'||typeof A?.setSilencio!=='function')return null;
+  let saved;
+  const nativo=typeof A.getSilencio==='function';
+  try{saved=JSON.parse(nativo?A.getSilencio():LS.get('silencio'))}catch(e){}
+  const horario=(value,fallback)=>typeof value==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(value)?value:fallback;
+  const on=h('input',{type:'checkbox',role:'switch','aria-describedby':'silencio-ayuda'});
+  on.checked=saved?.on===true;
+  const desde=h('input',{type:'time',value:horario(saved?.desde,'23:00'),required:true});
+  const hasta=h('input',{type:'time',value:horario(saved?.hasta,'07:00'),required:true});
+  const ayuda=h('small',{id:'silencio-ayuda'},'Llegan igual, pero sin sonar ni vibrar.');
+  const estado=h('small',{role:'status'});
+  function aplicar(){
+    if(!desde.value||!hasta.value)return;
+    const json=JSON.stringify({on:on.checked,desde:desde.value,hasta:hasta.value});
+    let ok=false;
+    try{ok=A.setSilencio(json)}catch(e){}
+    if(ok&&!nativo)LS.set('silencio',json);
+    estado.textContent=ok?'':'No se pudo aplicar el horario.';
+  }
+  for(const input of [on,desde,hasta])input.onchange=aplicar;
+  return h('div',{class:'ma-silencio'},
+    h('label',{class:'ma-r'},h('span',null,'Avisos sin sonido de noche'),on,h('i',{'aria-hidden':'true'})),
+    h('div',{class:'ma-horas'},h('label',null,'Desde ',desde),h('label',null,'Hasta ',hasta)),
+    ayuda,estado);
+}
 
 let ultimaPresenciaAle=()=>0;
 /* ====== Saber si el otro está usando la app (en línea, visto, ruta, resumen, días sin entrar) ====== */

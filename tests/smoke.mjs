@@ -316,7 +316,7 @@ async function runScenario(browser, origin, key, scenario) {
       const sheet = await page.waitForSelector('#estado-app[open]', { visible: true });
       const rows = await sheet.$$eval('dt', labels => labels.map(label => label.textContent));
       for (const label of ['Último respaldo semanal', 'Pendientes de GitHub', 'Última vez que abrió Ale',
-        'Versión de Ale', 'Avisos a Ale', 'Conexión']) {
+        'App de Ale', 'Avisos a Ale', 'Conexión']) {
         assert.ok(rows.includes(label), `Falta la fila «${label}»`);
       }
       await sheet.$eval('button::-p-text(Cerrar)', close => close.click());

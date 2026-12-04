@@ -55,6 +55,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -103,6 +104,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        WidgetFoto.migrarFotoAnterior(this);
         sp = getSharedPreferences("nl", MODE_PRIVATE);
         if (sp.getBoolean("edge", false)) applyEdge(sp.getString("barBot", ""), sp.getBoolean("barLT", false), sp.getBoolean("barLB", false));
         else applyBars(sp.getString("barTop", ""), sp.getString("barBot", ""), sp.getBoolean("barLT", false), sp.getBoolean("barLB", false));
@@ -737,6 +739,7 @@ public class MainActivity extends Activity {
                         .setMessage("Se borrará el link especial guardado en este celular y tendrás que pegarlo otra vez.")
                         .setNegativeButton("Cancelar", null)
                         .setPositiveButton("Desvincular", (d, w) -> {
+                            WidgetFoto.borrarFoto(MainActivity.this);
                             SecureKey.wipe(MainActivity.this);
                             sp.edit().clear().apply();
                             stopService(new Intent(MainActivity.this, StreamService.class));
@@ -772,6 +775,11 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean setFotoDia(String b64, String texto) {
+            return setFotoDiaCifrada(b64, texto);
+        }
+
+        @JavascriptInterface
+        public boolean setFotoDiaCifrada(String b64, String texto) {
             if (!fromOurPage()) return false;
             if (b64 == null || b64.length() > 600000) return false;
             try {
@@ -785,6 +793,9 @@ public class MainActivity extends Activity {
                 if (foto == null) return false;
                 foto.recycle();
 
+                byte[] key = Loc.key(MainActivity.this);
+                if (key == null) return false;
+                byte[] cifrado = Loc.enc(key, b64).getBytes(StandardCharsets.US_ASCII);
                 String titulo = texto == null ? "" : texto;
                 if (titulo.length() > 60) {
                     int fin = Character.isHighSurrogate(titulo.charAt(59)) ? 59 : 60;
@@ -796,7 +807,7 @@ public class MainActivity extends Activity {
                     File temporal = new File(c.getFilesDir(), WidgetFoto.ARCHIVO + ".tmp");
                     try {
                         try (FileOutputStream salida = new FileOutputStream(temporal)) {
-                            salida.write(bytes);
+                            salida.write(cifrado);
                             salida.getFD().sync();
                         }
                         Os.rename(temporal.getPath(), destino.getPath());
@@ -815,18 +826,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public boolean clearFotoDia() {
             if (!fromOurPage()) return false;
-            try {
-                Context c = getApplicationContext();
-                synchronized (WidgetFoto.class) {
-                    File foto = new File(c.getFilesDir(), WidgetFoto.ARCHIVO);
-                    if (foto.exists() && !foto.delete()) return false;
-                    boolean guardado = sp.edit().remove(WidgetFoto.TEXTO).commit();
-                    WidgetFoto.refresh(c);
-                    return guardado;
-                }
-            } catch (Exception ignored) {
-                return false;
-            }
+            return WidgetFoto.borrarFoto(getApplicationContext());
         }
 
         @JavascriptInterface
@@ -839,7 +839,32 @@ public class MainActivity extends Activity {
         public void setOther(String topic, String myName) { if (!fromOurPage()) { return; } sp.edit().putString("other", topic == null ? "" : topic.trim()).putString("myName", myName == null ? "" : myName).apply(); }
 
         @JavascriptInterface
-        public int takeExtrano() { if (!fromOurPage()) { return 0; } int n = sp.getInt("pendExtrano", 0); sp.edit().putInt("pendExtrano", 0).apply(); return n; }
+        public int takeExtrano() {
+            if (!fromOurPage()) return 0;
+            synchronized (Action.class) {
+                int n = sp.getInt("pendExtrano", 0);
+                sp.edit().putInt("pendExtrano", 0).apply();
+                return n;
+            }
+        }
+
+        @JavascriptInterface
+        public String getSilencio() {
+            if (!fromOurPage()) return "{}";
+            return sp.getString("silencio", "{}");
+        }
+
+        @JavascriptInterface
+        public boolean setSilencio(String json) {
+            if (!fromOurPage()) return false;
+            return Notif.setSilencio(sp, json);
+        }
+
+        @JavascriptInterface
+        public String avisosLog() {
+            if (!fromOurPage()) return "{}";
+            return Notif.avisosLog(sp);
+        }
 
         @JavascriptInterface
         public String saveFile(String name, String text) { if (!fromOurPage()) { return ""; }

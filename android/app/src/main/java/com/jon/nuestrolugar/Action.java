@@ -11,9 +11,16 @@ import org.json.JSONObject;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
 
-/** Botones de las notificaciones: «❤️ Me encanta» y «🥺 Te extraño», sin abrir la app. */
+/** Respuestas desde las notificaciones, sin abrir la app. */
 public class Action extends BroadcastReceiver {
+    private static final Set<String> IN_FLIGHT = Collections.synchronizedSet(new HashSet<>());
+    private static final int RESPONSE_FAILED_ID = 0x52737046;
+
     @Override
     public void onReceive(final Context c, Intent i) {
         if (Notif.AVISO_DISMISSED.equals(i.getAction())) {
@@ -22,32 +29,103 @@ public class Action extends BroadcastReceiver {
         }
         final String act = i.getStringExtra("act");
         int nid = i.getIntExtra("nid", 0);
-        NotificationManager nm = c.getSystemService(NotificationManager.class);
-        if (nm != null) nm.cancel(nid);
-        Notif.refreshAvisos(c);
+        long gen = i.getLongExtra("gen", -1L);
         final PendingResult pr = goAsync();
-        send(c, act, pr::finish);
+        final String key = nid + ":" + act;
+        if (!IN_FLIGHT.add(key)) {
+            pr.finish();
+            return;
+        }
+        send(c, act, () -> {
+            NotificationManager nm = c.getSystemService(NotificationManager.class);
+            if (nm != null) {
+                if (nid == Notif.EXTRANO_ID) {
+                    synchronized (Notif.class) {
+                        if (gen == Loc.sp(c).getLong("ex-gen", 0L)) nm.cancel(nid);
+                    }
+                } else {
+                    nm.cancel(nid);
+                }
+            }
+            Notif.refreshAvisos(c);
+        }, () -> {
+            IN_FLIGHT.remove(key);
+            pr.finish();
+        });
     }
 
-    /** Le manda al otro «te extraña» o «le encantó» (también lo usa el widget). */
-    static void send(final Context c, final String act, final Runnable done) {
-        final SharedPreferences sp = c.getSharedPreferences("nl", Context.MODE_PRIVATE);
-        final String other = sp.getString("other", ""), me = sp.getString("myName", MainActivity.IS_JON ? "Jon" : "Ale");
-        if ("extrano".equals(act)) sp.edit().putInt("pendExtrano", sp.getInt("pendExtrano", 0) + 1).apply();
-        if (other.isEmpty()) { if (done != null) done.run(); return; }
+    /** Envía una respuesta al otro (también lo usa el widget). */
+    static void send(Context c, String act, Runnable done) {
+        send(c, act, null, done);
+    }
+
+    private static void send(Context c, String act, Runnable onSuccess, Runnable done) {
         new Thread(() -> {
             try {
-                JSONObject o = new JSONObject();
-                o.put("topic", other);
-                if ("extrano".equals(act)) { o.put("title", "🥺 " + me + " te extraña"); o.put("message", "🥺 " + me + " te extraña"); o.put("click", "https://ale-meses.vercel.app/?ir=extrano"); }
-                else { o.put("title", "❤️ A " + me + " le encantó"); o.put("message", "❤️ A " + me + " le encantó lo que le mandaste"); }
-                o.put("priority", 4);
-                HttpURLConnection h = (HttpURLConnection) new URL("https://ntfy.sh/").openConnection();
-                h.setConnectTimeout(15000); h.setReadTimeout(15000); h.setDoOutput(true); h.setRequestMethod("POST");
-                try (OutputStream os = h.getOutputStream()) { os.write(o.toString().getBytes("UTF-8")); }
-                h.getResponseCode(); h.disconnect();
-            } catch (Exception ignored) { }
-            if (done != null) done.run();
+                SharedPreferences sp = Loc.sp(c);
+                boolean tambien = "tambien".equals(act);
+                boolean extrano = tambien || "extrano".equals(act);
+                boolean sent;
+                try {
+                    sent = post(c, sp, act, tambien, extrano);
+                } catch (Exception ignored) {
+                    sent = false;
+                }
+                if (sent) {
+                    if (extrano) {
+                        synchronized (Action.class) {
+                            sp.edit().putInt("pendExtrano", sp.getInt("pendExtrano", 0) + 1).apply();
+                        }
+                    }
+                    if (onSuccess != null) onSuccess.run();
+                } else {
+                    Notif.show(c, RESPONSE_FAILED_ID, "Nuestro lugar",
+                            "No se pudo mandar tu respuesta. Inténtalo otra vez.");
+                }
+            } finally {
+                if (done != null) done.run();
+            }
         }).start();
+    }
+
+    private static boolean post(Context c, SharedPreferences sp, String act,
+                                boolean tambien, boolean extrano) throws Exception {
+        String topic = sp.getString("other", "").trim();
+        if (topic.isEmpty()) return false;
+        String ir = extrano ? "extrano" : "";
+        byte[] key = Loc.key(c);
+        if (key == null) return false;
+        String me = sp.getString("myName", MainActivity.IS_JON ? "Jon" : "Ale");
+        String t, m;
+        if (extrano) {
+            t = m = "🥺 " + me + (tambien ? " también te extraña" : " te extraña");
+        } else if ("tequiero".equals(act)) {
+            t = m = "❤️ " + me + " te quiere";
+        } else {
+            t = "❤️ A " + me + " le encantó";
+            m = t + " lo que le mandaste";
+        }
+        JSONObject payload = new JSONObject().put("t", t).put("m", m).put("ir", ir);
+        String message = "nl1:" + Loc.enc(key, payload.toString());
+        JSONObject body = new JSONObject().put("topic", topic).put("title", "Nuestro lugar")
+                .put("message", message).put("priority", 4);
+        if (extrano) body.put("click", "https://ale-meses.vercel.app/?ir=extrano");
+
+        HttpURLConnection h = (HttpURLConnection) new URL("https://ntfy.sh/").openConnection();
+        try {
+            h.setConnectTimeout(15000);
+            h.setReadTimeout(15000);
+            h.setInstanceFollowRedirects(false);
+            h.setDoOutput(true);
+            h.setRequestMethod("POST");
+            h.setRequestProperty("Content-Type", "application/json");
+            try (OutputStream os = h.getOutputStream()) {
+                os.write(body.toString().getBytes(StandardCharsets.UTF_8));
+            }
+            int status = h.getResponseCode();
+            return status >= 200 && status < 300;
+        } finally {
+            h.disconnect();
+        }
     }
 }

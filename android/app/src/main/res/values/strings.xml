@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+  <string name="canal_silencio">Avisos de noche (sin sonido)</string>
+  <string name="aviso_yo_tambien">Yo también</string>
+  <string name="aviso_te_quiero">Te quiero</string>
   <string name="widget_foto_nombre">Foto del día</string>
   <string name="widget_foto_sin_foto">Abre la app para ver la foto del día</string>
 </resources>

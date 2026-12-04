@@ -40,9 +40,10 @@
   // última vez que la app intentó actualizarse (paso, error, hora): solo existe en apps nuevas
   const lastUpd=()=>{try{if(!A||typeof A.updInfo!=='function')return '';const j=JSON.parse(A.updInfo()||'null');if(!j||!j.t||!j.step)return '';
     return `<div class="ver-last">Última actualización: ${esc(j.step)}${j.err?'. '+esc(j.err):''} el ${fmtDia(j.t)} a las ${fmtHora(j.t)}</div>`}catch(e){return ''}};
+  const num=v=>+String(v).replace(/\D/g,'')||0;
   function render(){
     if(!box)return;
-    const o=S.all().find(x=>x.id===oth&&!x.x), mv=mine(), num=v=>+String(v).replace(/\D/g,'')||0;
+    const o=S.all().find(x=>x.id===oth&&!x.x), mv=mine();
     const row=(k,v,sm)=>`<div class="ver-row"><span class="ver-k">${k}</span><span class="ver-v">${v}</span>${sm?`<small>${sm}</small>`:''}</div>`;
     const hbl=!hbDone?'':hb&&hb.t?row('Su app','<b>instalada</b>','activa '+ago(+hb.t)):o&&num(o.v)>=29?row('Su app','<b>sin señal</b>','en las últimas 12 h. Puede que la haya desinstalado o que el celular la tenga dormida'):'';
     const st=v=>v==='web'||!latest?'':num(v)>=latest?'<i class="ver-pill ok">Al día</i>':'<i class="ver-pill new">Por actualizar</i>';
@@ -65,19 +66,31 @@
       ${A?'<div class="ver-msg"></div>'+lastUpd():''}<div class="ver-ask-msg ver-msg">${askMsg}</div></div>`;
     const ck=box.querySelector('.ver-chk'); if(ck)ck.onclick=()=>chk(true);
     const estado=box.querySelector('.ver-estado');
-    if(estado)estado.onclick=()=>abrirEstado(()=>S.all().find(x=>x.id==='ella'&&!x.x));
+    if(estado)estado.onclick=()=>abrirEstado(()=>{
+      const v=S.all().find(x=>x.id==='ella'&&!x.x);
+      const label=(code,name)=>VER_NAME(code,name||(num(code)?'1.0.0.'+num(code):''));
+      return {v, actual:v?label(v.v,v.n):'Sin registro', reciente:latest?label(latest,latestName):'',
+        pendiente:!!(v&&v.v!=='web'&&latest&&num(v.v)<latest)};
+    }, {ask, askTick});
     const ak=box.querySelector('.ver-ask'); if(ak){ak.onclick=ask;askTick()}
     if(A&&latest&&num(mv)<latest)showUpdate();
   }
   // Jon le pide a Ale (por notificación) que actualice; al tocarla se abre la app y busca la actualización sola
   let askUntil=0, askMsg='', askT=null;
-  function askTick(){const b=box.querySelector('.ver-ask'),m=box.querySelector('.ver-ask-msg');if(!b)return;
+  function askTick(){
     const left=Math.ceil((askUntil-Date.now())/1000);
-    if(left>0){b.disabled=true;b.textContent='Espera '+left+' s para volver a pedir';clearTimeout(askT);askT=setTimeout(askTick,1000)}
-    else{b.disabled=false;b.textContent='Pedirle a '+nm(oth)+' que actualice'}
-    if(m)m.textContent=askMsg}
+    clearTimeout(askT);
+    for(const [root,label] of [[box,'Pedirle a '+nm(oth)+' que actualice'],[document.getElementById('estado-app'),'Pedirle que actualice']]){
+      const b=root?.querySelector('.ver-ask'), m=root?.querySelector('.ver-ask-msg');
+      if(!b)continue;
+      b.disabled=left>0;
+      b.textContent=left>0?'Espera '+left+' s para volver a pedir':label;
+      if(m)m.textContent=askMsg;
+    }
+    if(left>0)askT=setTimeout(askTick,1000);
+  }
   async function ask(){
-    if(Date.now()<askUntil)return;
+    if(PV_MODE||VIEWER()!=='yo'||Date.now()<askUntil)return;
     const tp=(AV.ntfyElla||'').trim();
     if(!tp){askMsg='Primero configura los avisos de '+nm(oth)+' en Editar → Avisos a tu celular';askTick();return}
     askUntil=Date.now()+60000;askMsg='Enviando…';askTick();

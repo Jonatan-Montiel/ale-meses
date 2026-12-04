@@ -45,6 +45,21 @@
   .ed-card{background:var(--superficie);border:1.5px solid var(--borde);border-radius:14px;padding:12px 12px 8px}
   .ed-card .ed-lab.emoji .ed-in{width:80px;font-size:20px;text-align:center}
   .ed-card-tools{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--acento)}
+  .ed-cal{margin:0 0 14px}
+  .ed-cal summary{cursor:pointer;font-weight:700;padding:10px 0}
+  .ed-cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+  .ed-cal-head{padding:0 8px;font-size:12px;color:var(--texto-suave)}
+  .ed-cal-week{border:1px solid var(--borde);border-radius:12px;padding:8px;margin:6px 0;font-size:13px}
+  .ed-cal-week.empty{background:var(--fondo)}
+  .ed-cal-week strong{display:block;margin-bottom:4px}
+  .ed-cal-day{display:grid;place-items:center;min-height:38px;border:1px solid transparent;border-radius:8px;color:var(--texto);font:inherit}
+  button.ed-cal-day{background:var(--superficie-2);border-color:var(--acento);font-weight:700;cursor:pointer;padding:0}
+  time.ed-cal-day.special{border-color:var(--borde);font-weight:700}
+  .ed-cal-day.today{text-decoration:underline;text-underline-offset:3px}
+  .ed-cal-empty,.ed-cal-events{margin:5px 0 0}
+  .ed-cal-empty{font-weight:600;color:var(--texto-suave)}
+  .ed-cal-events{padding-left:18px;overflow-wrap:anywhere}
+  .ed-card[tabindex]:focus{outline:2px solid var(--acento);outline-offset:-2px}
   .ed-add{border:1.5px dashed var(--borde);color:var(--acento);background:var(--superficie);border-radius:12px;padding:10px;font:700 14px var(--f-body);cursor:pointer}
   .ed-btn{background:var(--superficie);color:var(--texto);border:0;border-radius:12px;padding:11px 16px;font:700 14px var(--f-body);cursor:pointer;margin:4px 0 8px}
   .ed-note{font-size:13px;color:var(--acento);margin:6px 0;line-height:1.4}

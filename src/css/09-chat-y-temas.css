@@ -87,3 +87,14 @@
   .estado-problema{color:color-mix(in srgb, #e05c68 72%, var(--texto))}
   .recuerdo-contenido img{max-width:100%;max-height:42vh;object-fit:contain;border-radius:var(--radio-tarjeta)}
   .recuerdo-contenido p{margin:8px 0 0;overflow-wrap:anywhere}
+
+  .ma-silencio{padding-bottom:10px;border-bottom:1px solid var(--borde)}
+  .ma-silencio .ma-r{border-bottom:0}
+  .ma-silencio input[type=checkbox]{position:absolute;opacity:0}
+  .ma-horas{display:flex;flex-wrap:wrap;gap:6px 12px;margin:4px 0}
+  .ma-horas input{font:inherit;color:inherit;background:var(--superficie);border:1px solid var(--borde);border-radius:6px;padding:3px}
+  .ma-silencio small,.estado-filas small{display:block}
+  .estado-filas .ver-ask{margin:6px 0}
+  .estado-avisos{text-align:left}
+  .estado-avisos h4{margin:14px 0 6px}
+  .estado-avisos .estado-avisos-alto{padding-inline:6px;border-radius:6px;background:color-mix(in srgb,#d94855 16%,var(--superficie))}

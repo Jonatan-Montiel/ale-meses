@@ -44,9 +44,14 @@ if(!PV_MODE){window.fetch=function(u,o){const p=fetchGitHubRead(u,o);
     if(tok)p.then(r=>{try{const v=r.headers.get('github-authentication-token-expiration');if(v)TOK.note(tok,v)}catch(e){}},()=>{})}}catch(e){}
   return p}}
 /* ---- Llave secreta: viaja en el link (#k=…), nunca en el repositorio ---- */
-const KEY_B64=(()=>{const m=location.hash.match(/k=([A-Za-z0-9_-]{40,})/);
-  if(m){LS.set('app-key',m[1]);try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}return m[1]}
-  return LS.get('app-key')})();
+const nuevaLlave=location.hash.match(/k=([A-Za-z0-9_-]{40,})/)?.[1];
+const llaveGuardada=LS.get('app-key');
+const KEY_B64=nuevaLlave||llaveGuardada;
+const cambioLlave=!!nuevaLlave&&nuevaLlave!==llaveGuardada;
+if(nuevaLlave&&!PV_MODE){
+  LS.set('app-key',nuevaLlave);
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+}
 const b64uDec=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4)),c=>c.charCodeAt(0));
 let KEYP=null;
 const getKey=()=>KEYP||(KEYP=crypto.subtle.importKey('raw',b64uDec(KEY_B64),{name:'AES-GCM'},false,['encrypt','decrypt']));
@@ -59,6 +64,108 @@ function parseLetra(txt){const out=[];String(txt||'').split(/\r?\n/).forEach(l=>
   m=l.match(/^\[([^\]]{1,30})\]$/);if(m){out.push({h:m[1]});return}
   out.push({t:null,s:l})});return out}
 const PHOTO_CACHE=lruBlobs();
+const fotosSinRed=(()=>{
+  const nombre='nl-fotos-cifradas-v2', limite=30, maxBytes=3*1024*1024;
+  let opening, cerrada=false, recientes, indiceListo;
+  const primerIndice=new Promise(resolve=>{indiceListo=resolve});
+  function borrarBase(id){
+    return new Promise((resolve,reject)=>{
+      const request=indexedDB.deleteDatabase(id);
+      request.onsuccess=resolve;
+      request.onerror=()=>reject(request.error);
+    });
+  }
+  const cacheAnterior='fotos-v1';
+  if(!PV_MODE)void borrarBase('nl-fotos-v1').catch(()=>{});
+  const rotacion=!PV_MODE&&cambioLlave
+    ?Promise.allSettled([borrarBase(nombre),window.caches?.delete(cacheAnterior)]).then(([db])=>db.status==='fulfilled')
+    :Promise.resolve(true);
+  const namespace=window.crypto?.subtle?.digest('SHA-256',new TextEncoder().encode(nombre+':'+KEY_B64))
+    ?.then(hash=>b64(new Uint8Array(hash)));
+  async function open(){
+    const disponible=await rotacion;
+    if(!disponible||cerrada)return;
+    if(!opening)opening=(async()=>{
+      if(PV_MODE&&(!indexedDB.databases||!(await indexedDB.databases()).some(db=>db.name===nombre)))return;
+      if(cerrada)return;
+      return new Promise((resolve,reject)=>{
+        const request=indexedDB.open(nombre,1);
+        request.onupgradeneeded=()=>{
+          if(PV_MODE){request.transaction.abort();return}
+          request.result.createObjectStore('fotos',{keyPath:'id'});
+        };
+        request.onsuccess=()=>{
+          const db=request.result;
+          db.onversionchange=()=>{cerrada=true;db.close()};
+          resolve(db);
+        };
+        request.onerror=()=>reject(request.error);
+      });
+    })();
+    return opening;
+  }
+  async function recortarCacheAnterior(){
+    try{
+      if(!await rotacion||cerrada||!await window.caches?.has(cacheAnterior))return;
+      const cache=await window.caches.open(cacheAnterior), requests=await cache.keys();
+      const urls=new Set([...recientes].filter(id=>id.startsWith('r:'))
+        .map(id=>new URL(id.slice(2),document.baseURI).href));
+      await Promise.all(requests.filter(req=>!urls.has(req.url)).map(req=>cache.delete(req)));
+    }catch(e){}
+  }
+  async function operar(modo,operacion){
+    try{
+      if(!namespace)return;
+      const prefijo=(await namespace)+':', db=await open();
+      if(!db||cerrada)return;
+      const tx=db.transaction('fotos',modo);
+      return await new Promise((resolve,reject)=>{
+        const request=operacion(tx.objectStore('fotos'),prefijo);
+        tx.oncomplete=()=>resolve(request?.result);
+        tx.onabort=()=>reject(tx.error);
+      });
+    }catch(e){}
+  }
+  return {
+    async get(id){
+      return (await operar('readonly',(store,prefijo)=>store.get(prefijo+id)))?.bytes;
+    },
+    conservar(ids){
+      if(PV_MODE)return;
+      recientes=new Set([...new Set(ids)].slice(0,limite));
+      indiceListo();
+      void recortarCacheAnterior();
+      void operar('readwrite',(store,prefijo)=>{
+        const request=store.openKeyCursor();
+        request.onsuccess=()=>{
+          const cursor=request.result;
+          if(!cursor)return;
+          const key=cursor.primaryKey;
+          if(key.startsWith(prefijo)&&!recientes.has(key.slice(prefijo.length)))store.delete(key);
+          cursor.continue();
+        };
+      });
+    },
+    async leerAnterior(path){
+      if(cerrada||(!PV_MODE&&(cambioLlave||(recientes&&!recientes.has('r:'+path)))))return;
+      try{return await (await window.caches?.match(path,{cacheName:cacheAnterior}))?.arrayBuffer()}catch(e){}
+    },
+    async save(id,bytes){
+      if(PV_MODE||bytes.byteLength>maxBytes)return;
+      await primerIndice;
+      if(!recientes.has(id))return;
+      return operar('readwrite',(store,prefijo)=>{
+        if(recientes.has(id))return store.put({id:prefijo+id,bytes});
+      });
+    },
+    async borrar(){
+      if(PV_MODE)return;
+      cerrada=true;
+      try{(await opening)?.close()}catch(e){}
+      await Promise.allSettled([borrarBase(nombre),borrarBase('nl-fotos-v1'),window.caches?.delete(cacheAnterior)]);
+    }
+  };
+})();
 const repoPhotoStates=new Map();
 function repoPhotoBg(el,src){
   el.style.backgroundImage=cssUrl(src);
@@ -86,18 +193,26 @@ async function loadRepoPhoto(ph){
 async function photoBlobURL(p,type,ms){
   if(PHOTO_CACHE.has(p))return PHOTO_CACHE.get(p);
   if(!/\.bin$/.test(p))return p; // fotos antiguas sin cifrar
-  // las fotos (cifradas) se guardan en el celular para no descargarlas cada vez que se abre
-  let cs=null; try{cs=window.caches&&await caches.open('fotos-v1')}catch(e){}
-  let buf=null; try{const h=cs&&await cs.match(p);if(h)buf=await h.arrayBuffer()}catch(e){}
-  if(!buf){
-    const R=ghRepo(); let r=await fetchT(p,{cache:'force-cache'},ms||10000).catch(()=>null);
-    if((!r||!r.ok)&&R)r=await fetchT(rawURL(R,p),{},ms||8000).catch(()=>null);
-    if(!r||!r.ok)return '';
-    buf=await r.arrayBuffer();
-    try{cs&&await cs.put(p,new Response(buf.slice(0),{headers:{'Content-Type':'application/octet-stream'}}))}catch(e){}
+  const mostrar=plain=>PHOTO_CACHE.get(p)||PHOTO_CACHE.set(p,URL.createObjectURL(
+    new Blob([plain],{type:type||'image/jpeg'})));
+  if(!type){
+    const bytes=await fotosSinRed.get('r:'+p);
+    if(bytes)try{return mostrar(await decBuf(bytes))}catch(e){}
+    const anterior=await fotosSinRed.leerAnterior(p);
+    if(anterior)try{
+      const plain=await decBuf(anterior);
+      void fotosSinRed.save('r:'+p,anterior);
+      return mostrar(plain);
+    }catch(e){}
   }
-  let plain; try{plain=await decBuf(buf)}catch(e){try{cs&&cs.delete(p)}catch(_){}return ''}
-  return PHOTO_CACHE.set(p,URL.createObjectURL(new Blob([plain],{type:type||'image/jpeg'})));
+  try{
+    const R=ghRepo(); let r=await fetchT(p,{cache:type&&!PV_MODE?'force-cache':'no-store'},ms||10000).catch(()=>null);
+    if((!r||!r.ok)&&R)r=await fetchT(rawURL(R,p),{cache:type&&!PV_MODE?'default':'no-store'},ms||8000).catch(()=>null);
+    if(!r||!r.ok)return '';
+    const bytes=await r.arrayBuffer(), plain=await decBuf(bytes);
+    if(!type)void fotosSinRed.save('r:'+p,bytes);
+    return mostrar(plain);
+  }catch(e){if(type)throw e;return ''}
 }
 function noKeyScreen(msg){
   try{if(window.AndroidApp&&!KEY_B64){window.AndroidApp.relink();return}}catch(e){}

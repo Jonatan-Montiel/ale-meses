@@ -646,11 +646,98 @@ function initEditor(){
     const upd=()=>sc.classList.toggle('more',sc.scrollHeight-sc.scrollTop-sc.clientHeight>6);
     sc.addEventListener('scroll',upd,{passive:true}); box.append(c,sc); setTimeout(upd,60); sc._upd=upd; return sc;
   }
+  function calendarioProgramados(draft,go){
+    const mx=new Intl.DateTimeFormat('es-MX',{timeZone:'America/Mexico_City',
+      year:'numeric',month:'2-digit',day:'2-digit'});
+    const parts=Object.fromEntries(mx.formatToParts(new Date()).map(({type,value})=>[type,value]));
+    const today=parts.year+'-'+parts.month+'-'+parts.day;
+    const date=f=>new Date(f+'T00:00:00Z');
+    const shift=(f,n)=>new Date(+date(f)+n*864e5).toISOString().slice(0,10);
+    const first=shift(today,-((date(today).getUTCDay()+6)%7)), last=shift(today,59);
+    const format=(f,options)=>date(f).toLocaleDateString('es-MX',{...options,timeZone:'UTC'});
+    const short=f=>format(f,{day:'numeric',month:'long'});
+    const byDay=new Map();
+    for(const item of draft.programados)
+      if(item.desde>=today&&item.desde<=last){
+        if(!byDay.has(item.desde))byDay.set(item.desde,[]);
+        byDay.get(item.desde).push(item);
+      }
+    const stored=[draft.eventos,draft.especiales].flatMap(group=>
+      Array.isArray(group)?group:Array.isArray(group?.e)?group.e:[]);
+    const custom=[...stored,...(window.EVS?.all()||[])].flatMap(item=>{
+      if(typeof item==='string')return [{f:item,t:'Fecha especial'}];
+      if(!item||item.x)return [];
+      return [{...item,f:item.f||item.fecha||item.d,t:sinEmoji(String(item.t||item.titulo||item.nombre||'Fecha especial'))}];
+    }).filter(e=>/^\d{4}-\d{2}-\d{2}$/.test(e.f||'')&&!isNaN(date(e.f)));
+    function eventNames(f){
+      const md=f.slice(5), day=md.slice(3);
+      const labels=[];
+      if(md===draft.cumple?.slice(5))labels.push('Cumpleaños de '+(draft.ella||'Ale'));
+      if(md===draft.cumpleYo?.slice(5))labels.push('Cumpleaños de '+(draft.yo||'Jon'));
+      if(draft.inicio&&f>=draft.inicio&&day===draft.inicio.slice(8))
+        labels.push(md===draft.inicio.slice(5)?'Aniversario':'Mesario');
+      const seasonal={'02-14':'San Valentín','12-24':'Nochebuena','12-25':'Navidad','12-31':'Fin de año','01-01':'Año Nuevo'};
+      if(seasonal[md])labels.push(seasonal[md]);
+      for(const e of custom){
+        const duration=e.ff>=e.f&&!isNaN(date(e.ff))?Math.floor((date(e.ff)-date(e.f))/864e5):0;
+        const max={semana:6,mes:27,'año':364}[e.r]??366;
+        for(let offset=0;offset<=Math.min(duration,max);offset++){
+          const start=offset?shift(f,-offset):f;
+          if(start<e.f)break;
+          if(start===e.f||(e.r==='semana'&&(date(start)-date(e.f))%(7*864e5)===0)||
+            (e.r==='mes'&&start.slice(8)===e.f.slice(8))||(e.r==='año'&&start.slice(5)===e.f.slice(5))){
+            labels.push(e.t);break;
+          }
+        }
+      }
+      return [...new Set(labels.map(sinEmoji).filter(Boolean))];
+    }
+    const weeks=[];
+    for(let week=first;week<=last;week=shift(week,7)){
+      const days=[], events=[];
+      let count=0;
+      for(let i=0;i<7;i++){
+        const f=shift(week,i);
+        if(f<today||f>last){days.push(h('span',{'aria-hidden':'true'}));continue}
+        const items=byDay.get(f)||[], names=eventNames(f);
+        count+=items.length;
+        const label=[short(f),items.length?(items.length===1?'1 mensaje programado':items.length+' mensajes programados'):'',...names].filter(Boolean).join(', ');
+        const cls='ed-cal-day'+(names.length?' special':'')+(f===today?' today':'');
+        days.push(h(items.length?'button':'time',{class:cls,'aria-label':label,title:label,
+          ...(items.length?{type:'button',onclick:()=>go(items[0])}:{datetime:f})},String(+f.slice(8))));
+        names.forEach(name=>events.push(h('li',null,short(f)+' · '+name)));
+      }
+      weeks.push(h('div',{class:'ed-cal-week'+(count?'':' empty')},
+        h('strong',null,short(week)+' al '+short(shift(week,6))),
+        h('div',{class:'ed-cal-grid'},days),
+        count?null:h('p',{class:'ed-cal-empty'},'Semana sin nada nuevo'),
+        events.length?h('ul',{class:'ed-cal-events'},events):null));
+    }
+    return [
+      h('p',{class:'ed-note'},'Próximos 60 días. Toca un día marcado para ir al mensaje programado.'),
+      h('div',{class:'ed-cal-grid ed-cal-head','aria-hidden':'true'},
+        ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map(day=>h('span',null,day))),
+      ...weeks
+    ];
+  }
+
   function programadosEditor(draft,markDirty){
     const list=h('div',{class:'ed-list'});
+    const weeks=h('div');
+    const calendar=h('details',{class:'ed-cal'},h('summary',null,'Calendario'),weeks);
+    const targets=new Map();
+    const refreshCalendar=()=>{
+      if(calendar.open)weeks.replaceChildren(...calendarioProgramados(draft,item=>{
+        const card=targets.get(item);
+        card?.focus({preventScroll:true});
+        card?.scrollIntoView({block:'center'});
+      }));
+    };
+    calendar.addEventListener('toggle',refreshCalendar);
     const format=new Intl.DateTimeFormat('es-MX',{day:'numeric',month:'short'});
     function render(){
       const items=draft.programados;
+      targets.clear();
       const cards=[...items].sort((a,b)=>a.desde.localeCompare(b.desde)).map(item=>{
         const where=h('select',{class:'ed-in'},
           h('option',{value:'mensajesDia'},'Mensaje del día'),
@@ -667,18 +754,21 @@ function initEditor(){
         const remove=h('button',{type:'button',class:'ed-btn',onclick:()=>{
           items.splice(items.indexOf(item),1);markDirty();render();
         }},'Quitar');
-        return h('div',{class:'ed-card'},
+        const card=h('div',{class:'ed-card',tabindex:'-1'},
           h('label',{class:'ed-lab'},h('span',null,'Dónde'),where),
           h('label',{class:'ed-lab'},h('span',null,'Texto'),text),
           h('label',{class:'ed-lab'},h('span',null,'Publicar el'),date),
           h('div',{class:'ed-card-tools'},h('span',{class:'ed-note'},status),remove));
+        targets.set(item,card);
+        return card;
       });
       list.replaceChildren(...cards,h('button',{type:'button',class:'ed-add',onclick:()=>{
         items.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),campo:'mensajesDia',t:'',desde:''});markDirty();render();
       }},'+ Agregar programado'));
+      refreshCalendar();
     }
     render();
-    return list;
+    return h('div',null,calendar,list);
   }
 
   function field([path,label,type,extra],inl,D,markDirty){

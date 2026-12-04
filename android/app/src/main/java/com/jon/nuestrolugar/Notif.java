@@ -16,14 +16,20 @@ import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
 import android.service.notification.StatusBarNotification;
+import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Locale;
 
 class Notif {
     // v30: canal nuevo con el tono propio (el sonido de un canal no se puede cambiar después de crearlo)
     // avisos4: tono «Papoi» (raw/papoi.mp3) en lugar del anterior
     static final String CH = "avisos4", CH_ZB = "zumbido";
+    private static final String CH_SILENCIO = "silencio";
+    private static final String AVISOS_LOG = "avisos-log";
     private static final String AVISOS_GROUP = "nl-avisos";
     private static final int AVISOS_SUMMARY = 4200;
     static final String AVISO_DISMISSED = "com.jon.nuestrolugar.AVISO_DISMISSED";
@@ -62,6 +68,11 @@ class Notif {
             z.setLightColor(Color.parseColor("#e85d84"));
             z.setSound(snd(c, "zumbido"), aa);
             nm.createNotificationChannel(z);
+            NotificationChannel quiet = new NotificationChannel(CH_SILENCIO,
+                c.getString(R.string.canal_silencio), NotificationManager.IMPORTANCE_LOW);
+            quiet.setSound(null, null);
+            quiet.enableVibration(false);
+            nm.createNotificationChannel(quiet);
             for (String old : new String[]{"avisos", "avisos2", "avisos3"}) try { nm.deleteNotificationChannel(old); } catch (Exception ignored) { }
         }
     }
@@ -78,6 +89,83 @@ class Notif {
     }
 
     static volatile boolean appVisible = false;
+
+    static boolean setSilencio(SharedPreferences sp, String json) {
+        if (json == null) return false;
+        try {
+            JSONObject config = new JSONObject(json);
+            if (!(config.opt("on") instanceof Boolean)
+                    || minutos(config.opt("desde")) < 0 || minutos(config.opt("hasta")) < 0) return false;
+            sp.edit().putString("silencio", config.toString()).apply();
+            return true;
+        } catch (JSONException e) {
+            return false;
+        }
+    }
+
+    private static int minutos(Object value) {
+        if (!(value instanceof String)) return -1;
+        String time = (String) value;
+        if (!time.matches("(?:[01][0-9]|2[0-3]):[0-5][0-9]")) return -1;
+        return Integer.parseInt(time.substring(0, 2)) * 60 + Integer.parseInt(time.substring(3));
+    }
+
+    private static boolean enSilencio(Context c) {
+        SharedPreferences sp = c.getSharedPreferences("nl", Context.MODE_PRIVATE);
+        try {
+            JSONObject config = new JSONObject(sp.getString("silencio", "{}"));
+            if (!Boolean.TRUE.equals(config.opt("on"))) return false;
+            int desde = minutos(config.opt("desde")), hasta = minutos(config.opt("hasta"));
+            if (desde < 0 || hasta < 0) return false;
+            Calendar now = Calendar.getInstance();
+            int actual = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE);
+            return desde <= hasta ? actual >= desde && actual < hasta : actual >= desde || actual < hasta;
+        } catch (JSONException e) {
+            return false;
+        }
+    }
+
+    /** Devuelve hoy y los 13 días anteriores según el calendario local. */
+    private static JSONObject avisosRecientes(SharedPreferences sp, Calendar dia, SimpleDateFormat formato)
+            throws JSONException {
+        JSONObject guardado;
+        try {
+            guardado = new JSONObject(sp.getString(AVISOS_LOG, "{}"));
+        } catch (JSONException e) {
+            guardado = new JSONObject();
+        }
+        JSONObject reciente = new JSONObject();
+        Calendar fecha = (Calendar) dia.clone();
+        for (int i = 0; i < 14; i++) {
+            String clave = formato.format(fecha.getTime());
+            JSONObject conteo = guardado.optJSONObject(clave);
+            if (conteo != null) reciente.put(clave, conteo);
+            fecha.add(Calendar.DAY_OF_YEAR, -1);
+        }
+        return reciente;
+    }
+
+    static synchronized String avisosLog(SharedPreferences sp) {
+        try {
+            return avisosRecientes(sp, Calendar.getInstance(), new SimpleDateFormat("yyyy-MM-dd", Locale.US)).toString();
+        } catch (JSONException e) {
+            return "{}";
+        }
+    }
+
+    private static void registrarAviso(SharedPreferences sp, String tipo) {
+        try {
+            Calendar hoy = Calendar.getInstance();
+            SimpleDateFormat formato = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+            JSONObject log = avisosRecientes(sp, hoy, formato);
+            String fecha = formato.format(hoy.getTime());
+            JSONObject conteo = log.optJSONObject(fecha);
+            if (conteo == null) conteo = new JSONObject();
+            conteo.put(tipo, conteo.optInt(tipo) + 1);
+            log.put(fecha, conteo);
+            sp.edit().putString(AVISOS_LOG, log.toString()).apply();
+        } catch (JSONException ignored) { }
+    }
 
     /** Muestra un aviso de ntfy una sola vez (aunque llegue por la conexión y por la revisión periódica). */
     static synchronized void fromNtfy(Context c, JSONObject o) {
@@ -97,7 +185,12 @@ class Notif {
         }
         boolean zb = "zumbido".equals(tp);
         if (!zb) try { WidgetEstado.fromNtfy(c, tp, msg); } catch (Exception ignored) { }
-        if (zb && appVisible) { vibrar(c); MainActivity.zumbidoEnPagina(); return; }
+        registrarAviso(sp, tp == null || tp.isEmpty() ? "otro" : tp);
+        if (zb && appVisible) {
+            if (!enSilencio(c)) vibrar(c);
+            MainActivity.zumbidoEnPagina();
+            return;
+        }
         if (appVisible) return; // ya lo está viendo en la página
         if (title.isEmpty()) title = "💗 Nuestro lugar";
         // a qué sección llevar al tocarla (…?ir=tipo, o dentro del aviso cifrado)
@@ -119,7 +212,8 @@ class Notif {
         } catch (Exception ignored) { }
         long now = System.currentTimeMillis(), antes = sp.getLong("ex-in-t", 0);
         int n = (activa ? sp.getInt("ex-in-n", 0) : 0) + 1;
-        sp.edit().putInt("ex-in-n", n).putLong("ex-in-t", now).apply();
+        long gen = sp.getLong("ex-gen", 0L) + 1;
+        sp.edit().putInt("ex-in-n", n).putLong("ex-in-t", now).putLong("ex-gen", gen).apply();
         // solo calla si el anterior llegó hace poco: uno nuevo horas después vuelve a sonar
         boolean seguido = activa && now - antes >= 0 && now - antes < 10 * 60 * 1000L;
         String base = msg.replaceAll(" te extrañ.*$", " te extraña");
@@ -134,10 +228,12 @@ class Notif {
         i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         if (ir != null) i.putExtra("ir", ir);
         PendingIntent pi = PendingIntent.getActivity(c, id, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CH_ZB) : new Notification.Builder(c);
+        boolean silencio = enSilencio(c);
+        Notification.Builder b = Build.VERSION.SDK_INT >= 26
+            ? new Notification.Builder(c, silencio ? CH_SILENCIO : CH_ZB) : new Notification.Builder(c);
         b.setSmallIcon(R.drawable.ic_stat).setColor(Color.parseColor("#e85d84")).setContentTitle(title).setContentText(msg)
             .setAutoCancel(true).setContentIntent(pi).setCategory(Notification.CATEGORY_MESSAGE);
-        if (Build.VERSION.SDK_INT < 26) b.setPriority(Notification.PRIORITY_HIGH).setVibrate(VIB_ZB).setSound(snd(c, "zumbido"));
+        if (Build.VERSION.SDK_INT < 26 && !silencio) b.setPriority(Notification.PRIORITY_HIGH).setVibrate(VIB_ZB).setSound(snd(c, "zumbido"));
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         if (nm != null) nm.notify(id, b.build());
     }
@@ -152,7 +248,9 @@ class Notif {
         i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         if (ir != null) i.putExtra("ir", ir);
         PendingIntent pi = PendingIntent.getActivity(c, ir != null ? id : 0, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CH) : new Notification.Builder(c);
+        boolean silencio = enSilencio(c);
+        Notification.Builder b = Build.VERSION.SDK_INT >= 26
+            ? new Notification.Builder(c, silencio ? CH_SILENCIO : CH) : new Notification.Builder(c);
         b.setSmallIcon(R.drawable.ic_stat)
                 .setColor(Color.parseColor("#e85d84"))
                 .setContentTitle(title)
@@ -168,11 +266,17 @@ class Notif {
                 b.setDeleteIntent(PendingIntent.getBroadcast(c, 0, dismissed, PendingIntent.FLAG_IMMUTABLE));
             }
         } catch (Exception ignored) { }
-        if (Build.VERSION.SDK_INT < 26) b.setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_LIGHTS).setVibrate(VIB).setSound(snd(c, "papoi"));
+        if (Build.VERSION.SDK_INT < 26 && !silencio) b.setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_LIGHTS).setVibrate(VIB).setSound(snd(c, "papoi"));
         if (actions) {
-            String[][] A = {{"love", "❤️ Me encanta"}, {"extrano", "🥺 Te extraño"}};
+            String[][] A = id == EXTRANO_ID
+                ? new String[][] {{"tambien", c.getString(R.string.aviso_yo_tambien)}, {"tequiero", c.getString(R.string.aviso_te_quiero)}}
+                : new String[][] {{"love", "❤️ Me encanta"}, {"extrano", "🥺 Te extraño"}};
             for (int k = 0; k < A.length; k++) {
                 Intent ai = new Intent(c, Action.class).putExtra("act", A[k][0]).putExtra("nid", id);
+                if (id == EXTRANO_ID) {
+                    long gen = Loc.sp(c).getLong("ex-gen", 0L);
+                    ai.putExtra("gen", gen).setData(Uri.parse("nl-action:extrano/" + gen));
+                }
                 PendingIntent ap = PendingIntent.getBroadcast(c, id * 3 + k, ai, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
                 b.addAction(new Notification.Action.Builder(null, A[k][1], ap).build());
             }
@@ -222,7 +326,8 @@ class Notif {
             for (StatusBarNotification active : nm.getActiveNotifications()) {
                 Notification n = active.getNotification();
                 if (!AVISOS_GROUP.equals(n.getGroup())) continue;
-                if (Build.VERSION.SDK_INT >= 26 && !CH.equals(n.getChannelId())) continue;
+                if (Build.VERSION.SDK_INT >= 26 && !CH.equals(n.getChannelId())
+                        && !CH_SILENCIO.equals(n.getChannelId())) continue;
                 if ((n.flags & Notification.FLAG_GROUP_SUMMARY) == 0) {
                     avisos.add(active);
                 } else if (active.getId() == AVISOS_SUMMARY && AVISOS_GROUP.equals(active.getTag())) {
