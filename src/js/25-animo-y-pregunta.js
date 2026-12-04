@@ -94,7 +94,7 @@
       if(x.on&&x.w!==VIEWER()&&['yo','ella'].includes(x.w)&&temaMotor.valido(x.t)){
         const estado=estadoRemoto(x);
         if(!mismoTema(estado,temaGuardado)){
-          guardarTema(estado);
+          guardarTema({...estado,hora:temaGuardado.hora});
           const aviso=h('div',{class:'ins-pop',role:'status'},(x.w==='yo'?C.yo:C.ella)+' cambió el tema');
           document.body.append(aviso);
           setTimeout(()=>aviso.remove(),3200);
@@ -115,7 +115,8 @@
     const x=entrada();
     if(on===temaCompartido()&&(!on||mismoTema(estado,estadoRemoto(x))))return;
     const u=Math.max(Date.now(),(x?.u||0)+1,temaVisto+1);
-    const valores={on,...estado,u,w:VIEWER()};
+    const {t,c,par}=estado;
+    const valores={on,t,c,par,u,w:VIEWER()};
     if(x){Object.assign(x,valores);S.save()}
     else S.add({id:'tema',a:u,...valores});
   }
@@ -128,6 +129,7 @@
     <h4 class="th-grupo">Oscuros</h4><div class="th-grid th-oscuros"></div>
     <h4 class="th-grupo">Claros</h4><div class="th-grid th-claros"></div>
     <label class="th-lite"><b>Cambiar con el modo claro/oscuro del celular</b><input class="th-par" type="checkbox"></label>
+    <label class="th-lite"><b>Según la hora</b><input class="th-hora" type="checkbox"></label>
     <label class="th-lite th-compartir"><b>Usar el mismo tema los dos</b><input type="checkbox"></label>
     <label class="th-lite"><span><b>Modo ligero</b><small>más rápido en celulares sencillos: menos efectos y animaciones</small></span><input class="th-ligero" type="checkbox"></label>
     <label class="th-lite th-tamano"><b>Tamaño de letra</b><select></select></label>
@@ -144,7 +146,7 @@
   letra.disabled=PV_MODE;
   letra.onchange=()=>guardarTamanoLetra(letra.value);
   document.body.append(sh);
-  const par=sh.querySelector('.th-par'), color=sh.querySelector('.th-color input');
+  const par=sh.querySelector('.th-par'), hora=sh.querySelector('.th-hora'), color=sh.querySelector('.th-color input');
   const compartir=sh.querySelector('.th-compartir input'), listo=sh.querySelector('.th-listo button');
   compartir.closest('label').hidden=PV_MODE||!GG.on;
   const editados=new Set();
@@ -164,6 +166,8 @@
     return {t,o,portada};
   });
   function pintar(){
+    hora.checked=temaBorrador.hora;
+    par.disabled=temaBorrador.hora;
     color.closest('label').hidden=temaBorrador.t!=='propio';
     for(const {t,o,portada} of opciones){
       const seleccionado=t===temaBorrador.t;
@@ -171,12 +175,13 @@
       o.setAttribute('aria-pressed',String(seleccionado));
       portada.dataset.t=temaMotor.resolver({t,par:false});
       if(t==='propio'){
-        const {vars}=temaMotor.paleta(temaBorrador.c,temaMotor.esClaro(t,temaBorrador.par));
+        const {vars}=temaMotor.paleta(temaBorrador.c,temaMotor.esClaro(t,temaBorrador));
         for(const [k,v] of Object.entries(vars))portada.style.setProperty(k,v);
       }
     }
   }
   par.onchange=()=>{editados.add('par');temaBorrador.par=par.checked;applyTema();pintar()};
+  hora.onchange=()=>{editados.add('hora');temaBorrador.hora=hora.checked;applyTema();pintar()};
   color.oninput=()=>{editados.add('c');temaBorrador.c=temaMotor.color(color.value);applyTema();pintar()};
   temaMotor.sistema.addEventListener('change',()=>{if(temaBorrador)pintar()});
   function abrir(){
@@ -196,13 +201,14 @@
     if(!temaBorrador)return;
     const estado={...temaGuardado};
     for(const k of editados)estado[k]=temaBorrador[k];
-    const cambioTema=!mismoTema(estado,temaGuardado);
+    const cambioCompartible=!mismoTema(estado,temaGuardado);
+    const cambioTema=cambioCompartible||estado.hora!==temaGuardado.hora;
     const on=compartirEditado?compartir.checked:temaCompartido();
     temaBorrador=null;
     sh.classList.remove('open');
     if(confirmar&&cambioTema)guardarTema(estado);
     else applyTema();
-    if(confirmar&&(cambioTema||on!==temaCompartido()))publicarTema(on,estado);
+    if(confirmar&&(cambioCompartible||on!==temaCompartido()))publicarTema(on,estado);
   }
   b.onclick=()=>{
     if(temaBorrador)return;

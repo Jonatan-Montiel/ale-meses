@@ -1,5 +1,6 @@
 const ARRANQUE_INICIO=performance.now();
 const PV_MODE=/[?&]pv=1\b/.test(location.search);
+const buscarEnCache=window.caches?.match.bind(window.caches);
 /* Vista previa «así lo ve Ale» (iframe del editor): solo lectura, sin escribir nada ni avisar */
 if(PV_MODE){try{
   Storage.prototype.setItem=function(){};Storage.prototype.removeItem=function(){};Storage.prototype.clear=function(){};

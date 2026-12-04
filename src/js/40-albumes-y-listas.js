@@ -8,7 +8,7 @@
       const P=[], seen=new Set(), add=(k,o)=>{const id=o.g||o.src;if(!id||seen.has(id))return;seen.add(id);P.push(Object.assign({k},o))};
       GAL.items.forEach(x=>{
         const day=diaFotoGaleria(x);
-        if(x.src||x.own)add(day?day.slice(0,7):'siempre',{g:x.own?x.id:null,src:x.src,a:x.a||0,day});
+        if(x.src||x.own)add(day?day.slice(0,7):'siempre',{g:x.own?x.id:null,src:x.src,a:x.a||0,day,own:x.own});
       });
       LSA('diario-cache').filter(x=>!x.x&&x.ph).forEach(x=>add((x.d||dayOf(x.a)).slice(0,7),{g:x.ph,a:x.a}));
       LSA('planes-cache').filter(x=>!x.x&&x.ph).forEach(x=>add(dayOf(x.d||x.a).slice(0,7),{g:x.ph,a:x.d||x.a}));
@@ -23,7 +23,8 @@
           im.classList.add('photo-wait');const status=repoPhotoStatus(p.src);
           if(host)host.append(status);else queueMicrotask(()=>im.after(status));
         }
-      }else loadPhotoInto(im,()=>pic(p.g),host);
+      }else if(p.own)alAcercarseFoto(host||im,()=>loadPhotoInto(im,()=>GAL.loadPhoto(p.g,true),host));
+      else loadPhotoInto(im,()=>pic(p.g),host);
     };
     let key='';
     function render(force){
@@ -76,6 +77,7 @@
       pollVisible(renderCurrent,8000);
       window.addEventListener('resize',renderCurrent);
       window.addEventListener('foto-lista',renderCurrent);
+      window.addEventListener('indice-fotos',renderCurrent);
     });
   });
 

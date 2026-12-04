@@ -36,7 +36,7 @@ function makeBoard(B){
   const fmtD=t=>{const d=new Date(t);return d.toLocaleDateString('es-MX',d.getFullYear()===new Date().getFullYear()?{day:'numeric',month:'short'}:{day:'numeric',month:'short',year:'2-digit'})};
   const remote=!!(CFG.gist&&CFG.token);
   const say=t=>st.textContent=t;
-  const keep=()=>{try{localStorage.setItem(CACHE,JSON.stringify(cards))}catch(e){}};
+  const keep=()=>{if(PV_MODE)return;try{localStorage.setItem(CACHE,JSON.stringify(cards));if(CACHE==='planes-cache')window.dispatchEvent(new Event('cache-recuerdos'))}catch(e){}};
   function merge(a,b){const m={};[...a,...b].forEach(x=>{if(!m[x.id]||(x.u||0)>(m[x.id].u||0))m[x.id]=x});return Object.values(m)}
   function render(){
     const live=cards.filter(x=>!x.x&&NEWER(x,B.cut));

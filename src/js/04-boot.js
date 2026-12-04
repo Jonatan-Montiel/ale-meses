@@ -1,8 +1,9 @@
 function boot(C){
 /* El estado que usa la navegación se prepara al arrancar; estos renders esperan su subpestaña. */
 const lazySections=new Map();
+const sectionActive=s=>!!s?.dataset.tab&&!s.hidden&&!s.matches('.tab-off,.oculta,.fuera');
 function initVisibleSection(s){
-  if(!s?.dataset.tab||s.hidden||s.matches('.tab-off,.oculta,.fuera'))return;
+  if(!sectionActive(s))return;
   const init=lazySections.get(s.id);
   if(!init)return;
   lazySections.delete(s.id);

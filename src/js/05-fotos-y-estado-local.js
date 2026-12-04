@@ -32,7 +32,7 @@ async function jpegFoto(source,max,quality=.82){
 
 function datosLocales(key){
   try{
-    const items=JSON.parse(LS.get(key)||'[]');
+    const items=leerCacheLocal(key);
     return Array.isArray(items)?items:[];
   }catch(e){return []}
 }

@@ -6,7 +6,7 @@ const TIPOS_AVISO=[['cancion','Sube una canción'],['chat','Te escribe en el cha
   const sec=document.getElementById('misavisos'), box=document.getElementById('maBox');
   if(VIEWER()!=='ella'){sec.remove();return}
   /* solo las opciones de secciones que Ale sí ve */
-  const SEC={cancion:['cancion'],chat:['chat'],nota:['buzon'],voz:['voz'],like:['buzon'],extrano:['extrano'],pregunta:['pregunta'],animo:['animo'],diario:['diario'],plan:['planes'],aprender:['aprender'],peli:['pelis'],evento:['viene'],deseo:['deseos'],receta:['recetas'],reto:['reto'],insignia:['insignias'],probable:['probable'],botella:['botella'],debo:['debo'],dibujo:['pizarra'],corazones:['corazones'],fotoreto:['fotoreto'],sello:['sello'],fotocom:['momentos','albumes'],detalle:['detalles'],termo:['termo'],foto:['momentos','albumes','polaroid'],recuerdo:['momentos','albumes','diario'],parajon:['vales','rasca','carta','cartames','abrela','razones','galleta','sorpresas','capsula'],zumbido:['buzon'],noches:['noches'],tregua:['tregua'],lista:['lista'],bingo:['bingo'],historia:['historia']};
+  const SEC={vernos:['contador'],cancion:['cancion'],chat:['chat'],nota:['buzon'],voz:['voz'],like:['buzon'],extrano:['extrano'],pregunta:['pregunta'],animo:['animo'],diario:['diario'],plan:['planes'],aprender:['aprender'],peli:['pelis'],evento:['viene'],deseo:['deseos'],receta:['recetas'],reto:['reto'],insignia:['insignias'],probable:['probable'],botella:['botella'],debo:['debo'],dibujo:['pizarra'],corazones:['corazones'],fotoreto:['fotoreto'],sello:['sello'],fotocom:['momentos','albumes'],detalle:['detalles'],termo:['termo'],foto:['momentos','albumes','polaroid'],recuerdo:['momentos','albumes','diario'],parajon:['vales','rasca','carta','cartames','abrela','razones','galleta','sorpresas','capsula'],zumbido:['buzon'],noches:['noches'],tregua:['tregua'],lista:['lista'],bingo:['bingo'],historia:['historia']};
   const O=(C.ocultas&&typeof C.ocultas==='object')?C.ocultas:{};
   const ve=id=>{const e=document.getElementById(id);return !!e&&!e.hidden&&O[id]!=='ella'&&O[id]!=='dos'};
   const visible=k=>!SEC[k]||SEC[k].some(ve);
@@ -160,7 +160,7 @@ let ultimaPresenciaAle=()=>0;
       box.append(c)}
     // lo último que le dejaste y si ya lo vio
     if(veo('visto')){const c=mk('div','pr-card');c.append(mk('h4',null,'✓✓ Lo último que le dejaste'));
-      const LS=k=>{try{const v=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(v)?v:[]}catch(e){return []}};
+      const LS=datosLocales;
       const L=[...LS('notas-cache').filter(x=>!x.x&&x.w===me).map(x=>[ 'buzon',String(x.t||'').slice(0,60),x.a]),
         ...LS('voz-cache').filter(x=>!x.x&&x.w===me).map(x=>['voz','Mensaje de voz',x.a]),
         ...LS('dibujos-cache').filter(x=>!x.x&&x.w===me).map(x=>['pizarra','Un dibujito',x.a])].filter(x=>x[2]).sort((a,b)=>b[2]-a[2]).slice(0,6);

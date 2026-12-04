@@ -1,6 +1,8 @@
 /* ====== Eventos compartidos ====== */
 const EVS=window.EVS=(()=>{
   const file='eventos.bin', cache='eventos-cache', listeners=new Set(), status=document.getElementById('evSt');
+  const visitId='proxima-visita', visitNotice=cache+'-vernos';
+  const visitRevision=e=>e&&!e.x?JSON.stringify([e.f,e.u]):null;
   let events=[], timer, saving=false, dirty=false;
   try{const saved=JSON.parse(localStorage.getItem(cache));if(Array.isArray(saved))events=saved}catch(e){}
   function publish(){
@@ -10,8 +12,14 @@ const EVS=window.EVS=(()=>{
   async function sync(){
     if(!GG.on||PV_MODE||saving)return;
     saving=true;dirty=false;status.textContent=navigator.onLine===false?PENDIENTE_SIN_RED:'Guardando…';
+    let notice, confirmed;
     try{
-      await GG.update(file,remote=>{events=GG.merge(events,remote&&remote.e);publish();return {e:events}});
+      confirmed=await GG.update(file,remote=>{
+        notice=LS.get(visitNotice);
+        events=GG.merge(events,remote&&remote.e);
+        publish();
+        return {e:events};
+      });
       GG.ok('eventos');
       status.textContent='Guardado para los dos';
     }catch(e){
@@ -22,6 +30,15 @@ const EVS=window.EVS=(()=>{
       if(dirty){
         try{localStorage.setItem('gg-pend:'+file,'1')}catch(e){}
         schedule();
+      }
+    }
+    if(confirmed&&notice&&LS.get(visitNotice)===notice){
+      try{localStorage.removeItem(visitNotice)}catch(e){}
+      const saved=confirmed.e.find(e=>e.id===visitId);
+      const current=events.find(e=>e.id===visitId);
+      if(visitRevision(saved)===notice&&visitRevision(current)===notice){
+        const w=VIEWER(), other=w==='yo'?'ella':'yo';
+        if(AV_VE('vernos',w)&&AV_VE('vernos',other))avisar('📅 Puso la fecha para vernos','vernos');
       }
     }
   }
@@ -44,14 +61,17 @@ const EVS=window.EVS=(()=>{
   }
   const preview='En la vista previa no se guarda nada';
   const stamp=old=>Math.max(Date.now(),(+old?.u||0)+1);
-  function save(fields){
+  function save(fields,schedulingVisit=false){
     if(PV_MODE)return false;
     const old=events.find(e=>e.id===fields.id);
-    if(fields.id&&(!old||old.x||!NEWER(old,'rev')))return false;
+    if(fields.id&&!schedulingVisit&&(!old||old.x||!NEWER(old,'rev')))return false;
+    if(schedulingVisit&&old&&!old.x&&NEWER(old,'rev')&&old.f===fields.f&&!old.r&&!old.h&&!old.ff&&!old.hf)return false;
     const w=VIEWER(), u=stamp(old);
-    const event={...old,...fields,id:old?old.id:u.toString(36)+Math.random().toString(36).slice(2,8),u,a:old?(old.a||old.u||u):u,w:old?old.w:w};
+    const event={...old,...fields,id:fields.id||u.toString(36)+Math.random().toString(36).slice(2,8),u,a:old&&!schedulingVisit?(old.a||old.u||u):u,w:old?old.w:w};
     events=events.filter(e=>e.id!==event.id).concat(event);
+    if(event.id===visitId&&GG.on)LS.set(visitNotice,visitRevision(event));
     change();
+    if(event.id===visitId)return true;
     const notify=w==='ella'?avisar:avisarElla, name=w==='ella'?C.ella:C.yo;
     let fd=event.f;try{fd=new Date(event.f+'T12:00:00-06:00').toLocaleDateString('es-MX',{weekday:'short',day:'numeric',month:'short'})}catch(e){}
     notify(old?'✏️ '+name+' cambió «'+event.t+'»':'🗓️ '+name+' agregó «'+event.t+'» para el '+fd+(event.h?' a las '+event.h:''),'evento');
@@ -67,7 +87,10 @@ const EVS=window.EVS=(()=>{
   GG.pending(file,sync,1800);
   refresh();
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
-  return {all:()=>events.filter(e=>!e.x&&NEWER(e,'rev')),save,remove,on:fn=>listeners.add(fn),preview};
+  return {all:()=>events.filter(e=>!e.x&&NEWER(e,'rev')),save,remove,
+    visit:()=>events.find(e=>e.id===visitId&&!e.x&&NEWER(e,'rev')),
+    scheduleVisit:f=>save({id:visitId,t:'Vernos',f,h:'',ff:'',hf:'',r:'',n:'',x:0},true),
+    on:fn=>listeners.add(fn),preview};
 })();
 
 const CAL=(()=>{
@@ -151,6 +174,48 @@ const CAL=(()=>{
   EVS.on(push);
   setTimeout(push,3000);setInterval(push,60000);
   window.addEventListener('unlocked',push);
+})();
+
+/* ====== La próxima vez que nos vemos ====== */
+(function(){
+  const box=document.getElementById('vernos'), title=document.getElementById('vernosTitle');
+  const open=document.getElementById('vernosOpen'), form=document.getElementById('vernosForm');
+  const input=form.elements.fecha;
+  function render(){
+    const today=CAL.today(), f=EVS.visit()?.f;
+    const next=CAL.valid(f)&&f>=today;
+    const days=next?(CAL.date(f)-CAL.date(today))/86400000:0;
+    box.hidden=PV_MODE&&!next;
+    open.hidden=PV_MODE||!form.hidden;
+    input.min=today;
+    title.textContent=next?(days===0?'¡Hoy nos vemos!':days===1?'Falta 1 día para vernos':'Faltan '+days+' días para vernos'):'Ganas de vernos 💛';
+    open.textContent=next?'Cambiar fecha':'Poner fecha';
+  }
+  function toggle(edit){
+    form.hidden=!edit;
+    open.hidden=edit||PV_MODE;
+    open.setAttribute('aria-expanded',String(edit));
+    (edit?input:open).focus();
+  }
+  open.onclick=()=>{
+    if(PV_MODE)return;
+    const f=EVS.visit()?.f;
+    input.value=CAL.valid(f)&&f>=CAL.today()?f:'';
+    toggle(true);
+  };
+  document.getElementById('vernosCancel').onclick=()=>toggle(false);
+  form.onsubmit=e=>{
+    e.preventDefault();
+    if(PV_MODE)return;
+    input.min=CAL.today();
+    if(!CAL.valid(input.value)||!input.reportValidity())return;
+    EVS.scheduleVisit(input.value);
+    toggle(false);
+  };
+  EVS.on(render);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+  render();
+  pollVisible(render,30000);
 })();
 
 /* ====== Lo que viene ====== */

@@ -194,18 +194,21 @@ const pendingSince=new Map();
   {const secs=[...document.querySelectorAll('main section')], sig=()=>secs.map(s=>isOff(s)?1:0).join(''); let lastS=sig();
    const chk=()=>{const n=sig();if(n!==lastS){lastS=n;try{window.TABNAV.rebuild()}catch(e){}}};
    secs.forEach(s=>{try{new MutationObserver(chk).observe(s,{attributes:true,attributeFilter:['hidden','class']})}catch(e){}})}
-  window.TABNAV.rebuild=()=>{buildNav();nav.querySelectorAll('button[data-k]').forEach(b=>b.classList.toggle('cur',b.dataset.k===cur));apply();dots()};
+  window.TABNAV.rebuild=()=>{buildNav();nav.querySelectorAll('button[data-k]').forEach(b=>b.classList.toggle('cur',b.dataset.k===cur));apply();dots();window.dispatchEvent(new Event('secciones-visibles'))};
   const orig=Element.prototype.scrollIntoView;
   Element.prototype.scrollIntoView=function(...a){try{const s=this.closest&&this.closest('main section');
     if(s&&(isOff(s)||this.closest('.oculta')||!nav.querySelector('button[data-k="'+s.dataset.tab+'"]'))){setTab('inicio');window.scrollTo(0,0);return}
     if(s){
+    const tab=s.dataset.tab, group=s.dataset.grp;
+    const groupChanged=group&&GRP[tab]&&gOf(tab)!==group;
+    if(groupChanged){curG[tab]=group;saveG()}
+    if(tab&&tab!==cur)setTab(tab,true);
+    else if(groupChanged)apply();
     renderEmpty();
     if(s.classList.contains('is-empty')){
       s.classList.add('empty-open');
       emptyCard.querySelector(`[aria-controls="${s.id}"]`)?.setAttribute('aria-expanded','true');
     }
-    if(s.dataset.tab&&s.dataset.tab!==cur)setTab(s.dataset.tab,true);
-    if(s.dataset.grp&&GRP[s.dataset.tab]&&gOf(s.dataset.tab)!==s.dataset.grp){curG[s.dataset.tab]=s.dataset.grp;saveG();apply()}
     if(s.classList.contains('dash-sec')&&!s.classList.contains('dash-open')&&window.DASH_OPEN)DASH_OPEN(s.id,true)}}catch(e){}return orig.apply(this,a)};
   PEND.on(dots);
   window.GOTO=id=>{if(id==='parajon'){const p=(window.PEND_VIS?PEND_VIS():[]).find(x=>/^pj-/.test(x.k)&&x.n>0);if(window.DUO_GO){DUO_GO(p?PJSEC[p.k.slice(3)]:'vales','a');return}}const s=document.getElementById(id);if(s)s.scrollIntoView({behavior:'smooth'})};

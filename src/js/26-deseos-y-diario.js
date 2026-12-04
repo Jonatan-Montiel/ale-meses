@@ -33,6 +33,7 @@
 /* ====== Nuestro diario ====== */
 (function(){
   const $=id=>document.getElementById(id), list=$('diList'), st=$('diSt'), file=$('diFile'), pick=$('diPick'), prev=$('diPrev');
+  const sec=$('diario');
   const S=SHARED('diario.bin','e','diario-cache',400,render);
   const me=()=>VIEWER(), nm=w=>w==='yo'?C.yo:C.ella;
   let blob=null, showAll=false;
@@ -41,6 +42,7 @@
     try{blob=await GG.shrink(f);blobBg(prev,blob);prev.hidden=false;pick.textContent='Cambiar foto';st.textContent=''}catch(e){st.textContent='No pude leer esa foto, prueba con otra'}};
   pick.onclick=()=>file.click();
   function render(){
+    if(!sectionActive(sec)){LAZY('diario',render);return}
     const live=S.all().filter(x=>!x.x&&NEWER(x,'rdi')).sort((a,b)=>(b.d||'').localeCompare(a.d||'')||b.a-a.a);
     list.innerHTML=live.length?'':'<div class="nb-empty">aquí irá nuestra historia… guarda el primer momento</div>';
     let mon='';

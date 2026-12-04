@@ -205,6 +205,8 @@
   .ma-r input:checked+i{background:var(--acento)}.ma-r input:checked+i::after{transform:translateX(18px)}
   .auth-warn{position:fixed;left:10px;right:10px;bottom:84px;z-index:46;background:var(--acento-fondo);color:var(--texto);border-radius:14px;padding:12px 40px 12px 14px;font:700 13.5px var(--f-body);box-shadow:none}
   .auth-warn button{position:absolute;top:8px;right:8px;border:0;background:none;color:var(--texto);font-size:16px;cursor:pointer}
+  .maintenance-warn{background:var(--superficie);border:1px solid var(--borde)}
+  .maintenance-warn a{display:inline-block;margin-top:8px}
   .pin-warn{position:fixed;left:10px;right:10px;top:calc(10px + var(--sat,0px));z-index:96;background:var(--acento-fondo);color:var(--texto);border-radius:14px;padding:12px 40px 12px 14px;font:700 13.5px var(--f-body);box-shadow:none;cursor:pointer}
   .pin-warn button{position:absolute;top:8px;right:8px;border:0;background:none;color:var(--texto);font-size:16px;cursor:pointer}
   body.locked .pin-warn,body:has(.ed-panel.open) .pin-warn{display:none}

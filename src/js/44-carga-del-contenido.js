@@ -1,5 +1,5 @@
 const EDIT = !PV_MODE && (/[?&]editar\b/.test(location.search) || location.hash==='#editar');
-const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}}};
 function ghRepo(){
   try{const o=JSON.parse(LS.get('gh-repo')||'null'); if(o&&o.owner&&o.repo) return o}catch(e){}
   const h=location.hostname;
@@ -48,15 +48,39 @@ const nuevaLlave=location.hash.match(/k=([A-Za-z0-9_-]{40,})/)?.[1];
 const llaveGuardada=LS.get('app-key');
 const KEY_B64=nuevaLlave||llaveGuardada;
 const cambioLlave=!!nuevaLlave&&nuevaLlave!==llaveGuardada;
-if(nuevaLlave&&!PV_MODE){
-  LS.set('app-key',nuevaLlave);
-  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
-}
 const b64uDec=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4)),c=>c.charCodeAt(0));
 let KEYP=null;
 const getKey=()=>KEYP||(KEYP=crypto.subtle.importKey('raw',b64uDec(KEY_B64),{name:'AES-GCM'},false,['encrypt','decrypt']));
 async function decBuf(buf){const u=new Uint8Array(buf);return crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},await getKey(),u.slice(12))}
 async function encBuf(bytes){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await getKey(),bytes));const o=new Uint8Array(12+ct.length);o.set(iv);o.set(ct,12);return o}
+const contenidoCache='nl-contenido-cifrado-v1', contenidoPath='data.bin';
+const cachePrivada=k=>['parajon-cache','notas-cache','voz-cache'].includes(k)||/^chat-cache-\d{4}-\d{2}$/.test(k);
+const cachesMigradas=new Map();
+let cacheCerrada=false, escrituraContenido;
+const cacheVigente=()=>!PV_MODE&&!cacheCerrada&&LS.get('app-key')===KEY_B64;
+const bytesCache=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer;
+async function borrarContenidoLocal(){
+  if(PV_MODE)return;
+  try{
+    Object.keys(localStorage).filter(k=>k==='data-cache'||k==='data-cache-t'||cachePrivada(k)).forEach(k=>localStorage.removeItem(k));
+  }catch(e){}
+  await escrituraContenido;
+  try{await window.caches?.delete(contenidoCache)}catch(e){}
+}
+function leerCacheLocal(k){
+  const raw=LS.get(k);
+  if(raw?.startsWith('nl1:'))return cachesMigradas.get(k);
+  try{return JSON.parse(raw||'null')}catch(e){}
+}
+async function leerCachesMigradas(){
+  let keys=[];
+  try{keys=Object.keys(localStorage).filter(cachePrivada)}catch(e){}
+  await Promise.all(keys.map(async k=>{
+    const raw=LS.get(k);
+    if(!raw?.startsWith('nl1:'))return;
+    try{cachesMigradas.set(k,await decodeContent(bytesCache(raw.slice(4))))}catch(e){}
+  }));
+}
 const rawURL=(R,p)=>`https://raw.githubusercontent.com/${R.owner}/${R.repo}/${R.branch||'main'}/${p}`;
 /* letra de la canción: «[mm:ss.cc] línea» (con tiempo), «[CORO]» (encabezado) o línea sola */
 function parseLetra(txt){const out=[];String(txt||'').split(/\r?\n/).forEach(l=>{l=l.trim();if(!l)return;
@@ -76,15 +100,11 @@ const fotosSinRed=(()=>{
     });
   }
   const cacheAnterior='fotos-v1';
-  if(!PV_MODE)void borrarBase('nl-fotos-v1').catch(()=>{});
-  const rotacion=!PV_MODE&&cambioLlave
-    ?Promise.allSettled([borrarBase(nombre),window.caches?.delete(cacheAnterior)]).then(([db])=>db.status==='fulfilled')
-    :Promise.resolve(true);
+  const rotar=()=>Promise.allSettled([borrarBase(nombre),borrarBase('nl-fotos-v1'),window.caches?.delete(cacheAnterior)]);
   const namespace=window.crypto?.subtle?.digest('SHA-256',new TextEncoder().encode(nombre+':'+KEY_B64))
     ?.then(hash=>b64(new Uint8Array(hash)));
   async function open(){
-    const disponible=await rotacion;
-    if(!disponible||cerrada)return;
+    if(cerrada)return;
     if(!opening)opening=(async()=>{
       if(PV_MODE&&(!indexedDB.databases||!(await indexedDB.databases()).some(db=>db.name===nombre)))return;
       if(cerrada)return;
@@ -106,7 +126,7 @@ const fotosSinRed=(()=>{
   }
   async function recortarCacheAnterior(){
     try{
-      if(!await rotacion||cerrada||!await window.caches?.has(cacheAnterior))return;
+      if(cerrada||!await window.caches?.has(cacheAnterior))return;
       const cache=await window.caches.open(cacheAnterior), requests=await cache.keys();
       const urls=new Set([...recientes].filter(id=>id.startsWith('r:'))
         .map(id=>new URL(id.slice(2),document.baseURI).href));
@@ -127,6 +147,9 @@ const fotosSinRed=(()=>{
     }catch(e){}
   }
   return {
+    rotar,
+    limpiarAnterior(){void borrarBase('nl-fotos-v1').catch(()=>{})},
+    idsRecientes(){return [...(recientes||[])]},
     async get(id){
       return (await operar('readonly',(store,prefijo)=>store.get(prefijo+id)))?.bytes;
     },
@@ -162,11 +185,56 @@ const fotosSinRed=(()=>{
       if(PV_MODE)return;
       cerrada=true;
       try{(await opening)?.close()}catch(e){}
-      await Promise.allSettled([borrarBase(nombre),borrarBase('nl-fotos-v1'),window.caches?.delete(cacheAnterior)]);
+      await rotar();
     }
   };
 })();
 const repoPhotoStates=new Map();
+const fotosCerca=new WeakMap();
+function alAcercarseFoto(el,load){
+  fotosCerca.set(el,load);
+  el.dataset.fotoCerca='';
+}
+function observarFotosCerca(){
+  const selector='[data-foto-cerca]', near=new Set();
+  let running=0;
+  function cargar(){
+    if(document.hidden)return;
+    for(const el of near){
+      if(running>=3)break;
+      near.delete(el);
+      const load=fotosCerca.get(el);
+      if(!el.isConnected||!load)continue;
+      observer.unobserve(el);
+      running++;
+      Promise.resolve().then(load).finally(()=>{running--;cargar()}).catch(()=>{});
+    }
+  }
+  const observer=new IntersectionObserver(entries=>{
+    entries.forEach(e=>{if(e.isIntersecting)near.add(e.target);else near.delete(e.target)});
+    cargar();
+  },{rootMargin:'200px'});
+  function update(node){
+    if(node.nodeType!==1)return;
+    const targets=node.querySelectorAll(selector);
+    function track(el){
+      if(el.isConnected)observer.observe(el);
+      else{observer.unobserve(el);near.delete(el)}
+    }
+    if(node.matches(selector))track(node);
+    targets.forEach(track);
+  }
+  new MutationObserver(records=>records.forEach(record=>{
+    record.removedNodes.forEach(update);record.addedNodes.forEach(update);
+  })).observe(document.body,{childList:true,subtree:true});
+  document.addEventListener('visibilitychange',cargar);
+  window.addEventListener('online',()=>{
+    document.querySelectorAll('[data-repo-photo]').forEach(el=>{
+      const state=repoPhotoStates.get(el.dataset.repoPhoto);
+      if(state&&!state.url){state.failed=false;observer.observe(el)}
+    });
+  });
+}
 function repoPhotoBg(el,src){
   el.style.backgroundImage=cssUrl(src);
   if(repoPhotoStates.has(src))el.append(repoPhotoStatus(src));
@@ -176,19 +244,24 @@ function repoPhotoStatus(ph){
   status.dataset.repoPhoto=ph;
   const state=repoPhotoStates.get(ph);
   paintPhotoStatus(status,state?.failed?()=>loadRepoPhoto(ph):null);
+  alAcercarseFoto(status,()=>{if(!state?.failed)return loadRepoPhoto(ph)});
   return status;
 }
-async function loadRepoPhoto(ph){
+function loadRepoPhoto(ph){
   const state=repoPhotoStates.get(ph);
-  if(!state||state.loading||state.url)return;
+  if(!state||state.url)return Promise.resolve(state?.url);
+  if(state.loading)return state.loading;
   const labels=()=>[...document.querySelectorAll('[data-repo-photo]')].filter(el=>el.dataset.repoPhoto===ph);
-  state.loading=true;state.failed=false;
+  state.failed=false;
   labels().forEach(el=>paintPhotoStatus(el));
-  const url=await photoBlobURL(state.path).catch(()=>'');
-  state.loading=false;state.failed=!url;
-  if(url){
-    state.url=url;labels().forEach(el=>el.remove());window.__fotoSwap?.(ph,url);
-  }else labels().forEach(el=>paintPhotoStatus(el,()=>loadRepoPhoto(ph)));
+  state.loading=photoBlobURL(state.path).catch(()=>'').then(url=>{
+    state.loading=null;state.failed=!url;
+    if(url){
+      state.url=url;labels().forEach(el=>el.remove());window.__fotoSwap?.(ph,url);
+    }else labels().forEach(el=>paintPhotoStatus(el,()=>loadRepoPhoto(ph)));
+    return url;
+  });
+  return state.loading;
 }
 async function photoBlobURL(p,type,ms){
   if(PHOTO_CACHE.has(p))return PHOTO_CACHE.get(p);
@@ -204,6 +277,7 @@ async function photoBlobURL(p,type,ms){
       void fotosSinRed.save('r:'+p,anterior);
       return mostrar(plain);
     }catch(e){}
+    if(navigator.onLine===false)return '';
   }
   try{
     const R=ghRepo(); let r=await fetchT(p,{cache:type&&!PV_MODE?'force-cache':'no-store'},ms||10000).catch(()=>null);
@@ -254,9 +328,46 @@ function slowScreen(msg){
 }
 const openingTimer=setTimeout(()=>slowScreen('Está tardando más de lo normal en cargar…'),20000);
 const DG=m=>{try{window.AndroidApp&&AndroidApp.diag&&AndroidApp.diag(m)}catch(e){}};
-try{if(window.AndroidApp&&AndroidApp.saveKey&&KEY_B64)AndroidApp.saveKey(KEY_B64)}catch(e){}
+async function confirmarLlave(){
+  if(PV_MODE)return;
+  if(cambioLlave){
+    try{localStorage.removeItem('fotos-ale-cache')}catch(e){}
+    await Promise.all([borrarContenidoLocal(),fotosSinRed.rotar()]);
+  }else fotosSinRed.limpiarAnterior();
+  if(nuevaLlave){
+    LS.set('app-key',KEY_B64);
+    try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  }
+  try{window.AndroidApp?.saveKey?.(KEY_B64)}catch(e){}
+}
 async function loadContent(){
   DG('arrancó el código');
+  const leerCopia=async()=>{
+    if(cambioLlave)return null;
+    const local=LS.get('data-cache'), localAt=+LS.get('data-cache-t')||0;
+    let extra;
+    try{
+      extra=await buscarEnCache?.(contenidoPath,{cacheName:contenidoCache});
+    }catch(e){}
+    const leerLocal=async()=>{
+      try{if(local)return await decodeContent(bytesCache(local))}catch(e){}
+      return null;
+    };
+    const extraPrimero=extra&&(+extra.headers.get('x-nl-guardado')||0)>localAt;
+    if(!extraPrimero){
+      const contenido=await leerLocal();
+      if(contenido)return contenido;
+    }
+    try{
+      if(extra)return await decodeContent(await extra.arrayBuffer());
+    }catch(e){}
+    return extraPrimero?leerLocal():null;
+  };
+  const copia=leerCopia();
+  if(navigator.onLine===false){
+    const guardado=await copia;
+    if(guardado){window.__offline=1;return guardado}
+  }
   // se piden las dos fuentes a la vez y gana la primera; si el internet está lento y ya hay una copia guardada, se abre con ella
   const R=ghRepo();
   const api=R?fetchT(`https://api.github.com/repos/${R.owner}/${R.repo}/contents/data.bin?ref=${encodeURIComponent(R.branch||'main')}&t=${Date.now()}`,
@@ -266,21 +377,70 @@ async function loadContent(){
   pages.then(()=>DG('contenido por Pages en '+(Date.now()-t0)+' ms'),e=>DG('Pages falló: '+e));
   // la API trae lo recién guardado; Pages/Vercel tardan un poco en actualizarse, así que solo se usan si la API no responde
   const apiFirst=new Promise((ok,ko)=>{let done=false;api.then(b=>{done=true;ok(b)},()=>{if(!done){done=true;pages.then(ok,ko)}});setTimeout(()=>{if(!done)pages.then(b=>{if(!done){done=true;ok(b)}},()=>{})},EDIT?6000:3500)});
-  const net=apiFirst.then(buf=>{try{localStorage.setItem('data-cache',b64buf(buf))}catch(e){}return buf});
-  let cached=null; try{const t=localStorage.getItem('data-cache');if(t)cached=Uint8Array.from(atob(t),c=>c.charCodeAt(0)).buffer}catch(e){}
-  let buf=null;
-  if(cached&&!EDIT){buf=await Promise.race([net.catch(()=>null),new Promise(ok=>setTimeout(()=>ok(null),2500))]);if(!buf){buf=cached;window.__offline=navigator.onLine===false?1:0}}
-  else{buf=await net.catch(()=>null);if(!buf&&cached){buf=cached;window.__offline=1}}
-  if(!buf) throw new Error('nodata');
-  return decodeContent(buf);
+  const net=apiFirst.then(async buf=>{
+    const contenido=await decodeContent(buf);
+    if(cambioLlave)await confirmarLlave();
+    if(cacheVigente()){
+      if(LS.set('data-cache',b64buf(buf)))LS.set('data-cache-t',String(Date.now()));
+      escrituraContenido=(async()=>{
+        try{
+          const cache=await window.caches.open(contenidoCache);
+          if(cacheVigente())await cache.put(contenidoPath,new Response(buf,{
+            headers:{'x-nl-guardado':String(Date.now())}
+          }));
+        }catch(e){}
+      })();
+    }
+    return contenido;
+  });
+  const guardado=await copia;
+  try{
+    if(!guardado||EDIT)return await net;
+    const contenido=await Promise.race([net,new Promise(ok=>setTimeout(()=>ok(null),2500))]);
+    return contenido||guardado;
+  }catch(e){
+    if(guardado){window.__offline=1;return guardado}
+    if(e instanceof DOMException&&e.name==='OperationError')throw e;
+    throw new Error('nodata');
+  }
 }
 async function decodeContent(buf){
   return JSON.parse(new TextDecoder().decode(await decBuf(buf)));
 }
 
-let manualBackupAt=0, backupBusy=false;
-const lastBackup=(draft)=>Math.max(+draft?.ultimoRespaldo||0,+CUR?.ultimoRespaldo||0,
-  manualBackupAt,+LS.get('respaldo-auto-t')||0);
+let manualBackupAt=+LS.get('respaldo-manual-t')||0, backupBusy=false;
+const lastBackup=(draft,{manual=false}={})=>Math.max(+draft?.ultimoRespaldo||0,+CUR?.ultimoRespaldo||0,
+  manualBackupAt,manual?0:+LS.get('respaldo-auto-t')||0);
+function rememberManualBackup(draft){
+  draft.ultimoRespaldo=manualBackupAt=Date.now();
+  LS.set('respaldo-manual-t',String(manualBackupAt));
+}
+function showMaintenanceReminders(){
+  if(PV_MODE||EDIT||VIEWER()!=='yo')return;
+  const now=Date.now(), day=864e5;
+  const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Mexico_City'}).format(now);
+  const tokens=['planes','editor'].map(k=>TOK.info(k,CUR)).filter(e=>e&&e.days<=15);
+  const backup=lastBackup(null,{manual:true});
+  const reminders=[];
+  if(tokens.length&&LS.get('av-last-token-local')!==today){
+    reminders.push(['av-last-token-local',today,tokens.map(e=>e.days<=0
+      ?'Ya venció el token de '+e.name
+      :'El token de '+e.name+' vence en '+e.days+(e.days===1?' día':' días')).join('. ')+'.']);
+  }
+  if(backup&&now-backup>30*day&&now-(+LS.get('av-last-respaldo-local')||0)>=7*day){
+    reminders.push(['av-last-respaldo-local',String(now),'Hace un mes que no descargas un respaldo']);
+  }
+  if(!reminders.length)return;
+  const url=new URL(location.pathname,location.origin);
+  url.searchParams.set('editar','');
+  url.searchParams.set('panel','respaldo');
+  const notice=h('div',{class:'auth-warn maintenance-warn'},
+    h('div',{role:'status'},reminders.map(([, ,message])=>h('div',null,message))),
+    h('a',{href:url.href,class:'btn small'},'Respaldo y tokens'),
+    h('button',{type:'button','aria-label':'Cerrar',onclick:()=>notice.remove()},'×'));
+  document.body.append(notice);
+  reminders.forEach(([key,value])=>LS.set(key,value));
+}
 function backupAttachments(name,data,ids){
   const add=id=>{if(typeof id==='string'&&/^[0-9a-f]{20,}$/.test(id))ids.add(id)};
   if(name==='data.bin'){
@@ -409,6 +569,8 @@ let CUR=null;
   if(!KEY_B64||!window.crypto||!crypto.subtle){clearTimeout(openingTimer);noKeyScreen('Ábrela desde el link especial que te mandaron');return}
   let remote;
   try{remote=await loadContent()}catch(e){clearTimeout(openingTimer);noKeyScreen(e.message==='nodata'?'No pude cargar el contenido. Revisa tu conexión e intenta de nuevo.':'El link no es correcto. Ábrela desde el link especial que te mandaron');return}
+  if(!cambioLlave)await confirmarLlave();
+  await leerCachesMigradas();
   clearTimeout(openingTimer);
   CUR=mergeC(DEFAULTS,remote); DG('contenido listo, cargando fotos');
   const carga=performance.now()-ARRANQUE_INICIO;
@@ -428,13 +590,9 @@ let CUR=null;
     VIEW.vozProgramada[campo]=Array(CUR[campo].length);
     VIEW.vozProgramada[campo].push(...items.map(x=>x.voz));
   }
-  const queued=paths.flatMap((path,i)=>{
-    if(!/\.bin$/.test(path)||PHOTO_CACHE.has(path))return [];
-    const ph=PH(i);repoPhotoStates.set(ph,{path});return [ph];
+  paths.forEach((path,i)=>{
+    if(/\.bin$/.test(path)&&!PHOTO_CACHE.has(path))repoPhotoStates.set(PH(i),{path});
   });
-  const lazy=()=>{const q=queued.slice();
-    const next=()=>{const ph=q.shift();if(ph)loadRepoPhoto(ph).finally(next)};
-    for(let k=0;k<3;k++)next()};
   if(CUR.inactiva&&!EDIT){
     inactiveScreen(CUR);
     /* «pedirle que desinstale»: solo abre la ventana de Android (ella decide); no borra nada. Nunca para Jon ni en vista previa. */
@@ -443,6 +601,7 @@ let CUR=null;
     return;
   }
   scheduleAutoBackup();
+  if(!PV_MODE&&!EDIT&&VIEWER()==='yo')window.addEventListener('hoyClosed',showMaintenanceReminders,{once:true});
   let bootMs;
   if(!PV_MODE)window.addEventListener('unlocked',()=>{
     const desbloqueo=performance.now();
@@ -452,8 +611,8 @@ let CUR=null;
       terminarArranque(muestra);
     }));
   },{once:true});
+  observarFotosCerca();
   try{boot(VIEW);bootMs=performance.now()-ARRANQUE_INICIO;document.getElementById('slowMsg')?.remove();document.getElementById('lock').classList.remove('booting')}catch(e){console.error(e);slowScreen('Algo falló al abrir la página ('+String(e&&e.message||e).slice(0,80)+').');throw e}
-  setTimeout(lazy,50);
   /* abrir sin internet: service worker solo de la cáscara (no dentro de la app Android, ni en vista previa ni al editar) */
   try{if('serviceWorker' in navigator&&!window.AndroidApp&&!PV_MODE&&!EDIT&&/^https?:$/.test(location.protocol))
     navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{})}catch(e){}

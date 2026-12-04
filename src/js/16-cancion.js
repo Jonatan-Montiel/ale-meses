@@ -108,15 +108,23 @@ sharedSongCard.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
   const list=document.getElementById('sharedSongList'), add=document.getElementById('sharedSongAdd');
   const empty=document.getElementById('sharedSongEmpty'), offline=document.getElementById('sharedSongOffline');
   const dialog=document.getElementById('songEditor'), form=document.getElementById('songForm');
-  const file=form.elements.audio, title=form.elements.title, lyrics=form.elements.lyrics;
+  const {audio:file,title,artist,link,note,lyrics}=form.elements;
+  const audioLabel=file.closest('label');
   const fields=form.querySelector('fieldset'), status=document.getElementById('songStatus');
   const cards=new Map(), limit=15*1024*1024, MAXN=60, canWrite=()=>!PV_MODE&&GG.on;
   let editId=null, localURL='', busy=false, opener=null;
   /* el audio de una canción quitada se queda en su gist: así una escritura vieja de otro celular nunca deja una canción sin audio */
   const S=SHARED('canciones.bin','s','canciones-cache',400,render,{readOnly:PV_MODE});
+  const https=value=>{
+    if(!/^https:\/\//i.test(value||''))return '';
+    try{
+      const url=new URL(value);
+      return url.protocol==='https:'&&url.hostname&&!url.username&&!url.password?url.href:'';
+    }catch(e){return ''}
+  };
   const own=id=>S.all().find(it=>it.id===id&&!it.x&&it.de===VIEWER());
   const sync=makeLetraSync(lyrics,()=>{
-    if(editId){const it=own(editId);return it?()=>GG.media(it.g,it.m):null}
+    if(editId){const it=own(editId);return it?.g?()=>GG.media(it.g,it.m):null}
     return localURL?()=>localURL:null;
   },()=>{}, {shared:true});
   document.getElementById('songSyncTools').append(...sync.elements);
@@ -132,14 +140,23 @@ sharedSongCard.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
       const mine=it.de===VIEWER(), editable=mine&&canWrite();
       let card=cards.get(it.id);
       if(!card||card.item.u!==it.u||card.mine!==mine||card.editable!==editable){
-        const box=sharedSongCard.cloneNode(true);
-        const lyr=h('div',{class:'sm-lyr',hidden:true,'aria-label':'Letra de '+it.t});
-        const node=h('div',null,box,lyr);
-        const dispose=makeSongPlayer({box,lyrBox:lyr,title:it.t,
-          sub:mine?'la subiste tú':'la subió '+(it.de==='yo'?C.yo:C.ella),
-          label:document.getElementById('vinylLabel').textContent||'♥',
-          load:()=>GG.media(it.g,it.m),letra:it.l,shared:true});
-        if(editable)box.querySelector('.song-info').append(h('div',{class:'cal-tools'},
+        const author=mine?'la agregaste tú':'la agregó '+(it.de==='yo'?C.yo:C.ella);
+        const sub=[it.ar,author].filter(Boolean).join(' · ');
+        const box=it.g?sharedSongCard.cloneNode(true):h('div',{class:'song'},
+          h('div',{class:'song-info'},h('div',{class:'song-title'},it.t),h('div',{class:'song-artist'},sub)));
+        const node=h('div',null,box), info=box.querySelector('.song-info');
+        const safeLink=https(it.url);
+        if(it.n)info.append(h('p',{class:'song-note'},it.n));
+        if(safeLink)info.append(h('a',{class:'btn small alt',href:safeLink,target:'_blank',rel:'noopener noreferrer',referrerpolicy:'no-referrer'},'Abrir enlace'));
+        let dispose=()=>{};
+        if(it.g){
+          const lyr=h('div',{class:'sm-lyr',hidden:true,'aria-label':'Letra de '+it.t});
+          node.append(lyr);
+          dispose=makeSongPlayer({box,lyrBox:lyr,title:it.t,sub,
+            label:document.getElementById('vinylLabel').textContent||'♥',
+            load:()=>GG.media(it.g,it.m),letra:it.l,shared:true});
+        }
+        if(editable)info.append(h('div',{class:'cal-tools'},
           h('button',{class:'btn small alt',type:'button','aria-label':'Editar '+it.t,onclick:e=>open(it.id,e.currentTarget)},'Editar'),
           h('button',{class:'btn small alt',type:'button','aria-label':'Quitar '+it.t,onclick:()=>remove(it.id)},'Quitar')));
         if(card){card.dispose();card.node.replaceWith(node)}
@@ -158,14 +175,17 @@ sharedSongCard.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
     if(id&&!it)return;
     editId=id;opener=button;
     form.reset();
-    file.closest('label').hidden=!!it;
-    file.required=!it;
+    audioLabel.hidden=!!it;
+    artist.required=!it||!!it.ar;
     title.value=it?it.t:'';
-    lyrics.value=it?it.l||'':'';
+    artist.value=it?.ar||'';
+    link.value=it?.url||'';
+    note.value=it?.n||'';
+    lyrics.value=it?.l||'';
     status.textContent='';
-    document.getElementById('songEditorTitle').textContent=it?'Editar canción':'Subir una canción';
+    document.getElementById('songEditorTitle').textContent=it?'Editar canción':'Agregar canción';
     dialog.showModal();
-    (it?title:file).focus();
+    title.focus();
   }
 
   function remove(id){
@@ -204,26 +224,34 @@ sharedSongCard.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
     e.preventDefault();
     if(busy||!canWrite())return;
     const t=title.value.trim(), l=lyrics.value, editing=!!editId, de=VIEWER();
-    if(!t||t.length>80||l.length>12000){status.textContent='Revisa el título (máximo 80 caracteres) y la letra (máximo 12,000).';return}
+    const ar=artist.value.trim(), rawLink=link.value.trim(), url=https(rawLink), n=note.value.trim();
+    if(!t||t.length>80||(artist.required&&!ar)||ar.length>80||n.length>140||l.length>12000){
+      status.textContent='Revisa el título, el artista y la nota.';return;
+    }
+    if(rawLink&&(!url||rawLink.length>2048)){status.textContent='Usa un enlace que empiece con https://.';return}
+    const details={t,l,ar,url,n};
     if(editing){
       const it=own(editId);
       if(!it){status.textContent='Esta canción ya no está disponible para editar.';return}
-      S.all()[S.all().indexOf(it)]={...it,t,l,u:Math.max(Date.now(),it.u+1)};
+      S.all()[S.all().indexOf(it)]={...it,...details,u:Math.max(Date.now(),it.u+1)};
       S.save();dialog.close();return;
     }
     const blob=file.files[0];
-    if(!blob||!localURL){status.textContent='Elige un archivo de audio válido de máximo 15 MB.';return}
-    if(S.all().filter(it=>!it.x).length>=MAXN){status.textContent='Ya tienen '+MAXN+' canciones. Quiten una para subir otra.';return}
-    busy=true;fields.disabled=true;sync.reset();status.textContent='Subiendo…';
+    if(blob&&!localURL){status.textContent='Elige un audio válido de máximo 15 MB.';return}
+    if(S.all().filter(it=>!it.x).length>=MAXN){status.textContent='Ya tienen '+MAXN+' canciones. Quiten una para agregar otra.';return}
     let g;
-    try{g=await GG.newPhoto(blob,700*1024)}
-    catch(e){status.textContent='No se pudo subir el audio. Revisa tu conexión o el acceso a GitHub e intenta de nuevo.'}
-    finally{busy=false;fields.disabled=false}
-    if(!g)return;
+    if(blob){
+      busy=true;fields.disabled=true;sync.reset();status.textContent='Subiendo…';
+      try{g=await GG.newPhoto(blob,700*1024)}
+      catch(e){status.textContent='No se pudo subir el audio. Revisa tu conexión e intenta de nuevo.'}
+      finally{busy=false;fields.disabled=false}
+      if(!g)return;
+    }
     const a=Date.now();
-    S.add({id:'c'+UID(),t,de,g,m:blob.type,l,a,u:a});
+    S.add({id:'c'+UID(),...details,de,...(g?{g,m:blob.type}:{}),a,u:a});
     dialog.close();
-    avisar(`🎵 ${C.ella} subió una canción: ${t}`,'cancion');
+    const other=de==='yo'?'ella':'yo';
+    if(AV_VE('cancion',other))avisar('🎵 Agregó una canción','cancion');
     burst(14);
   });
   addEventListener('storage',e=>{if(e.key==='yo-soy'||e.key==='gh-token')render()});

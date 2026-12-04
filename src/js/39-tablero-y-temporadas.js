@@ -12,7 +12,7 @@ function REACT(btn,x,w,save,what){
   btn.after(pk);
 }
 (function(){
-  const LSA=k=>{try{const v=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(v)?v:[]}catch(e){return []}};
+  const LSA=datosLocales;
   const ME=()=>VIEWER(), OT=()=>ME()==='yo'?'ella':'yo', NM=w=>w==='yo'?C.yo:C.ella;
   const TODAY=()=>DK(MXD()), dayOf=t=>DK(MXD(t)), isDK=k=>/^\d{4}-\d\d-\d\d$/.test(String(k||''));
   const $=id=>document.getElementById(id);
@@ -105,6 +105,7 @@ function REACT(btn,x,w,save,what){
   /* ---------- Un día como hoy ---------- */
   safe(()=>{
     const box=$('udBox'); if(!box)return;
+    const sec=box.closest('section');
     let memo={}; const G=k=>memo[k]||(memo[k]=LSA(k));
     function items(k){
       const out=[];
@@ -119,12 +120,16 @@ function REACT(btn,x,w,save,what){
       G('fotoreto-cache').filter(x=>!x.x&&x.g&&x.a&&dayOf(x.a)===k).slice(0,2).forEach(x=>out.push(['📸','Foto del reto de '+NM(x.w),x.g]));
       return out;
     }
-    let key='';
+    let key='', renderedDay='', near=false, dirty=true, queued=false;
     function render(){
+      if(!near||document.hidden||!sectionActive(sec))return;
+      const today=TODAY();
+      if(!dirty&&today===renderedDay)return;
+      dirty=false;renderedDay=today;
       memo={}; const now=MXD(), d=now.getDate(), st=new Date(C.inicio+'T00:00:00'), list=[];
       for(let i=1;i<=36&&list.length<3;i++){const t=new Date(now.getFullYear(),now.getMonth()-i,d,12);if(t.getDate()!==d)continue;if(t<st)break;
         const k=DK(t),L=items(k);if(L.length)list.push([i,t,L])}
-      const sig=JSON.stringify(list.map(x=>[x[0],x[2].map(y=>y[1])])); if(sig===key)return; key=sig;
+      const sig=JSON.stringify(list.map(x=>[DK(x[1]),x[2]])); if(sig===key)return; key=sig;
       box.innerHTML='';
       if(!list.length){const c=mk('div','card');c.append(mk('div','tr-h','Todavía no hay recuerdos de un día como hoy… ¡hoy puede ser el primero!'));box.append(c);return}
       list.forEach(([i,t,L])=>{const c=mk('div','card ud');
@@ -132,7 +137,22 @@ function REACT(btn,x,w,save,what){
         L.slice(0,6).forEach(([,tx,ph])=>{const r=mk('div','ud-i');r.append(mk('span',null,tx));if(ph){const im=mk('img','ud-ph');im.alt='Foto del recuerdo';im.loading='lazy';im.decoding='async';loadPhotoInto(im,()=>pic(ph));r.append(im)}c.append(r)});
         box.append(c)});
     }
-    render(); setInterval(()=>{if(!document.hidden)render()},30000); window.addEventListener('resize',()=>render());
+    function change(){
+      dirty=true;
+      if(queued||!near||document.hidden)return;
+      queued=true;
+      queueMicrotask(()=>{queued=false;render()});
+    }
+    new IntersectionObserver(([entry])=>{
+      near=entry.isIntersecting;
+      if(near)change();
+    }).observe(sec);
+    EVS.on(change);
+    window.addEventListener('cache-recuerdos',change);
+    const caches=new Set(['diario-cache','planes-cache','eventos-cache','notas-cache','sellos-cache','fotos-ale-cache','fotoreto-cache']);
+    window.addEventListener('storage',e=>{if(!e.key||caches.has(e.key))change()});
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)change()});
+    pollVisible(()=>{if(near)render()},30000);
   });
 
   /* ---------- Mapa del año ---------- */

@@ -2,9 +2,9 @@
 let indexNotes=()=>[];
 (function(){
   const list=document.getElementById('nbList'), who=document.getElementById('nbWho'), st=document.getElementById('nbSt'), CK='notas-cache';
-  let notes=[]; try{notes=JSON.parse(localStorage.getItem(CK)||'[]')}catch(e){}
+  let notes=datosLocales(CK);
   const me=()=>{if(VIEWER()==='yo')return 'yo';try{return localStorage.getItem('yo-soy')||''}catch(e){return ''}};
-  const keep=()=>{try{localStorage.setItem(CK,JSON.stringify(notes))}catch(e){}};
+  const keep=()=>{if(PV_MODE)return;try{localStorage.setItem(CK,JSON.stringify(notes));window.dispatchEvent(new Event('cache-recuerdos'))}catch(e){}};
   const name=w=>w==='yo'?C.yo:C.ella;
   window.addEventListener('uso',()=>{try{render()}catch(e){}});
   indexNotes=()=>notes.filter(x=>x&&!x.x&&NEWER(x,'rnb')).sort((a,b)=>a.a-b.a).slice(-60);

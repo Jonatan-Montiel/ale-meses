@@ -189,3 +189,8 @@
   .mesario-fotos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
   .mesario-fotos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:var(--radio-tarjeta);background:var(--acento-fondo)}
   .al-dia{grid-column:1/-1;margin:10px 0 2px;color:var(--texto)}
+
+  .vernos{margin-top:12px}
+  .vernos h3{margin:0 0 10px}
+  .vernos [hidden]{display:none}
+  .mesario li{overflow-wrap:anywhere}

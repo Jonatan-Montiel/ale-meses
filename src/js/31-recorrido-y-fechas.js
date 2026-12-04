@@ -81,7 +81,7 @@
   const isAnniv=MONTHS>=12&&M===SM&&Dd===SD;
   const n1=yrs>=1?yrs:1, from=new Date(SY+(yrs>=1?yrs-1:0),SM-1,SD).getTime(), to=yrs>=1?new Date(SY+yrs,SM-1,SD+1).getTime():Date.now();
   function stats(){
-    const L=k=>{try{return JSON.parse(localStorage.getItem(k)||'[]')||[]}catch(e){return []}}, inR=x=>{const t=x.a||x.u||0;return t>=from&&t<to&&!x.x};
+    const L=datosLocales, inR=x=>{const t=x.a||x.u||0;return t>=from&&t<to&&!x.x};
     const notas=L('notas-cache').filter(inR), voz=L('voz-cache').filter(inR), diario=L('diario-cache').filter(inR), retos=L('retos-cache').filter(inR),
       pelis=L('pelis-cache').filter(x=>!x.x&&x.c==='d'), planes=L('planes-cache').filter(x=>!x.x&&x.c==='d'), recetas=L('recetas-cache').filter(inR),
       ex=L('extrano-cache').filter(inR), preg=L('preguntas-cache').filter(inR), fotosAle=L('fotos-ale-cache');

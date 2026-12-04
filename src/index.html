@@ -86,6 +86,15 @@
       <div class="time-units"><span id="cH">0</span> horas · <span id="cM">0</span> minutos</div>
       <div class="next" id="next"></div>
     </div>
+    <div class="card vernos" id="vernos" hidden>
+      <h3 id="vernosTitle" aria-live="polite"></h3>
+      <button id="vernosOpen" class="btn small" type="button" aria-controls="vernosForm" aria-expanded="false" hidden>Poner fecha</button>
+      <form id="vernosForm" class="cal-tools" hidden>
+        <label>¿Cuándo nos vemos? <input class="ed-in" name="fecha" type="date" required></label>
+        <button class="btn small" type="submit">Guardar</button>
+        <button class="btn small alt" id="vernosCancel" type="button">Cancelar</button>
+      </form>
+    </div>
   </section>
 
   <!-- MENSAJE DEL DÍA -->
@@ -245,18 +254,23 @@
     <div id="sharedSongs">
       <h3>Las que subimos</h3>
       <div id="sharedSongList"></div>
-      <p id="sharedSongEmpty" class="sub" hidden>Suban su primera canción para escucharla aquí.</p>
+      <p id="sharedSongEmpty" class="sub" hidden>Guarden una canción que les recuerde a los dos.</p>
       <p id="sharedSongOffline" class="sub" hidden>Falta conectar GitHub para subir, editar o quitar canciones.</p>
-      <button id="sharedSongAdd" class="btn small" type="button" hidden>Subir una canción</button>
+      <button id="sharedSongAdd" class="btn small" type="button" hidden>Agregar canción</button>
     </div>
     <dialog id="songEditor" aria-labelledby="songEditorTitle">
       <form id="songForm">
-        <h3 id="songEditorTitle">Subir una canción</h3>
+        <h3 id="songEditorTitle">Agregar canción</h3>
         <fieldset>
-          <label>Audio (máximo 15 MB)
-            <input class="ed-in" name="audio" type="file" accept="audio/*" required>
+          <label>Audio opcional (máximo 15 MB)
+            <input class="ed-in" name="audio" type="file" accept="audio/*">
           </label>
           <label class="ed-lab">Título <input class="ed-in" name="title" maxlength="80" required></label>
+          <label class="ed-lab">Artista <input class="ed-in" name="artist" maxlength="80"></label>
+          <label class="ed-lab">Enlace opcional <input class="ed-in" name="link" type="url" maxlength="2048" placeholder="https://…"></label>
+          <label class="ed-lab">¿Por qué esta canción?
+            <textarea class="ed-in" name="note" maxlength="140" rows="2"></textarea>
+          </label>
           <label class="ed-lab">Letra
             <textarea class="ed-in" name="lyrics" maxlength="12000" rows="5" placeholder="[CORO]&#10;Primera línea…"></textarea>
           </label>

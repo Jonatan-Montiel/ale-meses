@@ -66,24 +66,29 @@ const GG=(()=>{
     if(blob.type==='text/plain')attachmentTexts.set(url,blob);
     return url;
   }
-  async function newPhoto(blob,chunkSize=blob.size||1){
+  async function newPhoto(blob,chunkSize=blob.size||1,onEncrypted){
+    if(PV_MODE)throw new Error('En vista previa no se guardan fotos');
     const files={};
     for(let offset=0,i=1;offset<blob.size||i===1;offset+=chunkSize,i++){
       const bytes=new Uint8Array(await blob.slice(offset,offset+chunkSize).arrayBuffer());
       const name=i===1?'f.bin':'f-'+i+'.bin';
-      files[name]={content:b64(await encBuf(bytes))};
+      const encrypted=await encBuf(bytes);
+      files[name]={content:b64(encrypted)};
+      if(onEncrypted&&i===1&&blob.size<=chunkSize)onEncrypted(encrypted.buffer);
     }
     const r=await fetch('https://api.github.com/gists',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},H()),body:JSON.stringify({description:'♥',public:false,files})});
     if(!r.ok)throw new Error(r.status); const id=(await r.json()).id; cachePhoto(id,blob); return id;
   }
-  async function photo(id,type){
+  async function photo(id,type,guardarCifrada){
     if(PC.has(id))return PC.get(id);
     const r=await fetch(`https://api.github.com/gists/${id}`,{headers:H(),cache:'no-store'}); if(!r.ok)throw new Error(r.status);
     const files=(await r.json()).files||{}, parts=[];
     for(const name of ['f.bin','f-2.bin']){
       if(name==='f-2.bin'&&!files[name])break;
       const t=await text(files[name]);if(!t)throw new Error('vacía');
-      parts.push(await decBuf(unb64(t).buffer));
+      const bytes=unb64(t).buffer;
+      parts.push(await decBuf(bytes));
+      if(guardarCifrada&&name==='f.bin'&&!files['f-2.bin'])void guardarCifrada(bytes);
     }
     return cachePhoto(id,new Blob(parts,{type:type||'image/jpeg'}));
   }
@@ -101,6 +106,7 @@ const GG=(()=>{
     }
     return cachePhoto(id,new Blob(parts,{type}));
   }
+  const removePhoto=id=>PV_MODE?Promise.resolve():fetch(`https://api.github.com/gists/${id}`,{method:'DELETE',headers:H()});
   const files=async()=>Object.keys((await gist()).files||{});
-  return window.__GG={on,files,pull,push,update,pending,retry,ok,merge,shrink,newPhoto,photo,media,attachmentText:url=>attachmentTexts.get(url)};
+  return window.__GG={on,files,pull,push,update,pending,retry,ok,merge,shrink,newPhoto,removePhoto,photo,media,attachmentText:url=>attachmentTexts.get(url)};
 })();

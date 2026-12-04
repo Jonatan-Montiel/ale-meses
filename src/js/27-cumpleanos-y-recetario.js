@@ -30,21 +30,24 @@
 })();
 
 /* ====== Te extraño ====== */
+let indexExtrano=()=>[];
 (function(){
   const $=id=>document.getElementById(id), btn=$('exBtn'), info=$('exInfo');
-  const S=SHARED('extrano.bin','e','extrano-cache',400,render);
+  const S=SHARED('extrano.bin','e','extrano-cache',400,()=>{render();window.dispatchEvent(new Event('historial-extrano'))});
+  indexExtrano=()=>S.all().filter(x=>x&&!x.x&&NEWER(x,'rex'));
   const me=()=>VIEWER(), other=()=>me()==='yo'?'ella':'yo', nm=w=>w==='yo'?C.yo:C.ella;
   const mon=()=>{const d=MXD();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d};
   const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'hace un momento':m<60?'hace '+m+' min':m<1440?'hace '+Math.round(m/60)+' h':'el '+fmtDia(t)};
   function render(){
-    const live=S.all().filter(x=>!x.x&&NEWER(x,'rex')), w0=mon().getTime(), wk=live.filter(x=>MXD(x.a).getTime()>=w0);
+    const live=indexExtrano(), w0=mon().getTime(), wk=live.filter(x=>MXD(x.a).getTime()>=w0);
     const n=w=>wk.filter(x=>x.w===w).length, last=live.sort((a,b)=>b.a-a.a)[0];
     $('exLbl').textContent='Toca para decirle a '+nm(other())+' que '+(other()==='yo'?'lo':'la')+' extrañas';
     info.innerHTML=`<div class="ex-cnt"><div><b>${n('ella')}</b><span>${esc(C.ella)}</span></div><div><b>${n('yo')}</b><span>${esc(C.yo)}</span></div></div><div class="ex-l">esta semana${last?'. La última vez: '+esc(nm(last.w))+', '+ago(last.a):''}</div>`;
   }
-  btn.onclick=()=>{S.add({id:UID(),w:me(),a:Date.now(),u:Date.now()});burst(14);btn.classList.remove('pop');void btn.offsetWidth;btn.classList.add('pop');
+  btn.disabled=PV_MODE;
+  btn.onclick=()=>{if(PV_MODE)return;S.add({id:UID(),w:me(),a:Date.now(),u:Date.now()});burst(14);btn.classList.remove('pop');void btn.offsetWidth;btn.classList.add('pop');
     avisar(`🥺 ${C.ella} te extraña`,'extrano')};
-  try{if(window.AndroidApp&&AndroidApp.takeExtrano){const n=AndroidApp.takeExtrano();for(let i=0;i<n;i++)S.add({id:UID(),w:me(),a:Date.now()-i,u:Date.now()-i})}}catch(e){}
+  try{if(!PV_MODE&&window.AndroidApp&&AndroidApp.takeExtrano){const n=AndroidApp.takeExtrano();for(let i=0;i<n;i++)S.add({id:UID(),w:me(),a:Date.now()-i,u:Date.now()-i})}}catch(e){}
   render(); everyVis(render,60000);
 })();
 

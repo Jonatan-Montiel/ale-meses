@@ -75,8 +75,7 @@ let indexChat=()=>[];
   }
   function state(m){
     if(!months.has(m)){
-      let saved={};
-      try{saved=JSON.parse(localStorage.getItem(cache(m)))||{}}catch(e){}
+      const saved=leerCacheLocal(cache(m))||{};
       const items=normalize(saved.m);
       const ids=new Set(items.map(x=>x.id));
       const pending=new Map((!editable||!Array.isArray(saved.pending)?[]:saved.pending)
@@ -483,7 +482,8 @@ let indexChat=()=>[];
     const m=earlier();if(!m||paging)return false;
     paging=true;info='Cargando mensajes anteriores…';paint();
     try{
-      await fetchMonth(m);shown.add(m);info='';paint('older');return true;
+      try{await fetchMonth(m)}catch(e){if(!state(m).items.length)throw e}
+      shown.add(m);info='';paint('older');return true;
     }catch(e){info='No se pudieron cargar los mensajes anteriores';return false}
     finally{paging=false;paint()}
   }
@@ -659,20 +659,18 @@ let indexChat=()=>[];
     }
   }
   showRecent();
-  if(editable){
-    try{
-      for(const k of Object.keys(localStorage)){
-        if(!k.startsWith('chat-cache-'))continue;
-        const m=k.slice(11);
-        if(!pattern.test(m))continue;
-        const s=state(m);if(s.items.length)available.add(m);
-        if(s.pending.size){
-          GG.pending(file(m),()=>queue(m),1800);
-          if(localStorage.getItem('gg-pend:'+file(m))!=='1')setTimeout(()=>queue(m),1800);
-        }
+  try{
+    for(const k of Object.keys(localStorage)){
+      if(!k.startsWith('chat-cache-'))continue;
+      const m=k.slice(11);
+      if(!pattern.test(m))continue;
+      const s=state(m);if(s.items.length)available.add(m);
+      if(editable&&s.pending.size){
+        GG.pending(file(m),()=>queue(m),1800);
+        if(localStorage.getItem('gg-pend:'+file(m))!=='1')setTimeout(()=>queue(m),1800);
       }
-    }catch(e){}
-  }
+    }
+  }catch(e){}
   paint();checkActive();
   const visibility=new MutationObserver(checkActive);
   for(const el of [sec,document.body,document.getElementById('hoyOv')])if(el)visibility.observe(el,{attributes:true,attributeFilter:['class','hidden','style']});

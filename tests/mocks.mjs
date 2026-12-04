@@ -1,11 +1,12 @@
 const cors = {
   'access-control-allow-origin': '*',
-  'access-control-allow-methods': 'GET, POST, PATCH, DELETE, OPTIONS',
+  'access-control-allow-methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
 };
 
 export async function installMocks(page, origin, preview, errors) {
   const gists = new Map([['gmain', new Map()]]);
   let nextId = 0;
+  const repo = { published: null };
 
   function gist(id) {
     const files = [...gists.get(id)].map(([name, content]) => [name, {
@@ -28,7 +29,9 @@ export async function installMocks(page, origin, preview, errors) {
     if (url.origin === origin || ['data:', 'blob:'].includes(url.protocol)) {
       return request.continue();
     }
-    if (!isGist && !isRawGist && !isNtfy) return request.abort('blockedbyclient');
+    const isEditor = url.hostname === 'api.github.com' && url.pathname === '/repos/mock/humo/contents/data.bin'
+      && !request.headers().accept?.includes('raw+json');
+    if (!isGist && !isRawGist && !isNtfy && !isEditor) return request.abort('blockedbyclient');
 
     const headers = {
       ...cors,
@@ -42,6 +45,12 @@ export async function installMocks(page, origin, preview, errors) {
     }
     if (method === 'OPTIONS') {
       return request.respond({ status: 204, headers });
+    }
+    if (isEditor) {
+      if (method === 'PUT') repo.published = JSON.parse(await request.fetchPostData()).content;
+      return request.respond({
+        status: 200, headers, contentType: 'application/json', body: JSON.stringify({ sha: 'sha-humo' }),
+      });
     }
     if (isNtfy) return request.respond({ status: 200, headers, body: '' });
     if (isRawGist) {
@@ -87,4 +96,5 @@ export async function installMocks(page, origin, preview, errors) {
       if (!request.isInterceptResolutionHandled()) await request.abort().catch(() => {});
     }
   });
+  return { gists, repo };
 }

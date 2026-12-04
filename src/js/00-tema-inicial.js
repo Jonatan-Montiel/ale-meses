@@ -21,13 +21,19 @@ const temaMotor=(()=>{
   const leer=()=>{
     try{
       const t=localStorage.getItem('tema');
-      return {t:valido(t)?t:'vino',par:localStorage.getItem('tema-par')==='1',c:color(localStorage.getItem('tema-color'))};
-    }catch(e){return {t:'vino',par:false,c:color()}}
+      return {t:valido(t)?t:'vino',hora:localStorage.getItem('tema-hora')==='1',par:localStorage.getItem('tema-par')==='1',c:color(localStorage.getItem('tema-color'))};
+    }catch(e){return {t:'vino',hora:false,par:false,c:color()}}
   };
-  function resolver({t,par},oscuro=sistema.matches){
-    if(t==='auto')return oscuro?'vino':'minimal';
-    const pareja=par&&parejas.find(p=>p.includes(t));
-    return pareja?pareja[oscuro?0:1]:t;
+  const oscuro=estado=>{
+    const hora=new Date().getHours();
+    return estado.hora?hora<7||hora>=19:sistema.matches;
+  };
+  function resolver(estado){
+    const {t,par,hora}=estado;
+    const noche=oscuro(estado);
+    if(t==='auto')return noche?'vino':'minimal';
+    const pareja=(par||hora)&&parejas.find(p=>p.includes(t));
+    return pareja?pareja[noche?0:1]:t;
   }
   const rgbHex=c=>c.slice(1).match(/../g).map(x=>parseInt(x,16)/255);
   function tono(c){
@@ -72,11 +78,11 @@ const temaMotor=(()=>{
     return {vars,barra};
   }
   let estilosPropios=[];
-  const esClaro=(t,par)=>claros.includes(t)||(t==='propio'&&par&&!sistema.matches);
+  const esClaro=(t,estado={})=>claros.includes(t)||(t==='propio'&&(estado.par||estado.hora)&&!oscuro(estado));
   function aplicar(b,estado,t=resolver(estado)){
-    const claro=esClaro(t,estado.par);
+    const claro=esClaro(t,estado);
     const propio=t==='propio'?paleta(estado.c,claro):null;
-    b.toggleAttribute('data-tema-auto',estado.t==='auto');
+    b.toggleAttribute('data-tema-auto',estado.t==='auto'||estado.hora);
     if(t==='vino')delete b.dataset.t;else b.dataset.t=t;
     b.classList.toggle('light',claro);
     if(propio){

@@ -162,3 +162,13 @@
     background:var(--superficie);border:1px solid var(--borde);border-radius:var(--radio-chip);padding:6px}
   nav a{color:var(--texto);text-decoration:none;font-size:13px;font-weight:700;padding:9px 13px;border-radius:var(--radio-chip);opacity:.8}
   nav a:active{background:var(--superficie-2)}
+
+  .lb:has(.fc:not([hidden])){padding-block:calc(48px + var(--sat,0px)) calc(12px + var(--sab,0px))}
+  .lb:has(.fc:not([hidden])) .lb-frame{flex:1 1 auto;min-height:0}
+  .lb .fc{flex:none;width:min(92vw,520px);max-height:32dvh;overflow:auto;overflow-wrap:anywhere}
+  @media (prefers-reduced-motion:reduce){
+    .lb.open,.lb-frame img.on{animation:none}
+    .lb-frame img{transition:none}
+  }
+
+  #sharedSongs .song-note{margin:8px 0;overflow-wrap:anywhere}

@@ -104,7 +104,7 @@ function abrirEstado(versionAle,{ask,askTick}){
     }
     for(const photo of GAL.items){
       add('momentos',photo,diaFotoGaleria(photo),photo.titulo||photo.pie||photo.t||'Una foto de nuestra galería',
-        photo.src?()=>fuenteFotoGaleria(photo):null);
+        photo.src||photo.own?()=>fuenteFotoGaleria(photo):null);
     }
     for(const item of datosLocales('diario-cache')){
       if(item&&NEWER(item,'rdi'))add('diario',item,item.d||item.a,item.t,item.ph?()=>GG.photo(item.ph):null);

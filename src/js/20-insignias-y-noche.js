@@ -2,7 +2,7 @@
 (function(){
   const soyElla=VIEWER()==='ella', $=id=>document.getElementById(id);
   const S=SHARED('insignias.bin','i','insignias-cache',100,render);
-  const L=k=>{try{const v=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(v)?v:[]}catch(e){return []}}, live=a=>a.filter(x=>!x.x);
+  const L=datosLocales, live=a=>a.filter(x=>!x.x);
   /* racha por persona, con el reinicio de racha incluido (viene de la sección Racha de visitas) */
   function rb(w){if(window.RACHA)return window.RACHA.best(w);const set=new Set(L('racha-cache').filter(x=>!x.x&&(w==='yo'?String(x.id).startsWith('yo:'):!String(x.id).includes(':'))).map(x=>String(x.id).replace(/^yo:/,'')));let b=0,run=0,prev=null;[...set].sort().forEach(k=>{const t=new Date(k+'T12:00:00');run=prev&&(t-prev)/864e5<1.5?run+1:1;b=Math.max(b,run);prev=t});return b}
   function counts(){

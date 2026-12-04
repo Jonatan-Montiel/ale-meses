@@ -1,7 +1,7 @@
 async function fuenteFotoGaleria(photo){
-  if(!photo.src)return '';
+  if(photo.own&&!photo.src)return GAL.loadPhoto?.(photo.id)||'';
   const state=repoPhotoStates.get(photo.src);
-  return state?state.url||'':photo.src;
+  return state?state.url||await loadRepoPhoto(photo.src)||'':photo.src||'';
 }
 
 /* ====== Foto del día para el widget de Ale ====== */
@@ -62,6 +62,8 @@ async function fuenteFotoGaleria(photo){
   }
   window.addEventListener('unlocked',push);
   window.addEventListener('foto-lista',push);
+  window.addEventListener('indice-fotos',push);
+  window.addEventListener('online',()=>setTimeout(push,0));
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)push()});
   pollVisible(push,30000);
   push();

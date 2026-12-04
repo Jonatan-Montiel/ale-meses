@@ -125,17 +125,39 @@
   const urls={};
   const seen=()=>{try{return +(localStorage.getItem('dw-visto')||0)}catch(e){return 0}};
   function render(){
-    const L=S.all().filter(y=>!y.x).sort((a,b)=>b.a-a.a), g=$('dwG'), sn=seen(); g.innerHTML='';
+    const sn=seen(), live=S.all().filter(y=>!y.x);
+    const n=live.filter(y=>y.w===oth&&y.a>sn).length;
+    PEND.set('dibujo',{n,t:n===1?'🎨 '+nm(oth)+' te mandó un dibujito':'🎨 '+nm(oth)+' te mandó '+n+' dibujitos',go:()=>GOTO('pizarra')});
+    if(!sectionActive(sec)){LAZY('pizarra',render);return}
+    const L=live.sort((a,b)=>b.a-a.a), g=$('dwG'); g.innerHTML='';
     if(!L.length)g.innerHTML='<div class="kb-empty" style="grid-column:1/-1">todavía no hay dibujitos</div>';
     L.slice(0,20).forEach(y=>{const f=document.createElement('figure');if(y.w===oth&&y.a>sn)f.className='new';f.innerHTML=`<img loading="lazy" decoding="async" alt="Foto compartida"><figcaption>${y.w===me?'Tú':esc(nm(y.w))} el ${fmtDia(y.a)}</figcaption>`;
       loadPhotoInto(f.querySelector('img'),async()=>urls[y.g]||(urls[y.g]=await GG.photo(y.g)));
       if(y.w===me){const d=document.createElement('button');d.className='x';buttonIcon(d,'trash','Borrar');d.onclick=()=>{confirmAction(d,'Borrar para los dos',()=>deleteSharedItem(S,y.id))};f.append(d)}
       if(window.SHARE){const sb=SHARE.btn('📤',async()=>{const src=urls[y.g]||(urls[y.g]=await GG.photo(y.g));SHARE.blob(await SHARE.photos([src],'🎨 Un dibujito de '+(y.w==='yo'?C.yo:C.ella)))});sb.style.cssText='position:absolute;top:4px;left:4px;padding:3px 8px;font-size:12px';f.append(sb)}
       g.append(f)});
-    const n=L.filter(y=>y.w===oth&&y.a>sn).length;
-    PEND.set('dibujo',{n,t:n===1?'🎨 '+nm(oth)+' te mandó un dibujito':'🎨 '+nm(oth)+' te mandó '+n+' dibujitos',go:()=>GOTO('pizarra')});
   }
-  new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting&&!document.body.classList.contains('locked'))setTimeout(()=>{try{localStorage.setItem('dw-visto',String(Date.now()))}catch(_){}render()},4000)}),{threshold:.3}).observe($('dwG'));
+  if(!PV_MODE){
+    let readTimer, inView=false;
+    const canRead=()=>inView&&!document.hidden&&sectionActive(sec)&&!document.body.classList.contains('locked');
+    function markWhenVisible(){
+      clearTimeout(readTimer);
+      if(!canRead())return;
+      readTimer=setTimeout(()=>{
+        if(!canRead())return;
+        const sn=seen();
+        if(!S.all().some(y=>!y.x&&y.w===oth&&y.a>sn))return;
+        try{localStorage.setItem('dw-visto',String(Date.now()))}catch(_){}
+        render();
+      },4000);
+    }
+    new IntersectionObserver(([entry])=>{
+      inView=entry.isIntersecting;
+      markWhenVisible();
+    },{threshold:.3}).observe($('dwG'));
+    window.addEventListener('unlocked',markWhenVisible);
+    document.addEventListener('visibilitychange',markWhenVisible);
+  }
   render();
 })();
 

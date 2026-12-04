@@ -594,9 +594,9 @@ function initEditor(){
           try{
             const {name,out,files,media,missing}=await makeBackup(K,t=>{msg.textContent=t});
             const missingNote=missing===1?' No se pudo bajar 1 adjunto.':` No se pudieron bajar ${missing} adjuntos.`;
-            if(window.AndroidApp){if(AndroidApp.saveFile){const where=AndroidApp.saveFile(name,out);D.ultimoRespaldo=manualBackupAt=Date.now();markDirty();msg.textContent=where?`Listo: se guardó en ${where} (${Math.round(out.length/1024)} KB).${missing?missingNote:''} Súbelo a tu Drive.`:'No se pudo guardar el archivo.';msg.className='ed-note '+(where?'ok':'bad');return}msg.innerHTML='Actualiza la app para respaldar desde aquí, o abre el editor en el navegador.';msg.className='ed-note bad';return}
-            const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out],{type:'application/json'}));a.download=name;document.content.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
-            D.ultimoRespaldo=manualBackupAt=Date.now();markDirty();
+            if(window.AndroidApp){if(AndroidApp.saveFile){const where=AndroidApp.saveFile(name,out);if(where){rememberManualBackup(D);markDirty()}msg.textContent=where?`Listo: se guardó en ${where} (${Math.round(out.length/1024)} KB).${missing?missingNote:''} Súbelo a tu Drive.`:'No se pudo guardar el archivo.';msg.className='ed-note '+(where?'ok':'bad');return}msg.innerHTML='Actualiza la app para respaldar desde aquí, o abre el editor en el navegador.';msg.className='ed-note bad';return}
+            const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out],{type:'application/json'}));a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
+            rememberManualBackup(D);markDirty();
             msg.textContent=`Listo: ${name} (${Math.round(out.length/1024)} KB, ${Object.keys(files).length} archivos y ${Object.keys(media).length} fotos/audios).${missing?missingNote:''} Guárdalo en tu Drive o compu.`;msg.className='ed-note ok';
           }catch(e){msg.textContent='No se pudo armar el respaldo: '+e.message;msg.className='ed-note bad'}
           finally{backupBusy=download.disabled=false;window.dispatchEvent(new Event('backupchange'))}
@@ -624,7 +624,7 @@ function initEditor(){
         vdE.addEventListener('input',()=>{LS.set('gh-token-vence',vdE.value);tokBanner()});
         window.addEventListener('tokexp',()=>{try{if(D.kanban&&D.kanban.token){const hv=TOK.hdr('planes',D.kanban.token);if(hv){vdP.value=hv;if(D.kanban.vence!==hv){D.kanban.vence=hv;markDirty()}}}
           const he=TOK.hdr('editor',ghToken());if(he)vdE.value=he}catch(e){}},{signal:contentEvents.signal});
-        content.append(section(sec.t,[
+        const respaldo=section(sec.t,[
           h('div',{class:'ed-note',html:'Descarga en un archivo <b>todo</b> lo de la página: notitas, audios, diario, fotos, cartas, respuestas, planes… (sigue cifrado). Hazlo de vez en cuando y guárdalo en tu Drive o compu.'}),
           download,backupReview(),last,msg,
           h('div',{class:'ed-flab',style:'margin-top:14px'},'Vencimiento de tus tokens'),
@@ -632,7 +632,9 @@ function initEditor(){
           h('button',{class:'ed-btn',onclick:tokens},'Revisar tokens'),tmsg,
           h('div',{class:'ed-note'},'Si GitHub deja leer la fecha, se llena sola; si no, escríbela aquí. Te avisamos 30, 7 y 1 día antes (y si ya venció).'),
           h('label',{class:'ed-lab'},h('span',null,'«Planes Ale» (el que usa '+(D.ella||'Ale')+' para guardar planes y fotos) vence'),vdP),
-          h('label',{class:'ed-lab'},h('span',null,'«Editor app Ale» (el de este editor) vence'),vdE)]));
+          h('label',{class:'ed-lab'},h('span',null,'«Editor app Ale» (el de este editor) vence'),vdE)]);
+        respaldo.id='ed-respaldo';
+        content.append(respaldo);
         return;
       }
       if(sec.special==='reset'){
@@ -1120,7 +1122,16 @@ function initEditor(){
       setTimeout(()=>location.reload(),900);
     }catch(e){say('No se pudo publicar: '+e.message+'.','bad');endPublishing()}
   }
-  try{if(sessionStorage.getItem('ed-open')==='1')openPanel(true)}catch(e){}
+  if(new URLSearchParams(location.search).get('panel')==='respaldo'){
+    window.addEventListener('unlocked',()=>{
+      openPanel(true);
+      const section=document.getElementById('ed-respaldo');
+      const heading=section?.querySelector('.ed-sec-h');
+      if(heading&&!section.classList.contains('open'))heading.click();
+      section?.scrollIntoView({block:'start',behavior:'instant'});
+      heading?.focus({preventScroll:true});
+    },{once:true});
+  }else try{if(sessionStorage.getItem('ed-open')==='1')openPanel(true)}catch(e){}
   try{const bk=sessionStorage.getItem('ed-sec-back'); if(bk){sessionStorage.removeItem('ed-sec-back');setTimeout(()=>{try{window.GOTO&&GOTO(bk)}catch(e){}},700)}}catch(e){}
   if(!ghRepo()) say('Abre «Conexión con GitHub» para conectar tu repositorio.');
 }

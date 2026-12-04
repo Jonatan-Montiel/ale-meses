@@ -124,41 +124,105 @@
   render(); everyVis(render,60000);
 })();
 
-/* ====== Comentarios y ❤️ en las fotos del carrusel ====== */
+/* ====== Comentarios y corazones en Momentos ====== */
 (function(){
-  const box=document.getElementById('fcBox'), me=VIEWER(), oth=me==='yo'?'ella':'yo', nm=w=>w==='yo'?C.yo:C.ella;
-  if(!box)return; if(!(C.kanban&&C.kanban.gist)){box.remove();return}
+  const box=document.getElementById('fcBox'), home=box?.parentNode, anchor=box?.nextSibling;
+  if(!box)return;
+  const viewing=()=>lb.classList.contains('open');
+  const curId=()=>viewing()?lbOpenId:GAL.items[carIdx]?.id;
+  const other=()=>VIEWER()==='yo'?'ella':'yo', nm=w=>w==='yo'?C.yo:C.ella;
+  const visible=w=>C.ocultas?.momentos!=='dos'&&(w!=='ella'||C.ocultas?.momentos!=='ella');
+  const canWrite=()=>!PV_MODE&&GG.on&&visible(VIEWER());
+  const notify=txt=>{if(visible(other()))avisar(txt,'fotocom')};
   const S=SHARED('fotocom.bin','c','fotocom-cache',800,()=>{render();badges();pending()});
-  const curId=()=>{const it=GAL.items[carIdx];return it&&it.id};
   const of=f=>S.all().filter(x=>!x.x&&x.f===f);
-  const seen=()=>{try{return +(localStorage.getItem('fc-visto')||0)}catch(e){return 0}};
+  const seen=()=>+LS.get('fc-visto')||0;
+  const stamp=x=>Math.max(Date.now(),(+x?.u||0)+1);
   let lastF=null;
   function render(){
-    const f=curId(); if(!f){box.hidden=true;return} box.hidden=false;
-    const keep=lastF===f?(box.querySelector('input')||{}).value||'':''; lastF=f;
-    const L=of(f), likes=L.filter(x=>x.k==='lk'&&x.on), mineLk=likes.find(x=>x.w===me), coms=L.filter(x=>x.k==='c').sort((a,b)=>a.a-b.a);
-    const who=likes.length===2?'a los dos les encanta':likes.length?(mineLk?'te encanta':'a '+nm(oth)+' le encanta'):'';
-    box.innerHTML=`<div class="fc-top"><button class="fc-lk ${mineLk?'on':''}" aria-label="${mineLk?'Quitar Me gusta':'Dar Me gusta'}" aria-pressed="${!!mineLk}">${mineLk?'❤️':'🤍'} ${likes.length||''}</button><span class="fc-t">${esc(who||'¿qué te recuerda esta foto?')}</span></div><div class="fc-l"></div><form class="fc-f" autocomplete="off"><input class="pq-in" maxlength="200" placeholder="Escribe un comentario…"><button aria-label="Enviar"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 4 18 8-18 8 4-8-4-8Zm4 8h14"/></svg></button></form>`;
-    box.querySelector('input').value=keep;
-    const l=box.querySelector('.fc-l');
-    coms.forEach(x=>{const d=document.createElement('div');d.className='fc-c';d.innerHTML=`<b>${esc(nm(x.w))}</b>${esc(x.t)}`;
-      if(x.w===me){const b=document.createElement('button');b.className='x';buttonIcon(b,'trash','Borrar');b.onclick=()=>{confirmAction(b,'Borrar para los dos',()=>deleteSharedItem(S,x.id))};d.prepend(b)}
-      l.append(d)});
-    if(!coms.length)l.remove();
-    box.querySelector('.fc-lk').onclick=()=>{const id='lk:'+f+':'+me,ex=S.all().find(x=>x.id===id);const on=!(ex&&ex.on);
-      if(ex){ex.on=on;ex.x=0;ex.u=Date.now();S.save()}else S.add({id,k:'lk',f,w:me,on:true,a:Date.now(),u:Date.now()});
-      if(on){burst(8);avisar(`❤️ A ${C.ella} le encantó una foto del carrusel`,'fotocom')}};
-    box.querySelector('form').onsubmit=e=>{e.preventDefault();const i=box.querySelector('input'),t=i.value.trim();if(!t)return;i.value='';
-      S.add({id:UID(),k:'c',f,w:me,t,a:Date.now(),u:Date.now()});avisar(`💬 ${C.ella} comentó una foto del carrusel: “${t.slice(0,80)}”`,'fotocom');burst(6)};
+    const f=curId();
+    box.hidden=!f||!visible(VIEWER())||(!GG.on&&!of(f).length);
+    if(box.hidden)return;
+    const me=VIEWER(), writable=canWrite();
+    const previous=lastF===f?box.querySelector('input'):null;
+    const draft=previous&&previous.value!==previous.defaultValue?previous.value:null;
+    lastF=f;
+    const items=of(f), likes=items.filter(x=>x.k==='lk'&&x.on);
+    const mine=likes.some(x=>x.w===me), comments=items.filter(x=>x.k==='c').sort((a,b)=>a.a-b.a);
+    const ownComment=comments.find(x=>x.id==='c:'+f+':'+me)||comments.filter(x=>x.w===me).at(-1);
+    const heart=h(writable?'button':'span',{class:'fc-lk'+(mine?' on':''),type:writable?'button':null,
+      'aria-label':writable?(mine?'Quitar corazón':'Dar corazón'):'Corazones',
+      'aria-pressed':writable?String(mine):null},(mine||likes.length?'❤️':'🤍')+(likes.length?' '+likes.length:''));
+    box.replaceChildren(h('div',{class:'fc-top'},heart,h('span',{class:'fc-t'},'¿Qué te recuerda esta foto?')));
+    if(comments.length)box.append(h('div',{class:'fc-l'},comments.map(x=>{
+      const row=h('div',{class:'fc-c'},h('b',null,nm(x.w)),x.t);
+      if(writable&&x.w===me){
+        const remove=h('button',{class:'x',type:'button'});
+        buttonIcon(remove,'trash','Borrar comentario');
+        remove.onclick=()=>confirmAction(remove,'Borrar para los dos',()=>{
+          if(canWrite()&&x.w===VIEWER())deleteSharedItem(S,x.id);
+        });
+        row.prepend(remove);
+      }
+      return row;
+    })));
+    if(!writable)return;
+    heart.onclick=()=>{
+      if(!canWrite()||VIEWER()!==me||curId()!==f)return;
+      const id='lk:'+f+':'+me, old=S.all().find(x=>x.id===id), on=!(old&&!old.x&&old.on), u=stamp(old);
+      if(old){Object.assign(old,{on,x:0,u});S.save()}
+      else S.add({id,k:'lk',f,w:me,on,a:u,u});
+      if(on)notify('❤️ Le encantó una foto');
+      box.querySelector('button')?.focus({preventScroll:true});
+    };
+    const input=h('input',{class:'pq-in',maxlength:'140','aria-label':'Comentario de la foto',
+      placeholder:'Deja un comentario…',required:true});
+    input.defaultValue=ownComment?.t||'';
+    if(draft!==null)input.value=draft;
+    const form=h('form',{class:'fc-f',autocomplete:'off'},input,
+      h('button',{type:'submit','aria-label':ownComment?'Actualizar comentario':'Enviar comentario'},'✓'));
+    form.onsubmit=e=>{
+      e.preventDefault();
+      if(!canWrite()||VIEWER()!==me||curId()!==f)return;
+      const t=input.value.trim();
+      if(!t||t.length>140||t===ownComment?.t)return;
+      const id=ownComment?.id||'c:'+f+':'+me, old=S.all().find(x=>x.id===id), u=stamp(old);
+      input.defaultValue=t;
+      if(old){Object.assign(old,{t,x:0,u});S.save()}
+      else S.add({id,k:'c',f,w:me,t,a:u,u});
+      notify('💬 Comentó una foto');
+      box.querySelector('input')?.focus({preventScroll:true});
+    };
+    box.append(form);
   }
   function badges(){document.querySelectorAll('#car .slide').forEach(s=>{const id=s.dataset.id;let b=s.querySelector('.fc-n');const L=id?of(id):[];
     const n=L.filter(x=>x.k==='c').length, lk=L.filter(x=>x.k==='lk'&&x.on).length;
     if(!n&&!lk){if(b)b.remove();return} if(!b){b=document.createElement('span');b.className='fc-n';s.append(b)} b.textContent=(lk?'❤️'+(lk>1?lk:''):'')+(n?' 💬'+n:'')})}
-  function pending(){const sn=seen(),U=S.all().filter(x=>!x.x&&x.k==='c'&&x.w===oth&&x.a>sn).sort((a,b)=>b.a-a.a);
-    PEND.set('fotocom',{n:U.length,t:U.length===1?'💬 '+nm(oth)+' comentó una foto':'💬 '+nm(oth)+' dejó '+U.length+' comentarios en fotos',go:()=>{if(U[0])goPhoto(U[0].f);else GOTO('momentos')}})}
-  function goPhoto(f){GOTO('momentos');setTimeout(()=>{const i=GAL.items.findIndex(x=>x.id===f);if(i>=0)document.getElementById('car').scrollTo({left:i*carStep(),behavior:'smooth'})},500)}
-  window.addEventListener('carmove',()=>{if(curId()!==lastF)render();setTimeout(badges,50)});
-  new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting&&!document.body.classList.contains('locked'))setTimeout(()=>{try{localStorage.setItem('fc-visto',String(Date.now()))}catch(_){}pending()},2000)}),{threshold:.4}).observe(box);
-  render(); setTimeout(badges,800); pending();
+  function pending(){
+    const unseen=visible(VIEWER())?S.all().filter(x=>!x.x&&x.k==='c'&&x.w===other()&&(x.u||x.a)>seen()).sort((a,b)=>(b.u||b.a)-(a.u||a.a)):[];
+    PEND.set('fotocom',{n:unseen.length,t:unseen.length===1?'💬 Tienes un comentario en una foto':'💬 Tienes '+unseen.length+' comentarios en fotos',go:()=>{
+      GOTO('momentos');
+      const i=GAL.items.findIndex(x=>x.id===unseen[0]?.f);
+      if(i>=0&&galMounted)openLB(i,false);
+    }});
+  }
+  window.addEventListener('carmove',()=>{if(curId()!==lastF)render();badges()});
+  window.addEventListener('visor-foto',()=>{
+    if(viewing()&&box.parentNode!==lb)lb.append(box);
+    if(!viewing()&&box.parentNode!==home)home.insertBefore(box,anchor);
+    if(curId()!==lastF)render();
+  });
+  window.addEventListener('viewerchange',()=>{lastF=null;render();pending()});
+  if(!PV_MODE){
+    let seenTimer;
+    new IntersectionObserver(([entry])=>{
+      clearTimeout(seenTimer);
+      if(entry.isIntersecting&&!document.body.classList.contains('locked'))seenTimer=setTimeout(()=>{
+        if(document.hidden||document.body.classList.contains('locked'))return;
+        LS.set('fc-visto',String(Date.now()));
+        pending();
+      },2000);
+    },{threshold:.4}).observe(box);
+  }
+  render();badges();pending();
 })();
-

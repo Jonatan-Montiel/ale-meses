@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { createHash, webcrypto } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -155,7 +155,7 @@ async function runScenario(browser, origin, key, scenario) {
     // Las peticiones de la página deben pasar por la intercepción aunque se registre el worker.
     await page.setBypassServiceWorker(true);
     await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
-    await installMocks(page, origin, scenario.preview, errors);
+    const { gists, repo: githubRepo } = await installMocks(page, origin, scenario.preview, errors);
     await page.evaluateOnNewDocument(({ theme, identifyJon, name }, event) => {
       localStorage.setItem('tema', theme);
       if (identifyJon) localStorage.setItem('yo-soy', 'yo');
@@ -172,6 +172,22 @@ async function runScenario(browser, origin, key, scenario) {
       if (name === 'editar') {
         localStorage.setItem('gh-repo', JSON.stringify({ owner: 'mock', repo: 'humo', branch: 'main' }));
         localStorage.setItem('gh-token', 'tok-editor-prueba');
+        navigator.mediaDevices.getUserMedia = async () => ({ getTracks: () => [{ stop() {} }] });
+        window.MediaRecorder = class {
+          static isTypeSupported(type) { return type === 'audio/webm'; }
+          constructor(_stream, { mimeType }) {
+            this.mimeType = mimeType;
+            this.state = 'inactive';
+          }
+          start() { this.state = 'recording'; }
+          stop() {
+            this.state = 'inactive';
+            queueMicrotask(() => {
+              this.ondataavailable({ data: new Blob(['audio sintético'], { type: this.mimeType }) });
+              this.onstop();
+            });
+          }
+        };
       }
     }, scenario, memory);
     await page.goto(`${origin}/index.html${scenario.query}#k=${key}`, { waitUntil: 'domcontentloaded' });
@@ -346,6 +362,51 @@ async function runScenario(browser, origin, key, scenario) {
     await page.$eval('nav.tabbar button[data-k="inicio"]', button => button.click());
     await page.waitForNetworkIdle({ idleTime: 300, timeout: 8000, concurrency: idleSlack });
     await page.screenshot({ path: join(output, `${scenario.name}-inicio.png`) });
+    if (scenario.name === 'editar') {
+      step = 'grabar y publicar la nota de voz de un mensaje programado';
+      const save = '.ed-panel.open .ed-save';
+      await page.$eval('nav.tabbar .tab-ed', button => button.click());
+      const recorder = await page.evaluateHandle(() => {
+        const heading = [...document.querySelectorAll('.ed-panel .ed-sec-h')]
+          .find(button => button.firstElementChild.textContent === 'Programados');
+        heading.click();
+        return heading.closest('.ed-sec').querySelector('.ed-card .voice-note-editor');
+      });
+      const voice = recorder.asElement();
+      assert.ok(voice, 'Falta el grabador del mensaje programado');
+      await voice.$eval('button::-p-text(Grabar nota de voz)', button => button.click());
+      await voice.waitForSelector('button::-p-text(Detener grabación)');
+      assert.equal(await page.$eval(save, button => button.disabled), true);
+      await voice.$eval('button::-p-text(Detener grabación)', button => button.click());
+      const attach = await voice.waitForSelector('button::-p-text(Adjuntar nota)', { visible: true });
+      await attach.evaluate(button => button.click());
+      await page.waitForFunction(selector => document.querySelector(selector)?.disabled === false, {}, save);
+      assert.equal(await voice.$eval(':scope > [role="status"]', status => status.textContent), 'Nota adjunta');
+
+      await page.$eval(save, button => button.click());
+      const dialog = await page.waitForSelector('.ed-publish[open]');
+      await dialog.$eval('.confirm-actions .btn:not(.alt)', button => button.click());
+      await page.waitForFunction(() => document.querySelector('.ed-panel .ed-status')
+        ?.textContent.startsWith('¡Publicado!'));
+      assert.ok(githubRepo.published, 'Falta el contenido cifrado publicado');
+      const cipher = await webcrypto.subtle.importKey(
+        'raw', Buffer.from(key, 'base64url'), 'AES-GCM', false, ['decrypt'],
+      );
+      async function decrypt(encoded) {
+        const bytes = Buffer.from(encoded, 'base64');
+        const decoded = await webcrypto.subtle.decrypt(
+          { name: 'AES-GCM', iv: bytes.subarray(0, 12) }, cipher, bytes.subarray(12),
+        );
+        return Buffer.from(decoded).toString();
+      }
+      const content = JSON.parse(await decrypt(githubRepo.published));
+      const note = content.programados.find(item => item.id === 'mensaje-publicado')?.voz;
+      assert.match(note?.g || '', /^[0-9a-f]{32}$/);
+      assert.equal(note.mt, 'audio/webm');
+      const attachment = gists.get(note.g)?.get('f.bin');
+      assert.ok(attachment, 'Falta el adjunto en el gist');
+      assert.equal(await decrypt(attachment), 'audio sintético');
+    }
     if (scenario.preview) {
       step = 'hojas de solo lectura en vista previa';
       assert.equal(await page.$('.ver-estado, #estado-app, #recuerdo-hoja, .ed-save, .ed-publish'), null);

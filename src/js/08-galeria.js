@@ -13,6 +13,46 @@ function actualizarCacheGaleria(){
   const repo=GAL.items.filter(it=>!it.own).reverse();
   fotosSinRed.conservar([...subidas,...repo].map(it=>it.id));
 }
+if(!PV_MODE){
+  let enCurso=false, interrumpida=false, reiniciar=false, refrescando=null;
+  const detenida=()=>interrumpida||navigator.onLine===false||cacheCerrada;
+  const descargar=async()=>{
+    await GAL.ready;
+    const fotos=new Map(GAL.items.map(it=>[it.id,it]));
+    const cola=fotosSinRed.idsRecientes();
+    async function descargarFaltantes(){
+      while(cola.length&&!detenida()){
+        const id=cola.shift(), foto=fotos.get(id);
+        if(!foto||await fotosSinRed.get(id)||detenida())continue;
+        if(foto.own)await GAL.loadPhoto(id,true);
+        else if(repoPhotoStates.has(foto.src))await loadRepoPhoto(foto.src);
+      }
+    }
+    await Promise.allSettled([descargarFaltantes(),descargarFaltantes()]);
+  };
+  const iniciar=()=>{
+    if(refrescando||navigator.onLine===false||cacheCerrada)return;
+    if(enCurso){reiniciar=interrumpida;return}
+    enCurso=true;
+    interrumpida=false;
+    descargar().catch(()=>{}).finally(()=>{
+      enCurso=false;
+      if(reiniciar){reiniciar=false;iniciar()}
+    });
+  };
+  window.addEventListener('offline',()=>{interrumpida=true});
+  window.addEventListener('online',async()=>{
+    const pendiente=refrescando=Promise.resolve(GAL.refresh?.(true));
+    await pendiente;
+    if(refrescando!==pendiente)return;
+    refrescando=null;
+    iniciar();
+  });
+  setTimeout(()=>{
+    if(window.requestIdleCallback)window.requestIdleCallback(iniciar,{timeout:2000});
+    else iniciar();
+  },Math.max(0,8000-(performance.now()-ARRANQUE_INICIO)));
+}
 /* las fotos llegan después de abrir (se descifran en segundo plano): cambia el marcador por la foto real donde se use */
 {let rz=null;window.__fotoSwap=(ph,u)=>{if(!u||u===ph)return;
   PHOTOS.forEach((x,k)=>{if(x===ph)PHOTOS[k]=u});(C.fotos||[]).forEach((x,k)=>{if(x===ph)C.fotos[k]=u});
@@ -28,9 +68,10 @@ lb.innerHTML=`<button class="lb-close" aria-label="Cerrar">×</button><div class
 <div class="lb-bar"><button id="lbPrev" aria-label="Anterior">‹</button><div class="lb-count"></div><button id="lbNext" aria-label="Siguiente">›</button></div>`;
 document.body.appendChild(lb);
 const frame=lb.querySelector('.lb-frame'), dots=lb.querySelector('.dots');
-let cur=0, timer=null, carIdx=0;
+let cur=0, timer=null, carIdx=0, galMounted=false;
 function galShown(){return GAL.items.filter(x=>x.src)}
 function galRender(keep){
+  if(!galMounted)return;
   const sl=car.scrollLeft; car.innerHTML='';
   GAL.items.forEach((it,i)=>{
     const s=document.createElement('figure'); s.className='slide'+(i===carIdx?' on':''); s.style.setProperty('--r',tilts[i%tilts.length]+'deg'); if(it.id)s.dataset.id=it.id;
@@ -43,15 +84,17 @@ function galRender(keep){
     if(GAL.canEdit){const d=document.createElement('button');d.className='del';buttonIcon(d,'trash','Borrar foto');
       d.onclick=e=>{e.stopPropagation();confirmAction(d,'Quitar foto',()=>{GAL.remove(it.id)})};s.append(d)}
     if(it.src)keyboardClick(ph.querySelector('img'),'Ampliar foto '+(i+1));
-    s.addEventListener('click',()=>{const k=galShown().indexOf(it);if(k>=0)openLB(k,false)});
+    s.addEventListener('click',()=>openLB(i,false));
+    if(it.own&&!it.src)alAcercarseFoto(s,()=>GAL.loadPhoto?.(it.id));
     car.appendChild(s);
   });
   carPad(); if(keep)car.scrollLeft=sl;
   frame.innerHTML=''; dots.innerHTML='';
-  const sh=galShown();
+  const sh=GAL.items;
   sh.forEach(it=>{const im=new Image();im.dataset.s=it.src;im.alt='Foto de un momento';im.decoding='async';frame.appendChild(im)});
   if(sh.length<=20)sh.forEach(()=>dots.appendChild(document.createElement('i')));
   if(lb.classList.contains('open')&&sh.length){const k=lbOpenId!=null?sh.findIndex(x=>x.id===lbOpenId):-1;show(k>=0?k:Math.min(cur,sh.length-1))}
+  if(lb.classList.contains('open')&&!sh.length)closeLB();
   carCount();
 }
 let lbOpenId=null;
@@ -70,19 +113,30 @@ let lastTouch=0; ['pointerdown','touchstart','wheel'].forEach(ev=>car.addEventLi
 let carVis=false; new IntersectionObserver(es=>es.forEach(e=>carVis=e.isIntersecting),{threshold:.4}).observe(car);
 setInterval(()=>{if(carVis&&!document.hidden&&Date.now()-lastTouch>7000&&GAL.items.length>1&&!lb.classList.contains('open'))carGo(carIdx<GAL.items.length-1?carIdx+1:0)},4500);
 function show(i){
-  const shown=galShown(), n=shown.length; if(!n)return; cur=(i+n)%n;
+  const shown=GAL.items, n=shown.length; if(!n)return; cur=(i+n)%n;
   lbOpenId=shown[cur].id??null;
   const ims=frame.querySelectorAll('img');
   /* solo se cargan la foto actual y sus vecinas */
-  [cur,cur+1,cur-1].forEach(k=>{const im=ims[(k+n)%n];if(im&&!im.getAttribute('src')&&im.dataset.s)im.src=im.dataset.s});
+  [cur,cur+1,cur-1].forEach(k=>{
+    const i=(k+n)%n, im=ims[i], it=shown[i];
+    if(im&&!im.getAttribute('src')&&im.dataset.s)im.src=im.dataset.s;
+    if(it.own&&!it.src)GAL.loadPhoto?.(it.id);
+    else if(repoPhotoStates.has(it.src))void loadRepoPhoto(it.src);
+  });
   ims.forEach((im,k)=>{im.classList.remove('on');if(k===cur){void im.offsetWidth;im.classList.add('on')}});
   frame.querySelector('.photo-status')?.remove();
   if(repoPhotoStates.has(ims[cur]?.dataset.s))frame.append(repoPhotoStatus(ims[cur].dataset.s));
+  else if(!shown[cur].src){
+    const status=document.createElement('span');status.className='photo-status';
+    GAL.retryPhoto?.(shown[cur].id,status);frame.append(status);
+  }
   dots.querySelectorAll('i').forEach((d,k)=>d.classList.toggle('on',k===cur));
   lb.querySelector('.lb-count').textContent=`${cur+1} / ${n}`;
+  window.dispatchEvent(new Event('visor-foto'));
 }
 function openLB(i,auto){lb.classList.add('open');show(i);clearInterval(timer);if(auto){timer=setInterval(()=>show(cur+1),4000)}}
-function closeLB(){lb.classList.remove('open');clearInterval(timer)}
+function closeLB(){lb.classList.remove('open');clearInterval(timer);window.dispatchEvent(new Event('visor-foto'))}
+lb.addEventListener('focusin',()=>clearInterval(timer));
 lb.querySelector('.lb-close').onclick=closeLB;
 document.getElementById('lbPrev').onclick=()=>{clearInterval(timer);show(cur-1)};
 document.getElementById('lbNext').onclick=()=>{clearInterval(timer);show(cur+1)};
@@ -90,23 +144,15 @@ document.getElementById('playShow').onclick=()=>{openLB(0,true);burst(25)};
 let sx=null;
 frame.addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});
 frame.addEventListener('touchend',e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>40){clearInterval(timer);show(cur+(dx<0?1:-1))}sx=null});
-galRender();
+LAZY('momentos',()=>{galMounted=true;galRender()});
 
 /* --- Fotos que sube Ale (cada foto en su propio gist privado y cifrado) --- */
 (function(){
   const K=C.kanban||{}; if(!(K.gist&&K.token)){actualizarCacheGaleria();return}
   GAL.canEdit=true;
-  const H=()=>({Authorization:'Bearer '+K.token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'});
   const st=document.getElementById('carSt'), add=document.getElementById('carAdd'), file=document.getElementById('carFile');
   add.hidden=false;
   let idx=[];
-  const unb64=t=>Uint8Array.from(atob(t.trim()),c=>c.charCodeAt(0));
-  async function gistFile(id,name){
-    const r=await fetch(`https://api.github.com/gists/${id}?t=${Date.now()}`,{headers:H(),cache:'no-store'}); if(!r.ok)throw new Error(r.status);
-    const f=((await r.json()).files||{})[name]; if(!f)return null;
-    if(f.truncated&&f.raw_url)return await (await fetch(f.raw_url,{cache:'no-store'})).text();
-    return f.content;
-  }
   async function pullIdx(force){const o=await GG.pull('fotos.bin',force);return (o&&o.fotos)||[]}
   const merge=(a,b)=>{const m={};[...a,...b].forEach(x=>{if(x&&x.id&&(!m[x.id]||(x.u||0)>(m[x.id].u||0)))m[x.id]=x});return Object.values(m)};
   /* GET fresco + mezcla por id justo antes de escribir (así subidas simultáneas no pierden entradas) */
@@ -127,7 +173,7 @@ galRender();
     try{
       const saved=LS.get(indexKey);
       if(!saved)return null;
-      const data=JSON.parse(new TextDecoder().decode(await decBuf(unb64(saved).buffer)));
+      const data=JSON.parse(new TextDecoder().decode(await decBuf(Uint8Array.from(atob(saved.trim()),c=>c.charCodeAt(0)).buffer)));
       if(data.gist===K.gist&&Array.isArray(data.fotos))return data.fotos;
     }catch(e){}
     return null;
@@ -140,41 +186,45 @@ galRender();
     GAL.items=[...own.map(x=>({...x,own:true,src:old[x.id]||''})),...GAL.repo.filter(x=>!hid.has(x.id))];
     actualizarCacheGaleria();
     carIdx=Math.min(carIdx,Math.max(0,GAL.items.length-1));
-    galRender(true); own.forEach(x=>{if(!old[x.id])load(x.id)});
+    galRender(true);
+    window.dispatchEvent(new Event('indice-fotos'));
   }
-  let q=Promise.resolve();
-  async function loadBlob(id){
-    const imagen=async bytes=>new Blob([await decBuf(bytes)],{type:'image/jpeg'});
-    const local=await fotosSinRed.get(id);
-    if(local)try{return await imagen(local)}catch(e){}
-    if(navigator.onLine===false)return;
-    const t=await gistFile(id,'f.bin'); if(!t)throw new Error('foto vacía');
-    const bytes=unb64(t).buffer, blob=await imagen(bytes);
-    void fotosSinRed.save(id,bytes);
-    return blob;
+  function load(id,retry=false){
+    const it=GAL.items.find(x=>x.id===id);
+    if(!it||it.src)return Promise.resolve(it?.src||'');
+    const pending=photoLoads.get(id);
+    if(pending&&pending!=='failed')return pending;
+    if(pending==='failed'&&!retry)return Promise.resolve('');
+    const job=(async()=>{
+      const local=await fotosSinRed.get(id);
+      if(local)try{return URL.createObjectURL(new Blob([await decBuf(local)],{type:'image/jpeg'}))}catch(e){}
+      if(navigator.onLine===false)return '';
+      return GG.photo(id,'image/jpeg',bytes=>fotosSinRed.save(id,bytes));
+    })().catch(()=>'').then(src=>{
+      if(src)photoLoads.delete(id);else photoLoads.set(id,'failed');
+      const current=GAL.items.find(x=>x.id===id);
+      if(current){
+        current.src=src;
+        galRender(true);
+        if(src)window.dispatchEvent(new CustomEvent('foto-lista',{detail:{}}));
+      }
+      return src;
+    });
+    photoLoads.set(id,job);
+    return job;
   }
-  function load(id){
-    if(photoLoads.get(id)==='loading')return;
-    photoLoads.set(id,'loading');
-    const status=[...car.children].find(el=>el.dataset.id===id)?.querySelector('.photo-status');
-    if(status)paintPhotoStatus(status);
-    q=q.then(async()=>{try{
-      const blob=await loadBlob(id);
-      if(!blob)throw new Error('foto vacía');
-      photoLoads.delete(id);
-      const it=GAL.items.find(x=>x.id===id);
-      if(it){it.src=URL.createObjectURL(blob);galRender(true);window.dispatchEvent(new Event('foto-lista'))}
-    }catch(e){photoLoads.set(id,'failed');galRender(true)}});
-  }
+  GAL.loadPhoto=load;
   GAL.retryPhoto=(id,status)=>{
-    paintPhotoStatus(status,photoLoads.get(id)==='failed'?()=>load(id):null);
+    paintPhotoStatus(status,photoLoads.get(id)==='failed'?()=>{
+      paintPhotoStatus(status);load(id,true);
+    }:null);
   };
   GAL.remove=async id=>{
     if(PV_MODE)return;
     const isRepo=String(id).startsWith('r:');
     let x=idx.find(y=>y.id===id); if(!x){if(!isRepo)return; x={id,a:Date.now()}; idx.push(x)}
     x.x=1;x.u=Date.now(); apply();
-    try{await pushIdx();st.textContent='Foto quitada';if(!isRepo)fetch(`https://api.github.com/gists/${id}`,{method:'DELETE',headers:H()}).catch(()=>{})}catch(e){st.textContent='No se pudo quitar ahorita, intenta de nuevo'}
+    try{await pushIdx();st.textContent='Foto quitada';if(!isRepo)GG.removePhoto(id).catch(()=>{})}catch(e){st.textContent='No se pudo quitar ahorita, intenta de nuevo'}
   };
   add.onclick=()=>file.click();
   file.onchange=()=>{const fs=[...file.files]; file.value=''; upFiles(fs)};
@@ -194,14 +244,13 @@ galRender();
       st.textContent=`Subiendo foto ${i+1} de ${fs.length}…`;
       try{
         const blob=await GG.shrink(fs[i]);
-        const enc=await encBuf(new Uint8Array(await blob.arrayBuffer()));
-        const r=await fetch('https://api.github.com/gists',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},H()),body:JSON.stringify({description:'♥',public:false,files:{'f.bin':{content:b64(enc)}}})});
-        if(!r.ok)throw new Error(r.status);
-        const id=(await r.json()).id, now=Date.now();
+        let cifrada;
+        const id=await GG.newPhoto(blob,blob.size,bytes=>{cifrada=bytes}), now=Date.now();
         idx.push({id,a:now,u:now}); okN++;
-        GAL.items.unshift({own:true,id,a:now,src:URL.createObjectURL(blob)});
+        GAL.items.unshift({own:true,id,a:now,src:await GG.photo(id)});
         actualizarCacheGaleria();
-        void fotosSinRed.save(id,enc.buffer);
+        if(cifrada)void fotosSinRed.save(id,cifrada);
+        window.dispatchEvent(new Event('indice-fotos'));
       }catch(e){failed.push(fs[i]);if(e.message==='formato')note='Si alguna foto tiene un formato incompatible, prueba con JPG.';continue}
       carIdx=0; galRender(); car.scrollLeft=0;
     }
@@ -209,8 +258,8 @@ galRender();
     photoBatchResult(st,done+okN,total,failed,upFiles,note);
     add.disabled=false;
   }
-  async function refreshIdx(){
-    const remote=await pullIdx();
+  async function refreshIdx(force){
+    const remote=await pullIdx(force);
     const before=JSON.stringify(idx);
     idx=merge(idx,remote);
     if(!GAL.ok||JSON.stringify(idx)!==before)apply();
@@ -226,11 +275,15 @@ galRender();
     if(saved){idx=merge(idx,saved);GAL.indiceLocal=true;apply()}
     else actualizarCacheGaleria();
   })();
-  const refresh=()=>{GAL.ready.then(()=>{
-    GAL.items.forEach(it=>{if(it.own&&(!it.src||photoLoads.get(it.id)==='failed'))load(it.id)});
-    if(navigator.onLine!==false)return refreshIdx();
-  }).catch(()=>{})};
-  window.addEventListener('online',refresh);
+  const refresh=force=>GAL.ready.then(()=>{
+    if(galMounted&&sectionActive(document.getElementById('momentos')))galRender(true);
+    if(navigator.onLine!==false)return refreshIdx(force);
+  }).catch(()=>{});
+  GAL.refresh=refresh;
+  window.addEventListener('online',()=>{
+    photoLoads.forEach((state,id)=>{if(state==='failed')photoLoads.delete(id)});
+    if(PV_MODE)refresh();
+  });
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
 })();
 
