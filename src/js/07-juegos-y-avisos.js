@@ -60,7 +60,9 @@ function NTFY(o,{pruebaPropia=false,signal,programar}={}){if(PV_MODE)return Prom
     if(o.claro){delete o.claro;return go(o)}
     return gen()}
   let ir='';try{ir=new URL(o.click||'').searchParams.get('ir')||''}catch(e){}
-  return encBuf(new TextEncoder().encode(JSON.stringify({t:o.title||'',m:o.message||'',ir}))).then(b=>{let x='';b.forEach(c=>x+=String.fromCharCode(c));
+  const contenido={t:o.title||'',m:o.message||'',ir};
+  if(pruebaPropia)contenido.prueba=true;
+  return encBuf(new TextEncoder().encode(JSON.stringify(contenido))).then(b=>{let x='';b.forEach(c=>x+=String.fromCharCode(c));
     const e={topic:o.topic,title:'Nuestro lugar',message:'nl1:'+btoa(x),priority:o.priority||4};if(o.delay)e.delay=o.delay;return go(e)},err=>{if(pruebaPropia)throw err;if(o.claro){delete o.claro;return go(o)}return gen()})}
 window.NTFY=NTFY;
 /* Jon puede pausar los avisos que le llegan a Ale (solo en su dispositivo) */

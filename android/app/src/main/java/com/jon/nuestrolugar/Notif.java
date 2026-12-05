@@ -23,6 +23,8 @@ import org.json.JSONObject;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Iterator;
+import java.util.LinkedHashSet;
 import java.util.Locale;
 
 class Notif {
@@ -32,6 +34,8 @@ class Notif {
     private static final String CH_SILENCIO = "silencio";
     private static final String CH_PEQUENOS = "avisos-pequenos";
     static final String JUNTAR_AVISOS = "juntar-avisos";
+    private static final String IMPORTANTES_JON = "jon-imp";
+    private static final LinkedHashSet<String> pruebasEntregadas = new LinkedHashSet<>();
     private static final int PEQUENOS_ID = 4201;
     private static final ArrayList<String> nuevosPequenos = new ArrayList<>();
     private static final java.util.Set<String> TIPOS_PEQUENOS = new java.util.HashSet<>(java.util.Arrays.asList(
@@ -102,6 +106,27 @@ class Notif {
     }
 
     static volatile boolean appVisible = false;
+
+    static boolean setImportantes(SharedPreferences sp, String json) {
+        if (json == null || json.length() > 2048) return false;
+        try {
+            JSONObject config = new JSONObject(json);
+            for (Iterator<String> it = config.keys(); it.hasNext();) {
+                String tipo = it.next();
+                if (!tipo.matches("[a-z]{2,20}") || !Integer.valueOf(1).equals(config.opt(tipo))) return false;
+            }
+            sp.edit().putString(IMPORTANTES_JON, config.toString()).apply();
+            return true;
+        } catch (JSONException e) {
+            return false;
+        }
+    }
+
+    private static JSONObject importantesJon(SharedPreferences sp) {
+        String json = sp.getString(IMPORTANTES_JON, null);
+        if (json == null) return null;
+        try { return new JSONObject(json); } catch (JSONException e) { return null; }
+    }
 
     static boolean setSilencio(SharedPreferences sp, String json) {
         if (json == null) return false;
@@ -186,21 +211,43 @@ class Notif {
         String id = o.optString("id", "");
         String seen = sp.getString("seen", "");
         if (!id.isEmpty() && ("," + seen + ",").contains("," + id + ",")) return;
-        String nseen = (id + "," + seen);
-        if (nseen.length() > 600) nseen = nseen.substring(0, 600);
-        sp.edit().putString("seen", nseen).putString("since", id.isEmpty() ? String.valueOf(System.currentTimeMillis() / 1000) : id).apply();
         String msg = o.optString("message", ""), title = o.optString("title", ""), tp = null;
+        boolean prueba = false;
         try { String ck = o.optString("click", ""); if (!ck.isEmpty()) tp = Uri.parse(ck).getQueryParameter("ir"); } catch (Exception ignored) { }
         // aviso cifrado con la llave de la página (nl1:…): ntfy.sh no ve el texto
         if (msg.startsWith("nl1:")) {
-            try { JSONObject p = new JSONObject(Loc.dec(Loc.key(c), msg.substring(4))); title = p.optString("t", ""); msg = p.optString("m", ""); String r = p.optString("ir", ""); tp = r.isEmpty() ? null : r; }
+            try {
+                JSONObject p = new JSONObject(Loc.dec(Loc.key(c), msg.substring(4)));
+                title = p.optString("t", "");
+                msg = p.optString("m", "");
+                String r = p.optString("ir", "");
+                tp = r.isEmpty() ? null : r;
+                prueba = MainActivity.IS_JON && Boolean.TRUE.equals(p.opt("prueba"));
+            }
             catch (Exception e) { title = ""; msg = "Tienes algo nuevo 💗"; tp = null; }
         }
+        if (prueba && !id.isEmpty()) {
+            if (!pruebasEntregadas.add(id)) return;
+            if (pruebasEntregadas.size() > 32) pruebasEntregadas.remove(pruebasEntregadas.iterator().next());
+        }
+        // La prueba avanza el cursor de ntfy, pero queda fuera de «seen» y del historial.
+        SharedPreferences.Editor cursor = sp.edit()
+                .putString("since", id.isEmpty() ? String.valueOf(System.currentTimeMillis() / 1000) : id);
+        if (prueba) {
+            cursor.apply();
+            show(c, id.hashCode(), title.isEmpty() ? "💗 Nuestro lugar" : title, msg, false, null, false, true);
+            return;
+        }
+        String nseen = id + "," + seen;
+        cursor.putString("seen", nseen.length() > 600 ? nseen.substring(0, 600) : nseen).apply();
+
         boolean zb = "zumbido".equals(tp);
+        JSONObject importantes = MainActivity.IS_JON && tp != null ? importantesJon(sp) : null;
+        boolean pequeno = importantes != null && !importantes.has(tp);
         if (!zb) try { WidgetEstado.fromNtfy(c, tp, msg); } catch (Exception ignored) { }
         registrarAviso(sp, tp == null || tp.isEmpty() ? "otro" : tp);
         if (zb && appVisible) {
-            if (!enSilencio(c)) vibrar(c);
+            if (!pequeno && !enSilencio(c)) vibrar(c);
             MainActivity.zumbidoEnPagina();
             return;
         }
@@ -208,14 +255,15 @@ class Notif {
         if (title.isEmpty()) title = "💗 Nuestro lugar";
         // a qué sección llevar al tocarla (…?ir=tipo, o dentro del aviso cifrado)
         String ir = (tp != null && tp.matches("[a-z]{2,20}")) ? "n:" + tp + "\n" + msg : null;
-        if (tp != null && TIPOS_PEQUENOS.contains(tp) && sp.getBoolean(JUNTAR_AVISOS, true)) {
+        boolean juntar = importantes != null ? pequeno : tp != null && TIPOS_PEQUENOS.contains(tp);
+        if (juntar && sp.getBoolean(JUNTAR_AVISOS, true)) {
             agregarPequeno(c, title);
             return;
         }
         if ("chat".equals(tp)) ir = "chat";
-        if (zb) { showZb(c, id.hashCode(), title, msg, ir); return; }
-        if ("extrano".equals(tp)) { showExtrano(c, sp, title, msg, ir); return; }
-        show(c, id.hashCode(), title, msg, true, ir);
+        if (zb) { showZb(c, id.hashCode(), title, msg, ir, pequeno); return; }
+        if ("extrano".equals(tp)) { showExtrano(c, sp, title, msg, ir, pequeno); return; }
+        show(c, id.hashCode(), title, msg, true, ir, pequeno, false);
     }
 
     static synchronized boolean setJuntarAvisos(Context c, boolean on) {
@@ -305,7 +353,7 @@ class Notif {
     static final int EXTRANO_ID = 0x45787472;
     private static boolean onlyAlertOnce = false;
 
-    static synchronized void showExtrano(Context c, SharedPreferences sp, String title, String msg, String ir) {
+    private static synchronized void showExtrano(Context c, SharedPreferences sp, String title, String msg, String ir, boolean pequeno) {
         boolean activa = false;
         try {
             NotificationManager nm = c.getSystemService(NotificationManager.class);
@@ -320,38 +368,43 @@ class Notif {
         String base = msg.replaceAll(" te extrañ.*$", " te extraña");
         String texto = n > 1 ? base + " · " + n + " veces" : msg;
         onlyAlertOnce = seguido;
-        try { show(c, EXTRANO_ID, title, texto, true, ir); } finally { onlyAlertOnce = false; }
+        try { show(c, EXTRANO_ID, title, texto, true, ir, pequeno, false); } finally { onlyAlertOnce = false; }
     }
 
-    static void showZb(Context c, int id, String title, String msg, String ir) {
+    private static void showZb(Context c, int id, String title, String msg, String ir, boolean pequeno) {
         channel(c);
         Intent i = new Intent(c, MainActivity.class);
         i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         if (ir != null) i.putExtra("ir", ir);
         PendingIntent pi = PendingIntent.getActivity(c, id, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         boolean silencio = enSilencio(c);
+        String canal = pequeno ? CH_PEQUENOS : CH_ZB;
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
-            ? new Notification.Builder(c, silencio ? CH_SILENCIO : CH_ZB) : new Notification.Builder(c);
+            ? new Notification.Builder(c, silencio ? CH_SILENCIO : canal) : new Notification.Builder(c);
         b.setSmallIcon(R.drawable.ic_stat).setColor(Color.parseColor("#e85d84")).setContentTitle(title).setContentText(msg)
             .setAutoCancel(true).setContentIntent(pi).setCategory(Notification.CATEGORY_MESSAGE);
-        if (Build.VERSION.SDK_INT < 26 && !silencio) b.setPriority(Notification.PRIORITY_HIGH).setVibrate(VIB_ZB).setSound(snd(c, "zumbido"));
+        if (Build.VERSION.SDK_INT < 26) {
+            if (pequeno) b.setPriority(Notification.PRIORITY_LOW);
+            else if (!silencio) b.setPriority(Notification.PRIORITY_HIGH).setVibrate(VIB_ZB).setSound(snd(c, "zumbido"));
+        }
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         if (nm != null) nm.notify(id, b.build());
     }
 
     static void show(Context c, int id, String title, String msg) { show(c, id, title, msg, false); }
 
-    static void show(Context c, int id, String title, String msg, boolean actions) { show(c, id, title, msg, actions, null); }
+    static void show(Context c, int id, String title, String msg, boolean actions) { show(c, id, title, msg, actions, null, false, false); }
 
-    static synchronized void show(Context c, int id, String title, String msg, boolean actions, String ir) {
+    private static synchronized void show(Context c, int id, String title, String msg, boolean actions, String ir, boolean pequeno, boolean prueba) {
         channel(c);
         Intent i = new Intent(c, MainActivity.class);
         i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         if (ir != null) i.putExtra("ir", ir);
         PendingIntent pi = PendingIntent.getActivity(c, ir != null ? id : 0, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         boolean silencio = enSilencio(c);
+        String canal = pequeno ? CH_PEQUENOS : CH;
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
-            ? new Notification.Builder(c, silencio ? CH_SILENCIO : CH) : new Notification.Builder(c);
+            ? new Notification.Builder(c, silencio ? CH_SILENCIO : canal) : new Notification.Builder(c);
         b.setSmallIcon(R.drawable.ic_stat)
                 .setColor(Color.parseColor("#e85d84"))
                 .setContentTitle(title)
@@ -361,13 +414,16 @@ class Notif {
                 .setContentIntent(pi);
         if (onlyAlertOnce) b.setOnlyAlertOnce(true);
         try {
-            b.setGroup(AVISOS_GROUP);
-            if (Build.VERSION.SDK_INT >= 24) {
+            if (!pequeno && !prueba) b.setGroup(AVISOS_GROUP);
+            if (!prueba && Build.VERSION.SDK_INT >= 24) {
                 Intent dismissed = new Intent(c, Action.class).setAction(AVISO_DISMISSED);
                 b.setDeleteIntent(PendingIntent.getBroadcast(c, 0, dismissed, PendingIntent.FLAG_IMMUTABLE));
             }
         } catch (Exception ignored) { }
-        if (Build.VERSION.SDK_INT < 26 && !silencio) b.setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_LIGHTS).setVibrate(VIB).setSound(snd(c, "papoi"));
+        if (Build.VERSION.SDK_INT < 26) {
+            if (pequeno) b.setPriority(Notification.PRIORITY_LOW);
+            else if (!silencio) b.setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_LIGHTS).setVibrate(VIB).setSound(snd(c, "papoi"));
+        }
         if (actions && "chat".equals(ir)) {
             CharSequence label = c.getText(R.string.chat_reply);
             Intent reply = new Intent(c, ChatReplyActivity.class).putExtra("nid", id);
@@ -397,7 +453,7 @@ class Notif {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         if (nm != null) {
             nm.notify(id, b.build());
-            refreshAvisos(c);
+            if (!prueba) refreshAvisos(c);
         }
     }
 

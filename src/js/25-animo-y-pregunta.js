@@ -1,6 +1,14 @@
 /* ====== ¿Cómo te sientes hoy? ====== */
 (function(){
-  const M=(C.animo||[]).filter(o=>o.emoji).map(o=>({e:o.emoji,n:FILL(o.nombre),r:FILL(o.respuesta)}));
+  /* Caritas extra: se agregan después de las del editor; si el editor ya tiene ese emoji, gana el del editor */
+  const EXTRA=[['🤩','Emocionada','¡Así me gusta! Cuéntame qué te tiene así 🤩'],['😌','Tranquila','Qué bonito que estés en paz. Disfruta tu día, mi amor 😌'],
+    ['🙏','Agradecida','Yo también agradezco tenerte en mi vida 🙏💗'],['🥺','Con ganas de verte','Yo también, mi amor. Ya falta menos para abrazarte 🥺💗'],
+    ['🤗','Con ganas de apapachos','Te mando todos los apapachos del mundo 🤗'],['😬','Nerviosa','Respira conmigo: inhala, exhala. Todo va a salir bien y aquí estoy 💗'],
+    ['😟','Preocupada','Cuéntame qué pasa. Lo que sea, lo vemos juntos 💗'],['🤒','Enferma','Ay, mi amor. Toma agüita, descansa y cuídate mucho. Te mando apapachos 🤒💗'],
+    ['🥱','Aburrida','¿Aburrida? Mándame mensaje y te hago compañía 😜'],['😋','Con hambre','¡Ve por algo rico y luego me cuentas qué comiste! 😋'],
+    ['🥳','De fiesta','¡Disfruta mucho! Y mándame fotos 🥳'],['💪','Motivada','¡Así se hace! Hoy te comes el mundo 💪💗']];
+  const M=[...(C.animo||[]).filter(o=>o.emoji).map(o=>({e:o.emoji,n:FILL(o.nombre),r:FILL(o.respuesta)}))];
+  EXTRA.forEach(([e,n,r])=>{if(!M.some(m=>m.e===e))M.push({e,n,r})});
   const $=id=>document.getElementById(id), grid=$('anGrid'), res=$('anRes'), hoy=$('anHoy');
   const S=SHARED('animo.bin','e','animo-cache',60,render);
   const yo=()=>VIEWER(), today=()=>DK(MXD());

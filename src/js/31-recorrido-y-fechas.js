@@ -40,7 +40,7 @@
   if(xmas){
     document.body.classList.add('xmas');
     const t=M===12&&Dd===24?'🎄 ¡Feliz Nochebuena, mi amor! ✨':M===12&&Dd===25?'🎄 ¡Feliz Navidad, mi amor! 🎁':M===12&&Dd===31?'🎆 ¡Feliz fin de año! Gracias por este año juntos 💗':M===1&&Dd===1?'🎆 ¡Feliz Año Nuevo, mi amor! 🥂':'🎄 Felices fiestas, mi amor ❄️';
-    banner(J?t.replace('mi amor',C.ella).replace('juntos 💗','juntos 💙'):t);
+    banner(J?t.replace('mi amor',C.yo).replace('juntos 💗','juntos 💙'):t);
     /* sin nieve: fondo tranquilo */
     if((M===12&&(Dd===24||Dd===25))||(M===1&&Dd===1))window.addEventListener('hoyClosed',()=>setTimeout(()=>{if(window.confetti)confetti(110);burst(30)},300));
   }

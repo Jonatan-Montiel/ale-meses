@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8f9SiC2kE2ZLwaXlS/MFyqWtGNmnnC1waR1cmCEZ5O8=' 'sha256-XcewwnAtNVNXYNuiNejprlzaLZmjoqyCZhFupFQ1oXg='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8f9SiC2kE2ZLwaXlS/MFyqWtGNmnnC1waR1cmCEZ5O8=' 'sha256-fNLxvy4lBPw6LGFL/iwVaoeXg/AAxp9qpinnK7BKQ14='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -3513,7 +3513,9 @@ function NTFY(o,{pruebaPropia=false,signal,programar}={}){if(PV_MODE)return Prom
     if(o.claro){delete o.claro;return go(o)}
     return gen()}
   let ir='';try{ir=new URL(o.click||'').searchParams.get('ir')||''}catch(e){}
-  return encBuf(new TextEncoder().encode(JSON.stringify({t:o.title||'',m:o.message||'',ir}))).then(b=>{let x='';b.forEach(c=>x+=String.fromCharCode(c));
+  const contenido={t:o.title||'',m:o.message||'',ir};
+  if(pruebaPropia)contenido.prueba=true;
+  return encBuf(new TextEncoder().encode(JSON.stringify(contenido))).then(b=>{let x='';b.forEach(c=>x+=String.fromCharCode(c));
     const e={topic:o.topic,title:'Nuestro lugar',message:'nl1:'+btoa(x),priority:o.priority||4};if(o.delay)e.delay=o.delay;return go(e)},err=>{if(pruebaPropia)throw err;if(o.claro){delete o.claro;return go(o)}return gen()})}
 window.NTFY=NTFY;
 /* Jon puede pausar los avisos que le llegan a Ale (solo en su dispositivo) */
@@ -6405,7 +6407,15 @@ let indexNotes=()=>[];
 
 /* ====== ¿Cómo te sientes hoy? ====== */
 (function(){
-  const M=(C.animo||[]).filter(o=>o.emoji).map(o=>({e:o.emoji,n:FILL(o.nombre),r:FILL(o.respuesta)}));
+  /* Caritas extra: se agregan después de las del editor; si el editor ya tiene ese emoji, gana el del editor */
+  const EXTRA=[['🤩','Emocionada','¡Así me gusta! Cuéntame qué te tiene así 🤩'],['😌','Tranquila','Qué bonito que estés en paz. Disfruta tu día, mi amor 😌'],
+    ['🙏','Agradecida','Yo también agradezco tenerte en mi vida 🙏💗'],['🥺','Con ganas de verte','Yo también, mi amor. Ya falta menos para abrazarte 🥺💗'],
+    ['🤗','Con ganas de apapachos','Te mando todos los apapachos del mundo 🤗'],['😬','Nerviosa','Respira conmigo: inhala, exhala. Todo va a salir bien y aquí estoy 💗'],
+    ['😟','Preocupada','Cuéntame qué pasa. Lo que sea, lo vemos juntos 💗'],['🤒','Enferma','Ay, mi amor. Toma agüita, descansa y cuídate mucho. Te mando apapachos 🤒💗'],
+    ['🥱','Aburrida','¿Aburrida? Mándame mensaje y te hago compañía 😜'],['😋','Con hambre','¡Ve por algo rico y luego me cuentas qué comiste! 😋'],
+    ['🥳','De fiesta','¡Disfruta mucho! Y mándame fotos 🥳'],['💪','Motivada','¡Así se hace! Hoy te comes el mundo 💪💗']];
+  const M=[...(C.animo||[]).filter(o=>o.emoji).map(o=>({e:o.emoji,n:FILL(o.nombre),r:FILL(o.respuesta)}))];
+  EXTRA.forEach(([e,n,r])=>{if(!M.some(m=>m.e===e))M.push({e,n,r})});
   const $=id=>document.getElementById(id), grid=$('anGrid'), res=$('anRes'), hoy=$('anHoy');
   const S=SHARED('animo.bin','e','animo-cache',60,render);
   const yo=()=>VIEWER(), today=()=>DK(MXD());
@@ -7388,11 +7398,12 @@ if(!PV_MODE&&VIEWER()==='yo'&&typeof window.AndroidApp?.setLocks==='function'){
 }
 (function(){
   const sec=document.getElementById('misavisos'), box=document.getElementById('maBox');
-  const ajustaAle=VIEWER()==='ella', juntos=ajustesAvisosPequenos();
-  if(!ajustaAle&&!juntos){sec.remove();return}
-  if(!ajustaAle){
-    sec.querySelector('.sub').textContent='Elige cómo llegan los avisos a este celular';
-    box.append(juntos);
+  const juntos=ajustesAvisosPequenos(), silencio=ajustesSilencio();
+  if(!PV_MODE&&VIEWER()==='yo'){
+    sec.querySelector('.sub').textContent='Elige cómo te llegan los avisos';
+    if(silencio)box.append(silencio);
+    if(juntos)box.append(juntos);
+    box.append(ajustesImportantesJon(),controlPruebaAvisos());
     return;
   }
   /* solo las opciones de secciones que Ale sí ve */
@@ -7400,7 +7411,6 @@ if(!PV_MODE&&VIEWER()==='yo'&&typeof window.AndroidApp?.setLocks==='function'){
   const O=(C.ocultas&&typeof C.ocultas==='object')?C.ocultas:{};
   const ve=id=>{const e=document.getElementById(id);return !!e&&!e.hidden&&O[id]!=='ella'&&O[id]!=='dos'};
   const visible=k=>!SEC[k]||SEC[k].some(ve);
-  const silencio=ajustesSilencio();
   if(!juntos&&!silencio&&!TIPOS_AVISO.some(([k])=>visible(k))){sec.remove();return}
   function render(){
     const off=ELLA_PREF.off(), lock=ELLA_PREF.lock(); box.innerHTML='';
@@ -7414,6 +7424,52 @@ if(!PV_MODE&&VIEWER()==='yo'&&typeof window.AndroidApp?.setLocks==='function'){
   }
   ELLA_PREF.on(render); render();
 })();
+
+function ajustesImportantesJon(){
+  const predeterminados={chat:1,abrela:1,cartames:1,cumple:1,parajon:1,nota:1,voz:1,extrano:1,zumbido:1};
+  const tipos=new Map([...TIPOS_AVISO,...AV_TIPOS]);
+  tipos.set('botella','Te manda o encuentra un mensaje en una botella');
+  const A=window.AndroidApp, nativo=typeof A?.setImportantes==='function';
+  const ayuda=h('small',null,nativo?'':'Este ajuste se aplica en la app de Android.');
+  const estado=h('small',{role:'status'});
+  let imp=null;
+  try{
+    const guardado=JSON.parse(localStorage.getItem('jon-imp'));
+    if(guardado&&typeof guardado==='object'&&!Array.isArray(guardado))imp=guardado;
+  }catch(e){}
+  function aplicar(){
+    if(!nativo)return;
+    ayuda.textContent=imp?'':'Cambia un interruptor para aplicar tu selección.';
+    if(!imp)return;
+    let ok=false;
+    try{ok=A.setImportantes(JSON.stringify(imp))}catch(e){}
+    estado.textContent=ok?'':'No se pudo aplicar el ajuste en Android.';
+  }
+  aplicar();
+  const filas=[];
+  for(const [tipo,texto] of tipos){
+    if(!AV_VE(tipo,'yo'))continue;
+    const on=h('input',{type:'checkbox',role:'switch'});
+    on.checked=(imp||predeterminados)[tipo]===1;
+    on.onchange=()=>{
+      if(PV_MODE||VIEWER()!=='yo')return;
+      const siguiente={...(imp||predeterminados)};
+      if(on.checked)siguiente[tipo]=1;
+      else delete siguiente[tipo];
+      try{localStorage.setItem('jon-imp',JSON.stringify(siguiente))}
+      catch(e){
+        on.checked=(imp||predeterminados)[tipo]===1;
+        estado.textContent='No se pudo guardar el ajuste en este dispositivo.';
+        return;
+      }
+      imp=siguiente;
+      estado.textContent='';
+      aplicar();
+    };
+    filas.push(h('label',{class:'ma-r'},h('span',null,texto),on,h('i',{'aria-hidden':'true'})));
+  }
+  return h('details',{class:'ma-silencio'},h('summary',null,'Lo importante suena fuerte'),ayuda,estado,filas);
+}
 
 function ajustesAvisosPequenos(){
   const A=window.AndroidApp;
@@ -7433,7 +7489,7 @@ function ajustesAvisosPequenos(){
 
 function ajustesSilencio(){
   const A=window.AndroidApp;
-  if(PV_MODE||VIEWER()!=='ella'||typeof A?.setSilencio!=='function')return null;
+  if(PV_MODE||typeof A?.setSilencio!=='function')return null;
   let saved;
   const nativo=typeof A.getSilencio==='function';
   try{saved=JSON.parse(nativo?A.getSilencio():LS.get('silencio'))}catch(e){}
@@ -7920,7 +7976,7 @@ function avisosUnoPorUno(){
   if(xmas){
     document.body.classList.add('xmas');
     const t=M===12&&Dd===24?'🎄 ¡Feliz Nochebuena, mi amor! ✨':M===12&&Dd===25?'🎄 ¡Feliz Navidad, mi amor! 🎁':M===12&&Dd===31?'🎆 ¡Feliz fin de año! Gracias por este año juntos 💗':M===1&&Dd===1?'🎆 ¡Feliz Año Nuevo, mi amor! 🥂':'🎄 Felices fiestas, mi amor ❄️';
-    banner(J?t.replace('mi amor',C.ella).replace('juntos 💗','juntos 💙'):t);
+    banner(J?t.replace('mi amor',C.yo).replace('juntos 💗','juntos 💙'):t);
     /* sin nieve: fondo tranquilo */
     if((M===12&&(Dd===24||Dd===25))||(M===1&&Dd===1))window.addEventListener('hoyClosed',()=>setTimeout(()=>{if(window.confetti)confetti(110);burst(30)},300));
   }
@@ -10555,7 +10611,7 @@ async function probarAvisosPropios(topicEditado){
       try{
         const bytes=Uint8Array.from(atob(aviso.message.slice(4)),c=>c.charCodeAt(0));
         const contenido=JSON.parse(new TextDecoder().decode(await decBuf(bytes)));
-        if(contenido.m===texto){confirmado=true;break}
+        if(contenido.prueba===true&&contenido.m===texto){confirmado=true;break}
       }catch(e){}
     }
     if(!confirmado)throw new Error();

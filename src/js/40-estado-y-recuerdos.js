@@ -64,7 +64,7 @@ async function probarAvisosPropios(topicEditado){
       try{
         const bytes=Uint8Array.from(atob(aviso.message.slice(4)),c=>c.charCodeAt(0));
         const contenido=JSON.parse(new TextDecoder().decode(await decBuf(bytes)));
-        if(contenido.m===texto){confirmado=true;break}
+        if(contenido.prueba===true&&contenido.m===texto){confirmado=true;break}
       }catch(e){}
     }
     if(!confirmado)throw new Error();

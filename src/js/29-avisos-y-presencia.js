@@ -14,11 +14,12 @@ if(!PV_MODE&&VIEWER()==='yo'&&typeof window.AndroidApp?.setLocks==='function'){
 }
 (function(){
   const sec=document.getElementById('misavisos'), box=document.getElementById('maBox');
-  const ajustaAle=VIEWER()==='ella', juntos=ajustesAvisosPequenos();
-  if(!ajustaAle&&!juntos){sec.remove();return}
-  if(!ajustaAle){
-    sec.querySelector('.sub').textContent='Elige cómo llegan los avisos a este celular';
-    box.append(juntos);
+  const juntos=ajustesAvisosPequenos(), silencio=ajustesSilencio();
+  if(!PV_MODE&&VIEWER()==='yo'){
+    sec.querySelector('.sub').textContent='Elige cómo te llegan los avisos';
+    if(silencio)box.append(silencio);
+    if(juntos)box.append(juntos);
+    box.append(ajustesImportantesJon(),controlPruebaAvisos());
     return;
   }
   /* solo las opciones de secciones que Ale sí ve */
@@ -26,7 +27,6 @@ if(!PV_MODE&&VIEWER()==='yo'&&typeof window.AndroidApp?.setLocks==='function'){
   const O=(C.ocultas&&typeof C.ocultas==='object')?C.ocultas:{};
   const ve=id=>{const e=document.getElementById(id);return !!e&&!e.hidden&&O[id]!=='ella'&&O[id]!=='dos'};
   const visible=k=>!SEC[k]||SEC[k].some(ve);
-  const silencio=ajustesSilencio();
   if(!juntos&&!silencio&&!TIPOS_AVISO.some(([k])=>visible(k))){sec.remove();return}
   function render(){
     const off=ELLA_PREF.off(), lock=ELLA_PREF.lock(); box.innerHTML='';
@@ -40,6 +40,52 @@ if(!PV_MODE&&VIEWER()==='yo'&&typeof window.AndroidApp?.setLocks==='function'){
   }
   ELLA_PREF.on(render); render();
 })();
+
+function ajustesImportantesJon(){
+  const predeterminados={chat:1,abrela:1,cartames:1,cumple:1,parajon:1,nota:1,voz:1,extrano:1,zumbido:1};
+  const tipos=new Map([...TIPOS_AVISO,...AV_TIPOS]);
+  tipos.set('botella','Te manda o encuentra un mensaje en una botella');
+  const A=window.AndroidApp, nativo=typeof A?.setImportantes==='function';
+  const ayuda=h('small',null,nativo?'':'Este ajuste se aplica en la app de Android.');
+  const estado=h('small',{role:'status'});
+  let imp=null;
+  try{
+    const guardado=JSON.parse(localStorage.getItem('jon-imp'));
+    if(guardado&&typeof guardado==='object'&&!Array.isArray(guardado))imp=guardado;
+  }catch(e){}
+  function aplicar(){
+    if(!nativo)return;
+    ayuda.textContent=imp?'':'Cambia un interruptor para aplicar tu selección.';
+    if(!imp)return;
+    let ok=false;
+    try{ok=A.setImportantes(JSON.stringify(imp))}catch(e){}
+    estado.textContent=ok?'':'No se pudo aplicar el ajuste en Android.';
+  }
+  aplicar();
+  const filas=[];
+  for(const [tipo,texto] of tipos){
+    if(!AV_VE(tipo,'yo'))continue;
+    const on=h('input',{type:'checkbox',role:'switch'});
+    on.checked=(imp||predeterminados)[tipo]===1;
+    on.onchange=()=>{
+      if(PV_MODE||VIEWER()!=='yo')return;
+      const siguiente={...(imp||predeterminados)};
+      if(on.checked)siguiente[tipo]=1;
+      else delete siguiente[tipo];
+      try{localStorage.setItem('jon-imp',JSON.stringify(siguiente))}
+      catch(e){
+        on.checked=(imp||predeterminados)[tipo]===1;
+        estado.textContent='No se pudo guardar el ajuste en este dispositivo.';
+        return;
+      }
+      imp=siguiente;
+      estado.textContent='';
+      aplicar();
+    };
+    filas.push(h('label',{class:'ma-r'},h('span',null,texto),on,h('i',{'aria-hidden':'true'})));
+  }
+  return h('details',{class:'ma-silencio'},h('summary',null,'Lo importante suena fuerte'),ayuda,estado,filas);
+}
 
 function ajustesAvisosPequenos(){
   const A=window.AndroidApp;
@@ -59,7 +105,7 @@ function ajustesAvisosPequenos(){
 
 function ajustesSilencio(){
   const A=window.AndroidApp;
-  if(PV_MODE||VIEWER()!=='ella'||typeof A?.setSilencio!=='function')return null;
+  if(PV_MODE||typeof A?.setSilencio!=='function')return null;
   let saved;
   const nativo=typeof A.getSilencio==='function';
   try{saved=JSON.parse(nativo?A.getSilencio():LS.get('silencio'))}catch(e){}

@@ -890,6 +890,11 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public boolean setImportantes(String json) {
+            return IS_JON && fromOurPage() && Notif.setImportantes(sp, json);
+        }
+
+        @JavascriptInterface
         public String getSilencio() {
             if (!fromOurPage()) return "{}";
             return sp.getString("silencio", "{}");
