@@ -82,7 +82,7 @@ function confirmAction(btn,label,onOk,detail){
   const dlg=document.createElement('dialog'), actions=document.createElement('div');
   dlg.className='confirm-action';dlg.setAttribute('aria-label',label);
   actions.className='confirm-actions';
-  if(detail){const p=document.createElement('p');p.textContent=detail;dlg.append(p)}
+  if(detail)for(const line of [detail].flat())dlg.append(h('p',null,line));
   const ok=h('button',{type:'button',class:'btn small'},label);
   const cancel=h('button',{type:'button',class:'btn small alt',autofocus:''},'Cancelar');
   let accepted=false;

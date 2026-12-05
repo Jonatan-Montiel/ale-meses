@@ -23,6 +23,8 @@ export async function makeData(html, destination) {
     ],
     cartaSola: 'Una carta de humo con un zafiro.',
     kanban: { ...data.kanban, gist: 'gmain', token: 'tok-prueba' },
+    // Canal sintético: ntfy está simulado y la prueba cuenta los avisos que salen.
+    avisos: { ...(data.avisos || {}), ntfyElla: 'aviso-sintetico' },
   });
 
   const key = randomBytes(32);

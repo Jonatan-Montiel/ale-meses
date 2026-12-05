@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { createHash, webcrypto } from 'node:crypto';
+import { createHash, randomBytes, webcrypto } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -140,6 +140,93 @@ async function decrypt(key, encoded) {
   return Buffer.from(decoded).toString();
 }
 
+async function encryptFixture(key, data) {
+  const cipher = await webcrypto.subtle.importKey(
+    'raw', Buffer.from(key, 'base64url'), 'AES-GCM', false, ['encrypt'],
+  );
+  const iv = randomBytes(12);
+  const encrypted = await webcrypto.subtle.encrypt(
+    { name: 'AES-GCM', iv }, cipher, Buffer.from(JSON.stringify(data)),
+  );
+  return Buffer.concat([iv, Buffer.from(encrypted)]).toString('base64');
+}
+
+async function checkLetterImport(page, key, gist, initial) {
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('parajon-cache') || '[]')
+    .some(item => item.id === 'cuando-existente'));
+  await page.waitForNetworkIdle({ idleTime: 300, timeout: 8000 });
+  const writes = [], notices = [];
+  const track = request => {
+    const url = new URL(request.url());
+    if (request.method() === 'PATCH' && url.hostname === 'api.github.com' && url.pathname === '/gists/gmain') {
+      writes.push(request.fetchPostData());
+    }
+    if (request.method() === 'POST' && url.href === 'https://ntfy.sh/') notices.push(request);
+  };
+  page.on('request', track);
+  try {
+    await page.evaluate(() => {
+      GOTO('abrela');
+    });
+    await page.$eval('#abrela .dp-chips [data-p="b"]', button => button.click());
+    await page.$eval('#abrela button::-p-text(Importar cartas)', button => button.click());
+    const input = '#abrela .pj-import textarea';
+    const review = '#abrela .pj-import button[type="submit"]';
+    const confirm = 'dialog.confirm-action[aria-label="Importar"][open]';
+    const paste = value => page.$eval(input, (textarea, text) => { textarea.value = text; }, value);
+
+    await paste('[mes 121]\nTexto fuera de rango');
+    await page.$eval(review, button => button.click());
+    assert.match(await page.$eval('.pj-import [role="status"]', status => status.textContent), /entre 1 y 120/);
+    assert.equal(await page.$(confirm), null);
+
+    await paste([
+      '[carta]\nTexto principal de prueba.\n\nSegundo párrafo.',
+      '[mes 3] Título nuevo\nTexto del tercer mes.',
+      '[mes 4]\nTexto del cuarto mes.\n[Posdata] Te quiero.',
+      '[abrela 💧ESTÉS SIN ENERGÍA]\nTexto que ya existía.\n  ---  \nVersión agregada.',
+      '[abrela necesites una pausa]\nTexto de pausa.\n---\nPrimera variante.\n---\nSegunda variante.',
+    ].join('\r\n\r\n'));
+    await page.$eval(review, button => button.click());
+    const dialog = await page.waitForSelector(confirm, { visible: true });
+    assert.deepEqual(await dialog.$$eval('p', lines => lines.map(line => line.textContent)), [
+      'Carta principal: se reemplaza',
+      'Cartas del mes: 1 nuevas, 1 actualizadas (meses 3, 4)',
+      'Ábrela cuando: 1 nuevas, 1 actualizadas',
+    ]);
+    await dialog.$eval('button::-p-text(Cancelar)', button => button.click());
+    await page.waitForSelector(confirm, { hidden: true });
+    assert.equal(gist.get('parajon.bin'), initial);
+    assert.equal(notices.length, 0);
+
+    await page.$eval(review, button => button.click());
+    const again = await page.waitForSelector(confirm, { visible: true });
+    await again.$eval('button.btn:not(.alt)', button => button.click());
+    await page.waitForNetworkIdle({ idleTime: 300, timeout: 8000 });
+    const letterWrites = (await Promise.all(writes))
+      .filter(body => Object.hasOwn(JSON.parse(body).files, 'parajon.bin'));
+    assert.equal(letterWrites.length, 1, 'La importación debe guardar parajon.bin una sola vez');
+    assert.equal(notices.length, 1, 'El lote debe mandar un solo aviso cuando está habilitado');
+
+    const { p } = JSON.parse(await decrypt(key, gist.get('parajon.bin')));
+    const fields = records => records.map(({ k, m, h, w, t, v, o }) => ({ k, m, h, w, t, v, o }));
+    const opened = JSON.parse(await decrypt(key, initial)).p.find(x => x.id === 'cuando-existente').o;
+    assert.deepEqual(fields(p.filter(x => x.para === 'ella' && !x.x && ['cartaj', 'mes', 'carta'].includes(x.k))), fields([
+      { k: 'cartaj', t: 'Texto principal de prueba.\n\nSegundo párrafo.', o: 0 },
+      { k: 'mes', m: 3, h: 'Título nuevo', t: 'Texto del tercer mes.', o: 0 },
+      { k: 'carta', w: 'estés sin energía', t: 'Texto que ya existía.', v: ['Versión agregada.'], o: opened },
+      { k: 'mes', m: 4, h: '', t: 'Texto del cuarto mes.\n[Posdata] Te quiero.' },
+      { k: 'carta', w: 'necesites una pausa', t: 'Texto de pausa.', v: ['Primera variante.', 'Segunda variante.'] },
+    ]));
+    assert.equal(p.find(x => x.id === 'principal-existente')?.o, 0);
+    assert.equal(p.find(x => x.id === 'mes-existente')?.o, 0);
+    assert.equal(p.find(x => x.id === 'para-jon')?.t, 'Texto de otro destinatario.');
+    await page.evaluate(() => GOTO('inicio'));
+  } finally {
+    page.off('request', track);
+  }
+}
+
 async function runScenario(browser, origin, key, scenario, sharedPrefs) {
   const context = await browser.createBrowserContext();
   const errors = new Set();
@@ -171,6 +258,18 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs) {
     await page.setBypassServiceWorker(true);
     await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
     const { gists, repo: githubRepo } = await installMocks(page, origin, scenario.preview, errors);
+    let originalLetters;
+    if (scenario.name === 'editar') {
+      const a = Date.now() - 10000;
+      originalLetters = await encryptFixture(key, { p: [
+        { id: 'mig-ella-1', k: 'mig', para: 'ella', a, u: a },
+        { id: 'principal-existente', k: 'cartaj', para: 'ella', a, u: a, o: a, t: 'Texto principal anterior.' },
+        { id: 'mes-existente', k: 'mes', para: 'ella', a, u: a, o: a, m: 3, h: 'Título anterior', t: 'Texto anterior.' },
+        { id: 'cuando-existente', k: 'carta', para: 'ella', a, u: a, o: a, w: 'estés sin energía', t: 'Texto que ya existía.' },
+        { id: 'para-jon', k: 'carta', a, u: a, w: 'necesites una pausa', t: 'Texto de otro destinatario.' },
+      ] });
+      gists.get('gmain').set('parajon.bin', originalLetters);
+    }
     if (scenario.name === 'ale' && sharedPrefs.ciphertext) {
       gists.get('gmain').set('prefs.bin', sharedPrefs.ciphertext);
     }
@@ -355,6 +454,9 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs) {
     }
 
     if (scenario.name === 'editar') {
+      step = 'importar cartas DUO';
+      await checkLetterImport(page, key, gists.get('gmain'), originalLetters);
+
       step = 'candado de avisos desde la campana';
       await page.$eval('button.bell', button => button.click());
       await page.$eval('.mute-e button::-p-text(uno por uno)', button => button.click());
@@ -516,6 +618,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs) {
     }
     if (scenario.preview) {
       step = 'hojas de solo lectura en vista previa';
+      assert.equal(await page.$('.pj-import, button::-p-text(Importar cartas)'), null);
       assert.equal(await page.$('.ver-estado, #estado-app, #recuerdo-hoja, .ed-save, .ed-publish'), null);
       assert.equal(await page.$('.th-sheet label::-p-text(Recuerdos de hace un año)'), null);
       assert.equal(await page.evaluate(() => localStorage.getItem('recuerdo-dia')), null);

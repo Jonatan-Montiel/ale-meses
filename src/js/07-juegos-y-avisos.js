@@ -297,7 +297,7 @@ function SHARED(file,field,LK,max,onChange,{readOnly=false,retain=null,encrypted
       onChange();
     }catch(e){GG.retry('sh:'+file,()=>sync())}
     busy=false; if(again){again=false;sync()} };
-  async function refresh(){ if(!GG.on)return; try{const r=await GG.pull(file)||{}; const b=JSON.stringify(L); L=GG.merge(L,r[field]); keep(); if(JSON.stringify(L)!==b)onChange()}catch(e){} }
+  async function refresh(force=false){ if(!GG.on)return; try{const r=await GG.pull(file,force)||{}; const b=JSON.stringify(L); L=GG.merge(L,r[field]); keep(); if(JSON.stringify(L)!==b)onChange()}catch(e){} }
   setTimeout(refresh,400); document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
   const DK2=LK+'-pend', mark=v=>{try{v?localStorage.setItem(DK2,'1'):localStorage.removeItem(DK2)}catch(e){}};
   const sync0=sync; sync=async function(){if(readOnly)return;mark(1);await sync0();};

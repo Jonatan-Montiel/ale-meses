@@ -32,7 +32,8 @@ let openedDuoLetters=()=>[];
   const $=id=>document.getElementById(id), cs=$('cumpleyo'), cb=$('cyBox'); let box;
   const SLOTS=()=>[...document.querySelectorAll('.pj-slot')];
   const goK=k=>()=>window.DUO_GO&&DUO_GO(PJSEC[k]||'vales','a');
-  const S=SHARED('parajon.bin','p','parajon-cache',600,render,{readOnly:PV_MODE});
+  const MAX_DUO=600;
+  const S=SHARED('parajon.bin','p','parajon-cache',MAX_DUO,render,{readOnly:PV_MODE});
   const soyJon=()=>VIEWER()==='yo';
   /* cada registro es para alguien: para:'yo' (Jon) o 'ella' (Ale); los viejos no traen «para» = Jon */
   const P=x=>x.para||'yo', ME=()=>VIEWER(), RC=()=>ME()==='yo'?'ella':'yo', NM=w=>w==='yo'?C.yo:C.ella, OTN=()=>NM(RC()), HRT=()=>RC()==='ella'?'💙':'💗';
@@ -152,8 +153,8 @@ let openedDuoLetters=()=>[];
   const OPEN={}, SCP={};
   function scUpd(sc){sc.classList.toggle('more',sc.scrollHeight-sc.scrollTop-sc.clientHeight>6)}
   function scrollBox(node,cls){const sc=document.createElement('div');sc.className='pj-sc'+(cls?' '+cls:'');sc.append(node);sc.addEventListener('scroll',()=>scUpd(sc),{passive:true});requestAnimationFrame(()=>{scUpd(sc);setTimeout(()=>scUpd(sc),250)});return sc}
-  function fold(f,btnTxt){
-    const k=box.dataset.k||'x',w=document.createElement('div');w.className='pj-fw'+(OPEN[k]?' open':'');
+  function fold(f,btnTxt,k=box.dataset.k||'x'){
+    const w=document.createElement('div');w.className='pj-fw'+(OPEN[k]?' open':'');
     const o=document.createElement('button');o.type='button';o.className='pj-open';o.textContent=String(btnTxt).replace(/^[^\p{L}\p{N}]+/u,'');
     const x=document.createElement('button');x.type='button';x.className='pj-x';x.textContent='Cerrar';
     o.onclick=()=>{OPEN[k]=true;w.classList.add('open');const i=f.querySelector('input:not([type=hidden]),textarea,select');if(i)try{i.focus()}catch(e){}};
@@ -187,6 +188,8 @@ let openedDuoLetters=()=>[];
     letterVoices.delete(key);
   }
   const nz=v=>String(v==null?'':v).trim();
+  const MAX_CARTA_PRINCIPAL=4000;
+  const separarVersiones=t=>t.split(/^[^\S\r\n]*---[^\S\r\n]*$/m).map(nz).filter(Boolean);
   const tituloVersiones='Otras versiones (se muestran al volver a abrirla; separa cada una con una línea ---)';
   const textoVersiones=x=>Array.isArray(x.v)?x.v.join('\n---\n'):'';
   const EDS={
@@ -226,7 +229,7 @@ let openedDuoLetters=()=>[];
       const miss=sp.req.find(k=>!v[k]);if(miss)return f.elements[miss].focus();
       if(sp.def)Object.keys(sp.def).forEach(k=>{if(!v[k])v[k]=sp.def[k]});
       const txtCh=sp.txt.some(k=>nz(x[k])!==v[k]),any=sp.f.some(([k])=>nz(x[k])!==nz(v[k]));
-      const versiones=f.elements.v?.value.split(/^[^\S\r\n]*---[^\S\r\n]*$/m).map(nz).filter(Boolean);
+      const versiones=f.elements.v&&separarVersiones(f.elements.v.value);
       const cambioVersiones=versiones&&versiones.join('\n---\n')!==textoVersiones(x);
       editing=null;
       const voz=editor?editor.voiceValue(x.voz):x.voz;
@@ -286,6 +289,143 @@ let openedDuoLetters=()=>[];
     return (C.abrela||[]).filter(x=>nz(x?.texto))
       .map(x=>({k:'carta',para:'ella',w:x.cuando||'',t:x.texto,o:Date.now()}));
   }
+  function mesesLegado(now){
+    return (C.cartasMes||[]).filter(x=>parseInt(x?.mes)>0&&nz(x.texto)).map(x=>{
+      const m=parseInt(x.mes);
+      return {k:'mes',para:'ella',m,h:x.titulo||'',t:x.texto,...(opensAt(m)<=now?{o:now}:{})};
+    });
+  }
+  const claveCuando=w=>normalizarCuando(w)||nz(w);
+  function leerImportacion(texto){
+    const cartas=[], claves=new Set();
+    let bloque;
+    function revisar(){
+      if(!bloque)return;
+      const {encabezado, titulo, linea, cuerpo}=bloque;
+      const t=cuerpo.join('\n').trim();
+      if(!t)return;
+      const error=mensaje=>{throw new Error(`Línea ${linea}: ${mensaje}`)};
+      const limite=(valor,max,campo)=>{if(valor.length>max)error(`${campo} supera el límite de ${max} caracteres.`)};
+      const mes=encabezado.match(/^mes\s+(\d+)$/i);
+      const abrela=encabezado.match(/^abrela\s+(.+)$/i);
+      let carta, clave;
+      if(encabezado.toLowerCase()==='carta'&&!titulo){
+        limite(t,MAX_CARTA_PRINCIPAL,'la carta principal');
+        carta={k:'cartaj',t}; clave='cartaj';
+      }else if(mes){
+        const m=Number(mes[1]);
+        if(m<1||m>120)error('el mes debe estar entre 1 y 120.');
+        const [maxTitulo,maxTexto]=EDS.mes.f.map(campo=>campo[3]);
+        limite(titulo,maxTitulo,`el título del mes ${m}`);
+        limite(t,maxTexto,`el texto del mes ${m}`);
+        carta={k:'mes',m,h:titulo,t}; clave='mes:'+m;
+      }else if(abrela&&!titulo){
+        const cuando=abrela[1].trim();
+        const w=cuando.replace(/^[^\p{L}\p{N}¿¡]+/u,'').trim();
+        const versiones=separarVersiones(t);
+        if(!versiones.length)return;
+        if(!w)error('escribe cuándo se abre la carta.');
+        const [maxCuando,maxTexto]=EDS.carta.f.map(campo=>campo[3]);
+        limite(w,maxCuando,'el campo «cuándo»');
+        versiones.forEach((v,i)=>limite(v,maxTexto,i?`la versión ${i} de «${w}»`:`el texto principal de «${w}»`));
+        const [principal,...v]=versiones;
+        carta={k:'carta',w,t:principal,...(v.length?{v}:{})}; clave='abrela:'+claveCuando(w);
+      }else error('usa [carta], [mes N] o [abrela cuándo]. Solo [mes N] admite un título después de ].');
+      if(claves.has(clave))error('este encabezado repite una carta del mismo lote.');
+      claves.add(clave);
+      cartas.push(carta);
+    }
+    texto.split(/\r\n?|\n/).forEach((linea,i)=>{
+      const partes=linea.trim().match(/^\[([^\]]*)\](.*)$/);
+      if(partes&&/^(carta|mes\s+\d+|abrela\s+.+)$/i.test(partes[1].trim())){
+        revisar();
+        bloque={encabezado:partes[1].trim(),titulo:partes[2].trim(),linea:i+1,cuerpo:[]};
+      }else if(bloque)bloque.cuerpo.push(linea);
+      else if(linea.trim())throw new Error(`Línea ${i+1}: empieza con un encabezado de carta.`);
+    });
+    revisar();
+    return cartas;
+  }
+  function planImportacion(cartas){
+    const principales=live('cartaj','ella'), meses=live('mes','ella'), abrela=live('carta','ella');
+    const mesesPrevios=S.all().filter(x=>x.k==='mes'&&P(x)==='ella');
+    const mesesBase=meses.length||!cartas.some(x=>x.k==='mes')?meses:
+      mesesLegado(Date.now()).filter(o=>!mesesPrevios.some(x=>+x.m===o.m));
+    const hayAbrela=S.all().some(x=>x.k==='carta'&&P(x)==='ella');
+    const abrelaBase=hayAbrela||!cartas.some(x=>x.k==='carta')?abrela:cartasLegado();
+    const nuevas=[...mesesBase,...abrelaBase].filter(x=>!x.id), cambios=[];
+    const totales={mes:[0,0],carta:[0,0]}, numeros=[];
+    let principal='', aviso=false;
+    for(const carta of cartas){
+      const {k,m,w,...datos}=carta;
+      const actual=k==='cartaj'?principales.at(-1):k==='mes'?mesesBase.find(x=>+x.m===m):
+        abrelaBase.find(x=>claveCuando(x.w)===claveCuando(w));
+      const cambiaTexto=!actual||nz(actual.t)!==datos.t||(k==='mes'&&nz(actual.h)!==datos.h);
+      const cambiaVersiones=actual&&k==='carta'&&'v' in datos&&JSON.stringify(actual.v||null)!==JSON.stringify(datos.v);
+      if(k==='cartaj')principal=cambiaTexto?(actual||nz(C.carta)?'se reemplaza':'se crea'):'sin cambios';
+      if(!cambiaTexto&&!cambiaVersiones)continue;
+      if(k!=='cartaj')totales[k][actual?1:0]++;
+      if(k==='mes')numeros.push(m);
+      if(!actual){
+        nuevas.push(carta);
+        aviso=true;
+        continue;
+      }
+      if(cambiaTexto){datos.o=0;aviso=true}
+      if(actual.id)cambios.push([actual,datos]);
+      else Object.assign(actual,datos);
+    }
+    if(S.all().length+nuevas.length>MAX_DUO&&nuevas.length)
+      throw new Error(`El lote rebasa el límite de ${MAX_DUO} registros compartidos de DUO.`);
+    const resumen=[];
+    if(principal)resumen.push('Carta principal: '+principal);
+    resumen.push(`Cartas del mes: ${totales.mes[0]} nuevas, ${totales.mes[1]} actualizadas`+
+      (numeros.length?` (meses ${numeros.sort((a,b)=>a-b).join(', ')})`:''));
+    resumen.push(`Ábrela cuando: ${totales.carta[0]} nuevas, ${totales.carta[1]} actualizadas`);
+    return {nuevas,cambios,resumen,aviso};
+  }
+  let formularioImportacion;
+  function importadorCartas(){
+    if(formularioImportacion)return formularioImportacion;
+    const entrada=h('textarea',{class:'pq-in',rows:7,placeholder:'Pega aquí tus cartas','aria-label':'Texto para importar cartas'});
+    const revisar=h('button',{type:'submit',class:'btn small'},'Revisar');
+    const estado=h('div',{class:'kb-st',role:'status'});
+    const f=h('form',{class:'di-add card pj-f pj-import'},
+      h('p',{class:'pj-note'},'Pon cada encabezado en su propia línea: [carta], [mes 3] Título opcional o [abrela 💧 estés triste] (emoji opcional). Escribe el texto debajo. Para «Ábrela cuando…», separa cada versión con una línea que solo diga ---.'),
+      entrada,revisar,estado);
+    f.onsubmit=async e=>{
+      e.preventDefault();
+      if(!soyJon()||PV_MODE||pvm.carta||revisar.disabled)return;
+      estado.textContent='';
+      try{
+        const cartas=leerImportacion(entrada.value);
+        if(!cartas.length)throw new Error('Pega al menos una carta con texto.');
+        const borrador=entrada.value;
+        revisar.disabled=true;
+        await S.refresh(true);
+        if(!soyJon()||PV_MODE||pvm.carta||!f.isConnected||entrada.value!==borrador)return;
+        const {resumen}=planImportacion(cartas);
+        confirmAction(revisar,'Importar',()=>{
+          if(!soyJon()||PV_MODE||pvm.carta)return;
+          try{
+            const lote=planImportacion(cartas);
+            if(lote.resumen.join('\n')!==resumen.join('\n'))return appToast('Las cartas cambiaron. Toca Revisar de nuevo.');
+            if(!lote.nuevas.length&&!lote.cambios.length)return appToast('Las cartas ya tienen ese contenido.');
+            const now=Date.now();
+            for(const [actual,datos] of lote.cambios)Object.assign(actual,datos,{u:now});
+            entrada.value='';
+            if(lote.nuevas.length)add(...lote.nuevas);
+            else S.save();
+            if(lote.aviso)avisar(`💌 ${C.yo} te dejó cartas nuevas`,'parajon','ella');
+            appToast('Cartas importadas.');
+          }catch(error){appToast(error.message)}
+        },resumen);
+      }catch(error){estado.textContent=error.message}
+      finally{revisar.disabled=false}
+    };
+    formularioImportacion=fold(f,'Importar cartas','importarCartas');
+    return formularioImportacion;
+  }
   const extrasBiblioteca=x=>(cartaBiblioteca(x.w)?.textos||[]).filter(t=>nz(t)!==nz(x.t));
   function loteCartas(accion){
     if(!soyJon()||PV_MODE)return [];
@@ -327,7 +467,7 @@ let openedDuoLetters=()=>[];
     cartaj(){const L=live('cartaj',RC()),cur=L[L.length-1];
       box.append(el(`<div class="pj-note">Una carta para ${esc(OTN())}, como «Una carta para ti». Le aparece en un sobre para abrir${cur?'. Si la cambias, le vuelve a llegar como nueva':''}</div>`));
       const voiceKey='cartaj';
-      const f=form([['t','Escribe tu carta para '+OTN(),'ta',4000]],cur?'Guardar cambios':'Guardar carta',v=>{
+      const f=form([['t','Escribe tu carta para '+OTN(),'ta',MAX_CARTA_PRINCIPAL]],cur?'Guardar cambios':'Guardar carta',v=>{
         const voz=editor?editor.voiceValue(cur?.voz):cur?.voz;
         if(cur&&nz(cur.t)===v.t&&voz===cur.voz)return;
         discardLetterVoice(voiceKey);
@@ -357,7 +497,7 @@ let openedDuoLetters=()=>[];
         if(x){const ch=nz(x.t)!==t||nz(x.h)!==h||voz!==x.voz;if(ch){upd(x,{t,h,o:0,...(voz!==x.voz?{voz}:{})});avisar(`✏️ ${C.ella} cambió la carta de los ${m} meses`,'parajon')}}else{add({k:'mes',m,t,h,...(voz?{voz}:{})});avisar(`✉️ ${C.ella} te dejó la carta de los ${m} meses (se abre el ${fecha(opensAt(m))})`,'parajon')}burst(10)};
       box.append(fold(f,'Guardar carta del mes'),listAle(L.slice().sort((a,b)=>a.m-b.m),x=>`Carta de los ${x.m} meses${x.h?': '+esc(x.h):''}<br><small>se abre el ${fecha(opensAt(+x.m))}</small>`+(x.o?` <b style="color:var(--exito-texto)">la abrió el ${fmtDia(x.o)}</b>`:unopened),EDS.mes))},
     carta(){box.append(el(`<div class="pj-note">Cartas para que ${esc(OTN())} las abra cuando las necesite</div>`));
-      if(soyJon()&&!PV_MODE)botonesBiblioteca();
+      if(soyJon()&&!PV_MODE){botonesBiblioteca();box.append(importadorCartas())}
       box.append(form([['w','Ábrela cuando… (ej. estés triste)','in',80],['t','Escribe la carta','ta',2000]],'📬 Guardar carta',v=>{if(!v.t)return;add({k:'carta',w:v.w,t:v.t});avisar(`📬 ${C.ella} te dejó una carta: «Ábrela cuando ${v.w}»`,'parajon')}),
       listAle(live('carta',RC()),x=>'Ábrela cuando '+esc(x.w)+(x.o?` <b style="color:var(--exito-texto)">la abrió el ${fmtDia(x.o)}</b>`:unopened),EDS.carta))},
     vale(){box.append(el(`<div class="pj-note">Vales que ${esc(OTN())} puede canjear cuando quiera</div>`),
@@ -517,7 +657,7 @@ let openedDuoLetters=()=>[];
   render();
   /* ---- Migración única (solo en el cel de Jon, modo editar): lo que Jon le dejaba a Ale en el editor pasa a la app ---- */
   async function migrar(){
-    if(!(soyJon()&&EDIT)||!GG.on)return;
+    if(PV_MODE||!(soyJon()&&EDIT)||!GG.on)return;
     try{if(localStorage.getItem('mig-ella-1')==='1')return}catch(e){}
     const flag=()=>{try{localStorage.setItem('mig-ella-1','1')}catch(e){}};
     try{
@@ -532,11 +672,15 @@ let openedDuoLetters=()=>[];
       if(pr.length){const g=JUEGOS.get('rasca'),gp=g&&g.p;
         if(gp){const m=pr.find(([o])=>FILL(o.titulo)===gp.titulo||o.titulo===gp.titulo);if(m){m[1].used=now;put({k:'win',p:m[1].id,t:m[1].t,e:m[1].e})}else put({k:'win',t:(gp.titulo||'')+(gp.texto?' — '+gp.texto:''),e:gp.emoji||'🎁'})}
         put({k:'ticket'})}
-      if(tx(C.carta))put({k:'cartaj',t:C.carta,o:now});
-      arr(C.cartasMes).forEach(o=>{const m=parseInt(o&&o.mes);if(!m||!tx(o.texto))return;const x={k:'mes',m,h:o.titulo||'',t:o.texto};if(opensAt(m)<=now)x.o=now;put(x)});
-      const cartasExistentes=[...S.all(),...arr(r?.p)].filter(x=>x?.k==='carta'&&P(x)==='ella');
+      const cartasExistentes=GG.merge(S.all(),arr(r?.p)).filter(x=>P(x)==='ella');
+      if(tx(C.carta)&&!cartasExistentes.some(x=>x.k==='cartaj'))put({k:'cartaj',t:C.carta,o:now});
+      mesesLegado(now).forEach(o=>{
+        if(!cartasExistentes.some(x=>x.k==='mes'&&+x.m===o.m))put(o);
+      });
       cartasLegado().forEach(o=>{
-        if(!cartasExistentes.some(x=>x.w===o.w&&x.t===o.t))put(o);
+        if(!cartasExistentes.some(x=>x.k==='carta'&&(
+          (x.w===o.w&&x.t===o.t)||(Array.isArray(x.v)&&claveCuando(x.w)===claveCuando(o.w))
+        )))put(o);
       });
       arr(C.razones).forEach(t=>{if(tx(t))put({k:'razon',t})});
       arr(C.fortunas).forEach(t=>{if(tx(t))put({k:'fortuna',t})});
