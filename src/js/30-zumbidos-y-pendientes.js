@@ -134,7 +134,8 @@
           const b=document.createElement('button');b.type='button';b.className='on';b.textContent='Volver a activar';b.onclick=()=>{MUTE_E.set(0);draw()};mb.append(t,b)}
         else{t.textContent='Avisos a '+C.ella+': activos. Pausar…';mb.append(t);
           const tom=()=>{const d=new Date();d.setDate(d.getDate()+1);d.setHours(8,0,0,0);return d.getTime()};
-          [['1 hora',()=>Date.now()+36e5],['3 horas',()=>Date.now()+108e5],['Hasta mañana',tom],['Hasta que los active',()=>9e15]].forEach(([n,f])=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.onclick=()=>{MUTE_E.set(f());draw()};mb.append(b)})}};
+          [['1 hora',()=>Date.now()+36e5],['3 horas',()=>Date.now()+108e5],['Hasta mañana',tom],['Hasta que los active',()=>9e15]].forEach(([n,f])=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.onclick=()=>{MUTE_E.set(f());draw()};mb.append(b)})}
+        if(!PV_MODE){const u1=document.createElement('button');u1.type='button';u1.className='on';u1.textContent='Avisos de '+C.ella+' uno por uno';u1.onclick=()=>{ps.classList.remove('open');setTimeout(avisosUnoPorUno,250)};mb.append(u1)}};
       draw()}
     if(!L.length)l.innerHTML='<div class="pend-empty">Sin avisos nuevos</div>';
     else{const tip=document.createElement('div');tip.className='pend-tip';tip.textContent='desliza a un lado para quitar ↔';l.append(tip)}
@@ -199,3 +200,30 @@
   document.addEventListener('visibilitychange',schedule);
   schedule();
 })();
+
+/* ====== Jon: avisos de Ale uno por uno (apagado fijo / ella decide / encendido fijo) ====== */
+function avisosUnoPorUno(){
+  if(PV_MODE||VIEWER()!=='yo')return;
+  const previo=document.activeElement;
+  const lista=h('div',{class:'ma uxa-l'});
+  const nota=h('p',{class:'uxa-n'},'«'+C.ella+' decide» deja que ella lo prenda o lo apague. «Siempre» y «Nunca» los fijas tú y ella no los puede cambiar.');
+  const cerrar=h('button',{type:'button',class:'btn small'},'Listo');
+  const hoja=h('dialog',{class:'th-box uxa',role:'dialog','aria-modal':'true','aria-labelledby':'uxa-t'},
+    h('h3',{id:'uxa-t'},'Avisos de '+C.ella),nota,lista,cerrar);
+  function pintar(){
+    const off=ELLA_PREF.off(), lock=ELLA_PREF.lock();
+    lista.replaceChildren(...TIPOS_AVISO.map(([k,l])=>{
+      const sel=h('select',{class:'uxa-s','aria-label':l});
+      [['','Decide '+C.ella],['on','Siempre'],['off','Nunca']].forEach(([v,t])=>{const o=h('option',{value:v},t);if((lock[k]||'')===v)o.selected=true;sel.append(o)});
+      sel.onchange=()=>{const o=Object.assign({},ELLA_PREF.lock());if(sel.value)o[k]=sel.value;else delete o[k];ELLA_PREF.setLock(o)};
+      const suyo=off[k]?'Ella lo tiene apagado':'Ella lo tiene prendido';
+      const efecto=ELLA_PREF.ok(k)?'Le llega':'No le llega';
+      return h('div',{class:'uxa-r'},h('div',null,h('b',null,l),h('small',null,efecto+(lock[k]?'':' · '+suyo))),sel);
+    }));
+  }
+  const quitar=()=>{hoja.close();hoja.remove();if(previo?.getClientRects().length)previo.focus({preventScroll:true})};
+  cerrar.onclick=quitar;
+  hoja.addEventListener('cancel',e=>{e.preventDefault();quitar()});
+  ELLA_PREF.on(()=>{if(hoja.isConnected)pintar()});
+  pintar();document.body.append(hoja);hoja.showModal();
+}

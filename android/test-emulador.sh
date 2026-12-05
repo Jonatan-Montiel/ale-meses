@@ -8,7 +8,7 @@ falla(){ echo "FALLA: $1"; FALLAS="$FALLAS$1"$'\n'; }
 viva(){ [ -n "$(adb shell pidof "$1" 2>/dev/null | tr -d '\r ')" ]; }
 tap_res(){ # toca el centro del elemento con ese texto/clase
   adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml $OUT/u.xml >/dev/null 2>&1
-  b=$(grep -o "$1[^>]*bounds=\"\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]\"" $OUT/u.xml | head -1 | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | tr -d '[]' | tr ',' ' ')
+  b=$(grep -o "$1[^>]*bounds=\"\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]\"" $OUT/u.xml | head -1 | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | sed 's/\]\[/ /; s/[][]//g' | tr ',' ' ')
   set -- $b; [ -n "$1" ] && adb shell input tap $(( ($1+$3)/2 )) $(( ($2+$4)/2 ))
 }
 adb install -r nuestro-lugar.apk > $OUT/install.txt 2>&1

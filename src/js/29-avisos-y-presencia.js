@@ -19,12 +19,14 @@ const TIPOS_AVISO=[['entrada','Entra a la app'],['cancion','Sube una canción'],
   const silencio=ajustesSilencio();
   if(!juntos&&!silencio&&!TIPOS_AVISO.some(([k])=>visible(k))){sec.remove();return}
   function render(){
-    const off=ELLA_PREF.off(); box.innerHTML='';
+    const off=ELLA_PREF.off(), lock=ELLA_PREF.lock(); box.innerHTML='';
     if(silencio)box.append(silencio);
     if(juntos)box.append(juntos);
     TIPOS_AVISO.filter(([k])=>visible(k)).forEach(([k,l])=>{const r=document.createElement('label');r.className='ma-r';
-      r.innerHTML=`<span>${l}</span><input type="checkbox" ${off[k]?'':'checked'}><i></i>`;
-      r.querySelector('input').onchange=e=>{const o=Object.assign({},ELLA_PREF.off());if(e.target.checked)delete o[k];else o[k]=1;ELLA_PREF.set(o)};box.append(r)});
+      const fijo=lock[k]==='on'||lock[k]==='off', activo=fijo?lock[k]==='on':!off[k];
+      r.innerHTML=`<span>${l}${fijo?'<small class="ma-fijo">Lo decidió '+esc(C.yo)+'</small>':''}</span><input type="checkbox" ${activo?'checked':''} ${fijo?'disabled':''}><i></i>`;
+      if(fijo)r.classList.add('fijo');
+      r.querySelector('input').onchange=e=>{if(ELLA_PREF.lock()[k]){render();return}const o=Object.assign({},ELLA_PREF.off());if(e.target.checked)delete o[k];else o[k]=1;ELLA_PREF.set(o)};box.append(r)});
   }
   ELLA_PREF.on(render); render();
 })();

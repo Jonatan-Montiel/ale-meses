@@ -252,3 +252,12 @@
   .cm-chips button{background:var(--superficie);border:1px solid var(--borde);color:var(--texto);border-radius:var(--radio-chip);padding:7px 13px;font:700 13px var(--f-body);cursor:pointer}
   .cm-chips button.cur{background:var(--acento);border-color:transparent}
   .cm-next{text-align:center;font-size:13.5px;opacity:.75;margin-top:12px}
+  .ma-fijo{display:block;font-size:12px;opacity:.7;margin-top:2px}
+  .ma-r.fijo{cursor:default}.ma-r.fijo i{opacity:.55}
+  .uxa{max-height:86vh;overflow-y:auto;text-align:left}
+  .uxa-n{font-size:13.5px;opacity:.8;margin:0 0 10px}
+  .uxa-r{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--borde)}
+  .uxa-r:last-child{border-bottom:0}
+  .uxa-r b{display:block;font-size:14.5px}.uxa-r small{display:block;font-size:12px;opacity:.7}
+  .uxa-s{flex:none;background:var(--superficie-2);color:var(--texto);border:1px solid var(--borde);border-radius:var(--radio-chip);padding:6px 8px;font:700 13px var(--f-body)}
+  .uxa .btn{display:block;margin:14px auto 0}

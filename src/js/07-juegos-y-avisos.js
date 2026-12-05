@@ -82,7 +82,7 @@ function avisarElla(txt,tipo,directo=false){
   if(tipo==='pregunta')m='💭 '+C.yo+' ya contestó la pregunta del día. Contesta para ver su respuesta';
   ACT_LOG(m,tipo,'yo');
   if(!AV.ntfyElla||MUTE_E.on()||!AV_VE(tipo,'ella'))return;
-  try{if(ELLA_PREF.off()[tipo])return}catch(e){}
+  try{if(!ELLA_PREF.ok(tipo))return}catch(e){}
   const title=({entrada:C.yo+' está en la app',vernos:'Para vernos',cancion:'Nuestras canciones',chat:'Nuestro chat',zumbido:'¡Zumbido!',noches:'Buenas noches',tregua:'Botón de tregua',lista:'Nuestra lista',bingo:'Bingo de citas',historia:'Nuestra historia',botella:'Mensaje en una botella',debo:'Me debes…',dibujo:'Un dibujito',corazones:'Corazones escondidos',insignia:'¡Nueva insignia!',fotoreto:'Reto de fotos',sello:'El sello del día',probable:'¿Quién es más probable?',fotocom:'Nuestras fotos',detalle:'Un detalle de '+C.yo,termo:'¿Cuánto te extraña '+C.yo+'?',nota:'Notita de '+C.yo,voz:'Mensaje de voz de '+C.yo,pregunta:'Pregunta del día',animo:'¿Cómo se siente '+C.yo+'?',cartames:'Carta del mes',plan:'Nuestros planes',aprender:'Cosas que aprender',peli:'Pelis y series',evento:'Lo que viene',foto:'Fotos nuevas',recuerdo:'Un recuerdo nuevo',abrazo:'Un abrazo de '+C.yo,deseo:'Lista de deseos',diario:'Nuestro diario',reto:'Reto de la semana',extrano:''+C.yo+' te extraña',receta:'Nuestro recetario',adivina:'Adivina la foto',like:'A '+C.yo+' le gustó',parajon:''+C.yo}[tipo])||''+C.yo;
   const go=()=>NTFY({topic:AV.ntfyElla.trim(),title,message:m,tags:['love_letter'],priority:4,click:location.origin+location.pathname+'?ir='+encodeURIComponent(tipo||'')});
   return (tipo==='extrano'?extranoEnvio('ella',go):go()).catch(()=>{});
@@ -210,15 +210,21 @@ const PEND=window.PEND=(()=>{
 async function avisarEntradaJon(){
   if(PV_MODE||VIEWER()!=='yo')return;
   if(GG.on){
-    try{const r=await GG.pull('prefs.bin',true);const x=((r||{}).p||[]).find(y=>y&&y.id==='ella'&&!y.x);if(x&&x.off&&x.off.entrada)return}
+    try{const r=await GG.pull('prefs.bin',true),L=(r||{}).p||[];const x=L.find(y=>y&&y.id==='ella'&&!y.x),c=L.find(y=>y&&y.id==='jon-control'&&!y.x);
+      const lock=c&&c.lock&&c.lock.entrada;if(lock==='off'||(lock!=='on'&&x&&x.off&&x.off.entrada))return}
     catch(e){return}
   }
   avisarElla(`👀 ${C.yo} entró a nuestra app`,'entrada',true);
 }
-const ELLA_PREF=(()=>{let off={};const subs=[];
-  const S=SHARED('prefs.bin','p','prefs-cache',20,()=>{const x=S.all().find(y=>y.id==='ella');off=(x&&x.off)||{};subs.forEach(f=>{try{f()}catch(e){}})});
-  {const x=S.all().find(y=>y.id==='ella');off=(x&&x.off)||{}}
-  return {off:()=>off,on:f=>subs.push(f),set(o){off=o;const x=S.all().find(y=>y.id==='ella');if(x){x.off=o;x.u=Date.now();S.save()}else S.add({id:'ella',off:o,a:Date.now(),u:Date.now()});subs.forEach(f=>{try{f()}catch(e){}})}};
+/* Preferencias de avisos de Ale (prefs.bin): «ella» = lo que Ale apagó; «jon-control» = lo que Jon fijó por aviso
+   (lock[tipo]: 'off' = apagado y Ale no lo puede encender; 'on' = encendido y Ale no lo puede apagar; sin valor = decide Ale) */
+const ELLA_PREF=(()=>{let off={},lock={};const subs=[];
+  const leer=()=>{const x=S.all().find(y=>y.id==='ella'&&!y.x),c=S.all().find(y=>y.id==='jon-control'&&!y.x);off=(x&&x.off)||{};lock=(c&&c.lock&&typeof c.lock==='object')?c.lock:{}};
+  const S=SHARED('prefs.bin','p','prefs-cache',20,()=>{leer();subs.forEach(f=>{try{f()}catch(e){}})});
+  leer();
+  return {off:()=>off,lock:()=>lock,on:f=>subs.push(f),
+    ok:t=>lock[t]==='off'?false:lock[t]==='on'?true:!off[t],
+    setLock(o){if(PV_MODE||VIEWER()!=='yo')return;lock=o;const c=S.all().find(y=>y.id==='jon-control');if(c){c.lock=o;c.x=0;c.u=Date.now();S.save()}else S.add({id:'jon-control',lock:o,a:Date.now(),u:Date.now()});subs.forEach(f=>{try{f()}catch(e){}})},set(o){off=o;const x=S.all().find(y=>y.id==='ella');if(x){x.off=o;x.u=Date.now();S.save()}else S.add({id:'ella',off:o,a:Date.now(),u:Date.now()});subs.forEach(f=>{try{f()}catch(e){}})}};
 })();
 function deleteSharedItem(store,id){
   const current=store.all().find(x=>x.id===id&&!x.x);
