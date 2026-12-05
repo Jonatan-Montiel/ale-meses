@@ -1,0 +1,66 @@
+name: Vencimiento de tokens
+
+# Cada lunes revisa cuándo vencen los tokens de GitHub. Desde 30 días antes abre un aviso (issue)
+# asignado al dueño del repo, así llega por correo y a la app de GitHub. Solo hay fechas, nunca tokens.
+on:
+  schedule:
+    - cron: '0 15 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Revisar fechas y avisar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GIST_TEST_TOKEN: ${{ secrets.GIST_TEST_TOKEN }}
+          DUENO: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+          hoy=$(date -u +%s); sin_verificar=0
+          lista=$(jq -c '.[]' .github/tokens-vencimiento.json)
+          # el token de la prueba del CI: la fecha real la da GitHub en la respuesta
+          if [ -n "${GIST_TEST_TOKEN:-}" ]; then
+            codigo=""; exp=""
+            for intento in 1 2 3; do
+              cab=$(curl -s --max-time 20 -o /dev/null -D - -H "Authorization: Bearer $GIST_TEST_TOKEN" https://api.github.com/rate_limit || true)
+              codigo=$(printf '%s' "$cab" | head -1 | awk '{print $2}')
+              exp=$(printf '%s' "$cab" | grep -i '^github-authentication-token-expiration:' | cut -d' ' -f2- | tr -d '\r' || true)
+              { [ "$codigo" = "401" ] || [ -n "$exp" ]; } && break
+              sleep 20
+            done
+            if [ "$codigo" = "401" ]; then
+              vence=$(date -u +%F)
+            elif [ -n "$exp" ]; then
+              vence=$(date -u -d "$exp" +%F)
+            else
+              vence=""; sin_verificar=1
+              echo "::error::No se pudo leer la fecha del token de la prueba del CI (respuesta: ${codigo:-sin conexión})"
+            fi
+            [ -n "$vence" ] && lista="$lista"$'\n'"$(jq -cn --arg v "$vence" '{nombre:"Token de la prueba del CI (secreto GIST_TEST_TOKEN)",vence:$v}')"
+          fi
+          while IFS= read -r t; do
+            [ -z "$t" ] && continue
+            nombre=$(jq -r .nombre <<<"$t"); vence=$(jq -r .vence <<<"$t")
+            dias=$(( ( $(date -u -d "$vence" +%s) - hoy ) / 86400 ))
+            echo "$nombre: vence el $vence (faltan $dias días)"
+            [ "$dias" -gt 30 ] && continue
+            titulo="Token por vencer: $nombre"
+            abiertos=$(gh issue list --state open --search "in:title \"$titulo\"" --json title -q "[.[] | select(.title == \"$titulo\")] | length")
+            [ "$abiertos" != "0" ] && continue
+            if [ "$dias" -lt 0 ]; then cuando="ya venció el $vence"; else cuando="vence el $vence (faltan $dias días)"; fi
+            gh issue create --title "$titulo" --assignee "$DUENO" --body "$nombre $cuando.
+
+          Qué hacer:
+          1. Crea un token nuevo en GitHub → Settings → Developer settings → Personal access tokens, con los mismos permisos.
+          2. Ponlo donde se usa (la app o el secreto del repo) y borra el viejo.
+          3. Si es de la app, cambia su fecha en .github/tokens-vencimiento.json.
+          4. Cierra este aviso."
+          done <<<"$lista"
+          [ "$sin_verificar" = "0" ] || exit 1
