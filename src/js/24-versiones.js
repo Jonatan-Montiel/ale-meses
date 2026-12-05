@@ -38,13 +38,19 @@
   const ago=t=>{const m=Math.max(0,Math.round((Date.now()-t)/6e4));return m<2?'hace un momento':m<60?'hace '+m+' min':m<1440?'hace '+Math.round(m/60)+' h':'el '+fmtDia(t)};
   setTimeout(beat,3000); setInterval(()=>{if(!document.hidden)beat()},5*60e3);
   // última vez que la app intentó actualizarse (paso, error, hora): solo existe en apps nuevas
-  const lastUpd=()=>{try{if(!A||typeof A.updInfo!=='function')return '';const j=JSON.parse(A.updInfo()||'null');if(!j||!j.t||!j.step)return '';
+  const updInfo=()=>{try{return typeof A?.updInfo==='function'?JSON.parse(A.updInfo()||'null'):null}catch(e){return null}};
+  const lastUpd=()=>{try{const j=updInfo();if(!j||!j.t||!j.step)return '';
     return `<div class="ver-last">Última actualización: ${esc(j.step)}${j.err?'. '+esc(j.err):''} el ${fmtDia(j.t)} a las ${fmtHora(j.t)}</div>`}catch(e){return ''}};
+  const intento=o=>{
+    if(typeof o.step!=='string'||!o.step)return '';
+    const fecha=Number.isSafeInteger(o.t)&&o.t>0&&o.t<=8.64e15?` el ${esc(fmtDia(o.t))} a las ${esc(fmtHora(o.t))}`:'';
+    return 'Último intento: '+esc(o.step)+(typeof o.err==='string'&&o.err?'. '+esc(o.err):'')+fecha;
+  };
   const num=v=>+String(v).replace(/\D/g,'')||0;
   function render(){
     if(!box)return;
     const o=S.all().find(x=>x.id===oth&&!x.x), mv=mine();
-    const row=(k,v,sm)=>`<div class="ver-row"><span class="ver-k">${k}</span><span class="ver-v">${v}</span>${sm?`<small>${sm}</small>`:''}</div>`;
+    const row=(k,v,...detalles)=>`<div class="ver-row"><span class="ver-k">${k}</span><span class="ver-v">${v}</span>${detalles.filter(Boolean).map(s=>`<small>${s}</small>`).join('')}</div>`;
     const hbl=!hbDone?'':hb&&hb.t?row('Su app','<b>instalada</b>','activa '+ago(+hb.t)):o&&num(o.v)>=29?row('Su app','<b>sin señal</b>','en las últimas 12 h. Puede que la haya desinstalado o que el celular la tenga dormida'):'';
     const st=v=>v==='web'||!latest?'':num(v)>=latest?'<i class="ver-pill ok">Al día</i>':'<i class="ver-pill new">Por actualizar</i>';
     if(me==='ella'){ // para Ale: solo su versión y el botón, sin el detalle de versiones
@@ -57,7 +63,10 @@
     box.innerHTML=`<div class="ver"><div class="ver-h">Versiones de la app</div>
       ${row('Tú',`<b>${esc(myLabel(mv))}</b>${st(mv)}`)}
       ${abre(mediana)}
-      ${row(esc(nm(oth)),o?`<b>${esc(VER_NAME(o.v,o.n))}</b>${st(o.v)}`:'<b>todavía no se sabe</b>',o?'visto el '+fmtDia(o.u)+' a las '+fmtHora(o.u):'')}
+      ${row(esc(nm(oth)),o?`<b>${esc(VER_NAME(o.v,o.n))}</b>${st(o.v)}`:'<b>todavía no se sabe</b>',
+        o?'visto el '+esc(fmtDia(o.u))+' a las '+esc(fmtHora(o.u)):'',
+        typeof o?.perm==='boolean'?'Permiso para instalar: '+esc(o.perm?'sí':'no'):'',
+        o?intento(o):'')}
       ${abre(o?.ms)}
       ${hbl}
       ${latest?row('La más nueva',`<b>${esc(VER_NAME(latest,latestName))}</b>`):''}
@@ -129,13 +138,34 @@
       new Promise(resolve=>{limite=setTimeout(resolve,60000)})
     ]);
     clearTimeout(limite);
-    const ex=S.all().find(x=>x.id===me), t=Date.now();
-    if(!ex||ex.x||ex.v!==mv||(ex.n||'')!==mn||t-(ex.u||0)>6*3600e3){
-      const cambios={v:mv,n:mn,x:0,u:t};
-      if(muestra&&Number.isFinite(duracionArranque(muestra)))cambios.ms=Math.round(duracionArranque(muestra));
-      if(ex){Object.assign(ex,cambios);S.save()}else S.add({id:me,a:t,...cambios})
+    if(VIEWER()!==me)return;
+    const ex=S.all().find(x=>x.id===me), t=Date.now(), detalles={};
+    const cambioVersion=!ex||ex.x||ex.v!==mv||(ex.n||'')!==mn;
+    if(cambioVersion||t-(ex.u||0)>6*3600e3){
+      const ms=muestra?duracionArranque(muestra):NaN;
+      if(Number.isFinite(ms))detalles.ms=Math.round(ms);
     }
+    Object.assign(detalles,diagnostico());
+    if(!cambioVersion&&!Object.entries(detalles).some(([k,v])=>ex[k]!==v))return;
+    const cambios={v:mv,n:mn,x:0,u:t,...detalles};
+    if(ex){Object.assign(ex,cambios);S.save()}else S.add({id:me,a:t,...cambios});
+    // después, el estado del actualizador se vuelve a publicar solo si cambió (p. ej. un error al final de la descarga)
+    setInterval(()=>{if(!document.hidden)publicarDiagnostico()},30000);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(publicarDiagnostico,1500)});
   },2500);
+  function diagnostico(){
+    const j=updInfo();
+    if(typeof j?.perm!=='boolean')return {};
+    const texto=(s,max)=>typeof s==='string'?s.trim().slice(0,max):'';
+    return {perm:j.perm,fase:texto(j.fase,24),step:texto(j.step,140),
+      err:texto(j.err,140),t:Number.isSafeInteger(j.t)&&j.t>0?j.t:0};
+  }
+  function publicarDiagnostico(){
+    if(PV_MODE||VIEWER()!==me)return;
+    const ex=S.all().find(x=>x.id===me&&!x.x), d=diagnostico();
+    if(!ex||!Object.keys(d).length||!Object.entries(d).some(([k,v])=>ex[k]!==v))return;
+    Object.assign(ex,d,{u:Date.now()});S.save();
+  }
   if(!PV_MODE)arranqueListo.then(render);
   if(!latest)fetch('dl/version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(!latest&&j&&+j.vc){saveLatest(+j.vc,j.vn||'');render()}}).catch(()=>{});
   render();

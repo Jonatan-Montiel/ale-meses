@@ -110,7 +110,8 @@ const overlaysCandado='.lb.open,.modal.open,.secret.open,.credits.open';
     const fase=info.perm===false?'permiso':info.fase||'';
     const samsung=!!info.samsung&&!fase;
     const ocupado=!!info.busy||fase==='descargando'||fase==='verificando';
-    const clave=JSON.stringify([fase,samsung,ocupado,info.msg]);
+    const pct=fase==='descargando'&&Number.isInteger(info.pct)&&info.pct>=0&&info.pct<=100?info.pct:null;
+    const clave=JSON.stringify([fase,samsung,ocupado,info.msg,pct]);
     if(clave!==estadoPintado){
       estadoPintado=clave;
       let texto=inicial, principal='Actualizar ahora', accion=()=>actualizar(meta,true), secundaria='', otra=null;
@@ -119,9 +120,10 @@ const overlaysCandado='.lb.open,.modal.open,.secret.open,.credits.open';
           texto='Para actualizarla, Android necesita tu permiso. Toca «Dar permiso», activa «Permitir de esta fuente» y regresa. Así las próximas se instalan solas.';
           principal='Dar permiso';accion=()=>AndroidApp.abrirPermiso();break;
         case 'descargando':
-          texto=principal='Descargando la actualización…';break;
+          texto='Descargando la actualización…';
+          principal=pct===null?'Descargando…':`Descargando… ${pct}%`;break;
         case 'verificando':
-          texto=principal='Verificando…';break;
+          texto='Comprobando el archivo de actualización.';principal='Verificando…';break;
         case 'instalando':
           texto='Confirma la instalación en la ventana de Android.';principal='Abrir otra vez';break;
         case 'bloqueador':
@@ -135,6 +137,10 @@ const overlaysCandado='.lb.open,.modal.open,.secret.open,.credits.open';
       }
       const parrafo=gate.querySelector('p'), boton=gate.querySelector('.btn'), alterno=gate.querySelector('.upd-sec');
       if(parrafo.textContent!==texto)parrafo.textContent=texto;
+      const progreso=gate.querySelector('progress');
+      progreso.hidden=fase!=='descargando';
+      if(pct===null)progreso.removeAttribute('value');
+      else progreso.value=pct;
       boton.textContent=principal;boton.onclick=accion;
       boton.disabled=ocupado&&fase!=='permiso'&&fase!=='bloqueador';
       boton.setAttribute('aria-busy',String(boton.disabled));
@@ -168,7 +174,11 @@ const overlaysCandado='.lb.open,.modal.open,.secret.open,.credits.open';
       gate.querySelector('a').href=APK_URL(VIEWER());
       gate.querySelector('button').onclick=()=>actualizar(meta,true);
       if(puertaNativa){
-        gate.querySelector('p').setAttribute('aria-live','polite');
+        const parrafo=gate.querySelector('p'), progreso=document.createElement('progress');
+        parrafo.setAttribute('aria-live','polite');
+        progreso.max=100;progreso.hidden=true;
+        progreso.setAttribute('aria-label','Avance de la descarga');
+        parrafo.after(progreso);
         const nota=document.createElement('small');
         nota.textContent='En Samsung, si está activo el Bloqueador automático, desactívalo antes: Ajustes → Seguridad y privacidad → Bloqueador automático.';
         const alterno=document.createElement('button');alterno.type='button';alterno.className='upd-sec';

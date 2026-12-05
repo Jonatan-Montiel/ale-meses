@@ -76,7 +76,7 @@ public class Action extends BroadcastReceiver {
                 }
                 boolean sent;
                 try {
-                    sent = post(c, sp, act, tipo, config);
+                    sent = post(c, sp, act, tipo, config, replyId);
                 } catch (Exception ignored) {
                     sent = false;
                 }
@@ -104,7 +104,7 @@ public class Action extends BroadcastReceiver {
         return null;
     }
 
-    private static boolean validReplyId(String id) {
+    static boolean validReplyId(String id) {
         return id != null && id.matches("android:[0-9a-f-]{36}");
     }
 
@@ -140,7 +140,7 @@ public class Action extends BroadcastReceiver {
     }
 
     private static boolean post(Context c, SharedPreferences sp, String act,
-                                String tipo, JSONObject config) throws Exception {
+                                String tipo, JSONObject config, String replyId) throws Exception {
         String topic = sp.getString("other", "").trim();
         if (topic.isEmpty()) return false;
         boolean extrano = "extrano".equals(tipo), pense = "pense".equals(tipo);
@@ -160,6 +160,7 @@ public class Action extends BroadcastReceiver {
             m = t + " lo que le mandaste";
         }
         JSONObject payload = new JSONObject().put("t", t).put("m", m).put("ir", ir);
+        if (pense) payload.put("replyId", replyId);
         String message = "nl1:" + Loc.enc(key, payload.toString());
         JSONObject body = new JSONObject().put("topic", topic).put("title", "Nuestro lugar")
                 .put("message", message).put("priority", 4);

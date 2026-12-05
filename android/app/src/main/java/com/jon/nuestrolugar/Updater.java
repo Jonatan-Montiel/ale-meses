@@ -78,6 +78,8 @@ class Updater {
     private static final AtomicInteger awaiting = new AtomicInteger(-1);
     private static final long PHASE_TIMEOUT = 2 * 60 * 1000L;
     private static final long RESULT_TIMEOUT = 24 * 60 * 60 * 1000L;
+    private static final int NO_DOWNLOAD = -2, UNKNOWN_PCT = -1;
+    private static volatile int downloadPct = NO_DOWNLOAD;
     static volatile String lastInstallErr = "";
 
     static class Remote { long vc = -1; String url, sha, src, vn, stagedSha; }
@@ -119,6 +121,7 @@ class Updater {
     static String currentPhase(SharedPreferences sp, long local) {
         if (sp.getLong("upd-fase-base", 0) != local) return "";
         String fase = sp.getString("upd-fase", "");
+        if (fase.equals("descargando") && downloadPct != NO_DOWNLOAD) return fase;
         long age = System.currentTimeMillis() - sp.getLong("upd-fase-t", 0);
         long limit = fase.equals("error") || fase.equals("bloqueador") ? RESULT_TIMEOUT : PHASE_TIMEOUT;
         return age >= 0 && age < limit ? fase : "";
@@ -134,10 +137,13 @@ class Updater {
             boolean perm = canInstall(c);
             String fase = currentPhase(sp, local);
             if (perm && fase.equals("permiso")) fase = "";
+            int pct = downloadPct;
+            if (fase.isEmpty() && pct != NO_DOWNLOAD) fase = "descargando";
             o.put("vc", local);
             o.put("perm", perm);
             o.put("silent", canSilent(c));
             o.put("fase", fase);
+            if (fase.equals("descargando") && pct >= 0) o.put("pct", pct);
             o.put("msg", fase.equals("error") ? sp.getString("upd-msg", "") : "");
             o.put("samsung", isSamsung() && Build.VERSION.SDK_INT >= 33);
             o.put("busy", busy.get() || awaiting.get() >= 0);
@@ -352,18 +358,26 @@ class Updater {
         step(st, "Descargando…");
         HttpURLConnection h = open(url, !api, null);
         try {
+            downloadPct = UNKNOWN_PCT;
             h.setUseCaches(false); h.setRequestProperty("Cache-Control", "no-cache");
             if (h.getResponseCode() != 200) throw new Exception("HTTP " + h.getResponseCode());
             long len = h.getContentLength();
             if (background && len > 15L * 1024 * 1024 && metered(c)) throw new Exception("APK grande con datos móviles: se espera a Wi-Fi");
+            if (len > 0) downloadPct = 0;
             try (InputStream in = h.getInputStream(); OutputStream out = new FileOutputStream(part)) {
-                byte[] b = new byte[16384]; long t = 0; int n, lastPct = -10;
+                byte[] b = new byte[16384]; long t = 0; int n;
                 while ((n = in.read(b)) != -1) {
                     t += n; if (t > MAX_APK) throw new IOException("APK demasiado grande"); out.write(b, 0, n);
-                    if (st != null && len > 0) { int pct = (int) (t * 100 / len); if (pct >= lastPct + 10) { lastPct = pct; step(st, "Descargando… " + pct + " %"); } }
+                    if (len > 0) {
+                        int pct = (int) Math.min(100, t * 100 / len);
+                        if (pct != downloadPct) downloadPct = pct;
+                    }
                 }
             }
-        } finally { h.disconnect(); }
+        } finally {
+            downloadPct = NO_DOWNLOAD;
+            h.disconnect();
+        }
         if (!part.renameTo(f)) { part.delete(); throw new IOException("no se pudo guardar el APK"); }
         step(st, "Verificando…");
         String bad = verify(c, f, r);

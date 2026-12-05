@@ -6,6 +6,11 @@ APP1=com.jon.nuestrolugar; APP2=com.jon.nuestrolugar.jon
 FALLAS=""
 falla(){ echo "FALLA: $1"; FALLAS="$FALLAS$1"$'\n'; }
 viva(){ [ -n "$(adb shell pidof "$1" 2>/dev/null | tr -d '\r ')" ]; }
+sin_dialogos_actualizador(){
+  if grep -Eq 'text="(Hay una versión nueva|Permiso para actualizar|Actualizando)( (💗|&#128151;|&#x1[fF]497;)|…|\.\.\.)?"[^>]*class="android\.widget\.' "$1"; then
+    falla "aparecio un dialogo nativo viejo del actualizador"
+  fi
+}
 tap_res(){ # toca el centro del elemento con ese texto/clase
   adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml $OUT/u.xml >/dev/null 2>&1
   b=$(grep -o "$1[^>]*bounds=\"\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]\"" $OUT/u.xml | head -1 | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | sed 's/\]\[/ /; s/[][]//g' | tr ',' ' ')
@@ -21,6 +26,7 @@ sleep 8
 viva $APP1 || falla "$APP1 no esta corriendo tras abrir"
 adb exec-out screencap -p > $OUT/1-pegar-link.png
 tap_res 'text="Soy Jon"'
+sin_dialogos_actualizador "$OUT/u.xml"
 sleep 1
 tap_res 'class="android.widget.EditText"'
 sleep 1
@@ -33,7 +39,11 @@ adb exec-out screencap -p > $OUT/2-pagina.png
 sleep 5
 adb exec-out screencap -p > $OUT/3-pagina-borde.png
 adb shell dumpsys window windows | grep -E "mCurrentFocus|statusBar|Window #" | head -20 > $OUT/ventana.txt 2>&1
-adb shell uiautomator dump /sdcard/u2.xml >/dev/null 2>&1; adb pull /sdcard/u2.xml $OUT/u2.xml >/dev/null 2>&1
+if adb shell uiautomator dump /sdcard/u2.xml >/dev/null 2>&1 && adb pull /sdcard/u2.xml "$OUT/u2.xml" >/dev/null 2>&1; then
+  sin_dialogos_actualizador "$OUT/u2.xml"
+else
+  falla "no se pudo obtener la jerarquia para revisar los dialogos del actualizador"
+fi
 # teclear el código del candado de prueba no aplica (clave falsa): solo vemos que cargue la página
 adb shell input keyevent 4
 sleep 2

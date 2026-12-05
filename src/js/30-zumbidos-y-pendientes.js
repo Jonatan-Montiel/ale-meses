@@ -39,8 +39,17 @@
   let since=+(localStorage.getItem('act-desde')||0); if(!since){since=PV_MODE?0:Date.now();if(!PV_MODE)try{localStorage.setItem('act-desde',String(since))}catch(e){}}
   const save=()=>{if(PV_MODE)return;try{localStorage.setItem('act-visto',JSON.stringify([...seen].slice(-300)))}catch(e){}};
   const sk=x=>x.id+'@'+(x.u||0);
-  // al tocar una notificación del celular la app manda «n:tipo\nmensaje»
-  window.GO_ANY=g=>{g=String(g||'');if(/^(n:)?actualizar(\n|$)/.test(g)&&window.VER_GO)return window.VER_GO();if(g.startsWith('n:')){const i=g.indexOf('\n');ir({k:g.slice(2,i<0?undefined:i),t:i<0?'':g.slice(i+1)})}else GOTO(g==='vernos'?'contador':g)};
+  // Android manda «n:tipo\nmensaje», con una línea de ID antes del mensaje si es «Yo también».
+  window.GO_ANY=g=>{
+    g=String(g||'');
+    if(/^(n:)?actualizar(\n|$)/.test(g)&&window.VER_GO)return window.VER_GO();
+    if(!g.startsWith('n:'))return GOTO(g==='vernos'?'contador':g);
+    const i=g.indexOf('\n'), k=g.slice(2,i<0?undefined:i);
+    let t=i<0?'':g.slice(i+1);
+    const reply=k==='pense'&&/^android:[0-9a-f-]{36}(?=\n)/.exec(t);
+    if(reply)t=t.slice(reply[0].length+1); // los repetidos ya los descarta Android
+    ir({k,t});
+  };
   const sidA=x=>{const t=x.t||'';if(x.k==='entrada')return null;if(x.k==='like')return /notita/.test(t)?'buzon':'voz';if(x.k==='nota')return 'buzon';if(x.k==='detalle')return 'detalles';if(x.k==='parajon')return /cumpleaños/.test(t)?'cumpleyo':'parajon';if(x.k==='especial')return /año en números/.test(t)?'aniversario':'sanvalentin';return SEC[x.k]||null};
   function ir(x){const t=x.t||'';
     if(x.k==='like')return GOTO(/notita/.test(t)?'buzon':'voz');

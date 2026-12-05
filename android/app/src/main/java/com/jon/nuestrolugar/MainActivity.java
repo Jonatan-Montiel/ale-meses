@@ -113,6 +113,7 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         sp = getSharedPreferences("nl", MODE_PRIVATE);
         limpiarDatosRetirados();
+        limpiarPreferenciasActualizador();
         if (sp.getBoolean("edge", false)) applyEdge(sp.getString("barBot", ""), sp.getBoolean("barLT", false), sp.getBoolean("barLB", false));
         else applyBars(sp.getString("barTop", ""), sp.getString("barBot", ""), sp.getBoolean("barLT", false), sp.getBoolean("barLB", false));
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
@@ -155,6 +156,13 @@ public class MainActivity extends Activity {
                 .remove("vernos-widget-hidden");
         if (archivosBorrados) edit.putBoolean(migracion, true);
         edit.apply();
+    }
+
+    private void limpiarPreferenciasActualizador() {
+        String migracion = "limpieza-dialogos-actualizador";
+        if (sp.getBoolean(migracion, false)) return;
+        sp.edit().remove("upd-blk-manual").remove("auto-ask-t").remove("auto-ask")
+                .putBoolean(migracion, true).apply();
     }
 
     @Override

@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8f9SiC2kE2ZLwaXlS/MFyqWtGNmnnC1waR1cmCEZ5O8=' 'sha256-yOOKRsjD+62SsWd9552NdcU7feEVGboc0wI3Lytj3A4='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8f9SiC2kE2ZLwaXlS/MFyqWtGNmnnC1waR1cmCEZ5O8=' 'sha256-gvY/6kEWa9BxzZCyxa3X751ZF4EJHLC2L/+ckxY9TXc='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -551,6 +551,7 @@
   .upd-gate{display:flex;flex-direction:column;align-items:center;gap:14px;max-width:320px}
   .upd-gate b{font-size:1.2em}
   .upd-gate p{margin:0;line-height:1.5}
+  .upd-gate progress{width:100%;height:10px;accent-color:var(--acento)}
   .upd-gate small{font-size:.85em;line-height:1.5;opacity:.85}
   .upd-gate a{color:inherit;opacity:.8;font-size:.9em;text-decoration:underline}
   .upd-gate .upd-sec{background:none;border:0;color:inherit;font:inherit;font-size:.9em;text-decoration:underline;cursor:pointer}
@@ -4509,7 +4510,8 @@ const overlaysCandado='.lb.open,.modal.open,.secret.open,.credits.open';
     const fase=info.perm===false?'permiso':info.fase||'';
     const samsung=!!info.samsung&&!fase;
     const ocupado=!!info.busy||fase==='descargando'||fase==='verificando';
-    const clave=JSON.stringify([fase,samsung,ocupado,info.msg]);
+    const pct=fase==='descargando'&&Number.isInteger(info.pct)&&info.pct>=0&&info.pct<=100?info.pct:null;
+    const clave=JSON.stringify([fase,samsung,ocupado,info.msg,pct]);
     if(clave!==estadoPintado){
       estadoPintado=clave;
       let texto=inicial, principal='Actualizar ahora', accion=()=>actualizar(meta,true), secundaria='', otra=null;
@@ -4518,9 +4520,10 @@ const overlaysCandado='.lb.open,.modal.open,.secret.open,.credits.open';
           texto='Para actualizarla, Android necesita tu permiso. Toca «Dar permiso», activa «Permitir de esta fuente» y regresa. Así las próximas se instalan solas.';
           principal='Dar permiso';accion=()=>AndroidApp.abrirPermiso();break;
         case 'descargando':
-          texto=principal='Descargando la actualización…';break;
+          texto='Descargando la actualización…';
+          principal=pct===null?'Descargando…':`Descargando… ${pct}%`;break;
         case 'verificando':
-          texto=principal='Verificando…';break;
+          texto='Comprobando el archivo de actualización.';principal='Verificando…';break;
         case 'instalando':
           texto='Confirma la instalación en la ventana de Android.';principal='Abrir otra vez';break;
         case 'bloqueador':
@@ -4534,6 +4537,10 @@ const overlaysCandado='.lb.open,.modal.open,.secret.open,.credits.open';
       }
       const parrafo=gate.querySelector('p'), boton=gate.querySelector('.btn'), alterno=gate.querySelector('.upd-sec');
       if(parrafo.textContent!==texto)parrafo.textContent=texto;
+      const progreso=gate.querySelector('progress');
+      progreso.hidden=fase!=='descargando';
+      if(pct===null)progreso.removeAttribute('value');
+      else progreso.value=pct;
       boton.textContent=principal;boton.onclick=accion;
       boton.disabled=ocupado&&fase!=='permiso'&&fase!=='bloqueador';
       boton.setAttribute('aria-busy',String(boton.disabled));
@@ -4567,7 +4574,11 @@ const overlaysCandado='.lb.open,.modal.open,.secret.open,.credits.open';
       gate.querySelector('a').href=APK_URL(VIEWER());
       gate.querySelector('button').onclick=()=>actualizar(meta,true);
       if(puertaNativa){
-        gate.querySelector('p').setAttribute('aria-live','polite');
+        const parrafo=gate.querySelector('p'), progreso=document.createElement('progress');
+        parrafo.setAttribute('aria-live','polite');
+        progreso.max=100;progreso.hidden=true;
+        progreso.setAttribute('aria-label','Avance de la descarga');
+        parrafo.after(progreso);
         const nota=document.createElement('small');
         nota.textContent='En Samsung, si está activo el Bloqueador automático, desactívalo antes: Ajustes → Seguridad y privacidad → Bloqueador automático.';
         const alterno=document.createElement('button');alterno.type='button';alterno.className='upd-sec';
@@ -6837,13 +6848,19 @@ let corazonesGaleria=()=>[];
   const ago=t=>{const m=Math.max(0,Math.round((Date.now()-t)/6e4));return m<2?'hace un momento':m<60?'hace '+m+' min':m<1440?'hace '+Math.round(m/60)+' h':'el '+fmtDia(t)};
   setTimeout(beat,3000); setInterval(()=>{if(!document.hidden)beat()},5*60e3);
   // última vez que la app intentó actualizarse (paso, error, hora): solo existe en apps nuevas
-  const lastUpd=()=>{try{if(!A||typeof A.updInfo!=='function')return '';const j=JSON.parse(A.updInfo()||'null');if(!j||!j.t||!j.step)return '';
+  const updInfo=()=>{try{return typeof A?.updInfo==='function'?JSON.parse(A.updInfo()||'null'):null}catch(e){return null}};
+  const lastUpd=()=>{try{const j=updInfo();if(!j||!j.t||!j.step)return '';
     return `<div class="ver-last">Última actualización: ${esc(j.step)}${j.err?'. '+esc(j.err):''} el ${fmtDia(j.t)} a las ${fmtHora(j.t)}</div>`}catch(e){return ''}};
+  const intento=o=>{
+    if(typeof o.step!=='string'||!o.step)return '';
+    const fecha=Number.isSafeInteger(o.t)&&o.t>0&&o.t<=8.64e15?` el ${esc(fmtDia(o.t))} a las ${esc(fmtHora(o.t))}`:'';
+    return 'Último intento: '+esc(o.step)+(typeof o.err==='string'&&o.err?'. '+esc(o.err):'')+fecha;
+  };
   const num=v=>+String(v).replace(/\D/g,'')||0;
   function render(){
     if(!box)return;
     const o=S.all().find(x=>x.id===oth&&!x.x), mv=mine();
-    const row=(k,v,sm)=>`<div class="ver-row"><span class="ver-k">${k}</span><span class="ver-v">${v}</span>${sm?`<small>${sm}</small>`:''}</div>`;
+    const row=(k,v,...detalles)=>`<div class="ver-row"><span class="ver-k">${k}</span><span class="ver-v">${v}</span>${detalles.filter(Boolean).map(s=>`<small>${s}</small>`).join('')}</div>`;
     const hbl=!hbDone?'':hb&&hb.t?row('Su app','<b>instalada</b>','activa '+ago(+hb.t)):o&&num(o.v)>=29?row('Su app','<b>sin señal</b>','en las últimas 12 h. Puede que la haya desinstalado o que el celular la tenga dormida'):'';
     const st=v=>v==='web'||!latest?'':num(v)>=latest?'<i class="ver-pill ok">Al día</i>':'<i class="ver-pill new">Por actualizar</i>';
     if(me==='ella'){ // para Ale: solo su versión y el botón, sin el detalle de versiones
@@ -6856,7 +6873,10 @@ let corazonesGaleria=()=>[];
     box.innerHTML=`<div class="ver"><div class="ver-h">Versiones de la app</div>
       ${row('Tú',`<b>${esc(myLabel(mv))}</b>${st(mv)}`)}
       ${abre(mediana)}
-      ${row(esc(nm(oth)),o?`<b>${esc(VER_NAME(o.v,o.n))}</b>${st(o.v)}`:'<b>todavía no se sabe</b>',o?'visto el '+fmtDia(o.u)+' a las '+fmtHora(o.u):'')}
+      ${row(esc(nm(oth)),o?`<b>${esc(VER_NAME(o.v,o.n))}</b>${st(o.v)}`:'<b>todavía no se sabe</b>',
+        o?'visto el '+esc(fmtDia(o.u))+' a las '+esc(fmtHora(o.u)):'',
+        typeof o?.perm==='boolean'?'Permiso para instalar: '+esc(o.perm?'sí':'no'):'',
+        o?intento(o):'')}
       ${abre(o?.ms)}
       ${hbl}
       ${latest?row('La más nueva',`<b>${esc(VER_NAME(latest,latestName))}</b>`):''}
@@ -6928,13 +6948,34 @@ let corazonesGaleria=()=>[];
       new Promise(resolve=>{limite=setTimeout(resolve,60000)})
     ]);
     clearTimeout(limite);
-    const ex=S.all().find(x=>x.id===me), t=Date.now();
-    if(!ex||ex.x||ex.v!==mv||(ex.n||'')!==mn||t-(ex.u||0)>6*3600e3){
-      const cambios={v:mv,n:mn,x:0,u:t};
-      if(muestra&&Number.isFinite(duracionArranque(muestra)))cambios.ms=Math.round(duracionArranque(muestra));
-      if(ex){Object.assign(ex,cambios);S.save()}else S.add({id:me,a:t,...cambios})
+    if(VIEWER()!==me)return;
+    const ex=S.all().find(x=>x.id===me), t=Date.now(), detalles={};
+    const cambioVersion=!ex||ex.x||ex.v!==mv||(ex.n||'')!==mn;
+    if(cambioVersion||t-(ex.u||0)>6*3600e3){
+      const ms=muestra?duracionArranque(muestra):NaN;
+      if(Number.isFinite(ms))detalles.ms=Math.round(ms);
     }
+    Object.assign(detalles,diagnostico());
+    if(!cambioVersion&&!Object.entries(detalles).some(([k,v])=>ex[k]!==v))return;
+    const cambios={v:mv,n:mn,x:0,u:t,...detalles};
+    if(ex){Object.assign(ex,cambios);S.save()}else S.add({id:me,a:t,...cambios});
+    // después, el estado del actualizador se vuelve a publicar solo si cambió (p. ej. un error al final de la descarga)
+    setInterval(()=>{if(!document.hidden)publicarDiagnostico()},30000);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(publicarDiagnostico,1500)});
   },2500);
+  function diagnostico(){
+    const j=updInfo();
+    if(typeof j?.perm!=='boolean')return {};
+    const texto=(s,max)=>typeof s==='string'?s.trim().slice(0,max):'';
+    return {perm:j.perm,fase:texto(j.fase,24),step:texto(j.step,140),
+      err:texto(j.err,140),t:Number.isSafeInteger(j.t)&&j.t>0?j.t:0};
+  }
+  function publicarDiagnostico(){
+    if(PV_MODE||VIEWER()!==me)return;
+    const ex=S.all().find(x=>x.id===me&&!x.x), d=diagnostico();
+    if(!ex||!Object.keys(d).length||!Object.entries(d).some(([k,v])=>ex[k]!==v))return;
+    Object.assign(ex,d,{u:Date.now()});S.save();
+  }
   if(!PV_MODE)arranqueListo.then(render);
   if(!latest)fetch('dl/version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(!latest&&j&&+j.vc){saveLatest(+j.vc,j.vn||'');render()}}).catch(()=>{});
   render();
@@ -8303,8 +8344,17 @@ let ultimaPresenciaAle=()=>0, comparteVistoAle=()=>false, presenciaEnLinea=()=>f
   let since=+(localStorage.getItem('act-desde')||0); if(!since){since=PV_MODE?0:Date.now();if(!PV_MODE)try{localStorage.setItem('act-desde',String(since))}catch(e){}}
   const save=()=>{if(PV_MODE)return;try{localStorage.setItem('act-visto',JSON.stringify([...seen].slice(-300)))}catch(e){}};
   const sk=x=>x.id+'@'+(x.u||0);
-  // al tocar una notificación del celular la app manda «n:tipo\nmensaje»
-  window.GO_ANY=g=>{g=String(g||'');if(/^(n:)?actualizar(\n|$)/.test(g)&&window.VER_GO)return window.VER_GO();if(g.startsWith('n:')){const i=g.indexOf('\n');ir({k:g.slice(2,i<0?undefined:i),t:i<0?'':g.slice(i+1)})}else GOTO(g==='vernos'?'contador':g)};
+  // Android manda «n:tipo\nmensaje», con una línea de ID antes del mensaje si es «Yo también».
+  window.GO_ANY=g=>{
+    g=String(g||'');
+    if(/^(n:)?actualizar(\n|$)/.test(g)&&window.VER_GO)return window.VER_GO();
+    if(!g.startsWith('n:'))return GOTO(g==='vernos'?'contador':g);
+    const i=g.indexOf('\n'), k=g.slice(2,i<0?undefined:i);
+    let t=i<0?'':g.slice(i+1);
+    const reply=k==='pense'&&/^android:[0-9a-f-]{36}(?=\n)/.exec(t);
+    if(reply)t=t.slice(reply[0].length+1); // los repetidos ya los descarta Android
+    ir({k,t});
+  };
   const sidA=x=>{const t=x.t||'';if(x.k==='entrada')return null;if(x.k==='like')return /notita/.test(t)?'buzon':'voz';if(x.k==='nota')return 'buzon';if(x.k==='detalle')return 'detalles';if(x.k==='parajon')return /cumpleaños/.test(t)?'cumpleyo':'parajon';if(x.k==='especial')return /año en números/.test(t)?'aniversario':'sanvalentin';return SEC[x.k]||null};
   function ir(x){const t=x.t||'';
     if(x.k==='like')return GOTO(/notita/.test(t)?'buzon':'voz');

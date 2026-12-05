@@ -17,11 +17,13 @@ import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
 import android.service.notification.StatusBarNotification;
+import android.text.TextUtils;
 import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Calendar;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
@@ -43,6 +45,7 @@ class Notif {
             "like", "cancion", "plan", "aprender", "peli", "evento", "deseo", "receta", "reto",
             "insignia", "probable", "debo", "fotocom", "racha", "entrada", "sello", "termo", "animo"));
     private static final String AVISOS_LOG = "avisos-log";
+    private static final String PENSE_SEEN = "pense-reply-seen";
     private static final String AVISOS_GROUP = "nl-avisos";
     private static final int AVISOS_SUMMARY = 4200;
     static final String AVISO_DISMISSED = "com.jon.nuestrolugar.AVISO_DISMISSED";
@@ -212,7 +215,7 @@ class Notif {
         String id = o.optString("id", "");
         String seen = sp.getString("seen", "");
         if (!id.isEmpty() && ("," + seen + ",").contains("," + id + ",")) return;
-        String msg = o.optString("message", ""), title = o.optString("title", ""), tp = null;
+        String msg = o.optString("message", ""), title = o.optString("title", ""), tp = null, replyId = null;
         boolean prueba = false, pense = false;
         try { String ck = o.optString("click", ""); if (!ck.isEmpty()) tp = Uri.parse(ck).getQueryParameter("ir"); } catch (Exception ignored) { }
         // aviso cifrado con la llave de la página (nl1:…): ntfy.sh no ve el texto
@@ -224,6 +227,10 @@ class Notif {
                 String r = p.optString("ir", "");
                 tp = r.isEmpty() ? null : r;
                 pense = "pense".equals(r);
+                if (pense) {
+                    String rid = p.optString("replyId", "");
+                    if (Action.validReplyId(rid)) replyId = rid;
+                }
                 prueba = MainActivity.IS_JON && Boolean.TRUE.equals(p.opt("prueba"));
             }
             catch (Exception e) { title = ""; msg = "Tienes algo nuevo 💗"; tp = null; }
@@ -241,7 +248,18 @@ class Notif {
             return;
         }
         String nseen = id + "," + seen;
-        cursor.putString("seen", nseen.length() > 600 ? nseen.substring(0, 600) : nseen).apply();
+        cursor.putString("seen", nseen.length() > 600 ? nseen.substring(0, 600) : nseen);
+        if (replyId != null) {
+            LinkedHashSet<String> replies = new LinkedHashSet<>(
+                    Arrays.asList(TextUtils.split(sp.getString(PENSE_SEEN, ""), ",")));
+            if (!replies.add(replyId)) {
+                cursor.apply();
+                return;
+            }
+            if (replies.size() > 50) replies.remove(replies.iterator().next());
+            cursor.putString(PENSE_SEEN, TextUtils.join(",", replies));
+        }
+        cursor.apply();
 
         boolean zb = "zumbido".equals(tp);
         JSONObject importantes = MainActivity.IS_JON && tp != null ? importantesJon(sp) : null;
@@ -255,7 +273,8 @@ class Notif {
         if (appVisible) return; // ya lo está viendo en la página
         if (title.isEmpty()) title = "💗 Nuestro lugar";
         // a qué sección llevar al tocarla (…?ir=tipo, o dentro del aviso cifrado)
-        String ir = (tp != null && tp.matches("[a-z]{2,20}")) ? "n:" + tp + "\n" + msg : null;
+        String ir = (tp != null && tp.matches("[a-z]{2,20}"))
+                ? "n:" + tp + "\n" + (replyId == null ? "" : replyId + "\n") + msg : null;
         boolean juntar = importantes != null ? pequeno : tp != null && TIPOS_PEQUENOS.contains(tp);
         if (!pense && juntar && sp.getBoolean(JUNTAR_AVISOS, true)) {
             agregarPequeno(c, title);
