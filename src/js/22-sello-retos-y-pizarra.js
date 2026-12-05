@@ -63,6 +63,8 @@
 
 /* ====== Corazones escondidos (cambian de lugar cada mes) ====== */
 (function(){
+  /* Jon pidió quitar la búsqueda de corazones: se retira la sección y no se esconden corazones */
+  document.getElementById('corazones')?.remove();return;
   const $=id=>document.getElementById(id), me=VIEWER(), oth=me==='yo'?'ella':'yo', nm=w=>w==='yo'?C.yo:C.ella;
   const N=Math.max(3,Math.min(12,+C.corazonesN||6)), S=SHARED('corazones.bin','h','corazones-cache',600,render);
   const ym=()=>{const d=MXD();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};

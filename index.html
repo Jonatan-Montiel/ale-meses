@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8f9SiC2kE2ZLwaXlS/MFyqWtGNmnnC1waR1cmCEZ5O8=' 'sha256-AozveMpgkAlDcYSPAAzK2J7rR2BT29NmysSmDISNdjY='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8f9SiC2kE2ZLwaXlS/MFyqWtGNmnnC1waR1cmCEZ5O8=' 'sha256-OvyC+9Cba3bHie6dr9GsIY2Qd2SHV2crayMahsawKhs='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -6422,6 +6422,8 @@ let corazonesGaleria=()=>[];
 
 /* ====== Corazones escondidos (cambian de lugar cada mes) ====== */
 (function(){
+  /* Jon pidió quitar la búsqueda de corazones: se retira la sección y no se esconden corazones */
+  document.getElementById('corazones')?.remove();return;
   const $=id=>document.getElementById(id), me=VIEWER(), oth=me==='yo'?'ella':'yo', nm=w=>w==='yo'?C.yo:C.ella;
   const N=Math.max(3,Math.min(12,+C.corazonesN||6)), S=SHARED('corazones.bin','h','corazones-cache',600,render);
   const ym=()=>{const d=MXD();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
@@ -8575,6 +8577,15 @@ const pendingSince=new Map();
     b.innerHTML=icoSVG(ic,18);iconLabel(b,label);b.onclick=action;topActions.append(b);
   });
   document.body.append(topActions);
+  /* Los botones de la derecha siempre a la altura de la campana (en «página inactiva» algunos celulares los bajaban de más) */
+  {let dy=0,q=false;const bell=document.querySelector('body>.bell');
+    const alinear=()=>{q=false;if(!bell||!bell.getClientRects().length||!topActions.getClientRects().length){return}
+      const real=topActions.getBoundingClientRect().top-dy, quiero=bell.getBoundingClientRect().top+(bell.offsetHeight-topActions.offsetHeight)/2;
+      const n=Math.round(quiero-real);if(Math.abs(n-dy)>1){dy=n;topActions.style.transform=dy?`translateY(${dy}px)`:''}};
+    const pedir=()=>{if(!q){q=true;requestAnimationFrame(alinear)}};
+    try{new MutationObserver(pedir).observe(document.body,{attributes:true,attributeFilter:['class']});
+      new MutationObserver(pedir).observe(document.documentElement,{attributes:true,attributeFilter:['style','data-letra-grande']})}catch(e){}
+    window.addEventListener('resize',pedir);setTimeout(pedir,300);setTimeout(pedir,1500)}
   const zbChat=document.getElementById('zbChat'), zbHome=document.getElementById('zbHome');
   zbChat.innerHTML=icoSVG('zumbido',19);
   [zbChat,zbHome].forEach(b=>{b.disabled=PV_MODE;b.onclick=()=>{if(!PV_MODE)window.ZUMBIDO?.()}});

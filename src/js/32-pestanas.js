@@ -35,6 +35,15 @@ const pendingSince=new Map();
     b.innerHTML=icoSVG(ic,18);iconLabel(b,label);b.onclick=action;topActions.append(b);
   });
   document.body.append(topActions);
+  /* Los botones de la derecha siempre a la altura de la campana (en «página inactiva» algunos celulares los bajaban de más) */
+  {let dy=0,q=false;const bell=document.querySelector('body>.bell');
+    const alinear=()=>{q=false;if(!bell||!bell.getClientRects().length||!topActions.getClientRects().length){return}
+      const real=topActions.getBoundingClientRect().top-dy, quiero=bell.getBoundingClientRect().top+(bell.offsetHeight-topActions.offsetHeight)/2;
+      const n=Math.round(quiero-real);if(Math.abs(n-dy)>1){dy=n;topActions.style.transform=dy?`translateY(${dy}px)`:''}};
+    const pedir=()=>{if(!q){q=true;requestAnimationFrame(alinear)}};
+    try{new MutationObserver(pedir).observe(document.body,{attributes:true,attributeFilter:['class']});
+      new MutationObserver(pedir).observe(document.documentElement,{attributes:true,attributeFilter:['style','data-letra-grande']})}catch(e){}
+    window.addEventListener('resize',pedir);setTimeout(pedir,300);setTimeout(pedir,1500)}
   const zbChat=document.getElementById('zbChat'), zbHome=document.getElementById('zbHome');
   zbChat.innerHTML=icoSVG('zumbido',19);
   [zbChat,zbHome].forEach(b=>{b.disabled=PV_MODE;b.onclick=()=>{if(!PV_MODE)window.ZUMBIDO?.()}});
