@@ -42,18 +42,15 @@ adb shell dumpsys jobscheduler com.jon.nuestrolugar | head -40 > $OUT/jobs.txt 2
 # Segunda app (Jon): instalar, abrir (por launcher, sin depender del nombre de la actividad) y ver que siga viva
 adb install -r nuestro-lugar-jon.apk > $OUT/install-jon.txt 2>&1
 grep -q Success $OUT/install-jon.txt || falla "no se instalo $APP2"
-for i in $(seq 1 15); do # Android registra los widgets unos segundos después de instalar
-  adb shell dumpsys appwidget > "$OUT/widgets.txt"
-  grep -Fq "$APP2/com.jon.nuestrolugar.WidgetVernos" "$OUT/widgets.txt" && break; sleep 1
-done
-for app in "$APP1" "$APP2"; do
-  grep -Fq "$app/com.jon.nuestrolugar.WidgetFoto" "$OUT/widgets.txt" || falla "Foto del día no está registrado en $app"
-  grep -Fq "$app/com.jon.nuestrolugar.WidgetVernos" "$OUT/widgets.txt" || falla "Ganas de vernos no está registrado en $app"
-done
 adb shell pm grant $APP2 android.permission.POST_NOTIFICATIONS 2>/dev/null
 adb shell monkey -p $APP2 -c android.intent.category.LAUNCHER 1 > $OUT/start-jon.txt 2>&1
 sleep 10
 viva $APP2 || falla "$APP2 no esta corriendo tras abrir"
+if ! adb shell dumpsys appwidget > "$OUT/widgets.txt"; then
+  falla "no se pudo consultar appwidget"
+elif grep -Fq "$APP1" "$OUT/widgets.txt"; then
+  falla "se encontraron proveedores de appwidget de Nuestro lugar"
+fi
 adb exec-out screencap -p > $OUT/4-app-jon.png
 # Fuerza una vuelta del job (revisa avisos y el actualizador). En el emulador el actualizador solo registra: no descarga ni instala.
 timeout 30 adb shell cmd jobscheduler run -f $APP1 1203 > $OUT/job-run.txt 2>&1 || true

@@ -33,7 +33,6 @@ public class Reminder extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent i) {
         SharedPreferences sp = c.getSharedPreferences("nl", Context.MODE_PRIVATE);
-        Widget.refresh(c);
         if (!sp.getBoolean("linked", false)) return;
         if (today().equals(sp.getString("visto", ""))) return;
         int racha = sp.getInt("racha", 0);

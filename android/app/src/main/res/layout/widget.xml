@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/wRoot" android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="vertical" android:gravity="center" android:padding="6dp" android:background="@drawable/widget_bg">
-  <TextView android:id="@+id/wSub" android:layout_width="wrap_content" android:layout_height="wrap_content"
-      android:textColor="#F7C6D3" android:textSize="13sp" android:textStyle="bold" android:text="Ale &amp; Jon"/>
-  <TextView android:id="@+id/wDias" android:layout_width="wrap_content" android:layout_height="wrap_content"
-      android:layout_marginTop="1dp" android:maxLines="1" android:textColor="#FFFFFF" android:textSize="17sp" android:textStyle="bold" android:text="💗"/>
-</LinearLayout>

@@ -456,7 +456,7 @@ LAZY('momentos',()=>{galMounted=true;galRender()});
     }
     const saved=await leerIndice();
     GAL.ok=false;
-    if(saved){idx=merge(idx,saved);GAL.indiceLocal=true;apply()}
+    if(saved){idx=merge(idx,saved);apply()}
     else actualizarCacheGaleria();
   })();
   if(!PV_MODE)GAL.ready.then(retryPending);

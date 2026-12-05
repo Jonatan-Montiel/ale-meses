@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8f9SiC2kE2ZLwaXlS/MFyqWtGNmnnC1waR1cmCEZ5O8=' 'sha256-NKlE0JcDBu33/uIZBW2ss2XxmMWS1cV4KfUXlJV65XE='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8f9SiC2kE2ZLwaXlS/MFyqWtGNmnnC1waR1cmCEZ5O8=' 'sha256-glsMVyXyse9oxc+YQnJ7iKxCKrHihdFwW6KBx2qn5kU='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -4377,7 +4377,7 @@ LAZY('momentos',()=>{galMounted=true;galRender()});
     }
     const saved=await leerIndice();
     GAL.ok=false;
-    if(saved){idx=merge(idx,saved);GAL.indiceLocal=true;apply()}
+    if(saved){idx=merge(idx,saved);apply()}
     else actualizarCacheGaleria();
   })();
   if(!PV_MODE)GAL.ready.then(retryPending);
@@ -6848,29 +6848,6 @@ let corazonesGaleria=()=>[];
   if(!latest)fetch('dl/version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(!latest&&j&&+j.vc){saveLatest(+j.vc,j.vn||'');render()}}).catch(()=>{});
   render();
 })();
-
-/* ====== Widgets de la app: cómo está el otro y cuenta regresiva ====== */
-(function(){
-  const A=window.AndroidApp, me=VIEWER(), oth=me==='yo'?'ella':'yo', nm=w=>w==='yo'?C.yo:C.ella, $=id=>document.getElementById(id);
-  const L=k=>{try{const v=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(v)?v:[]}catch(e){return []}};
-  if(PV_MODE||!(A&&A.setInfo))return;
-  // --- datos para los widgets «Cómo está» y «Cuenta regresiva» ---
-  let last='';
-  function push(){
-    try{
-      const d=DK(MXD()), est={d};
-      const an=L('animo-cache').filter(x=>!x.x&&x.w===oth&&DK(MXD(x.a))===d).sort((a,b)=>b.a-a.a)[0]; if(an)est.animo=an.m+' '+GEN(an.n||'',oth).toLowerCase();
-      const tm=L('detalles-cache').find(x=>x.id==='tm:'+oth+':'+d&&!x.x); if(tm)est.termo=String(Math.max(0,Math.min(100,Math.round(+tm.v)||0)));
-      const sl=L('sellos-cache').find(x=>x.id===d+':'+oth&&!x.x); if(sl)est.sello=sl.e;
-      const ev=L('eventos-cache').filter(x=>!x.x&&x.f&&x.f>=d).sort((a,b)=>a.f<b.f?-1:1).slice(0,8).map(x=>({t:x.t,f:x.f}));
-      const cu={inicio:C.inicio,cumple:C.cumple||'',cumpleYo:C.cumpleYo||'',ella:C.ella,yo:C.yo,eventos:ev};
-      const j=JSON.stringify([est,cu]); if(j===last)return; last=j;
-      A.setInfo('estado',JSON.stringify(est)); A.setInfo('cuenta',JSON.stringify(cu));
-    }catch(e){}
-  }
-  setTimeout(push,3000); setInterval(push,60000); window.addEventListener('unlocked',()=>setTimeout(push,2500));
-})();
-
 /* ====== ¿Cómo te sientes hoy? ====== */
 (function(){
   /* Caritas extra: se agregan después de las del editor; si el editor ya tiene ese emoji, gana el del editor */
@@ -7131,7 +7108,6 @@ let corazonesGaleria=()=>[];
 /* ====== App de Android: recibe su nombre secreto de avisos ====== */
 try{if(window.AndroidApp&&!PV_MODE){const E=VIEWER()==='ella';window.AndroidApp.setTopic(E?(AV.ntfyElla||''):(AV.ntfy||''));
   if(AndroidApp.setOther)AndroidApp.setOther(E?(AV.ntfy||''):(MUTE_E.on()&&!AndroidApp.setLocks?'':(AV.ntfyElla||'')),E?C.ella:C.yo);
-  if(AndroidApp.setWidget&&E)AndroidApp.setWidget(JSON.stringify({inicio:C.inicio,msgs:(C.mensajesDia.length?C.mensajesDia:['Te quiero']).map(FILL)}));
   window.addEventListener('unlocked',()=>{try{AndroidApp.visited&&AndroidApp.visited()}catch(e){}});
   if(EDIT)try{AndroidApp.visited&&AndroidApp.visited()}catch(e){}}}catch(e){}
 
@@ -7452,7 +7428,6 @@ let openedDuoLetters=()=>[];
     /* los mensajes programados que Jon dejó en data.bin y ya se publicaron entran en la misma rotación */
     const LL=live('msg',me), PG=me==='ella'&&LL.length?(C.programados||[]).filter(x=>x.campo==='mensajesDia'):[];
     const L=LL.concat(PG), m=L.length?L[doy()%L.length]:null, Lm=L.map(x=>FILL(x.t));
-    try{if(!PV_MODE&&window.AndroidApp&&AndroidApp.setWidget&&(Lm.length||me==='yo'))AndroidApp.setWidget(JSON.stringify({inicio:C.inicio,msgs:Lm.length?Lm:['Que tengas un día bonito, '+C.yo+' 💙']}))}catch(e){}
     if(me==='yo'){$('hoyFix').style.display='none'; $('hoyFix').previousElementSibling.style.display='none'}
     $('hoy').querySelector('.dp-a > .duo-empty-action')?.remove();
     if(!m&&!Lm.length&&(me==='yo'||!C.mensajesDia.length))$('hoy').querySelector('.dp-a').append(giftAction('hoy'));
@@ -10198,32 +10173,11 @@ const CAL=(()=>{
   });
 })();
 
-(function(){
-  const A=window.AndroidApp;
-  if(PV_MODE||!A||!A.setInfo)return;
-  let last;
-  function push(){
-    try{
-      const today=CAL.today();
-      const events=CAL.occurrences(today.slice(0,7)+'-01',CAL.shift(today,60));
-      // Reserva lugar para los próximos eventos cuando el mes ya tiene muchos eventos pasados.
-      const upcoming=events.filter(e=>e.f>=today).slice(0,120);
-      const past=events.filter(e=>e.f<today).slice(0,120-upcoming.length);
-      const json=JSON.stringify([...past,...upcoming].map(({f,h,t,c})=>({f,h,t,c})));
-      if(json!==last){A.setInfo('calendario',json);last=json}
-    }catch(e){}
-  }
-  EVS.on(push);
-  setTimeout(push,3000);setInterval(push,60000);
-  window.addEventListener('unlocked',push);
-})();
-
 /* ====== La próxima vez que nos vemos ====== */
 (function(){
   const box=document.getElementById('vernos'), title=document.getElementById('vernosTitle');
   const open=document.getElementById('vernosOpen'), form=document.getElementById('vernosForm');
-  const input=form.elements.fecha, A=window.AndroidApp;
-  let widgetDate, widgetHidden;
+  const input=form.elements.fecha;
   function render(){
     const today=CAL.today(), f=EVS.visit()?.f;
     const next=CAL.valid(f)&&f>=today;
@@ -10233,10 +10187,6 @@ const CAL=(()=>{
     input.min=today;
     title.textContent=next?(days===0?'¡Hoy nos vemos!':days===1?'Falta 1 día para vernos':'Faltan '+days+' días para vernos'):'Ganas de vernos 💛';
     open.textContent=next?'Cambiar fecha':'Poner fecha';
-    if(PV_MODE||typeof A?.setVernos!=='function')return;
-    const hidden=!AV_VE('vernos',VIEWER()), date=!hidden&&next?f:'';
-    if(date===widgetDate&&hidden===widgetHidden)return;
-    try{if(A.setVernos(date,hidden)){widgetDate=date;widgetHidden=hidden}}catch(e){}
   }
   function toggle(edit){
     form.hidden=!edit;
@@ -11049,69 +10999,14 @@ async function fuenteFotoGaleria(photo){
   return state?state.url||await loadRepoPhoto(photo.src)||'':photo.src||'';
 }
 
-/* ====== Foto del día para el widget de Ale ====== */
+/* Ya no hay widgets: en la app vieja se borra una vez la foto que guardaba el widget. */
 (function(){
-  const bridge=window.AndroidApp, dayKey='foto-dia-cifrada-d', photoKey='foto-dia-id';
-  if(PV_MODE||VIEWER()!=='ella'||typeof bridge?.setFotoDiaCifrada!=='function')return;
-  let busy=false, cleared=false, pendingClear=cambioLlave;
-  const locked=()=>document.body.classList.contains('locked');
-  const hidden=()=>['dos','ella'].includes(C.ocultas?.momentos);
-  // Las fotos del repo conservan su ruta y las compartidas su id de gist.
-  const identity=photo=>photo.own?photo.id:photo.id.slice(2);
-  function clear(){
-    const ok=typeof bridge.clearFotoDia!=='function'||bridge.clearFotoDia()===true;
-    try{localStorage.removeItem(dayKey);localStorage.removeItem(photoKey)}catch(e){}
-    cleared=ok;
-    pendingClear=!ok;
-    return ok;
-  }
-  async function push(){
-    if(busy||document.hidden)return;
-    busy=true;
-    try{
-      await GAL.ready;
-      // Sin una lista conocida no se puede elegir la foto del día.
-      if(pendingClear&&!clear())return;
-      if(GAL.ok===false&&!GAL.indiceLocal)return;
-      const today=DK(MXD());
-      const photos=hidden()?[]:GAL.items.filter(photo=>!esVideoMomento(photo)&&publicadoHoy(photo,today))
-        .sort((a,b)=>a.id.localeCompare(b.id));
-      const previous=LS.get(photoKey), day=LS.get(dayKey);
-      if(!photos.length){
-        if((hidden()||GAL.ok!==false)&&(!cleared||previous||day))clear();
-        return;
-      }
-      if(GAL.ok!==false&&((previous&&!photos.some(photo=>identity(photo)===previous))||(day&&!previous))){
-        if(!clear())return;
-      }else if(day===today&&previous)return;
-      if(locked()||document.hidden)return;
-      const photo=photos[Number(today.replaceAll('-',''))%photos.length];
-      const src=await fuenteFotoGaleria(photo);
-      if(!src)return;
-      registrarUsoFoto(photo);
-      let blob=await jpegFoto(src,600,.8);
-      if(blob.size>300000)blob=await jpegFoto(src,420,.65);
-      if(blob.size>300000)blob=await jpegFoto(src,300,.55);
-      const base64=b64(new Uint8Array(await blob.arrayBuffer()));
-      const id=identity(photo);
-      if(base64.length>400000||DK(MXD())!==today||locked()||document.hidden||hidden()||
-        !GAL.items.some(item=>!esVideoMomento(item)&&identity(item)===id&&publicadoHoy(item,today)))return;
-      const date=photo.fecha||photo.d||(photo.a?DK(MXD(photo.a)):today);
-      const caption=String(photo.pie||photo.titulo||photo.t||'').replace(/\s+/g,' ').trim();
-      const text=String(caption||date).slice(0,60).replace(/[\uD800-\uDBFF]$/,'');
-      if(bridge.setFotoDiaCifrada(base64,text)!==true)return;
-      cleared=false;
-      LS.set(photoKey,id);
-      LS.set(dayKey,today);
-    }catch(e){}finally{busy=false}
-  }
-  window.addEventListener('unlocked',push);
-  window.addEventListener('foto-lista',push);
-  window.addEventListener('indice-fotos',push);
-  window.addEventListener('online',()=>setTimeout(push,0));
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)push()});
-  pollVisible(push,30000);
-  push();
+  const b=window.AndroidApp;
+  try{localStorage.removeItem('foto-dia-cifrada-d');localStorage.removeItem('foto-dia-id')}catch(e){}
+  if(PV_MODE||typeof b?.clearFotoDia!=='function')return;
+  let hecho=false;
+  const go=()=>{if(hecho)return;try{hecho=b.clearFotoDia()===true}catch(e){}};
+  go(); window.addEventListener('unlocked',go);
 })();
 /* ====== Hojas de Estado y Recuerdos ====== */
 function hojaLocal(id,title,content,action){

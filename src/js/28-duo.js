@@ -71,7 +71,6 @@ let openedDuoLetters=()=>[];
     /* los mensajes programados que Jon dejó en data.bin y ya se publicaron entran en la misma rotación */
     const LL=live('msg',me), PG=me==='ella'&&LL.length?(C.programados||[]).filter(x=>x.campo==='mensajesDia'):[];
     const L=LL.concat(PG), m=L.length?L[doy()%L.length]:null, Lm=L.map(x=>FILL(x.t));
-    try{if(!PV_MODE&&window.AndroidApp&&AndroidApp.setWidget&&(Lm.length||me==='yo'))AndroidApp.setWidget(JSON.stringify({inicio:C.inicio,msgs:Lm.length?Lm:['Que tengas un día bonito, '+C.yo+' 💙']}))}catch(e){}
     if(me==='yo'){$('hoyFix').style.display='none'; $('hoyFix').previousElementSibling.style.display='none'}
     $('hoy').querySelector('.dp-a > .duo-empty-action')?.remove();
     if(!m&&!Lm.length&&(me==='yo'||!C.mensajesDia.length))$('hoy').querySelector('.dp-a').append(giftAction('hoy'));

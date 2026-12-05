@@ -184,7 +184,6 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs) {
         window.AndroidApp = {
           appVersion: () => 26,
           setTopic() {},
-          setWidget(json) { window.smokeWidgetMessages ??= JSON.parse(json).msgs; },
         };
       }
       if (name === 'editar') {
@@ -320,9 +319,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs) {
       assert.deepEqual(fixed, { disabled: true, checked: false });
 
       step = 'mensaje del día programado';
-      const messages = ['Mensaje de humo en formato original', 'Mensaje de humo publicado'];
-      assert.deepEqual(await page.evaluate(() => CUR.mensajesDia), messages.slice(0, 1));
-      assert.deepEqual(await page.evaluate(() => window.smokeWidgetMessages), messages);
+      assert.deepEqual(await page.evaluate(() => CUR.mensajesDia), ['Mensaje de humo en formato original']);
       assert.equal(await page.evaluate(() => document.body.textContent.includes('Mensaje de humo futuro')), false);
 
       step = 'recuerdo de hace un año';

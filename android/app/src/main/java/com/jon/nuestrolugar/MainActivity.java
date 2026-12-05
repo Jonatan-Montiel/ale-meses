@@ -51,13 +51,10 @@ import android.net.NetworkCapabilities;
 import android.os.Environment;
 import android.provider.MediaStore;
 import android.util.Base64;
-import android.system.Os;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -106,8 +103,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        WidgetFoto.migrarFotoAnterior(this);
         sp = getSharedPreferences("nl", MODE_PRIVATE);
+        limpiarDatosRetirados();
         if (sp.getBoolean("edge", false)) applyEdge(sp.getString("barBot", ""), sp.getBoolean("barLT", false), sp.getBoolean("barLB", false));
         else applyBars(sp.getString("barTop", ""), sp.getString("barBot", ""), sp.getBoolean("barLT", false), sp.getBoolean("barLB", false));
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
@@ -125,6 +122,31 @@ public class MainActivity extends Activity {
         handleIntent(getIntent());
         if (getIntent() != null && getIntent().hasExtra("upd")) Updater.force(this);
         Updater.showBlockerIfAsked(this, getIntent());
+    }
+
+    private void limpiarDatosRetirados() {
+        String migracion = "limpieza-pantalla-inicio";
+        if (sp.getBoolean(migracion, false)) return;
+
+        File dir = getFilesDir();
+        boolean archivosBorrados = true;
+        for (String nombre : new String[]{"foto-dia.bin", "foto-dia.bin.tmp", "foto-dia.jpg", "foto-dia.jpg.tmp"}) {
+            File archivo = new File(dir, nombre);
+            if (!archivo.delete() && archivo.exists()) archivosBorrados = false;
+        }
+
+        SharedPreferences.Editor edit = sp.edit()
+                .remove("widget")
+                .remove("estado")
+                .remove("cuenta")
+                .remove("calendario")
+                .remove("ex-day")
+                .remove("ex-n")
+                .remove("foto-dia-t")
+                .remove("vernos-widget-date")
+                .remove("vernos-widget-hidden");
+        if (archivosBorrados) edit.putBoolean(migracion, true);
+        edit.apply();
     }
 
     @Override
@@ -675,24 +697,6 @@ public class MainActivity extends Activity {
             return true;
         }
 
-        /* ---- Widgets: distancia, cómo está y cuenta regresiva ---- */
-
-        @JavascriptInterface
-        public void setInfo(String key, String json) { if (!fromOurPage()) { return; }
-            if ("calendario".equals(key)) {
-                if (json == null || json.length() > 32768 || json.equals(sp.getString(key, ""))) return;
-                sp.edit().putString(key, json).apply();
-                WidgetCalendario.refresh(MainActivity.this);
-                return;
-            }
-            if (!"cuenta".equals(key) && !"estado".equals(key)) return;
-            try {
-                if ("estado".equals(key)) { org.json.JSONObject n = new org.json.JSONObject(json), o = new org.json.JSONObject(sp.getString("estado", "{}")); if (n.optString("d").equals(o.optString("d"))) { java.util.Iterator<String> it = o.keys(); while (it.hasNext()) { String k = it.next(); if (!n.has(k)) n.put(k, o.get(k)); } } json = n.toString(); }
-            } catch (Exception ignored) { }
-            sp.edit().putString(key, json).apply();
-            WidgetCuenta.refresh(MainActivity.this); WidgetEstado.refresh(MainActivity.this);
-        }
-
         @JavascriptInterface
         public boolean imprimir() {
             if (!fromOurPage()) return false;
@@ -768,10 +772,8 @@ public class MainActivity extends Activity {
                         .setMessage("Se borrará el link especial guardado en este celular y tendrás que pegarlo otra vez.")
                         .setNegativeButton("Cancelar", null)
                         .setPositiveButton("Desvincular", (d, w) -> {
-                            WidgetFoto.borrarFoto(MainActivity.this);
                             SecureKey.wipe(MainActivity.this);
                             sp.edit().clear().apply();
-                            WidgetVernos.refresh(MainActivity.this);
                             Notif.clearPequenos(MainActivity.this);
                             stopService(new Intent(MainActivity.this, StreamService.class));
                             showLinkScreen();
@@ -830,65 +832,6 @@ public class MainActivity extends Activity {
             return true;
         }
         @JavascriptInterface
-        public void setWidget(String json) { if (!fromOurPage()) { return; } sp.edit().putString("widget", json).apply(); Widget.refresh(MainActivity.this); }
-
-        @JavascriptInterface
-        public boolean setFotoDia(String b64, String texto) {
-            return setFotoDiaCifrada(b64, texto);
-        }
-
-        @JavascriptInterface
-        public boolean setFotoDiaCifrada(String b64, String texto) {
-            if (!fromOurPage()) return false;
-            if (b64 == null || b64.length() > 600000) return false;
-            try {
-                byte[] bytes = Base64.decode(b64, Base64.DEFAULT);
-                BitmapFactory.Options bounds = new BitmapFactory.Options();
-                bounds.inJustDecodeBounds = true;
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.length, bounds);
-                if (!"image/jpeg".equals(bounds.outMimeType) || bounds.outWidth <= 0
-                        || bounds.outHeight <= 0 || Math.max(bounds.outWidth, bounds.outHeight) > 1200) return false;
-                Bitmap foto = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
-                if (foto == null) return false;
-                foto.recycle();
-
-                byte[] key = Loc.key(MainActivity.this);
-                if (key == null) return false;
-                byte[] cifrado = Loc.enc(key, b64).getBytes(StandardCharsets.US_ASCII);
-                String titulo = texto == null ? "" : texto;
-                if (titulo.length() > 60) {
-                    int fin = Character.isHighSurrogate(titulo.charAt(59)) ? 59 : 60;
-                    titulo = titulo.substring(0, fin);
-                }
-                Context c = getApplicationContext();
-                synchronized (WidgetFoto.class) {
-                    File destino = new File(c.getFilesDir(), WidgetFoto.ARCHIVO);
-                    File temporal = new File(c.getFilesDir(), WidgetFoto.ARCHIVO + ".tmp");
-                    try {
-                        try (FileOutputStream salida = new FileOutputStream(temporal)) {
-                            salida.write(cifrado);
-                            salida.getFD().sync();
-                        }
-                        Os.rename(temporal.getPath(), destino.getPath());
-                    } finally {
-                        temporal.delete();
-                    }
-                    if (!sp.edit().putString(WidgetFoto.TEXTO, titulo).commit()) return false;
-                    WidgetFoto.refresh(c);
-                }
-                return true;
-            } catch (Exception ignored) {
-                return false;
-            }
-        }
-
-        @JavascriptInterface
-        public boolean clearFotoDia() {
-            if (!fromOurPage()) return false;
-            return WidgetFoto.borrarFoto(getApplicationContext());
-        }
-
-        @JavascriptInterface
         public void setRacha(int n) { if (!fromOurPage()) { return; } sp.edit().putInt("racha", n).apply(); }
 
         @JavascriptInterface
@@ -939,11 +882,6 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public boolean ackPenseReply(String id) {
             return fromOurPage() && Action.ackPenseReply(MainActivity.this, id);
-        }
-
-        @JavascriptInterface
-        public boolean setVernos(String date, boolean hidden) {
-            return fromOurPage() && WidgetVernos.setDate(MainActivity.this, date, hidden);
         }
 
         @JavascriptInterface

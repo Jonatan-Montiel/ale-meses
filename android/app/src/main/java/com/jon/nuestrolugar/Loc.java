@@ -17,7 +17,6 @@ import javax.crypto.spec.SecretKeySpec;
 
 /**
  * Cifrado con la misma llave de la página (para los avisos cifrados y la señal de «app instalada").
- * v33: ya no hay ubicación ni widget de distancia (se quitaron para poder subir la app a Play Store).
  */
 class Loc {
     static SharedPreferences sp(Context c) { return c.getSharedPreferences("nl", Context.MODE_PRIVATE); }

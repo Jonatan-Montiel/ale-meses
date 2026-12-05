@@ -140,26 +140,3 @@
   if(!latest)fetch('dl/version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(!latest&&j&&+j.vc){saveLatest(+j.vc,j.vn||'');render()}}).catch(()=>{});
   render();
 })();
-
-/* ====== Widgets de la app: cómo está el otro y cuenta regresiva ====== */
-(function(){
-  const A=window.AndroidApp, me=VIEWER(), oth=me==='yo'?'ella':'yo', nm=w=>w==='yo'?C.yo:C.ella, $=id=>document.getElementById(id);
-  const L=k=>{try{const v=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(v)?v:[]}catch(e){return []}};
-  if(PV_MODE||!(A&&A.setInfo))return;
-  // --- datos para los widgets «Cómo está» y «Cuenta regresiva» ---
-  let last='';
-  function push(){
-    try{
-      const d=DK(MXD()), est={d};
-      const an=L('animo-cache').filter(x=>!x.x&&x.w===oth&&DK(MXD(x.a))===d).sort((a,b)=>b.a-a.a)[0]; if(an)est.animo=an.m+' '+GEN(an.n||'',oth).toLowerCase();
-      const tm=L('detalles-cache').find(x=>x.id==='tm:'+oth+':'+d&&!x.x); if(tm)est.termo=String(Math.max(0,Math.min(100,Math.round(+tm.v)||0)));
-      const sl=L('sellos-cache').find(x=>x.id===d+':'+oth&&!x.x); if(sl)est.sello=sl.e;
-      const ev=L('eventos-cache').filter(x=>!x.x&&x.f&&x.f>=d).sort((a,b)=>a.f<b.f?-1:1).slice(0,8).map(x=>({t:x.t,f:x.f}));
-      const cu={inicio:C.inicio,cumple:C.cumple||'',cumpleYo:C.cumpleYo||'',ella:C.ella,yo:C.yo,eventos:ev};
-      const j=JSON.stringify([est,cu]); if(j===last)return; last=j;
-      A.setInfo('estado',JSON.stringify(est)); A.setInfo('cuenta',JSON.stringify(cu));
-    }catch(e){}
-  }
-  setTimeout(push,3000); setInterval(push,60000); window.addEventListener('unlocked',()=>setTimeout(push,2500));
-})();
-

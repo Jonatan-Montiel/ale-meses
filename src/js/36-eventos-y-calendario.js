@@ -231,32 +231,11 @@ const CAL=(()=>{
   });
 })();
 
-(function(){
-  const A=window.AndroidApp;
-  if(PV_MODE||!A||!A.setInfo)return;
-  let last;
-  function push(){
-    try{
-      const today=CAL.today();
-      const events=CAL.occurrences(today.slice(0,7)+'-01',CAL.shift(today,60));
-      // Reserva lugar para los próximos eventos cuando el mes ya tiene muchos eventos pasados.
-      const upcoming=events.filter(e=>e.f>=today).slice(0,120);
-      const past=events.filter(e=>e.f<today).slice(0,120-upcoming.length);
-      const json=JSON.stringify([...past,...upcoming].map(({f,h,t,c})=>({f,h,t,c})));
-      if(json!==last){A.setInfo('calendario',json);last=json}
-    }catch(e){}
-  }
-  EVS.on(push);
-  setTimeout(push,3000);setInterval(push,60000);
-  window.addEventListener('unlocked',push);
-})();
-
 /* ====== La próxima vez que nos vemos ====== */
 (function(){
   const box=document.getElementById('vernos'), title=document.getElementById('vernosTitle');
   const open=document.getElementById('vernosOpen'), form=document.getElementById('vernosForm');
-  const input=form.elements.fecha, A=window.AndroidApp;
-  let widgetDate, widgetHidden;
+  const input=form.elements.fecha;
   function render(){
     const today=CAL.today(), f=EVS.visit()?.f;
     const next=CAL.valid(f)&&f>=today;
@@ -266,10 +245,6 @@ const CAL=(()=>{
     input.min=today;
     title.textContent=next?(days===0?'¡Hoy nos vemos!':days===1?'Falta 1 día para vernos':'Faltan '+days+' días para vernos'):'Ganas de vernos 💛';
     open.textContent=next?'Cambiar fecha':'Poner fecha';
-    if(PV_MODE||typeof A?.setVernos!=='function')return;
-    const hidden=!AV_VE('vernos',VIEWER()), date=!hidden&&next?f:'';
-    if(date===widgetDate&&hidden===widgetHidden)return;
-    try{if(A.setVernos(date,hidden)){widgetDate=date;widgetHidden=hidden}}catch(e){}
   }
   function toggle(edit){
     form.hidden=!edit;

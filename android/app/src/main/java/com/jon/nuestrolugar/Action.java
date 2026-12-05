@@ -55,11 +55,6 @@ public class Action extends BroadcastReceiver {
         });
     }
 
-    /** Envía una respuesta al otro (también lo usa el widget). */
-    static void send(Context c, String act, Runnable done) {
-        send(c, act, null, null, done);
-    }
-
     private static void send(Context c, String act, String replyId, Runnable onSuccess, Runnable done) {
         new Thread(() -> {
             try {

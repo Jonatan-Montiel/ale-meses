@@ -11,8 +11,6 @@ public class Boot extends BroadcastReceiver {
         PollJob.schedule(c);
         StreamService.start(c);
         Reminder.schedule(c);
-        Widget.refresh(c);
-        WidgetVernos.refresh(c);
         if (Intent.ACTION_MY_PACKAGE_REPLACED.equals(i.getAction())) {
             // Recién actualizada: borra el APK descargado y avisa ya la versión nueva (para que Jon la vea en «Versiones»)
             final Context app = c.getApplicationContext();

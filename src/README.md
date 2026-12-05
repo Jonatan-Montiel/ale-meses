@@ -51,7 +51,7 @@ Las declaraciones locales de `boot(C)` solo están disponibles dentro de esa fun
 | `js/21-detalles-y-comentarios.js` | 4717–4880 |
 | `js/22-sello-retos-y-pizarra.js` | 4881–5021 |
 | `js/23-botella-y-eleccion.js` | 5022–5139 |
-| `js/24-versiones-y-widgets.js` | 5140–5275 |
+| `js/24-versiones.js` | 5140–5275 |
 | `js/25-animo-y-pregunta.js` | 5276–5379 |
 | `js/26-deseos-y-diario.js` | 5380–5491 |
 | `js/27-cumpleanos-y-recetario.js` | 5492–5616 |

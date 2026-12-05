@@ -34,34 +34,6 @@
     <activity android:name=".ChatReplyActivity" android:exported="false" android:theme="@android:style/Theme.NoDisplay"/>
     <service android:name=".PollJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false"/>
     <service android:name=".StreamService" android:exported="false" android:foregroundServiceType="remoteMessaging"/>
-    <receiver android:name=".Widget" android:exported="true" android:label="@string/app_name">
-      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
-      <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info"/>
-    </receiver>
-    <receiver android:name=".WidgetExtrano" android:exported="true" android:label="🥺 Te extraño">
-      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
-      <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_extrano_info"/>
-    </receiver>
-    <receiver android:name=".WidgetEstado" android:exported="true" android:label="🌤️ Cómo está">
-      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
-      <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_estado_info"/>
-    </receiver>
-    <receiver android:name=".WidgetCuenta" android:exported="true" android:label="⏳ Cuenta regresiva">
-      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
-      <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_cuenta_info"/>
-    </receiver>
-    <receiver android:name=".WidgetCalendario" android:exported="true" android:label="📅 Calendario">
-      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
-      <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_calendario_info"/>
-    </receiver>
-    <receiver android:name=".WidgetFoto" android:exported="false" android:label="@string/widget_foto_nombre">
-      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
-      <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_foto_info"/>
-    </receiver>
-    <receiver android:name=".WidgetVernos" android:exported="false" android:label="@string/widget_vernos_nombre">
-      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
-      <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_vernos_info"/>
-    </receiver>
     <provider android:name=".ShareProvider" android:authorities="${applicationId}.share" android:exported="false" android:grantUriPermissions="true"/>
     <receiver android:name=".Reminder" android:exported="false"/>
     <receiver android:name=".UpdRx" android:exported="false"/>

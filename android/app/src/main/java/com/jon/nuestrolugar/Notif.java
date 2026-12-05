@@ -246,7 +246,6 @@ class Notif {
         boolean zb = "zumbido".equals(tp);
         JSONObject importantes = MainActivity.IS_JON && tp != null ? importantesJon(sp) : null;
         boolean pequeno = importantes != null && !importantes.has(tp);
-        if (!zb) try { WidgetEstado.fromNtfy(c, tp, msg); } catch (Exception ignored) { }
         registrarAviso(sp, tp == null || tp.isEmpty() ? "otro" : tp);
         if (zb && appVisible) {
             if (!pequeno && !enSilencio(c)) vibrar(c);
