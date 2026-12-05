@@ -11,6 +11,7 @@ function REACT(btn,x,w,save,what){
       if(on){burst(6);avisar(`${e.split(' ')[0]} ${C.ella} reaccionó a tu ${what}`,'like')}};pk.append(b)});
   btn.after(pk);
 }
+let eventosHistoria=()=>[];
 (function(){
   const LSA=datosLocales;
   const ME=()=>VIEWER(), OT=()=>ME()==='yo'?'ella':'yo', NM=w=>w==='yo'?C.yo:C.ella;

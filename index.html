@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8f9SiC2kE2ZLwaXlS/MFyqWtGNmnnC1waR1cmCEZ5O8=' 'sha256-xe65DyZarafnoLEVx7/IYOfNVWpCwcaJ7irJiGkszcA='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8f9SiC2kE2ZLwaXlS/MFyqWtGNmnnC1waR1cmCEZ5O8=' 'sha256-AozveMpgkAlDcYSPAAzK2J7rR2BT29NmysSmDISNdjY='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1997,6 +1997,63 @@
   html[data-letra-grande] :is(.ch-menu,.sh-b,.ed-head){flex-wrap:wrap}
   html[data-letra-grande] .cal-day{min-height:52px;height:auto}
   html[data-letra-grande] .cal-marks{flex-wrap:wrap;justify-content:center}
+  .romance-list,.romance-form{display:grid;gap:12px}
+  .romance-list{margin-top:12px}
+  .romance-list h3,.romance-entry h3,.romance-entry h4{margin:0}
+  .romance-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+  .romance-form textarea{width:100%;resize:vertical}
+  .romance-entry{display:grid;gap:8px}
+  .romance-entry small,.pense-card small,.luna-card small{color:var(--texto-suave)}
+  .romance-entry summary{cursor:pointer;color:var(--acento)}
+  .romance-text{white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+  .romance-entry details .romance-text,.romance-answer + .romance-answer{margin-top:8px}
+  .pense-card{display:grid;justify-items:center;gap:6px;text-align:center}
+  .pense-card p,.luna-card p{margin:0}
+  .pense-corazon{width:48px;height:48px;padding:0;border:1px solid var(--borde);border-radius:50%;
+    color:var(--acento);background:var(--superficie);font:1.7rem/1 var(--f-body)}
+  .pense-corazon:disabled{opacity:.55}
+  .pense-corazon span{display:inline-block}
+  @keyframes pense-latido{35%{transform:scale(1.35)}65%{transform:scale(.95)}}
+  @media (prefers-reduced-motion:no-preference){
+    .pense-corazon.latido span{animation:pense-latido .48s ease-out}
+  }
+  .luna-card{display:flex;align-items:center;gap:16px}
+  .luna-card h3{margin:0}
+  .luna-disco{flex:0 0 72px}
+  .luna-disco svg{display:block;width:100%}
+  .luna-disco circle{fill:var(--fondo);stroke:var(--borde)}
+  .luna-disco path{fill:var(--dorado)}
+  .libro-abierto:not(.locked)>:not(.libro-vista),.locked>.libro-vista{display:none!important}
+  .libro-vista{max-width:760px;margin:auto;padding:16px}
+  .libro-controles{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
+  .libro-estado{margin:0;color:var(--texto-suave)}
+  .libro-estado:empty{display:none}
+  .libro-paginas{color:var(--papel-tinta);background:var(--papel-tinte);font-family:var(--f-display);line-height:1.55;
+    overflow-wrap:anywhere;border:1px solid var(--papel-borde)}
+  .libro-portada{display:grid;align-content:center;justify-items:center;min-height:340px;padding:32px 16px;text-align:center;
+    border-bottom:1px solid var(--papel-borde)}
+  .libro-portada h2{font-size:clamp(2rem,8vw,4rem);line-height:1.1;margin:0;color:inherit}
+  .libro-portada div,.libro-ano,.libro-mes h4{color:var(--papel-rosa)}
+  .libro-portada p{margin:12px 0 0}
+  .libro-ano{letter-spacing:.22em}
+  .libro-mes{padding:24px clamp(16px,6vw,48px)}
+  .libro-mes h3{font-size:2rem;text-transform:capitalize;border-bottom:1px solid var(--papel-borde);margin:0 0 16px}
+  .libro-mes h4{margin:16px 0 8px}
+  .libro-entrada{padding:0 0 12px}
+  .libro-entrada small{font-family:var(--f-body)}
+  .libro-entrada img{display:block;max-width:100%;max-height:260px;margin-top:8px;object-fit:contain}
+  @media print{
+    @page{margin:17mm}
+    body.libro-abierto:not(.locked){margin:0;padding:0;background:var(--blanco);color-scheme:light}
+    .libro-vista{margin:0;padding:0;max-width:none}
+    .libro-controles{display:none}
+    .libro-paginas{background:none;border:0;color:var(--papel-tinta)}
+    .libro-portada{break-after:page;min-height:72vh;border:0}
+    .libro-mes{padding:0;break-before:page}
+    .libro-mes h3,.libro-mes h4,.libro-entrada small{break-after:avoid}
+    .libro-entrada p{orphans:3;widows:3}
+    .libro-entrada img{break-inside:avoid;max-height:80mm}
+  }
 </style>
 </head>
 <body class="locked">
@@ -2168,6 +2225,15 @@ const temaMotor=(()=>{
     <div class="card"><div class="daily-l" id="dailyL">Mensaje de hoy</div><div class="daily" id="daily"></div></div>
   </section>
 
+  <section id="pense">
+    <h2>Pensé en ti hoy</h2>
+    <div class="card pense-card">
+      <p id="penseHoy" role="status"></p>
+      <button class="pense-corazon" type="button" aria-label="Hoy pensé en ti" disabled aria-describedby="penseEstado"><span aria-hidden="true">♡</span></button>
+      <small id="penseEstado" role="status"></small>
+    </div>
+  </section>
+
   <!-- CUMPLEAÑOS -->
   <section id="cumple">
     <h2>Tu cumpleaños</h2>
@@ -2285,6 +2351,11 @@ const temaMotor=(()=>{
   </section>
 
   <!-- CANCIÓN -->
+  <section id="profunda">
+    <h2>Pregunta profunda de la semana</h2>
+    <div id="profundaBox"></div>
+  </section>
+
   <section id="detalles">
     <h2>Detalles</h2>
     <div class="sub" id="dtSub">cositas que nos dejamos el uno al otro</div>
@@ -2378,6 +2449,11 @@ const temaMotor=(()=>{
   </section>
 
   <!-- ÁBRELA CUANDO -->
+  <section id="juntos">
+    <h2>Carta para abrir juntos</h2>
+    <div id="juntosBox"></div>
+  </section>
+
   <section id="abrela">
     <h2>Ábrela cuando…</h2>
     <div class="sub">cartitas para cuando las necesites</div>
@@ -2815,6 +2891,11 @@ const temaMotor=(()=>{
   </section>
 
   <!-- CIELO -->
+  <section id="luna" class="fuera">
+    <h2>La luna de los dos</h2>
+    <div id="lunaBox"></div>
+  </section>
+
   <section id="cielo">
     <h2>El cielo de esa noche</h2>
     <div class="sub" id="skySub"></div>
@@ -2908,6 +2989,11 @@ const temaMotor=(()=>{
   </section>
 
   <!-- TREGUA -->
+  <section id="libro">
+    <h2>Nuestro libro del año</h2>
+    <div id="libroBox"></div>
+  </section>
+
   <section id="tregua">
     <h2>Botón de tregua</h2>
     <div class="sub">para cuando las palabras cuestan</div>
@@ -2915,6 +3001,11 @@ const temaMotor=(()=>{
   </section>
 
   <!-- LISTA COMPARTIDA -->
+  <section id="promesa">
+    <h2>Nuestras promesas</h2>
+    <div id="promesaBox"></div>
+  </section>
+
   <section id="lista">
     <h2>Nuestra lista</h2>
     <div class="sub">uno agrega, el otro palomea</div>
@@ -3455,7 +3546,8 @@ const GG=(()=>{
   }
   const removePhoto=id=>PV_MODE?Promise.resolve():fetch(`https://api.github.com/gists/${id}`,{method:'DELETE',headers:H()});
   const files=async()=>Object.keys((await gist()).files||{});
-  return window.__GG={on,files,pull,push,update,pending,retry,ok,merge,shrink,newPhoto,removePhoto,photo,media,attachmentText:url=>attachmentTexts.get(url)};
+  return window.__GG={on,files,pull,push,update,pending,retry,ok,merge,shrink,newPhoto,removePhoto,photo,media,
+    cachedPhoto:id=>PC.get(id),attachmentText:url=>attachmentTexts.get(url)};
 })();
 /* ---- Juegos de una sola vez (rasca y gana, ruleta): se guardan y se sincronizan ---- */
 const JUEGOS=(()=>{
@@ -3479,14 +3571,19 @@ const JUEGOS=(()=>{
 })();
 /* ---- Avisos a Jon (notificación con ntfy) ---- */
 const AV=C.avisos||{};
+const AV_ROMANTICOS=[
+  ['juntos','Carta para abrir juntos'],['promesa','Nuestras promesas'],
+  ['pense','Pensé en ti hoy'],['profunda','Pregunta profunda de la semana']
+];
+const AV_TITULOS_ROMANTICOS=Object.fromEntries(AV_ROMANTICOS);
 const AV_TIPOS=window.AV_TIPOS=[['cancion','Sube una canción'],['chat','Te escribe en el chat'],['vale','Canjea un vale'],['nota','Te deja una notita en el buzón'],['ruleta','Gira la ruleta de citas'],['abrela','Abre una carta «Ábrela cuando…»'],
   ['abrazo','Te manda un abrazo (corazón presionado)'],['rasca','Raspa el rasca y gana'],['plan','Agrega o cumple un plan'],['aprender','Agrega o aprende algo nuevo'],
   ['vernos','Pone la fecha para vernos'],['evento','Agrega algo a «Lo que viene»'],['foto','Sube fotos al carrusel'],['recuerdo','Guarda un recuerdo de algo que hicieron'],['sorpresa','Abre la sorpresa del mes'],
-  ['capsula','Abre la cápsula del tiempo'],['racha','Desbloquea un premio de su racha'],['insignia','Desbloquean una insignia'],['probable','Vota en «¿Quién es más probable?»'],['botella','Encuentra tu mensaje en una botella'],['debo','Anota o paga algo en «Me debes…»'],['dibujo','Te manda un dibujito'],['corazones','Encuentra todos los corazones escondidos'],['fotoreto','Sube su foto del reto de la semana'],['sello','Elige el sello de su día'],['fotocom','Comenta o le da like a una foto'],['detalle','Te deja un detalle (canción, reto, foto o antojo)'],['termo','Te dice cuánto te extraña'],['animo','Dice cómo se siente'],['voz','Te manda un mensaje de voz'],['cartames','Abre la carta del mes'],['comida','Gira la rueda de la comida'],['pregunta','Responde la pregunta del día'],['deseo','Agrega algo a su lista de deseos'],['diario','Guarda un momento en el diario'],['reto','Cumplen el reto de la semana'],['extrano','Te dice que te extraña'],['receta','Agrega una receta'],['adivina','Adivina una foto'],['like','Le da like a tus notitas o audios'],['cumple','Abre su carta de cumpleaños'],['especial','Fechas especiales (San Valentín, aniversario)'],['parajon','Te deja algo en «Para ti» (vales, cartas, rasca…)'],['peli','Agrega, ve o califica una peli o serie'],['secreto','Encuentra el mensaje secreto'],['noches','Te da las buenas noches'],['tregua','Usa el botón de tregua'],['lista','Agrega algo a la lista'],['bingo','Marca una cita del bingo'],['historia','Agrega un momento a nuestra historia'],['entrada','Entra a la app (cada vez que entra)']];
+  ['capsula','Abre la cápsula del tiempo'],['racha','Desbloquea un premio de su racha'],['insignia','Desbloquean una insignia'],['probable','Vota en «¿Quién es más probable?»'],['botella','Encuentra tu mensaje en una botella'],['debo','Anota o paga algo en «Me debes…»'],['dibujo','Te manda un dibujito'],['corazones','Encuentra todos los corazones escondidos'],['fotoreto','Sube su foto del reto de la semana'],['sello','Elige el sello de su día'],['fotocom','Comenta o le da like a una foto'],['detalle','Te deja un detalle (canción, reto, foto o antojo)'],['termo','Te dice cuánto te extraña'],['animo','Dice cómo se siente'],['voz','Te manda un mensaje de voz'],['cartames','Abre la carta del mes'],['comida','Gira la rueda de la comida'],['pregunta','Responde la pregunta del día'],['deseo','Agrega algo a su lista de deseos'],['diario','Guarda un momento en el diario'],['reto','Cumplen el reto de la semana'],['extrano','Te dice que te extraña'],['receta','Agrega una receta'],['adivina','Adivina una foto'],['like','Le da like a tus notitas o audios'],['cumple','Abre su carta de cumpleaños'],['especial','Fechas especiales (San Valentín, aniversario)'],['parajon','Te deja algo en «Para ti» (vales, cartas, rasca…)'],['peli','Agrega, ve o califica una peli o serie'],['secreto','Encuentra el mensaje secreto'],['noches','Te da las buenas noches'],['tregua','Usa el botón de tregua'],['lista','Agrega algo a la lista'],['bingo','Marca una cita del bingo'],['historia','Agrega un momento a nuestra historia'],['entrada','Entra a la app (cada vez que entra)'],...AV_ROMANTICOS];
 const AV_OFF_DEF=window.AV_OFF_DEF={};
 const avOn=t=>{const off=Object.assign({},AV_OFF_DEF,(AV.off||{}));if(t==='nota'&&AV.notas===false)return false;return !off[t]};
 /* sección de cada tipo de aviso: si quien recibe no ve ninguna (C.ocultas: 'ella' = oculta para Ale, 'dos' = para los dos), no se le manda notificación */
-const AV_SEC=window.AV_SEC={cancion:['cancion'],chat:['chat'],nota:['buzon'],voz:['voz'],like:['buzon','voz'],extrano:['extrano'],pregunta:['pregunta'],animo:['animo'],diario:['diario'],
+const AV_SEC=window.AV_SEC={juntos:['juntos'],promesa:['promesa'],pense:['pense'],profunda:['profunda'],cancion:['cancion'],chat:['chat'],nota:['buzon'],voz:['voz'],like:['buzon','voz'],extrano:['extrano'],pregunta:['pregunta'],animo:['animo'],diario:['diario'],
   plan:['planes'],aprender:['aprender'],peli:['pelis'],vernos:['contador'],evento:['viene'],deseo:['deseos'],receta:['recetas'],reto:['reto'],insignia:['insignias'],probable:['probable'],botella:['botella'],
   debo:['debo'],dibujo:['pizarra'],corazones:['corazones'],fotoreto:['fotoreto'],sello:['sello'],fotocom:['momentos','albumes'],detalle:['detalles'],termo:['termo'],
   foto:['momentos','albumes','polaroid'],recuerdo:['momentos','albumes','diario','planes'],parajon:['vales','rasca','carta','cartames','abrela','razones','galleta','sorpresas','capsula'],
@@ -3607,7 +3704,7 @@ function avisarElla(txt,tipo,directo=false,prefs=ELLA_PREF){
   let m=directo?txt:txt.split(C.ella+' ').join(C.yo+' ');
   if(tipo==='pregunta')m='💭 '+C.yo+' ya contestó la pregunta del día. Contesta para ver su respuesta';
   if(tipo!=='entrada'||prefs.ok(tipo))ACT_LOG(m,tipo,'yo');
-  const title=({entrada:C.yo+' está en la app',vernos:'Para vernos',cancion:'Nuestras canciones',chat:'Nuestro chat',zumbido:'¡Zumbido!',noches:'Buenas noches',tregua:'Botón de tregua',lista:'Nuestra lista',bingo:'Bingo de citas',historia:'Nuestra historia',botella:'Mensaje en una botella',debo:'Me debes…',dibujo:'Un dibujito',corazones:'Corazones escondidos',insignia:'¡Nueva insignia!',fotoreto:'Reto de fotos',sello:'El sello del día',probable:'¿Quién es más probable?',fotocom:'Nuestras fotos',detalle:'Un detalle de '+C.yo,termo:'¿Cuánto te extraña '+C.yo+'?',nota:'Notita de '+C.yo,voz:'Mensaje de voz de '+C.yo,pregunta:'Pregunta del día',animo:'¿Cómo se siente '+C.yo+'?',cartames:'Carta del mes',plan:'Nuestros planes',aprender:'Cosas que aprender',peli:'Pelis y series',evento:'Lo que viene',foto:'Fotos nuevas',recuerdo:'Un recuerdo nuevo',abrazo:'Un abrazo de '+C.yo,deseo:'Lista de deseos',diario:'Nuestro diario',reto:'Reto de la semana',extrano:''+C.yo+' te extraña',receta:'Nuestro recetario',adivina:'Adivina la foto',like:'A '+C.yo+' le gustó',parajon:''+C.yo}[tipo])||''+C.yo;
+  const title=AV_TITULOS_ROMANTICOS[tipo]||({entrada:C.yo+' está en la app',vernos:'Para vernos',cancion:'Nuestras canciones',chat:'Nuestro chat',zumbido:'¡Zumbido!',noches:'Buenas noches',tregua:'Botón de tregua',lista:'Nuestra lista',bingo:'Bingo de citas',historia:'Nuestra historia',botella:'Mensaje en una botella',debo:'Me debes…',dibujo:'Un dibujito',corazones:'Corazones escondidos',insignia:'¡Nueva insignia!',fotoreto:'Reto de fotos',sello:'El sello del día',probable:'¿Quién es más probable?',fotocom:'Nuestras fotos',detalle:'Un detalle de '+C.yo,termo:'¿Cuánto te extraña '+C.yo+'?',nota:'Notita de '+C.yo,voz:'Mensaje de voz de '+C.yo,pregunta:'Pregunta del día',animo:'¿Cómo se siente '+C.yo+'?',cartames:'Carta del mes',plan:'Nuestros planes',aprender:'Cosas que aprender',peli:'Pelis y series',evento:'Lo que viene',foto:'Fotos nuevas',recuerdo:'Un recuerdo nuevo',abrazo:'Un abrazo de '+C.yo,deseo:'Lista de deseos',diario:'Nuestro diario',reto:'Reto de la semana',extrano:''+C.yo+' te extraña',receta:'Nuestro recetario',adivina:'Adivina la foto',like:'A '+C.yo+' le gustó',parajon:''+C.yo}[tipo])||''+C.yo;
   return enviarAvisoElla(tipo,{topic:AV.ntfyElla,title,message:m,tags:['love_letter'],priority:4,
     click:location.origin+location.pathname+'?ir='+encodeURIComponent(tipo||'')},{prefs})?.catch(()=>{});
 }
@@ -3623,7 +3720,7 @@ function avisar(txt,tipo,destino){
   try{const k='av-last-'+tipo,l=+(localStorage.getItem(k)||AV_LAST[tipo]||0);if(gap&&Date.now()-l<gap)return;AV_LAST[tipo]=Date.now();localStorage.setItem(k,String(Date.now()))}catch(e){}
   const quien=soyYo?C.yo:C.ella;
   if(soyYo){ txt=txt.split(C.ella+' ').join(C.yo+' ').replace(/ te (dejó|mandó)/,' le $1'); }
-  const title=({vernos:'Para vernos',cancion:'Nuestras canciones',chat:'Nuestro chat',zumbido:'¡Zumbido!',noches:'Buenas noches',tregua:'Botón de tregua',lista:'Nuestra lista',bingo:'Bingo de citas',historia:'Nuestra historia',botella:'Mensaje en una botella',debo:'Me debes…',dibujo:'Un dibujito',corazones:'Corazones escondidos',insignia:'¡Nueva insignia!',fotoreto:'Reto de fotos',sello:'El sello del día',probable:'¿Quién es más probable?',fotocom:'Nuestras fotos',detalle:'Un detalle para ti',termo:'¿Cuánto te extraña?',vale:'Vale canjeado',nota:'Notita de '+quien,ruleta:'Ruleta de citas',abrela:'Abrió una carta',abrazo:'Un abrazo',rasca:'Rasca y gana',plan:'Nuestros planes',aprender:'Cosas que aprender',evento:'Lo que viene',foto:'Fotos nuevas',recuerdo:'Un recuerdo nuevo',sorpresa:'Sorpresa del mes',capsula:'Cápsula del tiempo',secreto:'Mensaje secreto',racha:'Racha de visitas',animo:'¿Cómo se siente?',voz:'Mensaje de voz',cartames:'Carta del mes',comida:'¿Qué comemos?',especial:'Fecha especial',parajon:'Para '+C.yo,extrano:'Te extraña',receta:'Nuestro recetario',adivina:'Adivina la foto',like:'Le gustó',cumple:'Cumpleaños',pregunta:'Pregunta del día',deseo:'Lista de deseos',diario:'Nuestro diario',reto:'Reto de la semana',peli:'Pelis y series',entrada:''+quien+' está en la app'}[tipo]||''+quien); const title2=title.includes(quien)?title:title+' ('+quien+')';
+  const title=AV_TITULOS_ROMANTICOS[tipo]||({vernos:'Para vernos',cancion:'Nuestras canciones',chat:'Nuestro chat',zumbido:'¡Zumbido!',noches:'Buenas noches',tregua:'Botón de tregua',lista:'Nuestra lista',bingo:'Bingo de citas',historia:'Nuestra historia',botella:'Mensaje en una botella',debo:'Me debes…',dibujo:'Un dibujito',corazones:'Corazones escondidos',insignia:'¡Nueva insignia!',fotoreto:'Reto de fotos',sello:'El sello del día',probable:'¿Quién es más probable?',fotocom:'Nuestras fotos',detalle:'Un detalle para ti',termo:'¿Cuánto te extraña?',vale:'Vale canjeado',nota:'Notita de '+quien,ruleta:'Ruleta de citas',abrela:'Abrió una carta',abrazo:'Un abrazo',rasca:'Rasca y gana',plan:'Nuestros planes',aprender:'Cosas que aprender',evento:'Lo que viene',foto:'Fotos nuevas',recuerdo:'Un recuerdo nuevo',sorpresa:'Sorpresa del mes',capsula:'Cápsula del tiempo',secreto:'Mensaje secreto',racha:'Racha de visitas',animo:'¿Cómo se siente?',voz:'Mensaje de voz',cartames:'Carta del mes',comida:'¿Qué comemos?',especial:'Fecha especial',parajon:'Para '+C.yo,extrano:'Te extraña',receta:'Nuestro recetario',adivina:'Adivina la foto',like:'Le gustó',cumple:'Cumpleaños',pregunta:'Pregunta del día',deseo:'Lista de deseos',diario:'Nuestro diario',reto:'Reto de la semana',peli:'Pelis y series',entrada:''+quien+' está en la app'}[tipo]||''+quien); const title2=title.includes(quien)?title:title+' ('+quien+')';
   const go=()=>NTFY({topic:AV.ntfy.trim(),title:title2,message:txt,tags:['heart'],priority:4,click:location.origin+location.pathname+'?ir='+encodeURIComponent(tipo||'')});
   return (tipo==='extrano'?extranoEnvio('yo',go):go()).catch(()=>{});
 }
@@ -3689,17 +3786,28 @@ const MXD=(()=>{let F=null;try{F=new Intl.DateTimeFormat('en-US',{timeZone:'Amer
 const DK=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const UID=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 /* lista compartida y cifrada en el gist (se combina por id) */
-function SHARED(file,field,LK,max,onChange,{readOnly=false}={}){
+function SHARED(file,field,LK,max,onChange,{readOnly=false,retain=null,encryptedCache=false}={}){
   readOnly=readOnly||PV_MODE;
   let L=datosLocales(LK);
+  let lastCached=encryptedCache?JSON.stringify(L):null;
   const CUT=(()=>{try{return +((C.resets||{})[file])||0}catch(e){return 0}})();
-  const prune=()=>{if(CUT)L=L.filter(x=>(x.a||x.u||0)>CUT)};
+  const prune=()=>{
+    if(CUT)L=L.filter(x=>(x.a||x.u||0)>CUT);
+    if(retain)L=retain(L);
+  };
   const recuerdo=['diario-cache','sellos-cache','fotoreto-cache'].includes(LK);
   function keep(){
     prune();L=L.sort((a,b)=>(a.a||0)-(b.a||0)).slice(-max);
     if(readOnly)return;
     try{
       const value=JSON.stringify(L);
+      if(encryptedCache){
+        if(lastCached!==value){
+          lastCached=value;
+          guardarCacheCifrada(LK,L);
+        }
+        return;
+      }
       if(recuerdo&&localStorage.getItem(LK)===value)return;
       localStorage.setItem(LK,value);
       if(recuerdo)window.dispatchEvent(new Event('cache-recuerdos'));
@@ -3707,8 +3815,28 @@ function SHARED(file,field,LK,max,onChange,{readOnly=false}={}){
   }
   prune();
   let busy=false,again=false;
+  const afterAdd=new Map();
   let sync=async function(){ if(!GG.on)return; if(busy){again=true;return} busy=true;
-    try{await GG.update(file,r=>{L=GG.merge(L,(r||{})[field]);keep();return {[field]:L}}); GG.ok('sh:'+file); try{localStorage.removeItem(LK+'-pend')}catch(_){} onChange()}catch(e){GG.retry('sh:'+file,()=>sync())}
+    try{
+      let remote=[], submitted=[], added=new Set();
+      await GG.update(file,r=>{
+        remote=(r||{})[field]||[];
+        L=GG.merge(L,remote);keep();
+        if(afterAdd.size){
+          submitted=[...afterAdd.keys()];
+          added=new Set(L.map(x=>x.id));
+          for(const x of remote)added.delete(x.id);
+        }
+        return {[field]:L};
+      });
+      GG.ok('sh:'+file); try{localStorage.removeItem(LK+'-pend')}catch(_){}
+      for(const id of submitted){
+        const fn=afterAdd.get(id);
+        afterAdd.delete(id);
+        if(fn&&added.has(id)){try{fn(remote)}catch(e){}}
+      }
+      onChange();
+    }catch(e){GG.retry('sh:'+file,()=>sync())}
     busy=false; if(again){again=false;sync()} };
   async function refresh(){ if(!GG.on)return; try{const r=await GG.pull(file)||{}; const b=JSON.stringify(L); L=GG.merge(L,r[field]); keep(); if(JSON.stringify(L)!==b)onChange()}catch(e){} }
   setTimeout(refresh,400); document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
@@ -3716,7 +3844,11 @@ function SHARED(file,field,LK,max,onChange,{readOnly=false}={}){
   const sync0=sync; sync=async function(){if(readOnly)return;mark(1);await sync0();};
   { let p=false; try{p=localStorage.getItem(DK2)==='1'}catch(e){} if(p&&!readOnly)setTimeout(sync,900); }
   window.addEventListener('online',()=>{let p=false;try{p=localStorage.getItem(DK2)==='1'}catch(e){}if(p)sync()});
-  return {all:()=>L, add(x){if(readOnly)return;L.push(x);keep();onChange();sync()}, save(){if(readOnly)return;keep();onChange();sync()}, _ok:()=>mark(0)};
+  return {all:()=>L,refresh,add(x,committed){
+    if(readOnly)return;
+    if(committed)afterAdd.set(x.id,committed);
+    L.push(x);keep();onChange();sync();
+  },save(){if(readOnly)return;keep();onChange();sync()},_ok:()=>mark(0)};
 }
 const PEND=window.PEND=(()=>{
   const m={}, subs=[], fields=['n','t','at','act','sid'];
@@ -5996,6 +6128,7 @@ let indexNotes=()=>[];
 })();
 
 /* ====== Detalles el uno para el otro: playlist, retos, fotos favoritas y antojos ====== */
+let corazonesGaleria=()=>[];
 (function(){
   const $=id=>document.getElementById(id), S=window.DET, me=VIEWER(), oth=me==='yo'?'ella':'yo', nm=w=>w==='yo'?C.yo:C.ella;
   const box=$('dtBox'), st=$('dtSt');
@@ -6132,6 +6265,7 @@ let indexNotes=()=>[];
   const canWrite=()=>!PV_MODE&&GG.on&&visible(VIEWER());
   const notify=txt=>{if(visible(other()))avisar(txt,'fotocom')};
   const S=SHARED('fotocom.bin','c','fotocom-cache',800,()=>{render();badges();pending()});
+  corazonesGaleria=()=>S.all().filter(x=>!x.x&&x.k==='lk'&&x.on);
   const of=f=>S.all().filter(x=>!x.x&&x.f===f);
   const seen=()=>+LS.get('fc-visto')||0;
   const stamp=x=>Math.max(Date.now(),(+x?.u||0)+1);
@@ -6962,10 +7096,12 @@ try{if(window.AndroidApp&&!PV_MODE){const E=VIEWER()==='ella';window.AndroidApp.
 })();
 
 /* ====== Nuestro diario ====== */
+let entradasDiario=()=>[];
 (function(){
   const $=id=>document.getElementById(id), list=$('diList'), st=$('diSt'), file=$('diFile'), pick=$('diPick'), prev=$('diPrev');
   const sec=$('diario');
   const S=SHARED('diario.bin','e','diario-cache',400,render);
+  entradasDiario=()=>S.all().filter(x=>!x.x&&NEWER(x,'rdi'));
   const me=()=>VIEWER(), nm=w=>w==='yo'?C.yo:C.ella;
   let blob=null, showAll=false;
   $('diF').value=DK(MXD()); $('diF').max=DK(MXD());
@@ -6974,7 +7110,7 @@ try{if(window.AndroidApp&&!PV_MODE){const E=VIEWER()==='ella';window.AndroidApp.
   pick.onclick=()=>file.click();
   function render(){
     if(!sectionActive(sec)){LAZY('diario',render);return}
-    const live=S.all().filter(x=>!x.x&&NEWER(x,'rdi')).sort((a,b)=>(b.d||'').localeCompare(a.d||'')||b.a-a.a);
+    const live=entradasDiario().sort((a,b)=>(b.d||'').localeCompare(a.d||'')||b.a-a.a);
     list.innerHTML=live.length?'':'<div class="nb-empty">aquí irá nuestra historia… guarda el primer momento</div>';
     let mon='';
     (showAll?live:live.slice(0,8)).forEach(x=>{
@@ -7200,6 +7336,7 @@ const PJSEC={};DUO.forEach(([id,k])=>PJSEC[k]=id);
 
 /* ====== Contenido de DUO + cumpleaños de Jon ====== */
 let indexDuoLetters=()=>[];
+let openedDuoLetters=()=>[];
 (function(){
   const $=id=>document.getElementById(id), cs=$('cumpleyo'), cb=$('cyBox'); let box;
   const SLOTS=()=>[...document.querySelectorAll('.pj-slot')];
@@ -7257,6 +7394,11 @@ let indexDuoLetters=()=>[];
   }
   const ST=new Date((C.inicio||'2026-01-01')+'T00:00:00'), opensAt=m=>new Date(ST.getFullYear(),ST.getMonth()+m,ST.getDate()).getTime();
   const curM=()=>{let m=0;while(opensAt(m+1)<=MXD().getTime())m++;return m};
+  openedDuoLetters=()=>{
+    const sections={cartaj:'carta',mes:'cartames',carta:'abrela',capsula:'capsula'};
+    return S.all().filter(x=>!x.x&&sections[x.k]&&NEWER(x,'rpj')&&x.o>CUTOF(P(x)==='ella'?'rpec':'rpjc'))
+      .map(x=>({id:sections[x.k],t:[x.h,x.t].filter(Boolean).join('\n\n'),a:x.o,de:P(x)==='ella'?'yo':'ella'}));
+  };
   indexDuoLetters=()=>{
     const viewer=VIEWER(), now=MXD(), today=DK(now);
     const opened=x=>x.o>CUTOF(viewer==='ella'?'rpec':'rpjc');
@@ -7721,7 +7863,7 @@ let indexDuoLetters=()=>[];
 /* ====== Avisos que Ale quiere recibir ====== */
 const TIPOS_AVISO=[['entrada','Entra a la app'],['cancion','Sube una canción'],['chat','Te escribe en el chat'],['nota','Te deja una notita'],['voz','Te manda un mensaje de voz'],['like','Le da like a lo tuyo'],['extrano','Te dice que te extraña'],['pregunta','Contesta la pregunta del día'],
     ['animo','Dice cómo se siente'],['diario','Guarda un momento en el diario'],['plan','Agrega o cumple un plan'],['aprender','Cosas que aprender'],['peli','Pelis y series'],
-    ['evento','Agrega algo a «Lo que viene»'],['deseo','Lista de deseos'],['receta','Agrega una receta'],['reto','Reto de la semana'],['insignia','Desbloquean una insignia'],['probable','Vota en «¿Quién es más probable?»'],['botella','Encuentra tu mensaje en una botella'],['debo','Anota o paga algo en «Me debes…»'],['dibujo','Te manda un dibujito'],['corazones','Encuentra todos los corazones escondidos'],['fotoreto','Sube su foto del reto de la semana'],['sello','Elige el sello de su día'],['fotocom','Comenta o le da a una foto'],['detalle','Te deja un detalle (canción, reto, foto o antojo)'],['termo','Te dice cuánto te extraña'],['foto','Sube fotos'],['recuerdo','Guarda un recuerdo'],['parajon','Usa lo que le dejas en «Para ti»'],['zumbido','Te manda un zumbido'],['noches','Te manda las buenas noches'],['tregua','Usa el botón de tregua'],['lista','Agrega algo a «Nuestra lista»'],['bingo','Marca algo en el bingo de citas'],['historia','Agrega un momento a «Nuestra historia»']];
+    ['evento','Agrega algo a «Lo que viene»'],['deseo','Lista de deseos'],['receta','Agrega una receta'],['reto','Reto de la semana'],['insignia','Desbloquean una insignia'],['probable','Vota en «¿Quién es más probable?»'],['botella','Encuentra tu mensaje en una botella'],['debo','Anota o paga algo en «Me debes…»'],['dibujo','Te manda un dibujito'],['corazones','Encuentra todos los corazones escondidos'],['fotoreto','Sube su foto del reto de la semana'],['sello','Elige el sello de su día'],['fotocom','Comenta o le da a una foto'],['detalle','Te deja un detalle (canción, reto, foto o antojo)'],['termo','Te dice cuánto te extraña'],['foto','Sube fotos'],['recuerdo','Guarda un recuerdo'],['parajon','Usa lo que le dejas en «Para ti»'],['zumbido','Te manda un zumbido'],['noches','Te manda las buenas noches'],['tregua','Usa el botón de tregua'],['lista','Agrega algo a «Nuestra lista»'],['bingo','Marca algo en el bingo de citas'],['historia','Agrega un momento a «Nuestra historia»'],...AV_ROMANTICOS];
 if(!PV_MODE&&VIEWER()==='yo'&&typeof window.AndroidApp?.setLocks==='function'){
   function sincronizarCandadosAndroid(){
     if(PV_MODE||VIEWER()!=='yo')return;
@@ -7743,7 +7885,7 @@ if(!PV_MODE&&VIEWER()==='yo'&&typeof window.AndroidApp?.setLocks==='function'){
     return;
   }
   /* solo las opciones de secciones que Ale sí ve */
-  const SEC={vernos:['contador'],cancion:['cancion'],chat:['chat'],nota:['buzon'],voz:['voz'],like:['buzon'],extrano:['extrano'],pregunta:['pregunta'],animo:['animo'],diario:['diario'],plan:['planes'],aprender:['aprender'],peli:['pelis'],evento:['viene'],deseo:['deseos'],receta:['recetas'],reto:['reto'],insignia:['insignias'],probable:['probable'],botella:['botella'],debo:['debo'],dibujo:['pizarra'],corazones:['corazones'],fotoreto:['fotoreto'],sello:['sello'],fotocom:['momentos','albumes'],detalle:['detalles'],termo:['termo'],foto:['momentos','albumes','polaroid'],recuerdo:['momentos','albumes','diario'],parajon:['vales','rasca','carta','cartames','abrela','razones','galleta','sorpresas','capsula'],zumbido:['buzon'],noches:['noches'],tregua:['tregua'],lista:['lista'],bingo:['bingo'],historia:['historia']};
+  const SEC={juntos:['juntos'],promesa:['promesa'],pense:['pense'],profunda:['profunda'],vernos:['contador'],cancion:['cancion'],chat:['chat'],nota:['buzon'],voz:['voz'],like:['buzon'],extrano:['extrano'],pregunta:['pregunta'],animo:['animo'],diario:['diario'],plan:['planes'],aprender:['aprender'],peli:['pelis'],evento:['viene'],deseo:['deseos'],receta:['recetas'],reto:['reto'],insignia:['insignias'],probable:['probable'],botella:['botella'],debo:['debo'],dibujo:['pizarra'],corazones:['corazones'],fotoreto:['fotoreto'],sello:['sello'],fotocom:['momentos','albumes'],detalle:['detalles'],termo:['termo'],foto:['momentos','albumes','polaroid'],recuerdo:['momentos','albumes','diario'],parajon:['vales','rasca','carta','cartames','abrela','razones','galleta','sorpresas','capsula'],zumbido:['buzon'],noches:['noches'],tregua:['tregua'],lista:['lista'],bingo:['bingo'],historia:['historia']};
   const O=(C.ocultas&&typeof C.ocultas==='object')?C.ocultas:{};
   const ve=id=>{const e=document.getElementById(id);return !!e&&!e.hidden&&O[id]!=='ella'&&O[id]!=='dos'};
   const visible=k=>!SEC[k]||SEC[k].some(ve);
@@ -7851,7 +7993,7 @@ function ajustesSilencio(){
     ayuda,estado);
 }
 
-let ultimaPresenciaAle=()=>0, comparteVistoAle=()=>false;
+let ultimaPresenciaAle=()=>0, comparteVistoAle=()=>false, presenciaEnLinea=()=>false;
 /* ====== Saber si el otro está usando la app (en línea, visto, ruta, resumen, días sin entrar) ====== */
 (function(){
   const sec=document.getElementById('presencia'); if(!sec)return;
@@ -7872,7 +8014,7 @@ let ultimaPresenciaAle=()=>0, comparteVistoAle=()=>false;
   const S=SHARED('uso.bin','u','uso-cache',40,()=>{render();window.dispatchEvent(new Event('uso'))});
   const recs=w=>S.all().filter(x=>!x.x&&x.w===w);
   /* ---------- lo mío: solo se guarda si al otro le toca verlo ---------- */
-  const graba=FEATS.some(meVen);
+  const graba=!PV_MODE&&FEATS.some(meVen);
   let R=null, dirty=false;
   const rec=()=>{const id=me+':'+today();if(!R||R.id!==id){R=S.all().find(x=>x.id===id)||null;if(!R){R={id,w:me,d:today(),ms:0,n:0,sec:{},r:[],lv:{},a:Date.now(),u:Date.now()};S.all().push(R)}}return R};
   const flush=()=>{if(!graba||!dirty)return;dirty=false;const r=rec();r.ls=Date.now();r.u=Date.now();S.save()};
@@ -7900,7 +8042,7 @@ let ultimaPresenciaAle=()=>0, comparteVistoAle=()=>false;
   }
   /* ---------- en línea: señal cifrada por ntfy mientras la app está abierta ---------- */
   const topic=async w=>{const d=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('nl-pr:'+KEY_B64+':'+w)));return 'nlpr'+[...d.slice(0,12)].map(b=>b.toString(16).padStart(2,'0')).join('')};
-  if(meVen('online')){
+  if(!PV_MODE&&meVen('online')){
     let lastP=0;
     const ping=async on=>{try{if(!KEY_B64)return;if(on&&Date.now()-lastP<100e3)return;lastP=on?Date.now():0;const t=Date.now();
       const b=await encBuf(new TextEncoder().encode(JSON.stringify({t,on:on?1:0})));let s='';b.forEach(c=>s+=String.fromCharCode(c));
@@ -7921,6 +8063,7 @@ let ultimaPresenciaAle=()=>0, comparteVistoAle=()=>false;
     ultimaPresenciaAle=()=>veo('visto')||veo('online')||veo('inactiva')?visto():0;
   }
   const enLinea=()=>!!(pr&&pr.on&&Date.now()-pr.t<3*60e3);
+  presenciaEnLinea=()=>!PV_MODE&&me===VIEWER()&&veo('online')&&enLinea();
   const ago=t=>{const m=Math.max(0,Math.round((Date.now()-t)/6e4));return m<2?'hace un momento':m<60?'hace '+m+' min':m<1440?'hace '+Math.round(m/60)+' h':(()=>{const d=Math.floor(m/1440);return d===1?'ayer':'hace '+d+' días'})()};
   /* ---------- visto (para las notitas y lo que le dejas) ---------- */
   const lvOf=id=>{let t=0;recs(oth).forEach(x=>{const v=(x.lv||{})[id]||0;if(v>t)t=v});return t};
@@ -7930,7 +8073,7 @@ let ultimaPresenciaAle=()=>0, comparteVistoAle=()=>false;
   const fmtMs=ms=>{const m=Math.round(ms/6e4);return m<1?'<1 min':m<60?m+' min':Math.floor(m/60)+' h '+(m%60?m%60+' min':'')};
   function render(){
     const any=FEATS.some(veo); window.PR_ON=any; sec.hidden=!any;
-    {const on=any&&veo('online')&&enLinea(); if(on!==window.PR_LIVE){window.PR_LIVE=on;window.TABNAV&&TABNAV.refresh()}}
+    {const on=any&&veo('online')&&enLinea(); if(on!==window.PR_LIVE){window.PR_LIVE=on;window.TABNAV&&TABNAV.refresh();window.dispatchEvent(new Event('presencia-en-linea'))}}
     if(!any)return;
     const box=$('prBox'); box.innerHTML='';
     // en línea / última vez
@@ -8017,7 +8160,7 @@ let ultimaPresenciaAle=()=>0, comparteVistoAle=()=>false;
   window.addEventListener('viewerchange',()=>show());
   // lo que ya tiene su propio pendiente en la campana no se repite
   const DUP=x=>x.k==='probable'||x.k==='dibujo'||x.k==='fotoreto'||(x.k==='fotocom'&&/comentó/.test(x.t||''))||(x.k==='detalle'&&/te dejó un reto|te propone/.test(x.t||''))||x.k==='nota'||x.k==='voz'||x.k==='pregunta'||(x.k==='parajon'&&/te dejó una carta: «Ábrela|te escribió una carta$|te regaló un vale|te regaló un rasca/.test(x.t||''))||(x.k==='like'&&/notita/.test(x.t||'')&&/like/.test(x.t||''));
-  const SEC={vernos:'contador',cancion:'cancion',noches:'noches',tregua:'tregua',lista:'lista',bingo:'bingo',historia:'historia',plan:'planes',aprender:'aprender',peli:'pelis',evento:'viene',foto:'momentos',recuerdo:'planes',deseo:'deseos',diario:'diario',reto:'reto',extrano:'extrano',receta:'recetas',animo:'animo',insignia:'insignias',abrazo:'abrazo',racha:'racha',cartames:'cartames',comida:'comida',adivina:'adivina',cumple:ELLA?'cumpleyo':'cumple',especial:'sanvalentin',parajon:'parajon',vale:'vales',ruleta:'ruleta',abrela:'abrela',rasca:'rasca',sorpresa:'sorpresas',capsula:'capsula',like:'voz',secreto:'final',entrada:'inicio',voz:'voz',pregunta:'pregunta',detalle:'detalles',termo:'termo',probable:'probable',fotocom:'momentos',fotoreto:'fotoreto',sello:'sello',dibujo:'pizarra',corazones:'corazones',botella:'botella',debo:'debo'};
+  const SEC={juntos:'juntos',promesa:'promesa',pense:'pense',profunda:'profunda',vernos:'contador',cancion:'cancion',noches:'noches',tregua:'tregua',lista:'lista',bingo:'bingo',historia:'historia',plan:'planes',aprender:'aprender',peli:'pelis',evento:'viene',foto:'momentos',recuerdo:'planes',deseo:'deseos',diario:'diario',reto:'reto',extrano:'extrano',receta:'recetas',animo:'animo',insignia:'insignias',abrazo:'abrazo',racha:'racha',cartames:'cartames',comida:'comida',adivina:'adivina',cumple:ELLA?'cumpleyo':'cumple',especial:'sanvalentin',parajon:'parajon',vale:'vales',ruleta:'ruleta',abrela:'abrela',rasca:'rasca',sorpresa:'sorpresas',capsula:'capsula',like:'voz',secreto:'final',entrada:'inicio',voz:'voz',pregunta:'pregunta',detalle:'detalles',termo:'termo',probable:'probable',fotocom:'momentos',fotoreto:'fotoreto',sello:'sello',dibujo:'pizarra',corazones:'corazones',botella:'botella',debo:'debo'};
   let seen=new Set(); try{seen=new Set(JSON.parse(localStorage.getItem('act-visto')||'[]'))}catch(e){}
   let since=+(localStorage.getItem('act-desde')||0); if(!since){since=PV_MODE?0:Date.now();if(!PV_MODE)try{localStorage.setItem('act-desde',String(since))}catch(e){}}
   const save=()=>{if(PV_MODE)return;try{localStorage.setItem('act-visto',JSON.stringify([...seen].slice(-300)))}catch(e){}};
@@ -8399,11 +8542,11 @@ function avisosUnoPorUno(){
 const pendingSince=new Map();
 (function(){
   const J=VIEWER()==='yo';
-  const TABS=[['inicio','🏠','Inicio',['inicio','contador','hoy','aniversario','sanvalentin','cumple','cumpleyo','racha','resumen','insignias','animo','termo','sello','horoscopo','pregunta','extrano','tablero','noches','undia','mapa','final']],
-    ['nosotros','💑','Nosotros',['detalles','cancion','momentos','albumes','polaroid','historia','diario','cielo','constelacion','arbol','sorpresas','capsula']],
-    ['cartas','💌','Cartas',['carta','cartames','abrela','buzon','voz','chat','botella','pizarra','escribir','razones','galleta','medidor','abrazo','tregua']],
+  const TABS=[['inicio','🏠','Inicio',['inicio','contador','hoy','aniversario','sanvalentin','cumple','cumpleyo','racha','resumen','insignias','animo','termo','sello','horoscopo','pregunta','profunda','pense','extrano','tablero','noches','undia','mapa','final']],
+    ['nosotros','💑','Nosotros',['detalles','cancion','momentos','albumes','polaroid','historia','diario','libro','luna','cielo','constelacion','arbol','sorpresas','capsula']],
+    ['cartas','💌','Cartas',['carta','cartames','juntos','abrela','buzon','voz','chat','botella','pizarra','escribir','razones','galleta','medidor','abrazo','tregua']],
     ['juegos','🎮','Juegos',['probable','fotoreto','elige','debo','corazones','rasca','vales','memorama','rompecabezas','adivina','ruleta','comida']],
-    ['planes','📝','Planes',['planes','calendario','viene','lista','bingo','aprender','pelis','recetas','reto','deseos']],
+    ['planes','📝','Planes',['planes','calendario','viene','promesa','lista','bingo','aprender','pelis','recetas','reto','deseos']],
     ['avisos','🔔','Avisos',['misavisos']]];
   const nav=document.querySelector('nav'); nav.innerHTML=''; nav.classList.add('tabbar');
   TABS.forEach(([k,,,ids])=>ids.forEach(id=>{const s=document.getElementById(id);if(s)s.dataset.tab=k}));
@@ -8415,10 +8558,10 @@ const pendingSince=new Map();
       if(PZ[id])PZ[id].forEach(q=>{const e=box(document.querySelector(q));if(e)e.classList.add('oculta')});
       else{const s=document.getElementById(id);if(s)s.classList.add('oculta')}})}
   const GRP={inicio:[['hoy','Hoy'],['logros','Logros',['racha','resumen','insignias','mapa']]],
-    nosotros:[['rec','Recuerdos',['momentos','albumes','polaroid','historia','diario']],['det','Detalles',['detalles','cancion']],['esp','Especiales',['cielo','constelacion','arbol','sorpresas','capsula']]],
-    cartas:[['leer','Leer',['carta','cartames','abrela','escribir','razones','galleta','medidor']],['escr','Escribir',['botella','pizarra']],['msj','Mensajes',['buzon','voz','tregua','abrazo']],['chat','Chat',['chat']]],
+    nosotros:[['rec','Recuerdos',['momentos','albumes','polaroid','historia','diario','libro']],['det','Detalles',['detalles','cancion']],['esp','Especiales',['luna','cielo','constelacion','arbol','sorpresas','capsula']]],
+    cartas:[['leer','Leer',['carta','cartames','juntos','abrela','escribir','razones','galleta','medidor']],['escr','Escribir',['botella','pizarra']],['msj','Mensajes',['buzon','voz','tregua','abrazo']],['chat','Chat',['chat']]],
     juegos:[['dia','Diarios',['probable','fotoreto','elige','corazones']],['jugar','Jugar',['memorama','rompecabezas','adivina','ruleta','comida']],['prem','Premios',['rasca','vales','debo']]],
-    planes:[['pl','Planes',['planes','calendario','viene','lista','bingo']],['ideas','Ideas',['aprender','pelis','recetas','reto','deseos']]]};
+    planes:[['pl','Planes',['planes','calendario','viene','promesa','lista','bingo']],['ideas','Ideas',['aprender','pelis','recetas','reto','deseos']]]};
   Object.entries(GRP).forEach(([t,gs])=>{const def=gs.find(g=>!g[2])||gs[0];document.querySelectorAll('main section').forEach(s=>{if(s.dataset.tab!==t)return;const g=gs.find(g=>g[2]&&g[2].includes(s.id));s.dataset.grp=(g||def)[0]})});
   const curG={}; try{Object.assign(curG,JSON.parse(sessionStorage.getItem('grp')||'{}'))}catch(e){}
   const saveG=()=>{if(PV_MODE)return;try{sessionStorage.setItem('grp',JSON.stringify(curG))}catch(e){}};
@@ -10374,6 +10517,7 @@ function REACT(btn,x,w,save,what){
       if(on){burst(6);avisar(`${e.split(' ')[0]} ${C.ella} reaccionó a tu ${what}`,'like')}};pk.append(b)});
   btn.after(pk);
 }
+let eventosHistoria=()=>[];
 (function(){
   const LSA=datosLocales;
   const ME=()=>VIEWER(), OT=()=>ME()==='yo'?'ella':'yo', NM=w=>w==='yo'?C.yo:C.ella;
@@ -10666,11 +10810,12 @@ function REACT(btn,x,w,save,what){
       const E=[], st=new Date(C.inicio+'T12:00:00'), now=MXD();
       if(isDK(C.inicio))E.push({d:C.inicio,e:'💞',t:'El día que empezó todo'});
       for(let m=1;m<600;m++){const d=new Date(st.getFullYear(),st.getMonth()+m,st.getDate(),12);if(d>now)break;E.push({d:DK(d),e:m%12===0?'🥂':'🌙',t:m%12===0?'¡'+(m/12)+(m===12?' año':' años')+' juntos!':m+(m===1?' mes':' meses')+' juntos',sm:m%12!==0})}
-      LSA('planes-cache').filter(x=>!x.x&&x.c==='d'&&x.d).forEach(x=>E.push({d:dayOf(x.d),e:'🎉',t:'Cumplimos un plan: '+x.t,g:x.ph}));
-      LSA('eventos-cache').filter(x=>!x.x&&isDK(x.f)&&x.f<=TODAY()).forEach(x=>E.push({d:x.f,e:'🗓️',t:String(x.t||'')}));
+      LSA('planes-cache').filter(x=>!x.x&&x.c==='d'&&x.d).forEach(x=>E.push({d:dayOf(x.d),e:'🎉',t:'Cumplimos un plan: '+x.t,g:x.ph,section:'planes'}));
+      LSA('eventos-cache').filter(x=>!x.x&&isDK(x.f)&&x.f<=TODAY()).forEach(x=>E.push({d:x.f,e:'🗓️',t:String(x.t||''),section:'viene'}));
       S.all().filter(x=>!x.x&&isDK(x.d)).forEach(x=>E.push({d:x.d,e:x.e||'⭐',t:x.t,g:x.g,own:x}));
       return E.filter(x=>isDK(x.d)).sort((a,b)=>b.d.localeCompare(a.d)||(a.sm?1:0)-(b.sm?1:0));
     }
+    eventosHistoria=events;
     const EM=['⭐','💋','✈️','🏠','🎂','💍','🍽️','🎬','🌊','⛰️','🎶','🐶','🎁'];
     function render(force){
       const E=events(), sig=JSON.stringify([all,E.map(x=>[x.d,x.t])]); if(!force&&sig===key)return; key=sig;
@@ -11297,10 +11442,577 @@ function historialAvisos(){
   }).catch(()=>{resumen.textContent='No se pudo cargar el historial de avisos.'});
   return seccion;
 }
+const PREGUNTAS_PROFUNDAS=[
+  '¿Qué parte de ti te cuesta mostrarme y qué te ayudaría a hacerlo?',
+  '¿Cuándo has sentido que entendí algo importante de ti sin que tuvieras que explicarlo?',
+  '¿Qué aprendiste del amor en casa que hoy quisieras conservar?',
+  '¿Qué aprendiste del amor en casa que quisieras desaprender conmigo?',
+  '¿Qué necesitas de mí cuando te cuesta pedir ayuda?',
+  '¿Qué recuerdo de tu infancia me ayudaría a entenderte mejor?',
+  '¿Qué despedida te cambió la manera de acercarte a alguien?',
+  '¿En qué momento conmigo has sentido que podías bajar la guardia?',
+  '¿Qué te gustaría que yo supiera de ti cuando te quedas en silencio?',
+  '¿Qué hábito pequeño nuestro te gustaría que sobreviviera a todas nuestras mudanzas?',
+  '¿Qué conversación hemos postergado y cómo te gustaría empezarla?',
+  '¿Qué herida antigua notas a veces en la forma en que discutimos?',
+  '¿Qué significa para ti que alguien se quede a tu lado en un día difícil?',
+  '¿Qué quisieras que yo te preguntara más seguido?',
+  '¿Qué parte de tu vida te gustaría compartir conmigo con más calma?',
+  '¿En qué momento has cambiado de opinión sobre lo que necesitas del amor?',
+  '¿Qué te hace sentir que puedes disentir conmigo con confianza?',
+  '¿Qué necesitarías oír de mí después de una discusión?',
+  '¿Qué te ha enseñado nuestra relación sobre poner límites con cariño?',
+  '¿En qué aspecto de tu vida sientes más libertad desde que estamos juntos?',
+  '¿Qué sueño tuyo te cuesta contar porque todavía te parece lejano?',
+  '¿Qué te gustaría que entendiéramos mejor del tiempo que cada quien necesita a solas?',
+  '¿Qué aspecto de nuestra vida a distancia quisieras recordar con ternura?',
+  '¿Qué te cuesta recibir de mí, aunque lo quieras?',
+  '¿Qué sientes que ya sabemos reparar juntos cuando nos lastimamos?',
+  '¿Qué historia sobre ti ya no te representa y quieres dejar atrás?',
+  '¿Qué elegirías intentar de nuevo conmigo si pudieras empezar sin miedo?',
+  '¿Cuándo has sentido orgullo por la forma en que nos cuidamos?',
+  '¿Qué detalle te hace sentir cerca de mí en un día muy ordinario?',
+  '¿Qué parte de crecer a mi lado te da más ilusión?',
+  '¿Qué parte de nuestro futuro te da incertidumbre y cómo podríamos hablar de ella?',
+  '¿Qué quisieras que el cariño de nuestra relación te recordara sobre tu propio valor?',
+  '¿Qué te gustaría que hiciéramos cuando alguno sienta que ya nos damos por sentado?',
+  '¿Qué sacrificio te gustaría que jamás tuviéramos que hacer por estar juntos?',
+  '¿Qué significa para ti pedir perdón cuando el daño todavía pesa?',
+  '¿Qué te gustaría poder decirme sin tener que cuidar tanto las palabras?',
+  '¿Qué recuerdo nuestro cambiaría de significado si me contaras cómo lo viviste?',
+  '¿Qué hace que un abrazo se sienta como compañía para ti?',
+  '¿Qué promesa realista te gustaría que nos hiciéramos para los días difíciles?',
+  '¿Qué necesitas de mí cuando algo te emociona y todavía no sabes si va a salir bien?',
+  '¿Qué has descubierto de ti a través de nuestras diferencias?',
+  '¿Qué lugar o momento de tu vida te gustaría enseñarme para que te conozca mejor?',
+  '¿Qué emoción te gustaría dejar entrar más seguido en nuestra relación?',
+  '¿Qué significa para ti construir un hogar conmigo?',
+  '¿Qué te gustaría que protegiéramos de las prisas cuando nuestras vidas cambien?',
+  '¿Qué te gustaría que aprendiéramos sobre cómo dar espacio sin alejarnos?',
+  '¿Qué versión anterior de ti se sorprendería más al vernos hoy?',
+  '¿Qué te ayuda a confiar en mí cuando tenemos ritmos distintos?',
+  '¿Qué quisieras que recordáramos de la forma en que nos miramos ahora?',
+  '¿Qué carga quisieras repartir mejor conmigo?',
+  '¿Qué sentirías importante decirme si pudiéramos hablar una noche entera sin interrupciones?',
+  '¿Qué agradeces de lo que hemos construido y qué te gustaría cuidar el próximo año?'
+];
+/* Cartas para abrir juntos, promesas, corazones y pregunta semanal. */
+const romance={
+  nombre:w=>w==='yo'?C.yo:C.ella,
+  otro:()=>VIEWER()==='yo'?'ella':'yo',
+  visible:(id,w=VIEWER())=>C.ocultas?.[id]!=='dos'&&(w!=='ella'||C.ocultas?.[id]!=='ella'),
+  fecha:a=>DK(MXD(a)),
+  registro:(o,a=Date.now())=>({id:UID(),a,u:a,...o}),
+  boton:(txt,onclick,alt=false)=>h('button',{type:'button',class:'btn small'+(alt?' alt':''),onclick},txt),
+  vacio:txt=>h('p',{class:'nb-empty'},txt),
+  aviso(tipo,txt,sender=VIEWER()){
+    if(PV_MODE||VIEWER()!==sender||!romance.visible(tipo,romance.otro()))return;
+    if(sender==='yo')avisarElla(txt,tipo,true);
+    else avisar(txt,tipo,'yo');
+  },
+  store:(file,field,max,onChange,retain)=>SHARED(file+'.bin',field,file+'-cache',max,onChange,
+    {readOnly:PV_MODE,encryptedCache:true,retain}),
+  editable:id=>!PV_MODE&&GG.on&&romance.visible(id)&&!document.body.classList.contains('locked')
+};
+
+window.addEventListener('viewerchange',()=>{
+  for(const id of ['juntos','luna','promesa','pense','libro','profunda'])
+    document.getElementById(id).classList.toggle('oculta',!romance.visible(id));
+});
+
+function romanceForm(label,submit,max,onSave,onCancel){
+  const input=h('textarea',{class:'pq-in',rows:3,maxlength:max,'aria-label':label,placeholder:label,required:true});
+  const save=h('button',{class:'btn small',type:'submit'},submit);
+  const actions=h('div',{class:'romance-actions'},save,onCancel&&romance.boton('Cancelar',onCancel,true));
+  const form=h('form',{class:'card romance-form',onsubmit:e=>{
+    e.preventDefault();
+    const text=input.value.trim();
+    if(text&&onSave(text)!==false)form.reset();
+  }},input,actions);
+  return {form,input};
+}
+
+function romanceOnEntry(sec,store,onEntry=()=>{},poll=false){
+  let active=sectionActive(sec);
+  const observer=new MutationObserver(()=>{
+    const next=sectionActive(sec);
+    if(next&&!active){store.refresh();onEntry()}
+    active=next;
+  });
+  observer.observe(sec,{attributes:true,attributeFilter:['hidden','class']});
+  if(poll&&!PV_MODE&&GG.on){
+    let inView=false;
+    new IntersectionObserver(([entry])=>{inView=entry.isIntersecting}).observe(sec);
+    pollVisible(()=>{if(inView&&active&&!document.body.classList.contains('locked'))store.refresh()},30e3);
+  }
+}
+
+const cartasJuntos=(()=>{
+  const sec=document.getElementById('juntos'), box=document.getElementById('juntosBox');
+  const ventana=120e3;
+  const S=romance.store('juntos','c',Infinity,render);
+  const list=h('div',{class:'romance-list'}), editor=h('div',null);
+  let editando='', timer=0, expiry=0, inView=false;
+  const {form,input}=romanceForm('Escribe una carta para '+romance.nombre(romance.otro()),'Guardar carta',4000,text=>{
+    if(!romance.editable('juntos'))return false;
+    if(editando){
+      const card=state().find(x=>x.id===editando);
+      if(!card||card.open||card.de!==VIEWER())return false;
+      const record=S.all().find(x=>x.id===card.id);
+      record.t=text;record.rev=UID();record.u=Math.max(Date.now(),record.u+1);
+      editando='';editor.replaceChildren();S.save();
+    }else{
+      S.add(romance.registro({de:VIEWER(),para:romance.otro(),t:text,rev:UID()}));
+    }
+  });
+  const write=romance.boton('Escribir una carta',()=>{
+    editando='';form.reset();editor.replaceChildren(form);input.focus();
+  });
+  box.append(!PV_MODE&&GG.on?write:romance.vacio(PV_MODE?'Vista previa de las cartas.':'Activa el guardado compartido para escribirse cartas.'),editor,list);
+  form.querySelector('.romance-actions').append(romance.boton('Cancelar',()=>{editando='';editor.replaceChildren();write.focus()},true));
+
+  function state(){
+    const taps=new Map(), openings=new Map();
+    for(const x of S.all()){
+      if(x.k==='abierta')openings.set(x.card,x);
+      if(x.k!=='toque')continue;
+      const byRevision=taps.get(x.rev)||[];
+      byRevision.push(x);taps.set(x.rev,byRevision);
+    }
+    return S.all().filter(x=>!x.k&&!x.x).map(x=>{
+      const presses=taps.get(x.rev)||[];
+      const latest={};
+      let opened=0;
+      // La lista llega ordenada por fecha desde SHARED.
+      for(const tap of presses){
+        const other=latest[tap.w==='yo'?'ella':'yo'];
+        if(!opened&&other&&tap.a-other.a<ventana)opened=tap.a;
+        latest[tap.w]=tap;
+      }
+      const saved=openings.get(x.id);
+      return {...x,latest,saved,open:saved?.a||opened,text:saved?.t??x.t};
+    }).reverse();
+  }
+
+  function tocar(id){
+    if(!romance.editable('juntos'))return;
+    const card=state().find(x=>x.id===id), me=VIEWER(), other=romance.otro(), now=Date.now();
+    if(!card||card.open||now-(card.latest[me]?.a||0)<ventana)return;
+    const first=now-(card.latest[other]?.a||0)>=ventana;
+    S.add(romance.registro({k:'toque',card:id,rev:card.rev,w:me},now),first?remote=>{
+      if(Date.now()-now>=ventana||remote.some(x=>x.k==='toque'&&x.rev===card.rev&&x.w!==me&&Math.abs(now-x.a)<ventana))return;
+      romance.aviso('juntos',romance.nombre(me)+' quiere abrir una carta contigo, entra ya',me);
+    }:null);
+  }
+
+  function waitTimers(cards){
+    clearInterval(timer);clearTimeout(expiry);
+    if(PV_MODE||!GG.on)return;
+    const now=Date.now();
+    const deadlines=cards.filter(x=>!x.open&&x.latest[VIEWER()])
+      .map(x=>x.latest[VIEWER()].a+ventana).filter(end=>end>now);
+    if(!deadlines.length)return;
+    expiry=setTimeout(render,Math.min(...deadlines)-now);
+    if(!inView||!sectionActive(sec)||document.hidden||document.body.classList.contains('locked'))return;
+    timer=setInterval(()=>{
+      if(inView&&sectionActive(sec)&&!document.hidden&&!document.body.classList.contains('locked')&&deadlines.some(end=>end>Date.now()))S.refresh();
+    },5000);
+  }
+
+  function render(){
+    const cards=state(), me=VIEWER(), now=Date.now();
+    const expanded=new Map([...list.querySelectorAll('details[data-carta]')].map(x=>[x.dataset.carta,x.open]));
+    if(!PV_MODE&&GG.on){
+      // Persiste el momento aunque los dos toques se hayan combinado primero en este dispositivo.
+      for(const card of cards.filter(x=>x.open&&!x.saved)){
+        queueMicrotask(()=>{
+          const id='abierta:'+card.id;
+          if(!S.all().some(x=>x.id===id))S.add(romance.registro({id,k:'abierta',card:card.id,t:card.t},card.open));
+        });
+      }
+    }
+    if(editando&&!cards.some(x=>x.id===editando&&!x.open)){
+      editando='';editor.replaceChildren();
+    }
+    if(!cards.length)list.replaceChildren(romance.vacio('Aquí quedarán las cartas que se escriban.'));
+    else list.replaceChildren(...cards.map(card=>{
+      const mine=card.de===me, last=card.latest[me]?.a||0, waiting=last&&now-last<ventana;
+      const heading=h('b',null,mine?'Tu carta para '+romance.nombre(card.para):'Una carta de '+romance.nombre(card.de)+' para ti');
+      const row=h('article',{class:'card romance-entry'},heading);
+      if(card.open){
+        row.append(h('details',{'data-carta':card.id,open:expanded.get(card.id)??now-card.open<ventana},h('summary',null,'Leer carta'),
+          h('p',{class:'romance-text'},FILL(card.text)),h('small',null,'Abierta el '+fdate(romance.fecha(card.open)))));
+      }else{
+        if(mine)row.append(h('p',{class:'romance-text'},FILL(card.t)));
+        if(waiting)row.append(h('small',{role:'status'},'Esperando a '+romance.nombre(romance.otro())+'…'));
+        if(!PV_MODE&&GG.on){
+          const controls=h('div',{class:'romance-actions'});
+          if(!waiting)controls.append(romance.boton(last?'Volver a intentar':'Abrir juntos',()=>tocar(card.id)));
+          if(mine)controls.append(romance.boton('Editar',()=>{
+            editando=card.id;input.value=card.t;editor.replaceChildren(form);input.focus();
+            input.scrollIntoView({block:'nearest'});
+          },true));
+          row.append(controls);
+        }
+      }
+      return row;
+    }));
+    waitTimers(cards);
+  }
+
+  if(!PV_MODE&&GG.on){
+    const observer=new IntersectionObserver(([entry])=>{inView=entry.isIntersecting;waitTimers(state())});
+    observer.observe(sec);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)render();else waitTimers([])});
+    window.addEventListener('unlocked',()=>waitTimers(state()));
+    new MutationObserver(()=>waitTimers(state())).observe(document.body,{attributes:true,attributeFilter:['class']});
+  }
+  romanceOnEntry(sec,S,render);
+  window.addEventListener('viewerchange',()=>{
+    editando='';form.reset();editor.replaceChildren();
+    const label='Escribe una carta para '+romance.nombre(romance.otro());
+    input.placeholder=label;input.setAttribute('aria-label',label);render();
+  });
+  render();
+  return {abiertas:()=>state().filter(x=>x.open).map(x=>({id:'juntos',t:FILL(x.text),a:x.open,de:x.de}))};
+})();
+
+const promesas=(()=>{
+  const sec=document.getElementById('promesa'), box=document.getElementById('promesaBox');
+  const S=romance.store('promesas','p',Infinity,render);
+  const list=h('div',{class:'romance-list'}), editing=h('div',null);
+  let editingId='';
+  const {form,input}=romanceForm('Una promesa para '+romance.nombre(romance.otro()),'Agregar promesa',600,text=>{
+    if(!romance.editable('promesa'))return false;
+    const me=VIEWER();
+    if(editingId){
+      const item=own(editingId);
+      if(!item)return false;
+      item.t=text;item.u=Math.max(Date.now(),item.u+1);
+      stopEdit();S.save();
+    }else{
+      S.add(romance.registro({de:me,t:text}));
+      romance.aviso('promesa',romance.nombre(me)+' te hizo una promesa');
+    }
+  });
+  const submit=form.querySelector('[type="submit"]'), actions=submit.parentNode;
+  const cancel=romance.boton('Cancelar',()=>{stopEdit();input.focus()},true);
+  function stopEdit(){
+    editingId='';input.value='';submit.textContent='Agregar promesa';cancel.remove();
+  }
+  const own=id=>S.all().find(x=>x.id===id&&!x.x&&!x.ref&&x.de===VIEWER());
+  function entries(){
+    const done=new Map();
+    for(const x of S.all())if(x.ref&&x.hecha)done.set(x.ref,x.fh);
+    return S.all().filter(x=>!x.x&&!x.ref).map(x=>({...x,hecha:done.has(x.id),fh:done.get(x.id)}));
+  }
+
+  function complete(id){
+    if(!romance.editable('promesa')||!entries().some(x=>x.id===id&&!x.hecha))return;
+    const me=VIEWER(), now=Date.now();
+    S.add(romance.registro({id:'cumplida:'+id,ref:id,hecha:true,fh:now},now),
+      ()=>romance.aviso('promesa',romance.nombre(me)+' marcó una promesa como cumplida',me));
+  }
+
+  function render(){
+    const entriesNow=entries();
+    if(editingId&&!own(editingId))stopEdit();
+    const row=x=>{
+      const mine=x.de===VIEWER();
+      const item=h('article',{class:'card romance-entry'},
+        h('small',null,mine?'Tu promesa para '+romance.nombre(romance.otro()):'De '+romance.nombre(x.de)+' para ti'),
+        h('p',{class:'romance-text'},FILL(x.t)),
+        x.hecha?h('small',null,'Cumplida el '+fdate(romance.fecha(x.fh))):null);
+      if(!PV_MODE&&GG.on){
+        const buttons=h('div',{class:'romance-actions'});
+        if(!x.hecha)buttons.append(romance.boton('Cumplida',()=>complete(x.id)));
+        if(mine){
+          buttons.append(romance.boton('Editar',()=>{
+            editingId=x.id;input.value=x.t;submit.textContent='Guardar cambios';actions.append(cancel);
+            input.focus();input.scrollIntoView({block:'nearest'});
+          },true));
+          const del=romance.boton('Borrar',()=>confirmAction(del,'Borrar para los dos',()=>{
+            const item=own(x.id);
+            if(!romance.editable('promesa')||!item)return;
+            item.x=1;item.u=Math.max(Date.now(),item.u+1);S.save();
+          }),true);
+          buttons.append(del);
+        }
+        item.append(buttons);
+      }
+      return item;
+    };
+    const pendientes=entriesNow.filter(x=>!x.hecha).reverse(), cumplidas=entriesNow.filter(x=>x.hecha).sort((a,b)=>b.fh-a.fh);
+    list.replaceChildren(h('h3',null,'Por cumplir'),
+      ...(pendientes.length?pendientes.map(row):[romance.vacio('Todavía no hay promesas por cumplir.')]),
+      h('h3',null,'Cumplidas'),
+      ...(cumplidas.length?cumplidas.map(row):[romance.vacio('Aquí aparecerán las promesas cumplidas.')]));
+  }
+  if(!PV_MODE&&GG.on)editing.append(form);
+  box.append(editing,list);
+  romanceOnEntry(sec,S,undefined,true);
+  window.addEventListener('viewerchange',()=>{
+    stopEdit();
+    const label='Una promesa para '+romance.nombre(romance.otro());
+    input.placeholder=label;input.setAttribute('aria-label',label);render();
+  });
+  render();
+  return {cumplidas:()=>entries().filter(x=>x.hecha)};
+})();
+
+(function(){
+  const sec=document.getElementById('pense'), button=sec.querySelector('button');
+  const status=document.getElementById('penseEstado'), info=document.getElementById('penseHoy');
+  const limite=200, retencion=60*864e5;
+  const dia=x=>x.d||romance.fecha(x.a);
+  function retain(taps){
+    const desde=Date.now()-retencion, counts=new Map();
+    return taps.filter(x=>x.a>=desde).sort((a,b)=>a.a-b.a||a.id.localeCompare(b.id)).filter(x=>{
+      const key=x.w+':'+dia(x), count=counts.get(key)||0;
+      counts.set(key,count+1);
+      return count<limite;
+    });
+  }
+  const S=romance.store('pense','p',Infinity,render,retain);
+  const count=(w,d)=>S.all().filter(x=>x.w===w&&dia(x)===d).length;
+  function render(){
+    const d=romance.fecha(), other=romance.otro(), n=count(other,d), own=count(VIEWER(),d);
+    const received=n?'Hoy '+romance.nombre(other)+' pensó en ti '+n+(n===1?' vez':' veces'):'Cada corazón dice «hoy pensé en ti».';
+    if(info.textContent!==received)info.textContent=received;
+    button.disabled=PV_MODE||!GG.on||own>=limite;
+    button.firstElementChild.textContent=own?'♥':'♡';
+    const sent=own>=limite?'Llegaste al límite de hoy.':own?'Tus corazones de hoy: '+own:!GG.on&&!PV_MODE?'Activa el guardado compartido para enviar corazones.':'';
+    if(status.textContent!==sent)status.textContent=sent;
+  }
+  button.onclick=()=>{
+    if(!romance.editable('pense'))return;
+    const w=VIEWER(), a=Date.now(), d=romance.fecha(a), n=count(w,d);
+    if(n>=limite)return;
+    S.add(romance.registro({w,d},a),n===0?remote=>{
+      if(romance.fecha()===d&&!remote.some(x=>x.w===w&&dia(x)===d))
+        romance.aviso('pense',romance.nombre(w)+' está pensando en ti 💭',w);
+    }:null);
+    button.classList.remove('latido');void button.offsetWidth;button.classList.add('latido');
+  };
+  romanceOnEntry(sec,S,render,true);
+  window.addEventListener('viewerchange',render);
+  pollVisible(render,30e3);
+  render();
+})();
+
+/* Semana ISO calculada a partir de la fecha civil de México. La 53 vuelve a la pregunta 1. */
+function semanaProfunda(now=MXD()){
+  const d=new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()));
+  d.setUTCDate(d.getUTCDate()+4-(d.getUTCDay()||7));
+  const year=d.getUTCFullYear();
+  const week=Math.ceil(((d-Date.UTC(year,0,1))/864e5+1)/7);
+  return year+'-W'+String(week).padStart(2,'0');
+}
+
+(function(){
+  const sec=document.getElementById('profunda'), box=document.getElementById('profundaBox');
+  const title=h('h3',null), current=h('div',{class:'card romance-entry'},title), replies=h('div',{class:'romance-list'});
+  const history=h('div',{class:'romance-list'});
+  const S=romance.store('profunda','r',Infinity,render);
+  let shownWeek='';
+  const draft=romanceForm('Escribe tu respuesta','Responder',2000,t=>{
+    if(!romance.editable('profunda'))return false;
+    const w=VIEWER(), sem=semanaProfunda();
+    if(sem!==shownWeek||S.all().some(x=>x.sem===sem&&x.w===w)){render();return false}
+    const id=sem+':'+w;
+    S.add(romance.registro({id,w,sem,t}),()=>romance.aviso('profunda',romance.nombre(w)+' ya respondió la pregunta de la semana',w));
+  });
+  const question=sem=>GEN(FILL(PREGUNTAS_PROFUNDAS[(Number(sem.slice(-2))-1)%PREGUNTAS_PROFUNDAS.length]));
+  const answers=pair=>['yo','ella'].filter(w=>pair[w]).map(w=>h('div',{class:'romance-answer'},
+    h('b',null,romance.nombre(w)),h('p',{class:'romance-text'},FILL(pair[w].t))));
+  function render(){
+    const sem=semanaProfunda(), groups=new Map();
+    for(const x of S.all()){
+      if(!/^\d{4}-W(?:0[1-9]|[1-4]\d|5[0-3])$/.test(x.sem)||!['yo','ella'].includes(x.w))continue;
+      const pair=groups.get(x.sem)||{};
+      pair[x.w]=x;groups.set(x.sem,pair);
+    }
+    if(shownWeek&&shownWeek!==sem)draft.form.reset();
+    shownWeek=sem;
+    title.textContent=question(sem);
+    const pair=groups.get(sem)||{};
+    const mine=pair[VIEWER()];
+    if(mine){
+      draft.form.remove();
+      replies.replaceChildren(...answers(pair));
+      if(!pair[romance.otro()])replies.append(h('small',{role:'status'},'Esperando la respuesta de '+romance.nombre(romance.otro())+'…'));
+    }else{
+      replies.replaceChildren(romance.vacio(PV_MODE?'Vista previa de la pregunta.':GG.on?'Responde para ver lo que escribió '+romance.nombre(romance.otro())+'.':'Activa el guardado compartido para responder.'));
+      if(!PV_MODE&&GG.on&&!draft.form.parentNode)current.append(draft.form);
+    }
+    const past=[...groups].filter(([week,pair])=>week<sem&&pair.yo&&pair.ella).sort(([a],[b])=>b.localeCompare(a));
+    history.replaceChildren(...(past.length?[h('h3',null,'Semanas anteriores'),...past.map(([week,pair])=>
+      h('details',{class:'card romance-entry'},h('summary',null,'Semana '+Number(week.slice(-2))+' de '+week.slice(0,4)),
+        h('h4',null,question(week)),...answers(pair)))]:[]));
+  }
+  current.append(replies);
+  box.append(current,history);
+  romanceOnEntry(sec,S,render,true);
+  window.addEventListener('viewerchange',()=>{draft.form.reset();render()});
+  pollVisible(()=>{if(shownWeek!==semanaProfunda())render()},30e3);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&shownWeek!==semanaProfunda())render()});
+  render();
+})();
+
+/* Fase sinódica media desde la luna nueva del 6 de enero de 2000 a las 18:14 UTC. */
+function faseLunar(now=Date.now()){
+  const cycles=(now-Date.UTC(2000,0,6,18,14))/(29.530588853*864e5);
+  const phase=cycles-Math.floor(cycles), cosine=Math.cos(2*Math.PI*phase);
+  const names=['Luna nueva','Luna creciente','Cuarto creciente','Gibosa creciente',
+    'Luna llena','Gibosa menguante','Cuarto menguante','Luna menguante'];
+  return {name:names[Math.round(phase*8)%8],light:Math.round(50*(1-cosine)),phase,cosine};
+}
+
+(function(){
+  const sec=document.getElementById('luna'), box=document.getElementById('lunaBox');
+  const labels=h('div',null), art=h('div',{class:'luna-disco','aria-hidden':'true'});
+  box.append(h('div',{class:'card luna-card'},art,labels));
+  function render(){
+    const now=Date.now(), hour=MXD(now).getHours(), night=hour>=18||hour<6;
+    sec.classList.toggle('fuera',!night&&C.fechasVer?.luna!=='siempre');
+    if(sec.classList.contains('fuera'))return;
+    const {name,light,phase,cosine}=faseLunar(now), rising=phase<.5;
+    const side=rising?1:0, sweep=rising!==(cosine>0)?1:0;
+    const radius=Math.max(.01,40*Math.abs(cosine));
+    art.innerHTML='<svg viewBox="0 0 84 84" focusable="false"><circle cx="42" cy="42" r="40"></circle>'+
+      '<path d="M42 2 A40 40 0 0 '+side+' 42 82 A'+radius+' 40 0 0 '+sweep+' 42 2Z"></path></svg>';
+    labels.replaceChildren(h('h3',null,name),h('p',null,light+' % iluminada'),
+      h('p',null,night?'Ahora mismo los dos podemos verla':'Volvemos a mirar el cielo a las 6 de la tarde.'),
+      night&&presenciaEnLinea()?h('small',null,romance.nombre(romance.otro())+' también está aquí ahorita'):null);
+  }
+  render();
+  pollVisible(render,30e3);
+  window.addEventListener('presencia-en-linea',render);
+  window.addEventListener('viewerchange',render);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+})();
+/* Libro del año: usa los datos y las imágenes que ya están disponibles en la página. */
+(function(){
+  const box=document.getElementById('libroBox');
+  const select=h('select',{class:'pq-in','aria-label':'Año del libro'});
+  const launch=romance.boton('Crear nuestro libro del año',openBook);
+  const kinds=['Cartas abiertas','Entradas del diario','Fotos favoritas','Momentos e hitos','Promesas cumplidas'];
+  let preview=null, scroll=0;
+  box.append(h('div',{class:'card romance-actions'},h('label',null,'Año ',select),launch));
+
+  function records(){
+    const out=[];
+    const add=(kind,d,t,by,src,alt)=>{
+      if(CAL.valid(d)&&(t||src))out.push({kind,d,t:FILL(t),by,src,alt});
+    };
+    for(const x of [...cartasJuntos.abiertas(),...openedDuoLetters()]){
+      if(romance.visible(x.id))add(kinds[0],romance.fecha(x.a),x.t,romance.nombre(x.de));
+    }
+    if(romance.visible('diario'))for(const x of entradasDiario()){
+      add(kinds[1],x.d||romance.fecha(x.a),x.t,romance.nombre(x.w),GG.cachedPhoto(x.ph),'Foto del diario');
+    }
+    if(romance.visible('detalles'))for(const x of window.DET.all()){
+      if(!x.x&&x.k==='foto'&&x.g&&x.a){
+        const url=GG.cachedPhoto(x.g);
+        if(url)add(kinds[2],romance.fecha(x.a),x.c,romance.nombre(x.w),url,'Foto favorita');
+      }
+    }
+    if(romance.visible('momentos')){
+      const likes=new Map();
+      for(const x of corazonesGaleria())if(x.a&&!likes.has(x.f))likes.set(x.f,x.a);
+      const loaded=new Set([...document.images].filter(img=>img.complete&&img.naturalWidth).map(img=>img.getAttribute('src')));
+      for(const x of GAL.items){
+        if(!likes.has(x.id)||esVideoMomento(x))continue;
+        const src=x.src||GG.cachedPhoto(x.id);
+        const url=src&&(src.startsWith('blob:')||(loaded.has(src)&&!repoPhotoStates.has(src)))?src:'';
+        if(url)add(kinds[2],diaFotoGaleria(x)||romance.fecha(likes.get(x.id)),'',null,url,'Foto favorita de Momentos');
+      }
+    }
+    if(romance.visible('historia'))for(const x of eventosHistoria()){
+      if(!x.section||romance.visible(x.section))add(kinds[3],x.d,x.t,null,GG.cachedPhoto(x.g),'Foto de un momento');
+    }
+    if(romance.visible('promesa'))for(const x of promesas.cumplidas()){
+      add(kinds[4],romance.fecha(x.fh),x.t,romance.nombre(x.de));
+    }
+    return out.sort((a,b)=>a.d.localeCompare(b.d));
+  }
+
+  function updateYears(items=records()){
+    const current=MXD().getFullYear(), selected=select.value;
+    const years=[...new Set([current,...items.map(x=>Number(x.d.slice(0,4))).filter(y=>y<current)])].sort((a,b)=>b-a);
+    if(years.join(',')===[...select.options].map(o=>o.value).join(','))return;
+    select.replaceChildren(...years.map(y=>h('option',{value:y},String(y))));
+    if(years.includes(Number(selected)))select.value=selected;
+  }
+
+  function closeBook(){
+    if(!preview)return;
+    preview.remove();preview=null;
+    document.body.classList.remove('libro-abierto');
+    window.scrollTo(0,scroll);
+    if(!document.body.classList.contains('locked'))launch.focus({preventScroll:true});
+  }
+
+  function openBook(){
+    if(preview||document.body.classList.contains('locked'))return;
+    const items=records();updateYears(items);
+    const year=select.value, title=h('h2',{tabindex:-1,id:'libro-titulo'},'Nuestro libro del año');
+    const pages=h('article',{class:'libro-paginas'},
+      h('header',{class:'libro-portada'},h('div',{'aria-hidden':'true'},'♥'),title,
+        h('p',null,FILL('{yo} y {ella}')),h('p',{class:'libro-ano'},year)));
+    for(let i=0;i<MESN.length;i++){
+      const key=year+'-'+String(i+1).padStart(2,'0');
+      const month=items.filter(x=>x.d.startsWith(key));
+      if(!month.length)continue;
+      const chapter=h('div',{class:'libro-mes'},h('h3',null,MESN[i]));
+      for(const kind of kinds){
+        const entries=month.filter(x=>x.kind===kind);
+        if(!entries.length)continue;
+        chapter.append(h('h4',null,kind),...entries.map(x=>{
+          const image=x.src?h('img',{src:x.src,alt:x.alt}):null;
+          const entry=h('div',{class:'libro-entrada'},h('small',null,fdate(x.d)+(x.by?' · '+x.by:'')),
+            x.t?h('p',{class:'romance-text'},x.t):null,image);
+          if(image){
+            image.addEventListener('error',()=>x.t?image.remove():entry.remove(),{once:true});
+          }
+          return entry;
+        }));
+      }
+      pages.append(chapter);
+    }
+    if(pages.children.length===1)pages.append(h('p',{class:'libro-mes'},'Todavía no hay recuerdos con fecha en este año.'));
+    const message=h('p',{role:'status',class:'libro-estado'});
+    const print=romance.boton('Imprimir o guardar en PDF',async()=>{
+      print.disabled=true;
+      await Promise.allSettled([...pages.querySelectorAll('img')].map(img=>img.decode?.()));
+      if(!preview||!pages.isConnected||document.body.classList.contains('locked'))return;
+      print.disabled=false;
+      if(window.AndroidApp){
+        try{if(typeof AndroidApp.imprimir==='function'&&AndroidApp.imprimir())return}catch(e){}
+        message.textContent='Ábrelo desde el navegador para guardarlo en PDF';
+      }else window.print();
+    });
+    preview=h('div',{class:'libro-vista',role:'region','aria-labelledby':title.id},
+      h('div',{class:'libro-controles'},romance.boton('Cerrar libro',closeBook,true),PV_MODE?null:print,message),pages);
+    scroll=window.scrollY;
+    document.body.append(preview);
+    document.body.classList.add('libro-abierto');
+    window.scrollTo(0,0);title.focus({preventScroll:true});
+  }
+
+  select.addEventListener('focus',()=>updateYears());
+  launch.addEventListener('focus',()=>updateYears());
+  window.addEventListener('viewerchange',()=>{closeBook();updateYears()});
+  document.addEventListener('keydown',e=>{if(preview&&e.key==='Escape'){e.preventDefault();closeBook()}});
+  new MutationObserver(()=>{if(document.body.classList.contains('locked'))closeBook()})
+    .observe(document.body,{attributes:true,attributeFilter:['class']});
+  updateYears();
+})();
 /* ---------- Buscador de secciones, mensajes y cartas ---------- */
 (function(){
   const aliases={chat:'mensajes chat platicar',vales:'vales cupones',cancion:'música canciones canción',
-    momentos:'fotos galería',carta:'cartas',cartames:'cartas',abrela:'cartas',avisos:'avisos campana'};
+    momentos:'fotos galería',juntos:'cartas abrir juntos',luna:'luna fase noche',promesa:'promesas compromisos',
+    pense:'pensé corazón hoy',libro:'libro año imprimir pdf',profunda:'pregunta respuestas semana',carta:'cartas',cartames:'cartas',abrela:'cartas',avisos:'avisos campana'};
   const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   const clean=s=>String(s??'').replace(/\s+/g,' ').trim();
   const title=s=>s?.querySelector(':scope>h2')?.textContent.trim()||'';
@@ -11322,7 +12034,7 @@ function historialAvisos(){
   function letters(){
     const now=MXD(), today=DK(now);
     const out=indexNotes().map(x=>({id:'buzon',t:x.t,a:x.a}));
-    out.push(...indexDuoLetters(),{id:'escribir',t:FILL(C.cartaSola)});
+    out.push(...cartasJuntos.abiertas(),...indexDuoLetters(),{id:'escribir',t:FILL(C.cartaSola)});
     if(today.slice(5)===String(C.cumple||'').slice(5))
       out.push({id:'cumple',t:FILL(C.cartaCumple),a:now.getTime()});
     if(today.slice(5)==='02-14'&&VIEWER()==='ella')
@@ -11422,6 +12134,14 @@ function historialAvisos(){
       'Letra más grande: en el botón de temas, «Tamaño de letra».',
       'Las fotos de cada día se juntan en los álbumes.',
       window.AndroidApp&&'Horario sin sonido de noche en «Mis avisos», y en «Te extraña» puedes responder «Yo también» o «Te quiero».'
+    ]},
+    {v:4,items:[
+      'Abran una carta juntos, aunque estén en lugares distintos.',
+      'Miren la fase de la luna de los dos desde las 6 de la tarde.',
+      'Escríbanse promesas y guarden cuándo las cumplieron.',
+      'Manden un corazón desde «Pensé en ti hoy».',
+      'Creen su libro del año para imprimirlo o guardarlo en PDF.',
+      'Una pregunta profunda cada semana para contestar entre los dos.'
     ]}
   ];
   const NOVEDADES_V=Math.max(...NOVEDADES.map(({v})=>v));
@@ -11535,7 +12255,7 @@ const getKey=()=>KEYP||(KEYP=crypto.subtle.importKey('raw',b64uDec(KEY_B64),{nam
 async function decBuf(buf){const u=new Uint8Array(buf);return crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},await getKey(),u.slice(12))}
 async function encBuf(bytes){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await getKey(),bytes));const o=new Uint8Array(12+ct.length);o.set(iv);o.set(ct,12);return o}
 const contenidoCache='nl-contenido-cifrado-v1', contenidoPath='data.bin';
-const cachePrivada=k=>['parajon-cache','notas-cache','voz-cache','ale-aperturas','ale-arranque-ms'].includes(k)||/^chat-cache-\d{4}-\d{2}$/.test(k);
+const cachePrivada=k=>['parajon-cache','notas-cache','voz-cache','juntos-cache','promesas-cache','pense-cache','profunda-cache','ale-aperturas','ale-arranque-ms'].includes(k)||/^chat-cache-\d{4}-\d{2}$/.test(k);
 const cachesMigradas=new Map();
 let cacheCerrada=false, escrituraContenido;
 const cacheVigente=()=>!PV_MODE&&!cacheCerrada&&LS.get('app-key')===KEY_B64;
@@ -12595,7 +13315,7 @@ function initEditor(){
         const ORD=['inicio','nosotros','cartas','juegos','planes','avisos'];
         const secs=[...document.querySelectorAll('main section[id]')].filter(x=>x.querySelector(':scope>h2')&&x.id!=='misavisos').sort((a,b)=>ORD.indexOf(a.dataset.tab||'inicio')-ORD.indexOf(b.dataset.tab||'inicio'));
         D.fechasVer=(D.fechasVer&&typeof D.fechasVer==='object'&&!Array.isArray(D.fechasVer))?D.fechasVer:{};
-        const FECHAS=['cumple','cumpleyo','aniversario','sanvalentin'];
+        const FECHAS=['cumple','cumpleyo','aniversario','sanvalentin','luna'];
         const cnt=h('div',{class:'ed-note'}), list=h('div',null);
         const paintC=ch=>{const n=Object.values(D.ocultas).filter(Boolean).length;cnt.textContent=(n?('Tienes '+n+(n===1?' sección oculta.':' secciones ocultas.')):'Todas las secciones están visibles.')+(ch?' Se aplica cuando toques «Publicar cambios».':'')};
         let last='';
@@ -12610,7 +13330,7 @@ function initEditor(){
           let ctl=sel;
           if(FECHAS.includes(x.id)){
             const fs=h('select',{class:'ed-in',style:'max-width:190px;padding:6px 8px;font-size:12px'});
-            [['auto','Solo cerca de su fecha'],['siempre','Mostrar siempre']].forEach(([v,l])=>{const o=h('option',{value:v},l);if((D.fechasVer[x.id]||'auto')===v)o.selected=true;fs.append(o)});
+            [['auto',x.id==='luna'?'Solo de noche':'Solo cerca de su fecha'],['siempre','Mostrar siempre']].forEach(([v,l])=>{const o=h('option',{value:v},l);if((D.fechasVer[x.id]||'auto')===v)o.selected=true;fs.append(o)});
             fs.addEventListener('change',()=>{if(fs.value==='siempre')D.fechasVer[x.id]='siempre';else delete D.fechasVer[x.id];markDirty();paintC(true)});
             ctl=h('div',{style:'display:flex;flex-direction:column;gap:4px;align-items:flex-end'},sel,fs);
           }

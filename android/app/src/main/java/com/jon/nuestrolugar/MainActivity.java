@@ -12,6 +12,8 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.print.PrintAttributes;
+import android.print.PrintManager;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.ViewGroup;
@@ -679,6 +681,23 @@ public class MainActivity extends Activity {
             } catch (Exception ignored) { }
             sp.edit().putString(key, json).apply();
             WidgetCuenta.refresh(MainActivity.this); WidgetEstado.refresh(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public boolean imprimir() {
+            if (!fromOurPage()) return false;
+            PrintManager manager = (PrintManager) getSystemService(Context.PRINT_SERVICE);
+            if (manager == null) return false;
+            runOnUiThread(() -> {
+                if (isFinishing() || !fromOurPage() || wv == null || !ours(wv.getUrl())) return;
+                try {
+                    String name = "Nuestro libro del año";
+                    manager.print(name, wv.createPrintDocumentAdapter(name), new PrintAttributes.Builder().build());
+                } catch (RuntimeException e) {
+                    Toast.makeText(MainActivity.this, "Ábrelo desde el navegador para guardarlo en PDF", Toast.LENGTH_LONG).show();
+                }
+            });
+            return true;
         }
 
         /* ---- Compartir en WhatsApp, Facebook, Instagram… ---- */

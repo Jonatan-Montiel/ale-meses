@@ -92,11 +92,12 @@
       const E=[], st=new Date(C.inicio+'T12:00:00'), now=MXD();
       if(isDK(C.inicio))E.push({d:C.inicio,e:'💞',t:'El día que empezó todo'});
       for(let m=1;m<600;m++){const d=new Date(st.getFullYear(),st.getMonth()+m,st.getDate(),12);if(d>now)break;E.push({d:DK(d),e:m%12===0?'🥂':'🌙',t:m%12===0?'¡'+(m/12)+(m===12?' año':' años')+' juntos!':m+(m===1?' mes':' meses')+' juntos',sm:m%12!==0})}
-      LSA('planes-cache').filter(x=>!x.x&&x.c==='d'&&x.d).forEach(x=>E.push({d:dayOf(x.d),e:'🎉',t:'Cumplimos un plan: '+x.t,g:x.ph}));
-      LSA('eventos-cache').filter(x=>!x.x&&isDK(x.f)&&x.f<=TODAY()).forEach(x=>E.push({d:x.f,e:'🗓️',t:String(x.t||'')}));
+      LSA('planes-cache').filter(x=>!x.x&&x.c==='d'&&x.d).forEach(x=>E.push({d:dayOf(x.d),e:'🎉',t:'Cumplimos un plan: '+x.t,g:x.ph,section:'planes'}));
+      LSA('eventos-cache').filter(x=>!x.x&&isDK(x.f)&&x.f<=TODAY()).forEach(x=>E.push({d:x.f,e:'🗓️',t:String(x.t||''),section:'viene'}));
       S.all().filter(x=>!x.x&&isDK(x.d)).forEach(x=>E.push({d:x.d,e:x.e||'⭐',t:x.t,g:x.g,own:x}));
       return E.filter(x=>isDK(x.d)).sort((a,b)=>b.d.localeCompare(a.d)||(a.sm?1:0)-(b.sm?1:0));
     }
+    eventosHistoria=events;
     const EM=['⭐','💋','✈️','🏠','🎂','💍','🍽️','🎬','🌊','⛰️','🎶','🐶','🎁'];
     function render(force){
       const E=events(), sig=JSON.stringify([all,E.map(x=>[x.d,x.t])]); if(!force&&sig===key)return; key=sig;

@@ -31,6 +31,7 @@
 <!--@include css/10-navegacion-y-tablero.css-->
 <!--@include css/11-reacciones-y-accesibilidad.css-->
 <!--@include css/12-tamano-de-letra.css-->
+<!--@include css/13-juntos.css-->
 </style>
 </head>
 <body class="locked">
@@ -100,6 +101,15 @@
   <!-- MENSAJE DEL DÍA -->
   <section id="hoy" style="padding-top:20px">
     <div class="card"><div class="daily-l" id="dailyL">Mensaje de hoy</div><div class="daily" id="daily"></div></div>
+  </section>
+
+  <section id="pense">
+    <h2>Pensé en ti hoy</h2>
+    <div class="card pense-card">
+      <p id="penseHoy" role="status"></p>
+      <button class="pense-corazon" type="button" aria-label="Hoy pensé en ti" disabled aria-describedby="penseEstado"><span aria-hidden="true">♡</span></button>
+      <small id="penseEstado" role="status"></small>
+    </div>
   </section>
 
   <!-- CUMPLEAÑOS -->
@@ -219,6 +229,11 @@
   </section>
 
   <!-- CANCIÓN -->
+  <section id="profunda">
+    <h2>Pregunta profunda de la semana</h2>
+    <div id="profundaBox"></div>
+  </section>
+
   <section id="detalles">
     <h2>Detalles</h2>
     <div class="sub" id="dtSub">cositas que nos dejamos el uno al otro</div>
@@ -312,6 +327,11 @@
   </section>
 
   <!-- ÁBRELA CUANDO -->
+  <section id="juntos">
+    <h2>Carta para abrir juntos</h2>
+    <div id="juntosBox"></div>
+  </section>
+
   <section id="abrela">
     <h2>Ábrela cuando…</h2>
     <div class="sub">cartitas para cuando las necesites</div>
@@ -749,6 +769,11 @@
   </section>
 
   <!-- CIELO -->
+  <section id="luna" class="fuera">
+    <h2>La luna de los dos</h2>
+    <div id="lunaBox"></div>
+  </section>
+
   <section id="cielo">
     <h2>El cielo de esa noche</h2>
     <div class="sub" id="skySub"></div>
@@ -842,6 +867,11 @@
   </section>
 
   <!-- TREGUA -->
+  <section id="libro">
+    <h2>Nuestro libro del año</h2>
+    <div id="libroBox"></div>
+  </section>
+
   <section id="tregua">
     <h2>Botón de tregua</h2>
     <div class="sub">para cuando las palabras cuestan</div>
@@ -849,6 +879,11 @@
   </section>
 
   <!-- LISTA COMPARTIDA -->
+  <section id="promesa">
+    <h2>Nuestras promesas</h2>
+    <div id="promesaBox"></div>
+  </section>
+
   <section id="lista">
     <h2>Nuestra lista</h2>
     <div class="sub">uno agrega, el otro palomea</div>
@@ -976,6 +1011,9 @@
 //@include js/40-foto-del-dia.js
 //@include js/40-estado-y-recuerdos.js
 //@include js/40-avisos-recibidos.js
+//@include js/40-preguntas-profundas.js
+//@include js/40-juntos.js
+//@include js/40-libro-del-ano.js
 //@include js/41-buscador-y-cierre-boot.js
 //@include js/42-encabezado-carga.js
 //@include js/43-defaults.js

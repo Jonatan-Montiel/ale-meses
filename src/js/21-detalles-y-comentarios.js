@@ -1,4 +1,5 @@
 /* ====== Detalles el uno para el otro: playlist, retos, fotos favoritas y antojos ====== */
+let corazonesGaleria=()=>[];
 (function(){
   const $=id=>document.getElementById(id), S=window.DET, me=VIEWER(), oth=me==='yo'?'ella':'yo', nm=w=>w==='yo'?C.yo:C.ella;
   const box=$('dtBox'), st=$('dtSt');
@@ -135,6 +136,7 @@
   const canWrite=()=>!PV_MODE&&GG.on&&visible(VIEWER());
   const notify=txt=>{if(visible(other()))avisar(txt,'fotocom')};
   const S=SHARED('fotocom.bin','c','fotocom-cache',800,()=>{render();badges();pending()});
+  corazonesGaleria=()=>S.all().filter(x=>!x.x&&x.k==='lk'&&x.on);
   const of=f=>S.all().filter(x=>!x.x&&x.f===f);
   const seen=()=>+LS.get('fc-visto')||0;
   const stamp=x=>Math.max(Date.now(),(+x?.u||0)+1);

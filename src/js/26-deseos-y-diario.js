@@ -31,10 +31,12 @@
 })();
 
 /* ====== Nuestro diario ====== */
+let entradasDiario=()=>[];
 (function(){
   const $=id=>document.getElementById(id), list=$('diList'), st=$('diSt'), file=$('diFile'), pick=$('diPick'), prev=$('diPrev');
   const sec=$('diario');
   const S=SHARED('diario.bin','e','diario-cache',400,render);
+  entradasDiario=()=>S.all().filter(x=>!x.x&&NEWER(x,'rdi'));
   const me=()=>VIEWER(), nm=w=>w==='yo'?C.yo:C.ella;
   let blob=null, showAll=false;
   $('diF').value=DK(MXD()); $('diF').max=DK(MXD());
@@ -43,7 +45,7 @@
   pick.onclick=()=>file.click();
   function render(){
     if(!sectionActive(sec)){LAZY('diario',render);return}
-    const live=S.all().filter(x=>!x.x&&NEWER(x,'rdi')).sort((a,b)=>(b.d||'').localeCompare(a.d||'')||b.a-a.a);
+    const live=entradasDiario().sort((a,b)=>(b.d||'').localeCompare(a.d||'')||b.a-a.a);
     list.innerHTML=live.length?'':'<div class="nb-empty">aquí irá nuestra historia… guarda el primer momento</div>';
     let mon='';
     (showAll?live:live.slice(0,8)).forEach(x=>{

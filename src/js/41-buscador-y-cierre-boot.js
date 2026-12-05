@@ -1,7 +1,8 @@
 /* ---------- Buscador de secciones, mensajes y cartas ---------- */
 (function(){
   const aliases={chat:'mensajes chat platicar',vales:'vales cupones',cancion:'música canciones canción',
-    momentos:'fotos galería',carta:'cartas',cartames:'cartas',abrela:'cartas',avisos:'avisos campana'};
+    momentos:'fotos galería',juntos:'cartas abrir juntos',luna:'luna fase noche',promesa:'promesas compromisos',
+    pense:'pensé corazón hoy',libro:'libro año imprimir pdf',profunda:'pregunta respuestas semana',carta:'cartas',cartames:'cartas',abrela:'cartas',avisos:'avisos campana'};
   const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   const clean=s=>String(s??'').replace(/\s+/g,' ').trim();
   const title=s=>s?.querySelector(':scope>h2')?.textContent.trim()||'';
@@ -23,7 +24,7 @@
   function letters(){
     const now=MXD(), today=DK(now);
     const out=indexNotes().map(x=>({id:'buzon',t:x.t,a:x.a}));
-    out.push(...indexDuoLetters(),{id:'escribir',t:FILL(C.cartaSola)});
+    out.push(...cartasJuntos.abiertas(),...indexDuoLetters(),{id:'escribir',t:FILL(C.cartaSola)});
     if(today.slice(5)===String(C.cumple||'').slice(5))
       out.push({id:'cumple',t:FILL(C.cartaCumple),a:now.getTime()});
     if(today.slice(5)==='02-14'&&VIEWER()==='ella')
@@ -123,6 +124,14 @@
       'Letra más grande: en el botón de temas, «Tamaño de letra».',
       'Las fotos de cada día se juntan en los álbumes.',
       window.AndroidApp&&'Horario sin sonido de noche en «Mis avisos», y en «Te extraña» puedes responder «Yo también» o «Te quiero».'
+    ]},
+    {v:4,items:[
+      'Abran una carta juntos, aunque estén en lugares distintos.',
+      'Miren la fase de la luna de los dos desde las 6 de la tarde.',
+      'Escríbanse promesas y guarden cuándo las cumplieron.',
+      'Manden un corazón desde «Pensé en ti hoy».',
+      'Creen su libro del año para imprimirlo o guardarlo en PDF.',
+      'Una pregunta profunda cada semana para contestar entre los dos.'
     ]}
   ];
   const NOVEDADES_V=Math.max(...NOVEDADES.map(({v})=>v));

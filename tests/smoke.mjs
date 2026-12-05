@@ -25,6 +25,10 @@ const scenarios = [
   { name: 'previa', viewer: 'ella', theme: 'vino', query: '?ver=ella&pv=1', identifyJon: true, preview: true },
 ];
 const tabs = ['inicio', 'nosotros', 'cartas', 'juegos', 'planes'];
+const romanticSections = {
+  juntos: 'cartas', luna: 'nosotros', promesa: 'planes',
+  pense: 'inicio', libro: 'nosotros', profunda: 'inicio',
+};
 const timeZone = 'America/Mexico_City';
 const today = new Intl.DateTimeFormat('sv-SE', {
   timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
@@ -221,10 +225,10 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs) {
       const novedades = await page.waitForSelector('#novedades[open]');
       const info = await novedades.evaluate(dialog => ({
         foco: dialog.contains(document.activeElement),
-        respaldo: dialog.textContent.includes('nota de voz'),
+        respaldo: dialog.textContent.includes('carta juntos'),
         visto: localStorage.getItem('novedades-v'),
       }));
-      assert.deepEqual(info, { foco: true, respaldo: true, visto: '3' });
+      assert.deepEqual(info, { foco: true, respaldo: true, visto: '4' });
       if (scenario.name === 'jon') await page.evaluate(() => history.back());
       else await page.keyboard.press('Escape');
       await page.waitForFunction(() => !document.querySelector('#novedades') && !history.state?.hojaNovedades);
@@ -237,6 +241,44 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs) {
       const [{ t, carga, boot, listo, lite }] = arranques;
       assert.ok(t > 0 && carga >= 0 && boot >= carga && listo >= 0 && typeof lite === 'boolean');
     }
+
+    step = 'secciones nuevas de pareja';
+    const sections = await page.evaluate(ids => {
+      const hour = Number(new Intl.DateTimeFormat('en-US', {
+        timeZone: 'America/Mexico_City', hour: 'numeric', hourCycle: 'h23',
+      }).formatToParts().find(part => part.type === 'hour').value);
+      return Object.fromEntries(ids.map(id => {
+        const section = document.getElementById(id);
+        window.GOTO(id);
+        const daytimeMoon = id === 'luna' && hour >= 6 && hour < 18;
+        if (!section?.querySelector('h2')?.textContent
+          || !section.matches(daytimeMoon ? '.fuera' : ':not(.fuera,.tab-off,.oculta,[hidden])')) return [id, null];
+        return [id, section.dataset.tab];
+      }));
+    }, Object.keys(romanticSections));
+    assert.deepEqual(sections, romanticSections);
+    if (scenario.name === 'ale' || scenario.name === 'jon') {
+      const synced = page.waitForResponse(response => response.request().method() === 'PATCH'
+        && response.url().endsWith('/gists/gmain') && response.ok() && gists.get('gmain').has('pense.bin'));
+      await page.evaluate(() => window.GOTO('pense'));
+      await page.$eval('#pense button', button => button.click());
+      await synced;
+      const { p: taps } = JSON.parse(await decrypt(key, gists.get('gmain').get('pense.bin')));
+      assert.equal(taps.length, 1);
+      assert.equal(taps[0].w, scenario.viewer);
+    }
+    await page.evaluate(() => window.GOTO('libro'));
+    await page.$eval('#libroBox button', button => button.click());
+    const book = await page.waitForSelector('.libro-vista', { visible: true });
+    assert.equal(await book.$eval('h2', title => title.textContent), 'Nuestro libro del año');
+    assert.equal(await book.$eval('.libro-ano', year => year.textContent), today.slice(0, 4));
+    if (scenario.name === 'ale') {
+      await book.$eval('.libro-controles button:nth-child(2)', button => button.click());
+      await page.waitForFunction(() => document.querySelector('.libro-estado')?.textContent
+        === 'Ábrelo desde el navegador para guardarlo en PDF');
+    }
+    await book.$eval('button', button => button.click());
+    await page.evaluate(() => window.GOTO('inicio'));
 
     if (scenario.name === 'ale') {
       step = 'candado de Jon en Mis avisos';
@@ -441,6 +483,15 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs) {
       assert.equal(await page.$('.ver-estado, #estado-app, #recuerdo-hoja, .ed-save, .ed-publish'), null);
       assert.equal(await page.$('.th-sheet label::-p-text(Recuerdos de hace un año)'), null);
       assert.equal(await page.evaluate(() => localStorage.getItem('recuerdo-dia')), null);
+      assert.deepEqual(await page.evaluate(() => {
+        const heart = document.querySelector('#pense button');
+        heart.click();
+        return {
+          disabled: heart.disabled,
+          forms: document.querySelectorAll('#juntos form, #promesa form, #profunda form').length,
+          cache: Object.keys(localStorage).filter(k => /^(?:gg-pend:)?(?:juntos|promesas|pense|profunda)(?:-cache|\.bin)/.test(k)),
+        };
+      }), { disabled: true, forms: 0, cache: [] });
       assert.deepEqual(githubWrites, [], 'Vista previa intentó escribir en GitHub');
     }
   } catch (error) {

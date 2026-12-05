@@ -27,6 +27,7 @@ const PJSEC={};DUO.forEach(([id,k])=>PJSEC[k]=id);
 
 /* ====== Contenido de DUO + cumpleaños de Jon ====== */
 let indexDuoLetters=()=>[];
+let openedDuoLetters=()=>[];
 (function(){
   const $=id=>document.getElementById(id), cs=$('cumpleyo'), cb=$('cyBox'); let box;
   const SLOTS=()=>[...document.querySelectorAll('.pj-slot')];
@@ -84,6 +85,11 @@ let indexDuoLetters=()=>[];
   }
   const ST=new Date((C.inicio||'2026-01-01')+'T00:00:00'), opensAt=m=>new Date(ST.getFullYear(),ST.getMonth()+m,ST.getDate()).getTime();
   const curM=()=>{let m=0;while(opensAt(m+1)<=MXD().getTime())m++;return m};
+  openedDuoLetters=()=>{
+    const sections={cartaj:'carta',mes:'cartames',carta:'abrela',capsula:'capsula'};
+    return S.all().filter(x=>!x.x&&sections[x.k]&&NEWER(x,'rpj')&&x.o>CUTOF(P(x)==='ella'?'rpec':'rpjc'))
+      .map(x=>({id:sections[x.k],t:[x.h,x.t].filter(Boolean).join('\n\n'),a:x.o,de:P(x)==='ella'?'yo':'ella'}));
+  };
   indexDuoLetters=()=>{
     const viewer=VIEWER(), now=MXD(), today=DK(now);
     const opened=x=>x.o>CUTOF(viewer==='ella'?'rpec':'rpjc');
