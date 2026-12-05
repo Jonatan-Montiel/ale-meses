@@ -214,5 +214,8 @@
   .upd-gate{display:flex;flex-direction:column;align-items:center;gap:14px;max-width:320px}
   .upd-gate b{font-size:1.2em}
   .upd-gate p{margin:0;line-height:1.5}
+  .upd-gate small{font-size:.85em;line-height:1.5;opacity:.85}
   .upd-gate a{color:inherit;opacity:.8;font-size:.9em;text-decoration:underline}
-  .upd-gate a:focus-visible,.upd-gate .btn:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+  .upd-gate .upd-sec{background:none;border:0;color:inherit;font:inherit;font-size:.9em;text-decoration:underline;cursor:pointer}
+  .upd-gate button:disabled{opacity:.65;cursor:default}
+  .upd-gate a:focus-visible,.upd-gate button:focus-visible{outline:2px solid currentColor;outline-offset:3px}

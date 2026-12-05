@@ -81,31 +81,113 @@ const overlaysCandado='.lb.open,.modal.open,.secret.open,.credits.open';
      La versión más nueva sale de dl/version.json (la publica el CI junto con la APK). Sin internet se usa la última que se vio. */
   const appVc=(()=>{try{return typeof window.AndroidApp?.appVersion==='function'?(+AndroidApp.appVersion()||0):0}catch(e){return 0}})();
   const conPuerta=!PV_MODE&&!!window.AndroidApp;
+  const puertaNativa=conPuerta&&typeof AndroidApp.abrirPermiso==='function';
   let gated=false, revisado=!conPuerta, gate=null, meta=0;
   /* versión válida: entero positivo que cabe en el int del puente (un número raro nunca debe encerrar a nadie) */
   const vcOk=x=>{x=+x;return Number.isInteger(x)&&x>0&&x<1e6?x:0};
   const vistaMin=()=>{let x=0;try{x=vcOk(localStorage.getItem('ver-min'))}catch(e){}try{x=Math.max(x,vcOk(JSON.parse(localStorage.getItem('ver-latest')||'{}').v))}catch(e){}return x};
-  const permiso=()=>{try{return JSON.parse(AndroidApp.updInfo?.()||'{}').perm===true}catch(e){return false}};
+  const estadoUpd=()=>{try{return JSON.parse(AndroidApp.updInfo?.()||'{}')||{}}catch(e){return {}}};
+  const permiso=()=>estadoUpd().perm===true;
   let autoVc=0, permAntes=false;
+  let sondeo=0, autoEn=0, estadoPintado='';
+  const inicial='Para entrar, primero actualízala. No se borra nada.';
+  function guardarMin(vc){
+    const m=Math.max(vc,vistaMin());
+    if(m)try{localStorage.setItem('ver-min',String(m))}catch(e){}
+    return m;
+  }
+  if(puertaNativa)window.__updDisponible=vc=>{
+    vc=vcOk(vc);
+    if(vc>appVc)puerta(guardarMin(vc));
+  };
   function actualizar(vc,toque){
     try{if(typeof AndroidApp.startManualUpdate==='function'&&AndroidApp.startManualUpdate(vc))return}catch(e){}
     if(toque)location.href=APK_URL(VIEWER());
+  }
+  function refrescarPuerta(){
+    if(!gate||document.hidden)return;
+    const info=estadoUpd();
+    const fase=info.perm===false?'permiso':info.fase||'';
+    const samsung=!!info.samsung&&!fase;
+    const ocupado=!!info.busy||fase==='descargando'||fase==='verificando';
+    const clave=JSON.stringify([fase,samsung,ocupado,info.msg]);
+    if(clave!==estadoPintado){
+      estadoPintado=clave;
+      let texto=inicial, principal='Actualizar ahora', accion=()=>actualizar(meta,true), secundaria='', otra=null;
+      switch(fase){
+        case 'permiso':
+          texto='Para actualizarla, Android necesita tu permiso. Toca «Dar permiso», activa «Permitir de esta fuente» y regresa. Así las próximas se instalan solas.';
+          principal='Dar permiso';accion=()=>AndroidApp.abrirPermiso();break;
+        case 'descargando':
+          texto=principal='Descargando la actualización…';break;
+        case 'verificando':
+          texto=principal='Verificando…';break;
+        case 'instalando':
+          texto='Confirma la instalación en la ventana de Android.';principal='Abrir otra vez';break;
+        case 'bloqueador':
+          texto='Tu Samsung tiene activado el Bloqueador automático y no deja instalar la actualización. Desactívalo en Ajustes → Seguridad y privacidad → Bloqueador automático, actualiza y luego puedes volver a activarlo.';
+          principal='Abrir ajustes';accion=()=>AndroidApp.abrirBloqueador();
+          secundaria='Ya lo desactivé, reintentar';otra=()=>actualizar(meta,true);break;
+        case 'error':
+          texto=info.msg||'No pude actualizar la app. Intenta de nuevo.';principal='Intentar de nuevo';break;
+        default:
+          if(samsung){secundaria='Abrir ajustes';otra=()=>AndroidApp.abrirBloqueador()}
+      }
+      const parrafo=gate.querySelector('p'), boton=gate.querySelector('.btn'), alterno=gate.querySelector('.upd-sec');
+      if(parrafo.textContent!==texto)parrafo.textContent=texto;
+      boton.textContent=principal;boton.onclick=accion;
+      boton.disabled=ocupado&&fase!=='permiso'&&fase!=='bloqueador';
+      boton.setAttribute('aria-busy',String(boton.disabled));
+      gate.querySelector('small').hidden=!samsung;
+      alterno.textContent=secundaria;alterno.hidden=!secundaria;
+      alterno.disabled=ocupado&&fase==='bloqueador';alterno.onclick=otra;
+    }
+    if(info.perm===false)permAntes=false;
+    else if(info.perm===true&&!permAntes){permAntes=true;programarActualizacion()}
+    if(!autoEn||Date.now()<autoEn||ocupado)return;
+    autoEn=0;
+    if(info.perm===true&&!fase)actualizar(meta);
+  }
+  function programarActualizacion(){
+    autoEn=Date.now()+800;
+    setTimeout(refrescarPuerta,800);
+  }
+  function sondearPuerta(){
+    clearInterval(sondeo);sondeo=0;
+    if(!puertaNativa||!gate||document.hidden)return;
+    refrescarPuerta();
+    sondeo=setInterval(refrescarPuerta,700);
   }
   function puerta(vc){
     meta=vc; gated=true;
     if(open){open=false;document.querySelectorAll(overlaysCandado).forEach(e=>e.classList.remove('open'));lock.style.display='';lock.classList.remove('out');document.body.classList.add('locked')}
     lock.classList.add('upd');
     if(!gate){
-      gate=document.createElement('div');gate.className='upd-gate';gate.setAttribute('role','alert');
+      gate=document.createElement('div');gate.className='upd-gate';
       gate.innerHTML='<b>Hay una versión nueva de la app 💗</b><p>Para entrar, primero actualízala. No se borra nada.</p><button type="button" class="btn">Actualizar ahora</button><a target="_blank" rel="noopener">Descargar desde el navegador</a>';
       gate.querySelector('a').href=APK_URL(VIEWER());
       gate.querySelector('button').onclick=()=>actualizar(meta,true);
+      if(puertaNativa){
+        gate.querySelector('p').setAttribute('aria-live','polite');
+        const nota=document.createElement('small');
+        nota.textContent='En Samsung, si está activo el Bloqueador automático, desactívalo antes: Ajustes → Seguridad y privacidad → Bloqueador automático.';
+        const alterno=document.createElement('button');alterno.type='button';alterno.className='upd-sec';
+        nota.hidden=alterno.hidden=true;
+        gate.querySelector('a').before(nota,alterno);
+      }else gate.setAttribute('role','alert');
       lock.append(gate);
     }
-    // la ventana del actualizador se abre sola una vez por versión cada que se abre la app; después queda el botón
-    if(autoVc!==vc){autoVc=vc;permAntes=permiso();setTimeout(()=>{if(gated&&!document.hidden)actualizar(meta)},800)}
+    if(autoVc!==vc){
+      autoVc=vc;permAntes=permiso();
+      if(puertaNativa){if(permAntes)programarActualizacion()}
+      else setTimeout(()=>{if(gated&&!document.hidden)actualizar(meta)},800);
+    }
+    if(puertaNativa&&!sondeo)sondearPuerta();
   }
-  function quitarPuerta(){gated=false;lock.classList.remove('upd');gate?.remove();gate=null}
+  function quitarPuerta(){
+    gated=false;lock.classList.remove('upd');gate?.remove();gate=null;
+    sondearPuerta();autoEn=0;estadoPintado='';
+  }
   async function revisar(){
     if(!conPuerta)return;
     let vr=0;
@@ -115,17 +197,19 @@ const overlaysCandado='.lb.open,.modal.open,.secret.open,.credits.open';
         if(r.ok){vr=vcOk((await r.json()).vc);if(vr)break}}catch(e){}finally{clearTimeout(t)}
     }
     // nunca baja: un servidor rezagado no levanta un bloqueo ya visto (las versiones solo suben)
-    const m=Math.max(vr,vistaMin());
-    if(m)try{localStorage.setItem('ver-min',String(m))}catch(e){}
+    const m=guardarMin(vr);
     if(m>appVc)puerta(m);
     else if(gated){quitarPuerta();pintaModo();if(modo()==='directo')abrirDirecto();else setTimeout(askBio,300)}
     revisado=true;window.dispatchEvent(new Event('upd-revisado'));
   }
   // al regresar (p. ej. de Ajustes después de dar el permiso de instalar) se vuelve a abrir el actualizador solo si el permiso cambió
   let ultimaRev=0;
-  document.addEventListener('visibilitychange',()=>{if(document.hidden||!conPuerta)return;
+  document.addEventListener('visibilitychange',()=>{if(puertaNativa)sondearPuerta();
+    if(document.hidden||!conPuerta)return;
     // con la sesión abierta también se revisa al regresar (máximo cada 5 min): si salió una versión, se cierra
-    if(!gated){if(Date.now()-ultimaRev>5*60e3){ultimaRev=Date.now();revisar()}return}const p=permiso();if(p&&!permAntes){permAntes=true;setTimeout(()=>{if(gated&&!document.hidden)actualizar(meta)},800)}revisar()});
+    if(!gated){if(Date.now()-ultimaRev>5*60e3){ultimaRev=Date.now();revisar()}return}
+    if(!puertaNativa&&permiso()&&!permAntes){permAntes=true;setTimeout(()=>{if(gated&&!document.hidden)actualizar(meta)},800)}
+    revisar()});
   if(PV_MODE||(EDIT&&edU>Date.now())){const abrirEd=()=>{if(gated)return;lock.style.display='none';lock.classList.add('out');document.body.classList.remove('locked');open=true;window.__unlockRestore=true;setTimeout(()=>{if(gated)return;try{last=Date.now()}catch(e){}window.dispatchEvent(new Event('unlocked'))},50)};
     // en la app, la recarga del editor también espera a saber si hay que actualizar
     if(revisado)abrirEd();else window.addEventListener('upd-revisado',abrirEd,{once:true})}
@@ -138,7 +222,11 @@ const overlaysCandado='.lb.open,.modal.open,.secret.open,.credits.open';
   bioB.onclick=askBio;
   function abrirDirecto(){if(open||gated)return;lock.style.display='none';lock.classList.add('out');document.body.classList.remove('locked');open=true;last=Date.now();window.dispatchEvent(new Event('unlocked'))}
   // revisión de versión: va después de la entrada para poder cerrar lo que se haya abierto (p. ej. la recarga del editor)
-  if(conPuerta){const m=vistaMin();if(m>appVc)puerta(m);revisar()}
+  if(conPuerta){
+    const m=puertaNativa?guardarMin(vcOk(estadoUpd().disponible)):vistaMin();
+    if(m>appVc)puerta(m);
+    revisar();
+  }
   /* en directo tampoco se ve el teclado del PIN (mientras se revisa la versión, el candado queda sin teclado) */
   function pintaModo(){if(!hasBio())return;const m=modo(),h=m==='huella';bioB.hidden=!h;lock.classList.toggle('nat',(h&&nativeBio())||m==='directo')}
   /* ---- Volver a bloquear si se deja sin usar o al regresar de otra app ---- */

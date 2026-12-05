@@ -1,6 +1,5 @@
 package com.jon.nuestrolugar;
 
-import android.app.Activity;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -8,7 +7,6 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageInstaller;
 import android.os.Build;
 import android.util.Log;
-import android.widget.Toast;
 
 /** Resultado de la instalación de PackageInstaller (la sesión la crea Updater.installApk). */
 public class UpdRx extends BroadcastReceiver {
@@ -34,43 +32,44 @@ public class UpdRx extends BroadcastReceiver {
             String msg = i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
             boolean silent = i.getBooleanExtra("silent", false);
             Log.i(Updater.T, "resultado de la instalación: " + st + " " + msg);
-            Updater.resolved();
             SharedPreferences sp = Loc.sp(c);
+            int sid = i.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, i.getIntExtra("sid", -1));
+            // Una sesión abandonada al reintentar puede responder después de la nueva.
+            if (sid < 0 || sid != sp.getInt("upd-sid", -2)) return;
+            Updater.resolved(sid);
             if (st == PackageInstaller.STATUS_PENDING_USER_ACTION) {
                 // El sistema pide confirmar (flujo con un toque, o no quiso instalar en silencio: la próxima vez ya no se intenta en silencio para esta versión).
-                sp.edit().putInt("upd-n", 2).putInt("upd-pua", i.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)).apply();
+                sp.edit().putInt("upd-n", 2).putInt("upd-pua", sid).apply();
                 Intent conf = Build.VERSION.SDK_INT >= 33 ? i.getParcelableExtra(Intent.EXTRA_INTENT, Intent.class) : (Intent) i.getParcelableExtra(Intent.EXTRA_INTENT);
                 if (conf == null) {
-                    Updater.closeProgress();
-                    if (!silent) Updater.failFront(c, "El sistema no mandó la pantalla de confirmación.");
+                    Updater.failFront(c, "El sistema no mandó la pantalla de confirmación.");
                     return;
                 }
                 Updater.rec(c, "esperando que confirmes en el instalador", null);
-                // respaldo: la notificación se deja siempre (copia del intent: notifyConfirm le agrega FLAG_ACTIVITY_NEW_TASK)
-                Updater.notifyConfirm(c, new Intent(conf));
-                // con la app a la vista se abre desde la propia Activity (un receptor no tiene permiso fiable de abrir pantallas desde Android 10)
-                final Activity a = MainActivity.cur;
+                Updater.phase(c, "instalando", "");
+                Updater.available(c, sp.getLong("upd-cv", 0));
+                // Desde el receptor solo se abre la confirmación si hay una Activity a la vista.
+                MainActivity a = MainActivity.cur;
                 if (a != null) {
-                    final Intent go = conf;
-                    a.runOnUiThread(() -> {
-                        Updater.closeProgress();
-                        try { a.startActivity(go); }
-                        catch (Throwable t) {
-                            Log.i(Updater.T, "no se pudo abrir la confirmación: " + t);
-                            try { Toast.makeText(a, "Toca la notificación «Hay una versión nueva» para instalarla.", Toast.LENGTH_LONG).show(); } catch (Throwable ignored) { }
-                        }
-                    });
-                } else Updater.closeProgress();
+                    try { a.startActivity(conf); }
+                    catch (Throwable t) {
+                        Log.i(Updater.T, "no se pudo abrir la confirmación: " + t);
+                        Updater.failFront(c, "No pude abrir la confirmación de Android. Intenta de nuevo.");
+                    }
+                } else Updater.notifyConfirm(c);
             } else if (st == PackageInstaller.STATUS_SUCCESS) {
                 Updater.rec(c, "instalada", null);
+                Updater.phase(c, "", "");
             } else if (Updater.samsungBlock(c, i, st, msg)) {
                 Updater.onSamsungBlock(c, silent, "estado " + st + (msg == null || msg.isEmpty() ? "" : " · " + (msg.length() > 120 ? msg.substring(0, 120) : msg)));
             } else if (st == PackageInstaller.STATUS_FAILURE_ABORTED) {
                 Updater.rec(c, "instalación cancelada", msg);
-                if (silent) sp.edit().putInt("upd-n", 2).apply();
-                Updater.closeProgress();
-                final Activity a = MainActivity.cur;
-                if (!silent && a != null) a.runOnUiThread(() -> { try { Toast.makeText(a, "Cancelaste la instalación. Cuando quieras, toca «Actualizar» otra vez.", Toast.LENGTH_LONG).show(); } catch (Throwable ignored) { } });
+                if (silent) {
+                    sp.edit().putInt("upd-n", 2).apply();
+                    Updater.phase(c, "", "");
+                } else {
+                    Updater.phase(c, "error", "Cancelaste la instalación. Cuando quieras, intenta de nuevo.");
+                }
             } else {
                 String m = motivo(st, msg);
                 if (silent) { sp.edit().putInt("upd-n", 2).apply(); Updater.rec(c, "falló la instalación automática", m); } // la próxima vez que abra sale el aviso normal

@@ -94,6 +94,14 @@ public class MainActivity extends Activity {
     static volatile MainActivity cur;
     /** Zumbido con la app abierta: la página tiembla. */
     static void zumbidoEnPagina() { MainActivity a = cur; if (a == null || a.wv == null) return; a.runOnUiThread(() -> { try { if (a.wv != null) a.wv.evaluateJavascript("window.__zumbido&&__zumbido()", null); } catch (Exception ignored) { } }); }
+    static void updateAvailable(long vc) {
+        MainActivity a = cur;
+        if (a == null || vc <= 0) return;
+        a.runOnUiThread(() -> {
+            if (cur != a || a.isFinishing() || a.isDestroyed() || a.wv == null || !a.fromOurPage()) return;
+            a.wv.evaluateJavascript("window.__updDisponible&&window.__updDisponible(" + vc + ")", null);
+        });
+    }
     ValueCallback<Uri[]> fileCb;
     PermissionRequest pendingPerm;
     SharedPreferences sp;
@@ -116,11 +124,11 @@ public class MainActivity extends Activity {
         sp.edit().putString("who", BuildConfig.WHO).apply();
         if (!sp.getBoolean("linked", false)) showLinkScreen();
         else showWeb(null);
-        Updater.check(this);
+        if (getIntent() != null && getIntent().hasExtra("upd")) Updater.force(this);
+        else Updater.check(this);
         Reminder.schedule(this);
         setupShortcuts();
         handleIntent(getIntent());
-        if (getIntent() != null && getIntent().hasExtra("upd")) Updater.force(this);
         Updater.showBlockerIfAsked(this, getIntent());
     }
 
@@ -301,7 +309,7 @@ public class MainActivity extends Activity {
         cur = this;
         new Thread(() -> Beat.send(getApplicationContext())).start();
         Updater.check(this); // cada vez que la abre (máximo cada 10 min) revisa si hay versión nueva
-        Updater.afterOpen(this); // «Se actualizó a la vN» y (una vez) invitación a las actualizaciones automáticas
+        Updater.afterOpen(this); // «Se actualizó a la vN»
         // Si estuvo cerrada un rato, carga la versión más nueva de la página.
         if (wv != null && pausedAt > 0 && System.currentTimeMillis() - pausedAt > 2 * 60 * 1000L) { loadedAt = System.currentTimeMillis(); loadHome(null); }
         else if (wv != null && fromOurPage()) wv.evaluateJavascript("window.importAndroidPenseReplies?.()", null);
@@ -681,6 +689,22 @@ public class MainActivity extends Activity {
         /** Último intento de actualización (paso, error, hora) para la línea «Última actualización» de la página. */
         @JavascriptInterface
         public String updInfo() { if (!fromOurPage()) { return ""; } return Updater.info(MainActivity.this); }
+
+        @JavascriptInterface
+        public void abrirPermiso() {
+            if (!fromOurPage()) return;
+            runOnUiThread(() -> {
+                if (cur == MainActivity.this && fromOurPage()) Updater.openUnknownSources(MainActivity.this);
+            });
+        }
+
+        @JavascriptInterface
+        public void abrirBloqueador() {
+            if (!fromOurPage()) return;
+            runOnUiThread(() -> {
+                if (cur == MainActivity.this && fromOurPage()) Updater.openSecuritySettings(MainActivity.this);
+            });
+        }
 
         @JavascriptInterface
         public int appVersion() { if (!fromOurPage()) { return 0; } try { android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0); return (int) (Build.VERSION.SDK_INT >= 28 ? pi.getLongVersionCode() : pi.versionCode); } catch (Exception e) { return 0; } }
