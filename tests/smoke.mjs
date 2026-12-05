@@ -278,6 +278,34 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs) {
         === 'Ábrelo desde el navegador para guardarlo en PDF');
     }
     await book.$eval('button', button => button.click());
+    if (scenario.name === 'ale') {
+      step = 'secciones de pareja con letra más grande a 320 px';
+      await page.setViewport({ ...page.viewport(), width: 320 });
+      const overflow = await page.evaluate(ids => {
+        aplicarTamanoLetra('1.3');
+        const realNow = Date.now;
+        Date.now = () => Date.UTC(2026, 11, 1, 5);
+        window.dispatchEvent(new Event('presencia-en-linea'));
+        Date.now = realNow;
+        const spills = element => element.scrollWidth > element.clientWidth + 1
+          || element.getBoundingClientRect().right > innerWidth + 1;
+        const issues = [];
+        for (const id of ids) {
+          window.GOTO(id);
+          const section = document.getElementById(id);
+          if (!section.checkVisibility() || spills(section)) issues.push(id);
+        }
+        document.querySelector('#libroBox button').click();
+        const book = document.querySelector('.libro-vista');
+        if (!book || spills(book)) issues.push('vista del libro');
+        book?.querySelector('button').click();
+        window.dispatchEvent(new Event('presencia-en-linea'));
+        aplicarTamanoLetra('1');
+        return issues;
+      }, Object.keys(romanticSections));
+      await page.setViewport({ ...page.viewport(), width: 390 });
+      assert.deepEqual(overflow, []);
+    }
     await page.evaluate(() => window.GOTO('inicio'));
 
     if (scenario.name === 'ale') {

@@ -61,47 +61,6 @@
   render(); pollVisible(()=>{if(!busy)render()},60000);
 })();
 
-/* ====== Corazones escondidos (cambian de lugar cada mes) ====== */
-(function(){
-  /* Jon pidió quitar la búsqueda de corazones: se retira la sección y no se esconden corazones */
-  document.getElementById('corazones')?.remove();return;
-  const $=id=>document.getElementById(id), me=VIEWER(), oth=me==='yo'?'ella':'yo', nm=w=>w==='yo'?C.yo:C.ella;
-  const N=Math.max(3,Math.min(12,+C.corazonesN||6)), S=SHARED('corazones.bin','h','corazones-cache',600,render);
-  const ym=()=>{const d=MXD();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
-  let seed=0; const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff};
-  const found=(w,m)=>S.all().filter(x=>!x.x&&x.m===(m||ym())&&x.w===w);
-  const placed=[];
-  function place(){
-    placed.forEach(b=>b.remove()); placed.length=0;
-    const m=ym(); seed=[...(m+me)].reduce((a,c)=>(a*31+c.charCodeAt(0))&0x7fffffff,7);
-    const secs=[...document.querySelectorAll('main section[id]')].filter(s=>!['inicio','corazones','final','misavisos'].includes(s.id)&&!s.hidden);
-    const pool=secs.slice(); const pick=[];
-    for(let i=0;i<N&&pool.length;i++)pick.push(pool.splice(Math.floor(rnd()*pool.length),1)[0]);
-    const got=new Set(found(me).map(x=>x.i));
-    pick.forEach((sec,i)=>{if(got.has(i))return;const b=document.createElement('button');b.className='hh';b.textContent=['💗','💖','💕','❤️','💘','💞'][i%6];b.setAttribute('aria-label','Corazón escondido');
-      b.style.top=(8+rnd()*70)+'%'; b.style[rnd()<.5?'left':'right']=(rnd()*14)+'px';
-      b.onclick=e=>{e.stopPropagation();const id=m+':'+me+':'+i;if(S.all().some(x=>x.id===id))return;S.add({id,m,w:me,i,s:sec.id,a:Date.now(),u:Date.now()});b.remove();burst(16);
-        const n=found(me).length; toast(n>=N?`¡Encontraste los ${N} corazones de este mes!`:`¡Encontraste un corazón! Llevas ${n} de ${N}`);
-        if(n>=N){if(window.confetti)confetti(90);avisar(`💗 ${C.ella} encontró los ${N} corazones escondidos de este mes`,'corazones')}};
-      sec.append(b); placed.push(b)});
-    window.__hhSecs=pick.map(s=>s.id);
-  }
-  function toast(t){const d=document.createElement('div');d.className='ins-pop';d.innerHTML=t;document.body.append(d);setTimeout(()=>d.remove(),3200)}
-  const TABN={inicio:'Inicio',nosotros:'Nosotros',cartas:'Cartas',juegos:'Juegos',planes:'Planes'};
-  let hint=false;
-  function render(){
-    const box=$('hhBox'); if(!box)return; const mine=found(me), o=found(oth), done=mine.length>=N;
-    const left=(window.__hhSecs||[]).filter((s,i)=>!mine.some(x=>x.i===i)).map(s=>{const e=document.getElementById(s);return e&&TABN[e.dataset.tab]}).filter(Boolean);
-    const tabs=[...new Set(left)];
-    box.innerHTML=`<div class="card hh-p"><div class="daily-l">Corazones de ${esc(MXD().toLocaleDateString('es-MX',{month:'long'}))}</div><div class="hh-n">${mine.length} / ${N}</div><div class="hh-dots">${Array.from({length:N},(_,i)=>mine.some(x=>x.i===i)?'💗':'🤍').join('')}</div>`+
-      (done?`<div class="hh-prize"><b>¡Los encontraste todos!</b>${C.premioCorazones?`<div style="margin-top:6px">${esc(FILL(C.premioCorazones))}</div>`:''}</div>`:`<div style="font-size:14px;opacity:.85">Están escondidos en distintas secciones de la app. Cada mes cambian de lugar</div><button class="pq-ed" style="margin-top:10px">${hint?'Ocultar pista':'Ver pista'}</button>${hint?`<div style="margin-top:8px;font-size:14px">Te faltan en: <b>${tabs.map(esc).join(', ')}</b></div>`:''}`)+
-      `<div style="font-size:12.5px;opacity:.7;margin-top:12px">${esc(nm(oth))} lleva ${o.length} de ${N}</div></div>`;
-    const hb=box.querySelector('.pq-ed'); if(hb)hb.onclick=()=>{hint=!hint;render()};
-  }
-  setTimeout(()=>{place();render()},1200);
-  let lm=ym(); pollVisible(()=>{if(ym()!==lm){lm=ym();place()}render()},60000);
-})();
-
 /* ====== Pizarra para dibujar ====== */
 (function(){
   const $=id=>document.getElementById(id), me=VIEWER(), oth=me==='yo'?'ella':'yo', nm=w=>w==='yo'?C.yo:C.ella;

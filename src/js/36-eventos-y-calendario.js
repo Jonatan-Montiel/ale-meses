@@ -19,7 +19,7 @@ const EVS=window.EVS=(()=>{
         events=GG.merge(events,remote&&remote.e);
         publish();
         return {e:events};
-      });
+      },(written,remote)=>GG.contains(written.e,remote?.e));
       GG.ok('eventos');
       status.textContent='Guardado para los dos';
     }catch(e){

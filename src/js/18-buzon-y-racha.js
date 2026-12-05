@@ -36,10 +36,18 @@ let indexNotes=()=>[];
     const q=document.createElement('div'); q.textContent='¿Quién escribe desde este celular?'; who.append(q);
     [['ella',C.ella],['yo',C.yo]].forEach(([w,n])=>{const b=document.createElement('button');b.textContent='Soy '+n;b.onclick=()=>{try{localStorage.setItem('yo-soy',w)}catch(e){}window.dispatchEvent(new Event('viewerchange'));who.hidden=true;render();cb&&cb()};who.append(b)});
   }
-  let timer=null;
-  async function sync(){ if(!GG.on)return; st.textContent='Enviando…';
-    try{await GG.update('notas.bin',r=>{notes=GG.merge(notes,r&&r.n);return {n:notes}}); GG.ok('notas'); keep(); render(); st.textContent='Enviada'}
-    catch(e){st.textContent='No se pudo enviar ahorita, lo intento de nuevo en un momento';GG.retry('notas',sync)} }
+  let timer=null, busy=false, again=false;
+  async function sync(){
+    if(!GG.on||PV_MODE)return;
+    if(busy){again=true;return}
+    busy=true;st.textContent='Enviando…';
+    try{
+      await GG.update('notas.bin',r=>{notes=GG.merge(notes,r?.n);return {n:notes}},
+        (written,remote)=>GG.contains(written.n,remote?.n));
+      GG.ok('notas');keep();render();st.textContent='Enviada';
+    }catch(e){st.textContent='No se pudo enviar ahorita, lo intento de nuevo en un momento';GG.retry('notas',sync)}
+    finally{busy=false;if(again){again=false;sync()}}
+  }
   GG.pending('notas.bin',sync,1800);
   function changed(){keep();render();clearTimeout(timer);timer=setTimeout(sync,500)}
   async function refresh(){ if(!GG.on)return; try{const r=await GG.pull('notas.bin');const b=JSON.stringify(notes);notes=GG.merge(notes,r&&r.n);if(JSON.stringify(notes)!==b){keep();render()}}catch(e){} }

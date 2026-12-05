@@ -38,6 +38,12 @@ jobs:
           fi
       - name: Probar la página en Chrome
         run: cd tests && npm ci && node smoke.mjs
+      - name: Probar la sincronización con un gist de prueba
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        env:
+          GIST_TEST_TOKEN: ${{ secrets.GIST_TEST_TOKEN }}
+          GIST_TEST_ID: ${{ secrets.GIST_TEST_ID }}
+        run: node tests/gist-real.mjs
       - name: Reportar index.html desfasado
         if: ${{ !cancelled() && steps.armado.outputs.desfasado == 'true' }}
         run: |

@@ -282,6 +282,7 @@ public class MainActivity extends Activity {
         Updater.afterOpen(this); // «Se actualizó a la vN» y (una vez) invitación a las actualizaciones automáticas
         // Si estuvo cerrada un rato, carga la versión más nueva de la página.
         if (wv != null && pausedAt > 0 && System.currentTimeMillis() - pausedAt > 2 * 60 * 1000L) { loadedAt = System.currentTimeMillis(); loadHome(null); }
+        else if (wv != null && fromOurPage()) wv.evaluateJavascript("window.importAndroidPenseReplies?.()", null);
     }
 
     @Override
@@ -891,6 +892,16 @@ public class MainActivity extends Activity {
         public void ackChatReply(String id) {
             if (!fromOurPage()) return;
             if (ChatReplyActivity.acknowledge(MainActivity.this, id)) Notif.chatSent(MainActivity.this, id);
+        }
+
+        @JavascriptInterface
+        public String penseReplies() {
+            return fromOurPage() ? Action.penseReplies(MainActivity.this) : "{}";
+        }
+
+        @JavascriptInterface
+        public boolean ackPenseReply(String id) {
+            return fromOurPage() && Action.ackPenseReply(MainActivity.this, id);
         }
 
         @JavascriptInterface

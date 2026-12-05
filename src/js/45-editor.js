@@ -11,7 +11,6 @@ const SCHEMA=[
   {t:'Mensaje del día',sec:'hoy',f:[['pantallaDia.ella','Mostrar a {ella} el mensaje de hoy en grande la primera vez que desbloquee cada día','switch'],['pantallaDia.yo','Mostrarme el mensaje de hoy en grande la primera vez que desbloquee cada día','switch'],['mensajeFijo','Texto debajo del mensaje en la pantalla del día','textarea',2],['mensajesDia','Mensajes del día','list']]},
   {t:'Programados',f:[['programados','','programados']]},
   {t:'Horóscopo del amor',sec:'horoscopo',f:[['horoscopo','Predicciones (salen dos distintas cada día; puedes usar {ella} y {yo})','list']]},
-  {t:'Corazones escondidos',sec:'corazones',f:[['corazonesN','¿Cuántos corazones esconder cada mes? (3 a 12, normalmente 6)','text'],['premioCorazones','Premio cuando los encuentre todos (opcional)','textarea',2]]},
   {t:'Reto de fotos (uno por semana)',sec:'fotoreto',f:[['retosFoto','Temas (cambia cada lunes)','list']]},
   {t:'¿Quién es más probable que…?',sec:'probable',f:[['probable','Preguntas (una distinta cada día; escribe solo el final, ej. «se quede dormido viendo una peli»)','list']]},
   {t:'Modo noche (11 pm – 5 am)',f:[['modoNoche.on','Activar modo noche (aviso y tema nocturno de 11 pm a 5 am)','switch'],['buenasNoches','Mensajes de «Buenas noches» para Ale (uno distinto cada noche)','list']]},
@@ -693,7 +692,6 @@ function initEditor(){
             R('Ruleta de citas','rq','todas las opciones de la ruleta vuelven a estar disponibles.'),
             F('¿Quién es más probable que…?','probable.bin','«¿Quién es más probable?» queda como nuevo.'),
             F('Reto de fotos','fotoreto.bin','el reto de fotos queda como nuevo.'),
-            F('Corazones escondidos','corazones.bin','los corazones escondidos quedan como nuevos.'),
             F('¿Quién elige hoy?','elige.bin','«¿Quién elige hoy?» queda como nuevo.'),
             F('Me debes…','debo.bin','«Me debes…» queda vacío.')]),
           grp('Planes',[

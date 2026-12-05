@@ -5,7 +5,7 @@ const pendingSince=new Map();
   const TABS=[['inicio','🏠','Inicio',['inicio','contador','hoy','aniversario','sanvalentin','cumple','cumpleyo','racha','resumen','insignias','animo','termo','sello','horoscopo','pregunta','profunda','pense','extrano','tablero','noches','undia','mapa','final']],
     ['nosotros','💑','Nosotros',['detalles','cancion','momentos','albumes','polaroid','historia','diario','libro','luna','cielo','constelacion','arbol','sorpresas','capsula']],
     ['cartas','💌','Cartas',['carta','cartames','juntos','abrela','buzon','voz','chat','botella','pizarra','escribir','razones','galleta','medidor','abrazo','tregua']],
-    ['juegos','🎮','Juegos',['probable','fotoreto','elige','debo','corazones','rasca','vales','memorama','rompecabezas','adivina','ruleta','comida']],
+    ['juegos','🎮','Juegos',['probable','fotoreto','elige','debo','rasca','vales','memorama','rompecabezas','adivina','ruleta','comida']],
     ['planes','📝','Planes',['planes','calendario','viene','promesa','lista','bingo','aprender','pelis','recetas','reto','deseos']],
     ['avisos','🔔','Avisos',['misavisos']]];
   const nav=document.querySelector('nav'); nav.innerHTML=''; nav.classList.add('tabbar');
@@ -20,7 +20,7 @@ const pendingSince=new Map();
   const GRP={inicio:[['hoy','Hoy'],['logros','Logros',['racha','resumen','insignias','mapa']]],
     nosotros:[['rec','Recuerdos',['momentos','albumes','polaroid','historia','diario','libro']],['det','Detalles',['detalles','cancion']],['esp','Especiales',['luna','cielo','constelacion','arbol','sorpresas','capsula']]],
     cartas:[['leer','Leer',['carta','cartames','juntos','abrela','escribir','razones','galleta','medidor']],['escr','Escribir',['botella','pizarra']],['msj','Mensajes',['buzon','voz','tregua','abrazo']],['chat','Chat',['chat']]],
-    juegos:[['dia','Diarios',['probable','fotoreto','elige','corazones']],['jugar','Jugar',['memorama','rompecabezas','adivina','ruleta','comida']],['prem','Premios',['rasca','vales','debo']]],
+    juegos:[['dia','Diarios',['probable','fotoreto','elige']],['jugar','Jugar',['memorama','rompecabezas','adivina','ruleta','comida']],['prem','Premios',['rasca','vales','debo']]],
     planes:[['pl','Planes',['planes','calendario','viene','promesa','lista','bingo']],['ideas','Ideas',['aprender','pelis','recetas','reto','deseos']]]};
   Object.entries(GRP).forEach(([t,gs])=>{const def=gs.find(g=>!g[2])||gs[0];document.querySelectorAll('main section').forEach(s=>{if(s.dataset.tab!==t)return;const g=gs.find(g=>g[2]&&g[2].includes(s.id));s.dataset.grp=(g||def)[0]})});
   const curG={}; try{Object.assign(curG,JSON.parse(sessionStorage.getItem('grp')||'{}'))}catch(e){}

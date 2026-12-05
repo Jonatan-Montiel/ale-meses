@@ -389,19 +389,28 @@ let indexChat=()=>[];
     dirtyMonths.delete(m);writing=true;s.failed=false;statusLine();
     let sent;
     try{
-      let checkedAndroid=false;
+      let checkedAndroid=[];
       const result=await GG.update(file(m),remote=>{
-        const replies=normalize(remote?.m).filter(x=>x.id.startsWith('android:'));
-        for(const x of replies){
+        const messages=normalize(remote?.m), replies=messages.filter(x=>x.id.startsWith('android:'));
+        checkedAndroid=replies.filter(x=>{
           const pending=s.pending.get(x.id), local=s.items.find(item=>item.id===x.id);
-          if(pending&&!pending.seen&&local&&local.u===local.a&&local.u<=x.u){s.pending.delete(x.id);checkedAndroid=true}
-        }
+          return pending&&sent?.get(x.id)!==pending&&!pending.seen&&local&&local.u===local.a&&local.u<=x.u;
+        }).map(x=>[x.id,s.pending.get(x.id)]);
         sent=new Map(s.pending);
+        for(const [id] of checkedAndroid)sent.delete(id);
         if(!sent.size){s.items=merge(s.items,replies);return;}
         if([...sent.values()].some(p=>p.seen))lastSeenWrite=Date.now();
-        return {m:merge(s.items,normalize(remote?.m))};
+        // Conserva lo leído si otra escritura lo desplaza antes del siguiente intento.
+        s.items=merge(s.items,messages);
+        return {m:s.items};
+      },(written,remote)=>{
+        const messages=normalize(remote?.m);
+        if(GG.contains(written.m,messages,(x,y)=>['yo','ella'].every(w=>(y.vi?.[w]||0)>=(x.vi?.[w]||0))))return true;
+        s.items=merge(s.items,messages);
+        return false;
       });
       s.items=merge(normalize(result?.m),s.items);
+      for(const [id,p] of checkedAndroid)if(s.pending.get(id)===p)s.pending.delete(id);
       const notices=[];
       for(const [id,p] of sent){
         const current=s.pending.get(id);
@@ -410,7 +419,7 @@ let indexChat=()=>[];
         if(p.notice&&s.items.find(x=>x.id===id&&!x.x))notices.push(p.notice);
       }
       available.add(m);GG.ok(pendingKey(m));keep(m);
-      if(checkedAndroid||[...sent.keys()].some(id=>id.startsWith('android:')))importAndroidChatReplies(m);
+      if(checkedAndroid.length||[...sent.keys()].some(id=>id.startsWith('android:')))importAndroidChatReplies(m);
       if(notices.length)try{avisar(`💬 ${VIEWER()==='yo'?C.yo:C.ella} te escribió en el chat`,'chat')}catch(e){}
       if(s.pending.size)queue(m);
     }catch(e){

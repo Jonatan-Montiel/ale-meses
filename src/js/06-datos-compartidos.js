@@ -7,12 +7,12 @@ const GG=(()=>{
   /* errores con status; solo 401 (y 403 cuyo mensaje indique credenciales malas) avisan (evento 'ggauth'); cualquier otro 403 (límite de uso, abuso) no */
   const rateLim=r=>{try{return r.headers.get('x-ratelimit-remaining')==='0'||!!r.headers.get('retry-after')}catch(e){return false}};
   const BADCRED=/bad credentials|requires authentication|must authenticate|token (is )?(invalid|expired|revoked)|invalid token|resource not accessible/i;
-  const ERR=r=>{const e=new Error(r.status);e.status=r.status;e.auth=r.status===401;
+  const ERR=async r=>{const e=new Error(r.status);e.status=r.status;e.auth=r.status===401;
+    if(r.status===403&&!rateLim(r))try{e.auth=BADCRED.test(await r.clone().text())}catch(_){}
     if(e.auth)window.dispatchEvent(new Event('ggauth'));
-    else if(r.status===403&&!rateLim(r)){try{r.clone().text().then(t=>{if(BADCRED.test(t))window.dispatchEvent(new Event('ggauth'))}).catch(()=>{})}catch(_){}}
     return e};
   function doFetch(){
-    return fetch(`https://api.github.com/gists/${K.gist}?t=${Date.now()}`,{headers:H(),cache:'no-store'}).then(r=>{if(!r.ok)throw ERR(r);return r.json()})
+    return fetch(`https://api.github.com/gists/${K.gist}?t=${Date.now()}`,{headers:H(),cache:'no-store'}).then(async r=>{if(!r.ok)throw await ERR(r);return r.json()})
       .then(j=>{gc=j;ga=Date.now();return j});
   }
   /* force: si hay una petición en vuelo (puede traer datos viejos) se espera a que termine y se pide una nueva */
@@ -26,23 +26,29 @@ const GG=(()=>{
   async function text(f){if(!f)return null;if(f.truncated&&f.raw_url)return await (await fetch(f.raw_url)).text();return f.content}
   const dec=async t=>JSON.parse(new TextDecoder().decode(await decBuf(unb64(t).buffer)));
   async function pull(name,force){const g=await gist(force);const t=await text((g.files||{})[name]);if(!t)return null;return dec(t)}
-  async function patch(name,obj){
-    const enc=await encBuf(new TextEncoder().encode(JSON.stringify(obj)));
+  async function patch(name,json){
+    const enc=await encBuf(new TextEncoder().encode(json));
     const hd=Object.assign({'Content-Type':'application/json'},H());
     const r=await fetch(`https://api.github.com/gists/${K.gist}`,{method:'PATCH',headers:hd,body:JSON.stringify({files:{[name]:{content:b64(enc)}}})});
-    gc=null; if(!r.ok)throw ERR(r); return r;
+    gc=null; if(!r.ok)throw await ERR(r); return r;
   }
-  async function push(name,obj){ if(PV_MODE)return; await patch(name,obj) }
+  async function push(name,obj){ if(PV_MODE)return; await patch(name,JSON.stringify(obj)) }
   /* leer-mezclar-escribir: GET fresco justo antes de escribir; fn(remoto|null) devuelve lo que se escribe o undefined si ya está guardado. */
-  async function update(name,fn){
+  async function update(name,fn,verify){
     if(PV_MODE)return;
     const PK='gg-pend:'+name; try{localStorage.setItem(PK,'1')}catch(_){}
-    const g=await gist(true);
-    const t=await text((g.files||{})[name]);
-    const obj=fn(t?await dec(t):null);
-    if(obj!==undefined)await patch(name,obj);
-    try{localStorage.removeItem(PK)}catch(_){}
-    return obj;
+    for(let attempt=0;;attempt++){
+      if(verify&&authDead)throw new Error('Credenciales inválidas');
+      const obj=fn(await pull(name,true));
+      const json=obj===undefined?undefined:JSON.stringify(obj);
+      if(json!==undefined)await patch(name,json);
+      if(json===undefined||!verify||verify(JSON.parse(json),await pull(name,true))){
+        try{localStorage.removeItem(PK)}catch(_){}
+        return obj;
+      }
+      if(attempt>=2)throw new Error('No se pudo confirmar el guardado');
+      await new Promise(resolve=>setTimeout(resolve,1000+Math.random()*2000));
+    }
   }
   /* ¿quedó un guardado sin confirmar de este archivo? si sí, se reintenta al abrir (ms de espera) */
   const pending=(name,fn,ms)=>{let p=false;try{p=localStorage.getItem('gg-pend:'+name)==='1'}catch(_){}if(p&&on&&!PV_MODE)setTimeout(fn,ms||1500)};
@@ -58,6 +64,13 @@ const GG=(()=>{
   window.addEventListener('online',()=>{Object.keys(RN).forEach(k=>RN[k]=0)});
   document.addEventListener('visibilitychange',()=>{if(document.hidden||authDead)return;const p=Object.assign({},RP);Object.keys(p).forEach(k=>{delete RP[k];p[k]()})});
   const merge=(a,b)=>{const m={};[...(a||[]),...(b||[])].forEach(x=>{if(x&&x.id&&(!m[x.id]||(x.u||0)>(m[x.id].u||0)))m[x.id]=x});return Object.values(m)};
+  function contains(written,remote,extra=()=>true){
+    const byId=new Map(merge([],remote).map(x=>[x.id,x]));
+    return written.every(x=>{
+      const found=byId.get(x.id);
+      return found&&(found.u||0)>=(x.u||0)&&extra(x,found);
+    });
+  }
   const shrink=(file,max=1200)=>jpegFoto(file,Math.min(max,1600));
   const PC=lruBlobs(), attachmentTexts=new Map();
   function cachePhoto(id,blob){
@@ -95,7 +108,7 @@ const GG=(()=>{
   async function media(id,type){
     if(PC.has(id))return PC.get(id);
     const r=await fetch(`https://api.github.com/gists/${id}`,{headers:H(),cache:'no-store'});
-    if(!r.ok)throw ERR(r);
+    if(!r.ok)throw await ERR(r);
     const files=(await r.json()).files||{}, parts=[];
     for(let i=1;;i++){
       const f=files[i===1?'f.bin':'f-'+i+'.bin'];
@@ -108,6 +121,6 @@ const GG=(()=>{
   }
   const removePhoto=id=>PV_MODE?Promise.resolve():fetch(`https://api.github.com/gists/${id}`,{method:'DELETE',headers:H()});
   const files=async()=>Object.keys((await gist()).files||{});
-  return window.__GG={on,files,pull,push,update,pending,retry,ok,merge,shrink,newPhoto,removePhoto,photo,media,
+  return window.__GG={on,files,pull,push,update,pending,retry,ok,merge,contains,shrink,newPhoto,removePhoto,photo,media,
     cachedPhoto:id=>PC.get(id),attachmentText:url=>attachmentTexts.get(url)};
 })();

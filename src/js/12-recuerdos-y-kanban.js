@@ -94,7 +94,11 @@ function makeBoard(B){
   let timer=null, busy=false, again=false;
   async function sync(){
     if(!remote)return; if(busy){again=true;return} busy=true; say(navigator.onLine===false?PENDIENTE_SIN_RED:'Guardando…');
-    try{await GG.update(FILE,r=>{cards=merge(cards,(r&&r.cards)||[]);return {cards}});GG.ok('kb:'+FILE);keep();render();say('Guardado. '+C.yo+' también lo ve')}
+    try{
+      await GG.update(FILE,r=>{cards=merge(cards,r?.cards||[]);return {cards}},
+        (written,remote)=>GG.contains(written.cards,remote?.cards));
+      GG.ok('kb:'+FILE);keep();render();say('Guardado. '+C.yo+' también lo ve');
+    }
     catch(e){say(navigator.onLine===false?PENDIENTE_SIN_RED:'No se pudo guardar ahorita, lo intento de nuevo en un momento');GG.retry('kb:'+FILE,sync)}
     busy=false; if(again){again=false;sync()}
   }

@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8f9SiC2kE2ZLwaXlS/MFyqWtGNmnnC1waR1cmCEZ5O8=' 'sha256-JdpXR5OpVfgv9cUyOiw4d4fCWcMabvTEXu8p+GDOz1I='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8f9SiC2kE2ZLwaXlS/MFyqWtGNmnnC1waR1cmCEZ5O8=' 'sha256-ND6cwWuxSxyFrrNrJSKN3hYGeYYUTlZ4JcQfqG8zXZ4='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -884,13 +884,6 @@
   .sl-g .d.today{outline:2px solid var(--acento)}
   .sl-leg{text-align:center;font-size:11.5px;opacity:.65;margin-top:8px}
   main section{position:relative}
-  .hh{position:absolute;z-index:3;width:34px;height:34px;border:0;background:none;font-size:19px;opacity:.55;cursor:pointer;padding:0;animation:hhB 2.6s ease-in-out infinite}
-  .hh:active{transform:scale(1.4)}
-  @keyframes hhB{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
-  .hh-p{text-align:center}
-  .hh-n{font:800 34px var(--f-body);margin:4px 0}
-  .hh-dots{display:flex;justify-content:center;gap:6px;margin:8px 0 12px;font-size:22px}
-  .hh-prize{background:var(--superficie-2);border:1px solid var(--borde);border-radius:var(--radio-tarjeta);padding:12px;margin-top:10px}
   .dw-wrap{background:var(--superficie);border-radius:var(--radio-tarjeta);overflow:hidden;box-shadow:none;touch-action:none}
   .dw-wrap canvas{display:block;width:100%;aspect-ratio:1;touch-action:none}
   .dw-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin:12px 0}
@@ -1155,7 +1148,7 @@
   /* Pestañas */
   html.lite *,html.lite *::before,html.lite *::after{}
   html.lite .subtabs.sc{background:color-mix(in srgb,var(--fondo) 92%,transparent)}
-  html.lite .pr-dot,html.lite .bell.has,html.lite .rch-fire,html.lite .hh{animation:none!important}
+  html.lite .pr-dot,html.lite .bell.has,html.lite .rch-fire{animation:none!important}
   html.lite #hearts .fh{will-change:transform}
   .ver-chk{margin-top:8px;justify-self:start;border:0;border-radius:var(--radio-chip);padding:8px 14px;background:var(--acento-fondo);color:var(--acento-texto);font:800 13px var(--f-body);cursor:pointer}.ver-msg{font-size:12.5px}.ver-last{font-size:11.5px;opacity:.65;margin-top:2px;word-break:break-word}.ver-ask{margin-top:8px;justify-self:start;border:1.5px solid var(--acento);border-radius:var(--radio-chip);padding:7px 13px;background:transparent;color:var(--acento);font:800 13px var(--f-body);cursor:pointer}
   .th-box .ver-w{margin-top:10px}.th-box .ver{background:var(--superficie-2)!important;border:0;color:var(--texto)}.th-box .ver a{color:var(--acento)}
@@ -2719,13 +2712,6 @@ const temaMotor=(()=>{
     <div class="db-cols"><div class="db-col" id="dbA"></div><div class="db-col" id="dbB"></div></div>
   </section>
 
-  <!-- CORAZONES ESCONDIDOS -->
-  <section id="corazones">
-    <h2>Corazones escondidos</h2>
-    <div class="sub">búscalos por toda la app</div>
-    <div id="hhBox"></div>
-  </section>
-
   <!-- RETO DE FOTOS -->
   <section id="fotoreto">
     <h2>Reto de fotos</h2>
@@ -3439,12 +3425,12 @@ const GG=(()=>{
   /* errores con status; solo 401 (y 403 cuyo mensaje indique credenciales malas) avisan (evento 'ggauth'); cualquier otro 403 (límite de uso, abuso) no */
   const rateLim=r=>{try{return r.headers.get('x-ratelimit-remaining')==='0'||!!r.headers.get('retry-after')}catch(e){return false}};
   const BADCRED=/bad credentials|requires authentication|must authenticate|token (is )?(invalid|expired|revoked)|invalid token|resource not accessible/i;
-  const ERR=r=>{const e=new Error(r.status);e.status=r.status;e.auth=r.status===401;
+  const ERR=async r=>{const e=new Error(r.status);e.status=r.status;e.auth=r.status===401;
+    if(r.status===403&&!rateLim(r))try{e.auth=BADCRED.test(await r.clone().text())}catch(_){}
     if(e.auth)window.dispatchEvent(new Event('ggauth'));
-    else if(r.status===403&&!rateLim(r)){try{r.clone().text().then(t=>{if(BADCRED.test(t))window.dispatchEvent(new Event('ggauth'))}).catch(()=>{})}catch(_){}}
     return e};
   function doFetch(){
-    return fetch(`https://api.github.com/gists/${K.gist}?t=${Date.now()}`,{headers:H(),cache:'no-store'}).then(r=>{if(!r.ok)throw ERR(r);return r.json()})
+    return fetch(`https://api.github.com/gists/${K.gist}?t=${Date.now()}`,{headers:H(),cache:'no-store'}).then(async r=>{if(!r.ok)throw await ERR(r);return r.json()})
       .then(j=>{gc=j;ga=Date.now();return j});
   }
   /* force: si hay una petición en vuelo (puede traer datos viejos) se espera a que termine y se pide una nueva */
@@ -3458,23 +3444,29 @@ const GG=(()=>{
   async function text(f){if(!f)return null;if(f.truncated&&f.raw_url)return await (await fetch(f.raw_url)).text();return f.content}
   const dec=async t=>JSON.parse(new TextDecoder().decode(await decBuf(unb64(t).buffer)));
   async function pull(name,force){const g=await gist(force);const t=await text((g.files||{})[name]);if(!t)return null;return dec(t)}
-  async function patch(name,obj){
-    const enc=await encBuf(new TextEncoder().encode(JSON.stringify(obj)));
+  async function patch(name,json){
+    const enc=await encBuf(new TextEncoder().encode(json));
     const hd=Object.assign({'Content-Type':'application/json'},H());
     const r=await fetch(`https://api.github.com/gists/${K.gist}`,{method:'PATCH',headers:hd,body:JSON.stringify({files:{[name]:{content:b64(enc)}}})});
-    gc=null; if(!r.ok)throw ERR(r); return r;
+    gc=null; if(!r.ok)throw await ERR(r); return r;
   }
-  async function push(name,obj){ if(PV_MODE)return; await patch(name,obj) }
+  async function push(name,obj){ if(PV_MODE)return; await patch(name,JSON.stringify(obj)) }
   /* leer-mezclar-escribir: GET fresco justo antes de escribir; fn(remoto|null) devuelve lo que se escribe o undefined si ya está guardado. */
-  async function update(name,fn){
+  async function update(name,fn,verify){
     if(PV_MODE)return;
     const PK='gg-pend:'+name; try{localStorage.setItem(PK,'1')}catch(_){}
-    const g=await gist(true);
-    const t=await text((g.files||{})[name]);
-    const obj=fn(t?await dec(t):null);
-    if(obj!==undefined)await patch(name,obj);
-    try{localStorage.removeItem(PK)}catch(_){}
-    return obj;
+    for(let attempt=0;;attempt++){
+      if(verify&&authDead)throw new Error('Credenciales inválidas');
+      const obj=fn(await pull(name,true));
+      const json=obj===undefined?undefined:JSON.stringify(obj);
+      if(json!==undefined)await patch(name,json);
+      if(json===undefined||!verify||verify(JSON.parse(json),await pull(name,true))){
+        try{localStorage.removeItem(PK)}catch(_){}
+        return obj;
+      }
+      if(attempt>=2)throw new Error('No se pudo confirmar el guardado');
+      await new Promise(resolve=>setTimeout(resolve,1000+Math.random()*2000));
+    }
   }
   /* ¿quedó un guardado sin confirmar de este archivo? si sí, se reintenta al abrir (ms de espera) */
   const pending=(name,fn,ms)=>{let p=false;try{p=localStorage.getItem('gg-pend:'+name)==='1'}catch(_){}if(p&&on&&!PV_MODE)setTimeout(fn,ms||1500)};
@@ -3490,6 +3482,13 @@ const GG=(()=>{
   window.addEventListener('online',()=>{Object.keys(RN).forEach(k=>RN[k]=0)});
   document.addEventListener('visibilitychange',()=>{if(document.hidden||authDead)return;const p=Object.assign({},RP);Object.keys(p).forEach(k=>{delete RP[k];p[k]()})});
   const merge=(a,b)=>{const m={};[...(a||[]),...(b||[])].forEach(x=>{if(x&&x.id&&(!m[x.id]||(x.u||0)>(m[x.id].u||0)))m[x.id]=x});return Object.values(m)};
+  function contains(written,remote,extra=()=>true){
+    const byId=new Map(merge([],remote).map(x=>[x.id,x]));
+    return written.every(x=>{
+      const found=byId.get(x.id);
+      return found&&(found.u||0)>=(x.u||0)&&extra(x,found);
+    });
+  }
   const shrink=(file,max=1200)=>jpegFoto(file,Math.min(max,1600));
   const PC=lruBlobs(), attachmentTexts=new Map();
   function cachePhoto(id,blob){
@@ -3527,7 +3526,7 @@ const GG=(()=>{
   async function media(id,type){
     if(PC.has(id))return PC.get(id);
     const r=await fetch(`https://api.github.com/gists/${id}`,{headers:H(),cache:'no-store'});
-    if(!r.ok)throw ERR(r);
+    if(!r.ok)throw await ERR(r);
     const files=(await r.json()).files||{}, parts=[];
     for(let i=1;;i++){
       const f=files[i===1?'f.bin':'f-'+i+'.bin'];
@@ -3540,7 +3539,7 @@ const GG=(()=>{
   }
   const removePhoto=id=>PV_MODE?Promise.resolve():fetch(`https://api.github.com/gists/${id}`,{method:'DELETE',headers:H()});
   const files=async()=>Object.keys((await gist()).files||{});
-  return window.__GG={on,files,pull,push,update,pending,retry,ok,merge,shrink,newPhoto,removePhoto,photo,media,
+  return window.__GG={on,files,pull,push,update,pending,retry,ok,merge,contains,shrink,newPhoto,removePhoto,photo,media,
     cachedPhoto:id=>PC.get(id),attachmentText:url=>attachmentTexts.get(url)};
 })();
 /* ---- Juegos de una sola vez (rasca y gana, ruleta): se guardan y se sincronizan ---- */
@@ -3573,13 +3572,13 @@ const AV_TITULOS_ROMANTICOS=Object.fromEntries(AV_ROMANTICOS);
 const AV_TIPOS=window.AV_TIPOS=[['cancion','Sube una canción'],['chat','Te escribe en el chat'],['vale','Canjea un vale'],['nota','Te deja una notita en el buzón'],['ruleta','Gira la ruleta de citas'],['abrela','Abre una carta «Ábrela cuando…»'],
   ['abrazo','Te manda un abrazo (corazón presionado)'],['rasca','Raspa el rasca y gana'],['plan','Agrega o cumple un plan'],['aprender','Agrega o aprende algo nuevo'],
   ['vernos','Pone la fecha para vernos'],['evento','Agrega algo a «Lo que viene»'],['foto','Sube fotos al carrusel'],['recuerdo','Guarda un recuerdo de algo que hicieron'],['sorpresa','Abre la sorpresa del mes'],
-  ['capsula','Abre la cápsula del tiempo'],['racha','Desbloquea un premio de su racha'],['insignia','Desbloquean una insignia'],['probable','Vota en «¿Quién es más probable?»'],['botella','Encuentra tu mensaje en una botella'],['debo','Anota o paga algo en «Me debes…»'],['dibujo','Te manda un dibujito'],['corazones','Encuentra todos los corazones escondidos'],['fotoreto','Sube su foto del reto de la semana'],['sello','Elige el sello de su día'],['fotocom','Comenta o le da like a una foto'],['detalle','Te deja un detalle (canción, reto, foto o antojo)'],['termo','Te dice cuánto te extraña'],['animo','Dice cómo se siente'],['voz','Te manda un mensaje de voz'],['cartames','Abre la carta del mes'],['comida','Gira la rueda de la comida'],['pregunta','Responde la pregunta del día'],['deseo','Agrega algo a su lista de deseos'],['diario','Guarda un momento en el diario'],['reto','Cumplen el reto de la semana'],['extrano','Te dice que te extraña'],['receta','Agrega una receta'],['adivina','Adivina una foto'],['like','Le da like a tus notitas o audios'],['cumple','Abre su carta de cumpleaños'],['especial','Fechas especiales (San Valentín, aniversario)'],['parajon','Te deja algo en «Para ti» (vales, cartas, rasca…)'],['peli','Agrega, ve o califica una peli o serie'],['secreto','Encuentra el mensaje secreto'],['noches','Te da las buenas noches'],['tregua','Usa el botón de tregua'],['lista','Agrega algo a la lista'],['bingo','Marca una cita del bingo'],['historia','Agrega un momento a nuestra historia'],['entrada','Entra a la app (cada vez que entra)'],...AV_ROMANTICOS];
+  ['capsula','Abre la cápsula del tiempo'],['racha','Desbloquea un premio de su racha'],['insignia','Desbloquean una insignia'],['probable','Vota en «¿Quién es más probable?»'],['botella','Encuentra tu mensaje en una botella'],['debo','Anota o paga algo en «Me debes…»'],['dibujo','Te manda un dibujito'],['fotoreto','Sube su foto del reto de la semana'],['sello','Elige el sello de su día'],['fotocom','Comenta o le da like a una foto'],['detalle','Te deja un detalle (canción, reto, foto o antojo)'],['termo','Te dice cuánto te extraña'],['animo','Dice cómo se siente'],['voz','Te manda un mensaje de voz'],['cartames','Abre la carta del mes'],['comida','Gira la rueda de la comida'],['pregunta','Responde la pregunta del día'],['deseo','Agrega algo a su lista de deseos'],['diario','Guarda un momento en el diario'],['reto','Cumplen el reto de la semana'],['extrano','Te dice que te extraña'],['receta','Agrega una receta'],['adivina','Adivina una foto'],['like','Le da like a tus notitas o audios'],['cumple','Abre su carta de cumpleaños'],['especial','Fechas especiales (San Valentín, aniversario)'],['parajon','Te deja algo en «Para ti» (vales, cartas, rasca…)'],['peli','Agrega, ve o califica una peli o serie'],['secreto','Encuentra el mensaje secreto'],['noches','Te da las buenas noches'],['tregua','Usa el botón de tregua'],['lista','Agrega algo a la lista'],['bingo','Marca una cita del bingo'],['historia','Agrega un momento a nuestra historia'],['entrada','Entra a la app (cada vez que entra)'],...AV_ROMANTICOS];
 const AV_OFF_DEF=window.AV_OFF_DEF={};
 const avOn=t=>{const off=Object.assign({},AV_OFF_DEF,(AV.off||{}));if(t==='nota'&&AV.notas===false)return false;return !off[t]};
 /* sección de cada tipo de aviso: si quien recibe no ve ninguna (C.ocultas: 'ella' = oculta para Ale, 'dos' = para los dos), no se le manda notificación */
 const AV_SEC=window.AV_SEC={juntos:['juntos'],promesa:['promesa'],pense:['pense'],profunda:['profunda'],cancion:['cancion'],chat:['chat'],nota:['buzon'],voz:['voz'],like:['buzon','voz'],extrano:['extrano'],pregunta:['pregunta'],animo:['animo'],diario:['diario'],
   plan:['planes'],aprender:['aprender'],peli:['pelis'],vernos:['contador'],evento:['viene'],deseo:['deseos'],receta:['recetas'],reto:['reto'],insignia:['insignias'],probable:['probable'],botella:['botella'],
-  debo:['debo'],dibujo:['pizarra'],corazones:['corazones'],fotoreto:['fotoreto'],sello:['sello'],fotocom:['momentos','albumes'],detalle:['detalles'],termo:['termo'],
+  debo:['debo'],dibujo:['pizarra'],fotoreto:['fotoreto'],sello:['sello'],fotocom:['momentos','albumes'],detalle:['detalles'],termo:['termo'],
   foto:['momentos','albumes','polaroid'],recuerdo:['momentos','albumes','diario','planes'],parajon:['vales','rasca','carta','cartames','abrela','razones','galleta','sorpresas','capsula'],
   zumbido:['buzon'],noches:['noches'],tregua:['tregua'],lista:['lista'],bingo:['bingo'],historia:['historia'],racha:['racha'],abrazo:['abrazo'],cartames:['cartames'],comida:['comida'],
   adivina:['adivina'],especial:['sanvalentin','aniversario'],vale:['vales'],ruleta:['ruleta'],abrela:['abrela'],rasca:['rasca'],sorpresa:['sorpresas'],capsula:['capsula']};
@@ -3698,7 +3697,7 @@ function avisarElla(txt,tipo,directo=false,prefs=ELLA_PREF){
   let m=directo?txt:txt.split(C.ella+' ').join(C.yo+' ');
   if(tipo==='pregunta')m='💭 '+C.yo+' ya contestó la pregunta del día. Contesta para ver su respuesta';
   if(tipo!=='entrada'||prefs.ok(tipo))ACT_LOG(m,tipo,'yo');
-  const title=AV_TITULOS_ROMANTICOS[tipo]||({entrada:C.yo+' está en la app',vernos:'Para vernos',cancion:'Nuestras canciones',chat:'Nuestro chat',zumbido:'¡Zumbido!',noches:'Buenas noches',tregua:'Botón de tregua',lista:'Nuestra lista',bingo:'Bingo de citas',historia:'Nuestra historia',botella:'Mensaje en una botella',debo:'Me debes…',dibujo:'Un dibujito',corazones:'Corazones escondidos',insignia:'¡Nueva insignia!',fotoreto:'Reto de fotos',sello:'El sello del día',probable:'¿Quién es más probable?',fotocom:'Nuestras fotos',detalle:'Un detalle de '+C.yo,termo:'¿Cuánto te extraña '+C.yo+'?',nota:'Notita de '+C.yo,voz:'Mensaje de voz de '+C.yo,pregunta:'Pregunta del día',animo:'¿Cómo se siente '+C.yo+'?',cartames:'Carta del mes',plan:'Nuestros planes',aprender:'Cosas que aprender',peli:'Pelis y series',evento:'Lo que viene',foto:'Fotos nuevas',recuerdo:'Un recuerdo nuevo',abrazo:'Un abrazo de '+C.yo,deseo:'Lista de deseos',diario:'Nuestro diario',reto:'Reto de la semana',extrano:''+C.yo+' te extraña',receta:'Nuestro recetario',adivina:'Adivina la foto',like:'A '+C.yo+' le gustó',parajon:''+C.yo}[tipo])||''+C.yo;
+  const title=AV_TITULOS_ROMANTICOS[tipo]||({entrada:C.yo+' está en la app',vernos:'Para vernos',cancion:'Nuestras canciones',chat:'Nuestro chat',zumbido:'¡Zumbido!',noches:'Buenas noches',tregua:'Botón de tregua',lista:'Nuestra lista',bingo:'Bingo de citas',historia:'Nuestra historia',botella:'Mensaje en una botella',debo:'Me debes…',dibujo:'Un dibujito',insignia:'¡Nueva insignia!',fotoreto:'Reto de fotos',sello:'El sello del día',probable:'¿Quién es más probable?',fotocom:'Nuestras fotos',detalle:'Un detalle de '+C.yo,termo:'¿Cuánto te extraña '+C.yo+'?',nota:'Notita de '+C.yo,voz:'Mensaje de voz de '+C.yo,pregunta:'Pregunta del día',animo:'¿Cómo se siente '+C.yo+'?',cartames:'Carta del mes',plan:'Nuestros planes',aprender:'Cosas que aprender',peli:'Pelis y series',evento:'Lo que viene',foto:'Fotos nuevas',recuerdo:'Un recuerdo nuevo',abrazo:'Un abrazo de '+C.yo,deseo:'Lista de deseos',diario:'Nuestro diario',reto:'Reto de la semana',extrano:''+C.yo+' te extraña',receta:'Nuestro recetario',adivina:'Adivina la foto',like:'A '+C.yo+' le gustó',parajon:''+C.yo}[tipo])||''+C.yo;
   return enviarAvisoElla(tipo,{topic:AV.ntfyElla,title,message:m,tags:['love_letter'],priority:4,
     click:location.origin+location.pathname+'?ir='+encodeURIComponent(tipo||'')},{prefs})?.catch(()=>{});
 }
@@ -3714,7 +3713,7 @@ function avisar(txt,tipo,destino){
   try{const k='av-last-'+tipo,l=+(localStorage.getItem(k)||AV_LAST[tipo]||0);if(gap&&Date.now()-l<gap)return;AV_LAST[tipo]=Date.now();localStorage.setItem(k,String(Date.now()))}catch(e){}
   const quien=soyYo?C.yo:C.ella;
   if(soyYo){ txt=txt.split(C.ella+' ').join(C.yo+' ').replace(/ te (dejó|mandó)/,' le $1'); }
-  const title=AV_TITULOS_ROMANTICOS[tipo]||({vernos:'Para vernos',cancion:'Nuestras canciones',chat:'Nuestro chat',zumbido:'¡Zumbido!',noches:'Buenas noches',tregua:'Botón de tregua',lista:'Nuestra lista',bingo:'Bingo de citas',historia:'Nuestra historia',botella:'Mensaje en una botella',debo:'Me debes…',dibujo:'Un dibujito',corazones:'Corazones escondidos',insignia:'¡Nueva insignia!',fotoreto:'Reto de fotos',sello:'El sello del día',probable:'¿Quién es más probable?',fotocom:'Nuestras fotos',detalle:'Un detalle para ti',termo:'¿Cuánto te extraña?',vale:'Vale canjeado',nota:'Notita de '+quien,ruleta:'Ruleta de citas',abrela:'Abrió una carta',abrazo:'Un abrazo',rasca:'Rasca y gana',plan:'Nuestros planes',aprender:'Cosas que aprender',evento:'Lo que viene',foto:'Fotos nuevas',recuerdo:'Un recuerdo nuevo',sorpresa:'Sorpresa del mes',capsula:'Cápsula del tiempo',secreto:'Mensaje secreto',racha:'Racha de visitas',animo:'¿Cómo se siente?',voz:'Mensaje de voz',cartames:'Carta del mes',comida:'¿Qué comemos?',especial:'Fecha especial',parajon:'Para '+C.yo,extrano:'Te extraña',receta:'Nuestro recetario',adivina:'Adivina la foto',like:'Le gustó',cumple:'Cumpleaños',pregunta:'Pregunta del día',deseo:'Lista de deseos',diario:'Nuestro diario',reto:'Reto de la semana',peli:'Pelis y series',entrada:''+quien+' está en la app'}[tipo]||''+quien); const title2=title.includes(quien)?title:title+' ('+quien+')';
+  const title=AV_TITULOS_ROMANTICOS[tipo]||({vernos:'Para vernos',cancion:'Nuestras canciones',chat:'Nuestro chat',zumbido:'¡Zumbido!',noches:'Buenas noches',tregua:'Botón de tregua',lista:'Nuestra lista',bingo:'Bingo de citas',historia:'Nuestra historia',botella:'Mensaje en una botella',debo:'Me debes…',dibujo:'Un dibujito',insignia:'¡Nueva insignia!',fotoreto:'Reto de fotos',sello:'El sello del día',probable:'¿Quién es más probable?',fotocom:'Nuestras fotos',detalle:'Un detalle para ti',termo:'¿Cuánto te extraña?',vale:'Vale canjeado',nota:'Notita de '+quien,ruleta:'Ruleta de citas',abrela:'Abrió una carta',abrazo:'Un abrazo',rasca:'Rasca y gana',plan:'Nuestros planes',aprender:'Cosas que aprender',evento:'Lo que viene',foto:'Fotos nuevas',recuerdo:'Un recuerdo nuevo',sorpresa:'Sorpresa del mes',capsula:'Cápsula del tiempo',secreto:'Mensaje secreto',racha:'Racha de visitas',animo:'¿Cómo se siente?',voz:'Mensaje de voz',cartames:'Carta del mes',comida:'¿Qué comemos?',especial:'Fecha especial',parajon:'Para '+C.yo,extrano:'Te extraña',receta:'Nuestro recetario',adivina:'Adivina la foto',like:'Le gustó',cumple:'Cumpleaños',pregunta:'Pregunta del día',deseo:'Lista de deseos',diario:'Nuestro diario',reto:'Reto de la semana',peli:'Pelis y series',entrada:''+quien+' está en la app'}[tipo]||''+quien); const title2=title.includes(quien)?title:title+' ('+quien+')';
   const go=()=>NTFY({topic:AV.ntfy.trim(),title:title2,message:txt,tags:['heart'],priority:4,click:location.origin+location.pathname+'?ir='+encodeURIComponent(tipo||'')});
   return (tipo==='extrano'?extranoEnvio('yo',go):go()).catch(()=>{});
 }
@@ -3809,25 +3808,35 @@ function SHARED(file,field,LK,max,onChange,{readOnly=false,retain=null,encrypted
   }
   prune();
   let busy=false,again=false;
-  const afterAdd=new Map();
+  /* added/seen sobreviven entre intentos: si el PATCH se aceptó pero falló la verificación, el aviso no se pierde */
+  const afterAdd=new Map(), added=new Set(), seen=new Set();
   let sync=async function(){ if(!GG.on)return; if(busy){again=true;return} busy=true;
     try{
-      let remote=[], submitted=[], added=new Set();
+      let remote=[], submitted=[];
       await GG.update(file,r=>{
         remote=(r||{})[field]||[];
         L=GG.merge(L,remote);keep();
         if(afterAdd.size){
+          const localIds=new Set(L.map(x=>x.id)), remoteIds=new Set(remote.map(x=>x.id));
           submitted=[...afterAdd.keys()];
-          added=new Set(L.map(x=>x.id));
-          for(const x of remote)added.delete(x.id);
+          for(const id of submitted){
+            if(!localIds.has(id))added.delete(id);
+            else if(!seen.has(id)&&!remoteIds.has(id))added.add(id);
+            seen.add(id);
+          }
         }
         return {[field]:L};
+      },(written,confirmed)=>{
+        if(GG.contains(written[field],confirmed?.[field]))return true;
+        L=GG.merge(L,confirmed?.[field]);keep();
+        return false;
       });
-      GG.ok('sh:'+file); try{localStorage.removeItem(LK+'-pend')}catch(_){}
+      GG.ok('sh:'+file); if(!again)try{localStorage.removeItem(LK+'-pend')}catch(_){}
       for(const id of submitted){
         const fn=afterAdd.get(id);
-        afterAdd.delete(id);
-        if(fn&&added.has(id)){try{fn(remote)}catch(e){}}
+        afterAdd.delete(id);seen.delete(id);
+        if(!fn||!added.delete(id))continue;
+        try{fn(remote.filter(x=>x.id!==id))}catch(e){}
       }
       onChange();
     }catch(e){GG.retry('sh:'+file,()=>sync())}
@@ -4997,7 +5006,11 @@ function makeBoard(B){
   let timer=null, busy=false, again=false;
   async function sync(){
     if(!remote)return; if(busy){again=true;return} busy=true; say(navigator.onLine===false?PENDIENTE_SIN_RED:'Guardando…');
-    try{await GG.update(FILE,r=>{cards=merge(cards,(r&&r.cards)||[]);return {cards}});GG.ok('kb:'+FILE);keep();render();say('Guardado. '+C.yo+' también lo ve')}
+    try{
+      await GG.update(FILE,r=>{cards=merge(cards,r?.cards||[]);return {cards}},
+        (written,remote)=>GG.contains(written.cards,remote?.cards));
+      GG.ok('kb:'+FILE);keep();render();say('Guardado. '+C.yo+' también lo ve');
+    }
     catch(e){say(navigator.onLine===false?PENDIENTE_SIN_RED:'No se pudo guardar ahorita, lo intento de nuevo en un momento');GG.retry('kb:'+FILE,sync)}
     busy=false; if(again){again=false;sync()}
   }
@@ -5699,10 +5712,18 @@ let indexNotes=()=>[];
     const q=document.createElement('div'); q.textContent='¿Quién escribe desde este celular?'; who.append(q);
     [['ella',C.ella],['yo',C.yo]].forEach(([w,n])=>{const b=document.createElement('button');b.textContent='Soy '+n;b.onclick=()=>{try{localStorage.setItem('yo-soy',w)}catch(e){}window.dispatchEvent(new Event('viewerchange'));who.hidden=true;render();cb&&cb()};who.append(b)});
   }
-  let timer=null;
-  async function sync(){ if(!GG.on)return; st.textContent='Enviando…';
-    try{await GG.update('notas.bin',r=>{notes=GG.merge(notes,r&&r.n);return {n:notes}}); GG.ok('notas'); keep(); render(); st.textContent='Enviada'}
-    catch(e){st.textContent='No se pudo enviar ahorita, lo intento de nuevo en un momento';GG.retry('notas',sync)} }
+  let timer=null, busy=false, again=false;
+  async function sync(){
+    if(!GG.on||PV_MODE)return;
+    if(busy){again=true;return}
+    busy=true;st.textContent='Enviando…';
+    try{
+      await GG.update('notas.bin',r=>{notes=GG.merge(notes,r?.n);return {n:notes}},
+        (written,remote)=>GG.contains(written.n,remote?.n));
+      GG.ok('notas');keep();render();st.textContent='Enviada';
+    }catch(e){st.textContent='No se pudo enviar ahorita, lo intento de nuevo en un momento';GG.retry('notas',sync)}
+    finally{busy=false;if(again){again=false;sync()}}
+  }
   GG.pending('notas.bin',sync,1800);
   function changed(){keep();render();clearTimeout(timer);timer=setTimeout(sync,500)}
   async function refresh(){ if(!GG.on)return; try{const r=await GG.pull('notas.bin');const b=JSON.stringify(notes);notes=GG.merge(notes,r&&r.n);if(JSON.stringify(notes)!==b){keep();render()}}catch(e){} }
@@ -6412,47 +6433,6 @@ let corazonesGaleria=()=>[];
       const gg=document.createElement('div');gg.className='fr-g';gg.append(card(get(w,me),'Tú',false),card(get(w,oth),nm(oth),false));d.append(gg);L.append(d)});hs.append(L)}
   }
   render(); pollVisible(()=>{if(!busy)render()},60000);
-})();
-
-/* ====== Corazones escondidos (cambian de lugar cada mes) ====== */
-(function(){
-  /* Jon pidió quitar la búsqueda de corazones: se retira la sección y no se esconden corazones */
-  document.getElementById('corazones')?.remove();return;
-  const $=id=>document.getElementById(id), me=VIEWER(), oth=me==='yo'?'ella':'yo', nm=w=>w==='yo'?C.yo:C.ella;
-  const N=Math.max(3,Math.min(12,+C.corazonesN||6)), S=SHARED('corazones.bin','h','corazones-cache',600,render);
-  const ym=()=>{const d=MXD();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
-  let seed=0; const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff};
-  const found=(w,m)=>S.all().filter(x=>!x.x&&x.m===(m||ym())&&x.w===w);
-  const placed=[];
-  function place(){
-    placed.forEach(b=>b.remove()); placed.length=0;
-    const m=ym(); seed=[...(m+me)].reduce((a,c)=>(a*31+c.charCodeAt(0))&0x7fffffff,7);
-    const secs=[...document.querySelectorAll('main section[id]')].filter(s=>!['inicio','corazones','final','misavisos'].includes(s.id)&&!s.hidden);
-    const pool=secs.slice(); const pick=[];
-    for(let i=0;i<N&&pool.length;i++)pick.push(pool.splice(Math.floor(rnd()*pool.length),1)[0]);
-    const got=new Set(found(me).map(x=>x.i));
-    pick.forEach((sec,i)=>{if(got.has(i))return;const b=document.createElement('button');b.className='hh';b.textContent=['💗','💖','💕','❤️','💘','💞'][i%6];b.setAttribute('aria-label','Corazón escondido');
-      b.style.top=(8+rnd()*70)+'%'; b.style[rnd()<.5?'left':'right']=(rnd()*14)+'px';
-      b.onclick=e=>{e.stopPropagation();const id=m+':'+me+':'+i;if(S.all().some(x=>x.id===id))return;S.add({id,m,w:me,i,s:sec.id,a:Date.now(),u:Date.now()});b.remove();burst(16);
-        const n=found(me).length; toast(n>=N?`¡Encontraste los ${N} corazones de este mes!`:`¡Encontraste un corazón! Llevas ${n} de ${N}`);
-        if(n>=N){if(window.confetti)confetti(90);avisar(`💗 ${C.ella} encontró los ${N} corazones escondidos de este mes`,'corazones')}};
-      sec.append(b); placed.push(b)});
-    window.__hhSecs=pick.map(s=>s.id);
-  }
-  function toast(t){const d=document.createElement('div');d.className='ins-pop';d.innerHTML=t;document.body.append(d);setTimeout(()=>d.remove(),3200)}
-  const TABN={inicio:'Inicio',nosotros:'Nosotros',cartas:'Cartas',juegos:'Juegos',planes:'Planes'};
-  let hint=false;
-  function render(){
-    const box=$('hhBox'); if(!box)return; const mine=found(me), o=found(oth), done=mine.length>=N;
-    const left=(window.__hhSecs||[]).filter((s,i)=>!mine.some(x=>x.i===i)).map(s=>{const e=document.getElementById(s);return e&&TABN[e.dataset.tab]}).filter(Boolean);
-    const tabs=[...new Set(left)];
-    box.innerHTML=`<div class="card hh-p"><div class="daily-l">Corazones de ${esc(MXD().toLocaleDateString('es-MX',{month:'long'}))}</div><div class="hh-n">${mine.length} / ${N}</div><div class="hh-dots">${Array.from({length:N},(_,i)=>mine.some(x=>x.i===i)?'💗':'🤍').join('')}</div>`+
-      (done?`<div class="hh-prize"><b>¡Los encontraste todos!</b>${C.premioCorazones?`<div style="margin-top:6px">${esc(FILL(C.premioCorazones))}</div>`:''}</div>`:`<div style="font-size:14px;opacity:.85">Están escondidos en distintas secciones de la app. Cada mes cambian de lugar</div><button class="pq-ed" style="margin-top:10px">${hint?'Ocultar pista':'Ver pista'}</button>${hint?`<div style="margin-top:8px;font-size:14px">Te faltan en: <b>${tabs.map(esc).join(', ')}</b></div>`:''}`)+
-      `<div style="font-size:12.5px;opacity:.7;margin-top:12px">${esc(nm(oth))} lleva ${o.length} de ${N}</div></div>`;
-    const hb=box.querySelector('.pq-ed'); if(hb)hb.onclick=()=>{hint=!hint;render()};
-  }
-  setTimeout(()=>{place();render()},1200);
-  let lm=ym(); pollVisible(()=>{if(ym()!==lm){lm=ym();place()}render()},60000);
 })();
 
 /* ====== Pizarra para dibujar ====== */
@@ -7859,7 +7839,7 @@ let openedDuoLetters=()=>[];
 /* ====== Avisos que Ale quiere recibir ====== */
 const TIPOS_AVISO=[['entrada','Entra a la app'],['cancion','Sube una canción'],['chat','Te escribe en el chat'],['nota','Te deja una notita'],['voz','Te manda un mensaje de voz'],['like','Le da like a lo tuyo'],['extrano','Te dice que te extraña'],['pregunta','Contesta la pregunta del día'],
     ['animo','Dice cómo se siente'],['diario','Guarda un momento en el diario'],['plan','Agrega o cumple un plan'],['aprender','Cosas que aprender'],['peli','Pelis y series'],
-    ['evento','Agrega algo a «Lo que viene»'],['deseo','Lista de deseos'],['receta','Agrega una receta'],['reto','Reto de la semana'],['insignia','Desbloquean una insignia'],['probable','Vota en «¿Quién es más probable?»'],['botella','Encuentra tu mensaje en una botella'],['debo','Anota o paga algo en «Me debes…»'],['dibujo','Te manda un dibujito'],['corazones','Encuentra todos los corazones escondidos'],['fotoreto','Sube su foto del reto de la semana'],['sello','Elige el sello de su día'],['fotocom','Comenta o le da a una foto'],['detalle','Te deja un detalle (canción, reto, foto o antojo)'],['termo','Te dice cuánto te extraña'],['foto','Sube fotos'],['recuerdo','Guarda un recuerdo'],['parajon','Usa lo que le dejas en «Para ti»'],['zumbido','Te manda un zumbido'],['noches','Te manda las buenas noches'],['tregua','Usa el botón de tregua'],['lista','Agrega algo a «Nuestra lista»'],['bingo','Marca algo en el bingo de citas'],['historia','Agrega un momento a «Nuestra historia»'],...AV_ROMANTICOS];
+    ['evento','Agrega algo a «Lo que viene»'],['deseo','Lista de deseos'],['receta','Agrega una receta'],['reto','Reto de la semana'],['insignia','Desbloquean una insignia'],['probable','Vota en «¿Quién es más probable?»'],['botella','Encuentra tu mensaje en una botella'],['debo','Anota o paga algo en «Me debes…»'],['dibujo','Te manda un dibujito'],['fotoreto','Sube su foto del reto de la semana'],['sello','Elige el sello de su día'],['fotocom','Comenta o le da a una foto'],['detalle','Te deja un detalle (canción, reto, foto o antojo)'],['termo','Te dice cuánto te extraña'],['foto','Sube fotos'],['recuerdo','Guarda un recuerdo'],['parajon','Usa lo que le dejas en «Para ti»'],['zumbido','Te manda un zumbido'],['noches','Te manda las buenas noches'],['tregua','Usa el botón de tregua'],['lista','Agrega algo a «Nuestra lista»'],['bingo','Marca algo en el bingo de citas'],['historia','Agrega un momento a «Nuestra historia»'],...AV_ROMANTICOS];
 if(!PV_MODE&&VIEWER()==='yo'&&typeof window.AndroidApp?.setLocks==='function'){
   function sincronizarCandadosAndroid(){
     if(PV_MODE||VIEWER()!=='yo')return;
@@ -7881,7 +7861,7 @@ if(!PV_MODE&&VIEWER()==='yo'&&typeof window.AndroidApp?.setLocks==='function'){
     return;
   }
   /* solo las opciones de secciones que Ale sí ve */
-  const SEC={juntos:['juntos'],promesa:['promesa'],pense:['pense'],profunda:['profunda'],vernos:['contador'],cancion:['cancion'],chat:['chat'],nota:['buzon'],voz:['voz'],like:['buzon'],extrano:['extrano'],pregunta:['pregunta'],animo:['animo'],diario:['diario'],plan:['planes'],aprender:['aprender'],peli:['pelis'],evento:['viene'],deseo:['deseos'],receta:['recetas'],reto:['reto'],insignia:['insignias'],probable:['probable'],botella:['botella'],debo:['debo'],dibujo:['pizarra'],corazones:['corazones'],fotoreto:['fotoreto'],sello:['sello'],fotocom:['momentos','albumes'],detalle:['detalles'],termo:['termo'],foto:['momentos','albumes','polaroid'],recuerdo:['momentos','albumes','diario'],parajon:['vales','rasca','carta','cartames','abrela','razones','galleta','sorpresas','capsula'],zumbido:['buzon'],noches:['noches'],tregua:['tregua'],lista:['lista'],bingo:['bingo'],historia:['historia']};
+  const SEC={juntos:['juntos'],promesa:['promesa'],pense:['pense'],profunda:['profunda'],vernos:['contador'],cancion:['cancion'],chat:['chat'],nota:['buzon'],voz:['voz'],like:['buzon'],extrano:['extrano'],pregunta:['pregunta'],animo:['animo'],diario:['diario'],plan:['planes'],aprender:['aprender'],peli:['pelis'],evento:['viene'],deseo:['deseos'],receta:['recetas'],reto:['reto'],insignia:['insignias'],probable:['probable'],botella:['botella'],debo:['debo'],dibujo:['pizarra'],fotoreto:['fotoreto'],sello:['sello'],fotocom:['momentos','albumes'],detalle:['detalles'],termo:['termo'],foto:['momentos','albumes','polaroid'],recuerdo:['momentos','albumes','diario'],parajon:['vales','rasca','carta','cartames','abrela','razones','galleta','sorpresas','capsula'],zumbido:['buzon'],noches:['noches'],tregua:['tregua'],lista:['lista'],bingo:['bingo'],historia:['historia']};
   const O=(C.ocultas&&typeof C.ocultas==='object')?C.ocultas:{};
   const ve=id=>{const e=document.getElementById(id);return !!e&&!e.hidden&&O[id]!=='ella'&&O[id]!=='dos'};
   const visible=k=>!SEC[k]||SEC[k].some(ve);
@@ -8156,7 +8136,7 @@ let ultimaPresenciaAle=()=>0, comparteVistoAle=()=>false, presenciaEnLinea=()=>f
   window.addEventListener('viewerchange',()=>show());
   // lo que ya tiene su propio pendiente en la campana no se repite
   const DUP=x=>x.k==='probable'||x.k==='dibujo'||x.k==='fotoreto'||(x.k==='fotocom'&&/comentó/.test(x.t||''))||(x.k==='detalle'&&/te dejó un reto|te propone/.test(x.t||''))||x.k==='nota'||x.k==='voz'||x.k==='pregunta'||(x.k==='parajon'&&/te dejó una carta: «Ábrela|te escribió una carta$|te regaló un vale|te regaló un rasca/.test(x.t||''))||(x.k==='like'&&/notita/.test(x.t||'')&&/like/.test(x.t||''));
-  const SEC={juntos:'juntos',promesa:'promesa',pense:'pense',profunda:'profunda',vernos:'contador',cancion:'cancion',noches:'noches',tregua:'tregua',lista:'lista',bingo:'bingo',historia:'historia',plan:'planes',aprender:'aprender',peli:'pelis',evento:'viene',foto:'momentos',recuerdo:'planes',deseo:'deseos',diario:'diario',reto:'reto',extrano:'extrano',receta:'recetas',animo:'animo',insignia:'insignias',abrazo:'abrazo',racha:'racha',cartames:'cartames',comida:'comida',adivina:'adivina',cumple:ELLA?'cumpleyo':'cumple',especial:'sanvalentin',parajon:'parajon',vale:'vales',ruleta:'ruleta',abrela:'abrela',rasca:'rasca',sorpresa:'sorpresas',capsula:'capsula',like:'voz',secreto:'final',entrada:'inicio',voz:'voz',pregunta:'pregunta',detalle:'detalles',termo:'termo',probable:'probable',fotocom:'momentos',fotoreto:'fotoreto',sello:'sello',dibujo:'pizarra',corazones:'corazones',botella:'botella',debo:'debo'};
+  const SEC={juntos:'juntos',promesa:'promesa',pense:'pense',profunda:'profunda',vernos:'contador',cancion:'cancion',noches:'noches',tregua:'tregua',lista:'lista',bingo:'bingo',historia:'historia',plan:'planes',aprender:'aprender',peli:'pelis',evento:'viene',foto:'momentos',recuerdo:'planes',deseo:'deseos',diario:'diario',reto:'reto',extrano:'extrano',receta:'recetas',animo:'animo',insignia:'insignias',abrazo:'abrazo',racha:'racha',cartames:'cartames',comida:'comida',adivina:'adivina',cumple:ELLA?'cumpleyo':'cumple',especial:'sanvalentin',parajon:'parajon',vale:'vales',ruleta:'ruleta',abrela:'abrela',rasca:'rasca',sorpresa:'sorpresas',capsula:'capsula',like:'voz',secreto:'final',entrada:'inicio',voz:'voz',pregunta:'pregunta',detalle:'detalles',termo:'termo',probable:'probable',fotocom:'momentos',fotoreto:'fotoreto',sello:'sello',dibujo:'pizarra',botella:'botella',debo:'debo'};
   let seen=new Set(); try{seen=new Set(JSON.parse(localStorage.getItem('act-visto')||'[]'))}catch(e){}
   let since=+(localStorage.getItem('act-desde')||0); if(!since){since=PV_MODE?0:Date.now();if(!PV_MODE)try{localStorage.setItem('act-desde',String(since))}catch(e){}}
   const save=()=>{if(PV_MODE)return;try{localStorage.setItem('act-visto',JSON.stringify([...seen].slice(-300)))}catch(e){}};
@@ -8541,7 +8521,7 @@ const pendingSince=new Map();
   const TABS=[['inicio','🏠','Inicio',['inicio','contador','hoy','aniversario','sanvalentin','cumple','cumpleyo','racha','resumen','insignias','animo','termo','sello','horoscopo','pregunta','profunda','pense','extrano','tablero','noches','undia','mapa','final']],
     ['nosotros','💑','Nosotros',['detalles','cancion','momentos','albumes','polaroid','historia','diario','libro','luna','cielo','constelacion','arbol','sorpresas','capsula']],
     ['cartas','💌','Cartas',['carta','cartames','juntos','abrela','buzon','voz','chat','botella','pizarra','escribir','razones','galleta','medidor','abrazo','tregua']],
-    ['juegos','🎮','Juegos',['probable','fotoreto','elige','debo','corazones','rasca','vales','memorama','rompecabezas','adivina','ruleta','comida']],
+    ['juegos','🎮','Juegos',['probable','fotoreto','elige','debo','rasca','vales','memorama','rompecabezas','adivina','ruleta','comida']],
     ['planes','📝','Planes',['planes','calendario','viene','promesa','lista','bingo','aprender','pelis','recetas','reto','deseos']],
     ['avisos','🔔','Avisos',['misavisos']]];
   const nav=document.querySelector('nav'); nav.innerHTML=''; nav.classList.add('tabbar');
@@ -8556,7 +8536,7 @@ const pendingSince=new Map();
   const GRP={inicio:[['hoy','Hoy'],['logros','Logros',['racha','resumen','insignias','mapa']]],
     nosotros:[['rec','Recuerdos',['momentos','albumes','polaroid','historia','diario','libro']],['det','Detalles',['detalles','cancion']],['esp','Especiales',['luna','cielo','constelacion','arbol','sorpresas','capsula']]],
     cartas:[['leer','Leer',['carta','cartames','juntos','abrela','escribir','razones','galleta','medidor']],['escr','Escribir',['botella','pizarra']],['msj','Mensajes',['buzon','voz','tregua','abrazo']],['chat','Chat',['chat']]],
-    juegos:[['dia','Diarios',['probable','fotoreto','elige','corazones']],['jugar','Jugar',['memorama','rompecabezas','adivina','ruleta','comida']],['prem','Premios',['rasca','vales','debo']]],
+    juegos:[['dia','Diarios',['probable','fotoreto','elige']],['jugar','Jugar',['memorama','rompecabezas','adivina','ruleta','comida']],['prem','Premios',['rasca','vales','debo']]],
     planes:[['pl','Planes',['planes','calendario','viene','promesa','lista','bingo']],['ideas','Ideas',['aprender','pelis','recetas','reto','deseos']]]};
   Object.entries(GRP).forEach(([t,gs])=>{const def=gs.find(g=>!g[2])||gs[0];document.querySelectorAll('main section').forEach(s=>{if(s.dataset.tab!==t)return;const g=gs.find(g=>g[2]&&g[2].includes(s.id));s.dataset.grp=(g||def)[0]})});
   const curG={}; try{Object.assign(curG,JSON.parse(sessionStorage.getItem('grp')||'{}'))}catch(e){}
@@ -9468,19 +9448,28 @@ let indexChat=()=>[];
     dirtyMonths.delete(m);writing=true;s.failed=false;statusLine();
     let sent;
     try{
-      let checkedAndroid=false;
+      let checkedAndroid=[];
       const result=await GG.update(file(m),remote=>{
-        const replies=normalize(remote?.m).filter(x=>x.id.startsWith('android:'));
-        for(const x of replies){
+        const messages=normalize(remote?.m), replies=messages.filter(x=>x.id.startsWith('android:'));
+        checkedAndroid=replies.filter(x=>{
           const pending=s.pending.get(x.id), local=s.items.find(item=>item.id===x.id);
-          if(pending&&!pending.seen&&local&&local.u===local.a&&local.u<=x.u){s.pending.delete(x.id);checkedAndroid=true}
-        }
+          return pending&&sent?.get(x.id)!==pending&&!pending.seen&&local&&local.u===local.a&&local.u<=x.u;
+        }).map(x=>[x.id,s.pending.get(x.id)]);
         sent=new Map(s.pending);
+        for(const [id] of checkedAndroid)sent.delete(id);
         if(!sent.size){s.items=merge(s.items,replies);return;}
         if([...sent.values()].some(p=>p.seen))lastSeenWrite=Date.now();
-        return {m:merge(s.items,normalize(remote?.m))};
+        // Conserva lo leído si otra escritura lo desplaza antes del siguiente intento.
+        s.items=merge(s.items,messages);
+        return {m:s.items};
+      },(written,remote)=>{
+        const messages=normalize(remote?.m);
+        if(GG.contains(written.m,messages,(x,y)=>['yo','ella'].every(w=>(y.vi?.[w]||0)>=(x.vi?.[w]||0))))return true;
+        s.items=merge(s.items,messages);
+        return false;
       });
       s.items=merge(normalize(result?.m),s.items);
+      for(const [id,p] of checkedAndroid)if(s.pending.get(id)===p)s.pending.delete(id);
       const notices=[];
       for(const [id,p] of sent){
         const current=s.pending.get(id);
@@ -9489,7 +9478,7 @@ let indexChat=()=>[];
         if(p.notice&&s.items.find(x=>x.id===id&&!x.x))notices.push(p.notice);
       }
       available.add(m);GG.ok(pendingKey(m));keep(m);
-      if(checkedAndroid||[...sent.keys()].some(id=>id.startsWith('android:')))importAndroidChatReplies(m);
+      if(checkedAndroid.length||[...sent.keys()].some(id=>id.startsWith('android:')))importAndroidChatReplies(m);
       if(notices.length)try{avisar(`💬 ${VIEWER()==='yo'?C.yo:C.ella} te escribió en el chat`,'chat')}catch(e){}
       if(s.pending.size)queue(m);
     }catch(e){
@@ -9901,7 +9890,7 @@ const EVS=window.EVS=(()=>{
         events=GG.merge(events,remote&&remote.e);
         publish();
         return {e:events};
-      });
+      },(written,remote)=>GG.contains(written.e,remote?.e));
       GG.ok('eventos');
       status.textContent='Guardado para los dos';
     }catch(e){
@@ -11796,6 +11785,55 @@ const promesas=(()=>{
     }:null);
     button.classList.remove('latido');void button.offsetWidth;button.classList.add('latido');
   };
+  const bridge=window.AndroidApp, retryKey='pense:android-replies';
+  let importing=false;
+  async function importAndroidPenseReplies(){
+    if(importing||!romance.editable('pense'))return;
+    importing=true;
+    const w=VIEWER(), available=()=>romance.editable('pense')&&VIEWER()===w;
+    try{
+      const queued=Object.entries(JSON.parse(bridge.penseReplies()));
+      if(!queued.length){GG.ok(retryKey);return}
+      const taps=[];
+      for(const [id,encrypted] of queued){
+        if(!/^android:[0-9a-f-]{36}$/.test(id)||typeof encrypted!=='string')continue;
+        try{
+          const {a}=await decodeContent(bytesCache(encrypted));
+          if(Number.isSafeInteger(a)&&a>0&&a<=Date.now())
+            taps.push({id,a,u:a,w,d:romance.fecha(a)});
+        }catch(e){}
+      }
+      if(!taps.length||!available())return;
+      const remote=(await GG.pull('pense.bin',true))?.p||[];
+      if(!available())return;
+      let unconfirmed=false, save=false;
+      const merged=GG.merge(remote,S.all());
+      const confirmed=new Set(remote.map(x=>x.id));
+      for(const tap of taps.sort((a,b)=>a.a-b.a)){
+        if(confirmed.has(tap.id)){
+          if(!bridge.ackPenseReply(tap.id))unconfirmed=true;
+          continue;
+        }
+        if(tap.a<Date.now()-retencion){bridge.ackPenseReply(tap.id);continue}
+        const local=S.all().find(x=>x.id===tap.id);
+        if(local){save=true;unconfirmed=true;continue}
+        if(merged.filter(x=>x.w===w&&dia(x)===tap.d).length>=limite){bridge.ackPenseReply(tap.id);continue}
+        merged.push(tap);
+        unconfirmed=true;
+        S.add(tap,()=>{if(available())bridge.ackPenseReply(tap.id)});
+      }
+      if(save)S.save();
+      if(unconfirmed)GG.retry(retryKey,importAndroidPenseReplies);
+      else GG.ok(retryKey);
+    }catch(e){GG.retry(retryKey,importAndroidPenseReplies)}
+    finally{importing=false}
+  }
+  if(!PV_MODE&&typeof bridge?.penseReplies==='function'&&typeof bridge.ackPenseReply==='function'){
+    window.importAndroidPenseReplies=importAndroidPenseReplies;
+    window.addEventListener('unlocked',importAndroidPenseReplies);
+    window.addEventListener('online',importAndroidPenseReplies);
+    setTimeout(importAndroidPenseReplies,0);
+  }
   romanceOnEntry(sec,S,render,true);
   window.addEventListener('viewerchange',render);
   pollVisible(render,30e3);
@@ -12879,7 +12917,6 @@ const SCHEMA=[
   {t:'Mensaje del día',sec:'hoy',f:[['pantallaDia.ella','Mostrar a {ella} el mensaje de hoy en grande la primera vez que desbloquee cada día','switch'],['pantallaDia.yo','Mostrarme el mensaje de hoy en grande la primera vez que desbloquee cada día','switch'],['mensajeFijo','Texto debajo del mensaje en la pantalla del día','textarea',2],['mensajesDia','Mensajes del día','list']]},
   {t:'Programados',f:[['programados','','programados']]},
   {t:'Horóscopo del amor',sec:'horoscopo',f:[['horoscopo','Predicciones (salen dos distintas cada día; puedes usar {ella} y {yo})','list']]},
-  {t:'Corazones escondidos',sec:'corazones',f:[['corazonesN','¿Cuántos corazones esconder cada mes? (3 a 12, normalmente 6)','text'],['premioCorazones','Premio cuando los encuentre todos (opcional)','textarea',2]]},
   {t:'Reto de fotos (uno por semana)',sec:'fotoreto',f:[['retosFoto','Temas (cambia cada lunes)','list']]},
   {t:'¿Quién es más probable que…?',sec:'probable',f:[['probable','Preguntas (una distinta cada día; escribe solo el final, ej. «se quede dormido viendo una peli»)','list']]},
   {t:'Modo noche (11 pm – 5 am)',f:[['modoNoche.on','Activar modo noche (aviso y tema nocturno de 11 pm a 5 am)','switch'],['buenasNoches','Mensajes de «Buenas noches» para Ale (uno distinto cada noche)','list']]},
@@ -13561,7 +13598,6 @@ function initEditor(){
             R('Ruleta de citas','rq','todas las opciones de la ruleta vuelven a estar disponibles.'),
             F('¿Quién es más probable que…?','probable.bin','«¿Quién es más probable?» queda como nuevo.'),
             F('Reto de fotos','fotoreto.bin','el reto de fotos queda como nuevo.'),
-            F('Corazones escondidos','corazones.bin','los corazones escondidos quedan como nuevos.'),
             F('¿Quién elige hoy?','elige.bin','«¿Quién elige hoy?» queda como nuevo.'),
             F('Me debes…','debo.bin','«Me debes…» queda vacío.')]),
           grp('Planes',[

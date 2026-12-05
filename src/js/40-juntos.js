@@ -296,6 +296,55 @@ const promesas=(()=>{
     }:null);
     button.classList.remove('latido');void button.offsetWidth;button.classList.add('latido');
   };
+  const bridge=window.AndroidApp, retryKey='pense:android-replies';
+  let importing=false;
+  async function importAndroidPenseReplies(){
+    if(importing||!romance.editable('pense'))return;
+    importing=true;
+    const w=VIEWER(), available=()=>romance.editable('pense')&&VIEWER()===w;
+    try{
+      const queued=Object.entries(JSON.parse(bridge.penseReplies()));
+      if(!queued.length){GG.ok(retryKey);return}
+      const taps=[];
+      for(const [id,encrypted] of queued){
+        if(!/^android:[0-9a-f-]{36}$/.test(id)||typeof encrypted!=='string')continue;
+        try{
+          const {a}=await decodeContent(bytesCache(encrypted));
+          if(Number.isSafeInteger(a)&&a>0&&a<=Date.now())
+            taps.push({id,a,u:a,w,d:romance.fecha(a)});
+        }catch(e){}
+      }
+      if(!taps.length||!available())return;
+      const remote=(await GG.pull('pense.bin',true))?.p||[];
+      if(!available())return;
+      let unconfirmed=false, save=false;
+      const merged=GG.merge(remote,S.all());
+      const confirmed=new Set(remote.map(x=>x.id));
+      for(const tap of taps.sort((a,b)=>a.a-b.a)){
+        if(confirmed.has(tap.id)){
+          if(!bridge.ackPenseReply(tap.id))unconfirmed=true;
+          continue;
+        }
+        if(tap.a<Date.now()-retencion){bridge.ackPenseReply(tap.id);continue}
+        const local=S.all().find(x=>x.id===tap.id);
+        if(local){save=true;unconfirmed=true;continue}
+        if(merged.filter(x=>x.w===w&&dia(x)===tap.d).length>=limite){bridge.ackPenseReply(tap.id);continue}
+        merged.push(tap);
+        unconfirmed=true;
+        S.add(tap,()=>{if(available())bridge.ackPenseReply(tap.id)});
+      }
+      if(save)S.save();
+      if(unconfirmed)GG.retry(retryKey,importAndroidPenseReplies);
+      else GG.ok(retryKey);
+    }catch(e){GG.retry(retryKey,importAndroidPenseReplies)}
+    finally{importing=false}
+  }
+  if(!PV_MODE&&typeof bridge?.penseReplies==='function'&&typeof bridge.ackPenseReply==='function'){
+    window.importAndroidPenseReplies=importAndroidPenseReplies;
+    window.addEventListener('unlocked',importAndroidPenseReplies);
+    window.addEventListener('online',importAndroidPenseReplies);
+    setTimeout(importAndroidPenseReplies,0);
+  }
   romanceOnEntry(sec,S,render,true);
   window.addEventListener('viewerchange',render);
   pollVisible(render,30e3);
