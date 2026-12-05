@@ -220,9 +220,9 @@
   /* En la app, el candado es la huella o el bloqueo del celular: sin teclado de código */
   #lock.nat .pin-dots,#lock.nat .pad{display:none}
   /* Barra de edición discreta */
-  body.editing:not(.ed-inactiva) .ed-bar{display:none}
-  body.editing:not(.ed-inactiva){padding-top:0}
-  body.editing:not(.ed-inactiva) .ed-fab{top:12px}
+  body.editing .ed-bar{display:none}
+  body.editing{padding-top:0}
+  body.editing .ed-fab{top:12px}
   body.ed-nav .ed-fab{display:none!important}
   body.ed-nav nav.tabbar button{padding:6px 6px;font-size:10.5px}
   nav.tabbar .tab-ed{color:var(--dorado)!important;opacity:1}
@@ -234,7 +234,7 @@
   nav.tabbar button.cur{opacity:1}
   nav.tabbar .tb-l{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   @media (prefers-reduced-motion:reduce){nav.tabbar button{transition:none}}
-  body.editing:not(.ed-inactiva) .nb-pill{top:12px}
+  body.editing .nb-pill{top:12px}
   /* Fechas especiales */
   .esp-b{background:var(--superficie-2)}
   .an-ov{position:fixed;inset:0;z-index:70;background:var(--superficie-2);color:var(--texto);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;cursor:pointer}

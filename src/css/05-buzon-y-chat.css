@@ -205,10 +205,5 @@
   body.editing .nb-pill{top:44px}
   body.locked .ed-bar,body.locked .ed-fab,body.locked .ed-panel{display:none!important}
   body:has(#hoyOv.open) .ed-bar,body:has(#hoyOv.open) .ed-fab{display:none!important}
-  body.ed-inactiva .ed-bar{background:var(--acento-fondo)!important}
-  body.ed-inactiva{padding-top:var(--edbar,30px)}
-  body.ed-inactiva .subtabs{top:var(--edbar,0px);padding-top:12px;min-height:0}
-  body.ed-inactiva .bell{top:calc(var(--edbar,0px) + 10px)!important}
-  body.ed-inactiva .ed-bar::after{content:'. Página inactiva para ella'}
   .nb-m.new{box-shadow:none}
 

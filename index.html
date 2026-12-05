@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8f9SiC2kE2ZLwaXlS/MFyqWtGNmnnC1waR1cmCEZ5O8=' 'sha256-OvyC+9Cba3bHie6dr9GsIY2Qd2SHV2crayMahsawKhs='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8f9SiC2kE2ZLwaXlS/MFyqWtGNmnnC1waR1cmCEZ5O8=' 'sha256-JdpXR5OpVfgv9cUyOiw4d4fCWcMabvTEXu8p+GDOz1I='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -974,11 +974,6 @@
   body.editing .nb-pill{top:44px}
   body.locked .ed-bar,body.locked .ed-fab,body.locked .ed-panel{display:none!important}
   body:has(#hoyOv.open) .ed-bar,body:has(#hoyOv.open) .ed-fab{display:none!important}
-  body.ed-inactiva .ed-bar{background:var(--acento-fondo)!important}
-  body.ed-inactiva{padding-top:var(--edbar,30px)}
-  body.ed-inactiva .subtabs{top:var(--edbar,0px);padding-top:12px;min-height:0}
-  body.ed-inactiva .bell{top:calc(var(--edbar,0px) + 10px)!important}
-  body.ed-inactiva .ed-bar::after{content:'. Página inactiva para ella'}
   .nb-m.new{box-shadow:none}
 
   /* Racha */
@@ -1203,9 +1198,9 @@
   /* En la app, el candado es la huella o el bloqueo del celular: sin teclado de código */
   #lock.nat .pin-dots,#lock.nat .pad{display:none}
   /* Barra de edición discreta */
-  body.editing:not(.ed-inactiva) .ed-bar{display:none}
-  body.editing:not(.ed-inactiva){padding-top:0}
-  body.editing:not(.ed-inactiva) .ed-fab{top:12px}
+  body.editing .ed-bar{display:none}
+  body.editing{padding-top:0}
+  body.editing .ed-fab{top:12px}
   body.ed-nav .ed-fab{display:none!important}
   body.ed-nav nav.tabbar button{padding:6px 6px;font-size:10.5px}
   nav.tabbar .tab-ed{color:var(--dorado)!important;opacity:1}
@@ -1217,7 +1212,7 @@
   nav.tabbar button.cur{opacity:1}
   nav.tabbar .tb-l{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   @media (prefers-reduced-motion:reduce){nav.tabbar button{transition:none}}
-  body.editing:not(.ed-inactiva) .nb-pill{top:12px}
+  body.editing .nb-pill{top:12px}
   /* Fechas especiales */
   .esp-b{background:var(--superficie-2)}
   .an-ov{position:fixed;inset:0;z-index:70;background:var(--superficie-2);color:var(--texto);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;cursor:pointer}
@@ -1924,16 +1919,13 @@
   #inicio .beat{font-size:26px;margin-top:20px}
   #inicio .cu-banner{font-size:12px;background:none;padding:0;color:var(--texto);opacity:.8}
   .subtabs,.subtabs.tight{padding:calc(67px + var(--sat,0px)) 8px 10px;min-height:calc(110px + var(--sat,0px))}
-  body.ed-inactiva .subtabs{padding-top:58px}
   body.chat-on .subtabs,body.chat-on .subtabs.tight{padding:calc(20px + var(--sat,0px)) 8px 8px 64px;min-height:0}
   .top-actions{position:fixed;top:calc(17px + var(--sat,0px));right:12px;z-index:44;display:flex;gap:5px}
-  body.ed-inactiva .top-actions{top:calc(var(--edbar,0px) + 10px)}
   .top-actions .bell{position:relative;inset:auto!important;width:44px;height:44px}
   body.chat-on .top-actions,body:has(:is(.th-sheet.open,.pr-sheet.open,.idx-ov,.lb.open,.al-ov,.al-big,#memoM.open,dialog[open])) :is(.top-actions,.sync-pill,.bell){display:none}
   .offline{top:auto;bottom:calc(var(--navH,64px) + env(safe-area-inset-bottom,0px) + 10px);white-space:normal;width:max-content;max-width:calc(100vw - 24px);text-align:center}
   body:has(.sync-pill:not([hidden])) .offline{display:none}
   .sync-pill{position:fixed;z-index:43;top:calc(21px + var(--sat,0px));left:62px;max-width:calc(100vw - 230px);padding:3px 7px;border:1px solid var(--borde);border-radius:var(--radio-chip);background:var(--superficie);color:var(--texto);font-size:11px;text-align:center}
-  body.ed-inactiva .sync-pill{top:calc(var(--edbar,0px) + 14px)}
   body.locked .sync-pill,body:has(:is(#hoyOv.open,.an-ov,.pend-ov.open)) .sync-pill{display:none}
   #chat .ch-more{align-self:flex-start;flex:0 0 32px;width:32px;height:32px;display:grid;place-items:center;border:0;background:none;color:var(--texto);opacity:.72;cursor:pointer}
   #chat .ch-row.mine .ch-more{order:-1}
@@ -1961,6 +1953,8 @@
   .voice-note-editor > span,.voice-note > span{color:var(--texto-suave);font-size:.85em}
   .voice-note-editor > span:not(:empty){display:block;margin-top:6px}
   .voice-note-editor button[hidden]{display:none}
+  /* Página inactiva para Ale: un ícono en el menú de arriba en lugar de la barra */
+  .top-actions .ina-b{color:var(--acento-texto);background:var(--acento-fondo);border-color:transparent}
   /* El zoom recalcula el espacio del contenido en px. Los controles fijos
      de navegación conservan su tamaño y su posición respecto a la pantalla. */
   html[data-letra-grande] :is(main,#lock,.modal,.secret,.lb,.hoy-ov,.celebrate,.credits,
@@ -8577,15 +8571,12 @@ const pendingSince=new Map();
     b.innerHTML=icoSVG(ic,18);iconLabel(b,label);b.onclick=action;topActions.append(b);
   });
   document.body.append(topActions);
-  /* Los botones de la derecha siempre a la altura de la campana (en «página inactiva» algunos celulares los bajaban de más) */
-  {let dy=0,q=false;const bell=document.querySelector('body>.bell');
-    const alinear=()=>{q=false;if(!bell||!bell.getClientRects().length||!topActions.getClientRects().length){return}
-      const real=topActions.getBoundingClientRect().top-dy, quiero=bell.getBoundingClientRect().top+(bell.offsetHeight-topActions.offsetHeight)/2;
-      const n=Math.round(quiero-real);if(Math.abs(n-dy)>1){dy=n;topActions.style.transform=dy?`translateY(${dy}px)`:''}};
-    const pedir=()=>{if(!q){q=true;requestAnimationFrame(alinear)}};
-    try{new MutationObserver(pedir).observe(document.body,{attributes:true,attributeFilter:['class']});
-      new MutationObserver(pedir).observe(document.documentElement,{attributes:true,attributeFilter:['style','data-letra-grande']})}catch(e){}
-    window.addEventListener('resize',pedir);setTimeout(pedir,300);setTimeout(pedir,1500)}
+  /* Página inactiva para Ale: en vez de la barra de arriba, un ícono que solo aparece mientras está inactiva */
+  {const ina=document.createElement('button');ina.type='button';ina.className='bell ina-b';ina.innerHTML=icoSVG('pause',18);iconLabel(ina,'Página inactiva para '+C.ella);
+    ina.onclick=()=>{const d=document.createElement('div');d.className='ins-pop';d.setAttribute('role','status');
+      d.textContent='La página está inactiva para '+C.ella+'. Actívala en ✏️ Editar › «Volver a activar la página» y toca «Publicar cambios».';document.body.append(d);setTimeout(()=>d.remove(),4500)};
+    topActions.prepend(ina);const pinta=()=>{ina.hidden=!document.body.classList.contains('ed-inactiva')};pinta();
+    try{new MutationObserver(pinta).observe(document.body,{attributes:true,attributeFilter:['class']})}catch(e){}}
   const zbChat=document.getElementById('zbChat'), zbHome=document.getElementById('zbHome');
   zbChat.innerHTML=icoSVG('zumbido',19);
   [zbChat,zbHome].forEach(b=>{b.disabled=PV_MODE;b.onclick=()=>{if(!PV_MODE)window.ZUMBIDO?.()}});
