@@ -229,14 +229,23 @@ function initEditor(){
   function previewButton(sec){
     if(!sec.sec)return null;
     return h('button',{class:'ed-btn pv-b',type:'button',onclick:e=>{
-      const hidden=CUR.ocultas?.[sec.sec];
+      const hidden=(published||CUR).ocultas?.[sec.sec]; // lo publicado, aunque la página no se haya recargado
       if(hidden!=='ella'&&hidden!=='dos'){openPV(sec.sec,sec.label||sec.t);return}
       const button=e.currentTarget;
       if(!button.nextElementSibling?.classList.contains('pv-hidden-note'))
         button.after(h('div',{class:'ed-note pv-hidden-note',role:'status'},'Ale no ve esta sección (está oculta)'));
     }},'Ver esta sección como Ale');
   }
-  function openPanel(v){panel.classList.toggle('open',v);panel.inert=!v;try{sessionStorage.setItem('ed-open',v?'1':'')}catch(e){}}
+  function openPanel(v){panel.classList.toggle('open',v);panel.inert=!v;try{sessionStorage.setItem('ed-open',v?'1':'')}catch(e){}if(!v)recargarSiPublico(false)}
+  /* después de publicar, la página se recarga una sola vez al cerrar el editor (o la tarjeta de la sección),
+     y nunca con cambios sin publicar (ni una nota de voz sin adjuntar): esos se quedan hasta el siguiente cierre */
+  let recargaPend=null;
+  function recargarSiPublico(abierto){
+    if(!recargaPend||publishing||dirty||voicePending())return;
+    const back=recargaPend.back; recargaPend=null;
+    try{sessionStorage.setItem('ed-open',abierto?'1':'');if(back)sessionStorage.setItem('ed-sec-back',back);sessionStorage.setItem('ed-unlock',String(Date.now()+60000))}catch(e){}
+    location.reload();
+  }
   const inSt=[], inBtn=[];
   const say=(t,kind)=>{status.textContent=t;status.className='ed-status '+(kind||'');inSt.forEach(e=>{e.textContent=t;e.className='ed-status '+(kind||'')})};
   const voicePending=()=>window.voiceNoteEditor?.hasPending();
@@ -400,7 +409,7 @@ function initEditor(){
           sb.disabled=saveBtn.disabled;
           const pvb=previewButton(sec);
           const card=h('div',{class:'sec-ed'+(open?' open':'')});
-          const hd=h('button',{class:'sec-ed-h',type:'button',onclick:()=>{card.classList.toggle('open');try{sessionStorage.setItem(key,card.classList.contains('open')?'1':'')}catch(e){};const fit=()=>card.querySelectorAll('textarea').forEach(t=>autosize(t));fit();requestAnimationFrame(fit);setTimeout(fit,120)}},'Editar '+(sec.label||sec.t));
+          const hd=h('button',{class:'sec-ed-h',type:'button',onclick:()=>{card.classList.toggle('open');try{sessionStorage.setItem(key,card.classList.contains('open')?'1':'')}catch(e){};if(!card.classList.contains('open')){recargarSiPublico(panel.classList.contains('open'));}const fit=()=>card.querySelectorAll('textarea').forEach(t=>autosize(t));fit();requestAnimationFrame(fit);setTimeout(fit,120)}},'Editar '+(sec.label||sec.t));
           card.append(hd,h('div',{class:'sec-ed-b'},sec.f.map(fd=>field(fd,true,D,markDirty)),h('div',{class:'sec-ed-f'},sb,pvb,st)));
           host.append(card);inlineCards.push(card);
           {const fitC=()=>{if(card.classList.contains('open'))card.querySelectorAll('textarea').forEach(t=>autosize(t))};
@@ -1120,9 +1129,11 @@ function initEditor(){
         endPublishing();
         return;
       }
-      dirty=false; say('¡Publicado! Actualizando la página…','ok');
-      try{sessionStorage.setItem('ed-open',back?'':'1');if(back)sessionStorage.setItem('ed-sec-back',back);sessionStorage.setItem('ed-unlock',String(Date.now()+60000))}catch(e){}
-      setTimeout(()=>location.reload(),900);
+      // ya no se recarga al publicar: se sigue editando y la página se refresca una sola vez al cerrar el editor
+      dirty=false; recargaPend={back}; say('¡Publicado! Verás los cambios al cerrar el editor.','ok');
+      endPublishing();
+      // si cerró el editor mientras se publicaba, se recarga ya
+      if(!back&&!panel.classList.contains('open'))recargarSiPublico(false);
     }catch(e){say('No se pudo publicar: '+e.message+'.','bad');endPublishing()}
   }
   if(new URLSearchParams(location.search).get('panel')==='respaldo'){

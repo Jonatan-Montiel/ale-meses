@@ -489,6 +489,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs) {
       await page.waitForFunction(selector => document.querySelector(selector)?.disabled === false, {}, save);
       assert.equal(await voice.$eval(':scope > [role="status"]', status => status.textContent), 'Nota adjunta');
 
+      await page.evaluate(() => { window.smokeSinRecarga = true; });
       await page.$eval(save, button => button.click());
       const dialog = await page.waitForSelector('.ed-publish[open]');
       await dialog.$eval('.confirm-actions .btn:not(.alt)', button => button.click());
@@ -502,6 +503,16 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs) {
       const attachment = gists.get(note.g)?.get('f.bin');
       assert.ok(attachment, 'Falta el adjunto en el gist');
       assert.equal(await decrypt(key, attachment), 'audio sintético');
+
+      step = 'publicar no recarga; cerrar el editor sí';
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      assert.equal(await page.evaluate(() => window.smokeSinRecarga), true, 'La página se recargó al publicar');
+      assert.ok(await page.$('.ed-panel.open'), 'El editor se cerró al publicar');
+      await Promise.all([
+        page.waitForNavigation({ waitUntil: 'load' }),
+        page.$eval('.ed-panel.open .ed-x', button => button.click()),
+      ]);
+      assert.equal(await page.evaluate(() => window.smokeSinRecarga), undefined, 'No se recargó al cerrar el editor');
     }
     if (scenario.preview) {
       step = 'hojas de solo lectura en vista previa';
