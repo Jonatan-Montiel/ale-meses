@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8f9SiC2kE2ZLwaXlS/MFyqWtGNmnnC1waR1cmCEZ5O8=' 'sha256-HXmXsoWKM8gE2lXcLzM9ZuaiTDti9AE+17xNQJ6LKGc='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8f9SiC2kE2ZLwaXlS/MFyqWtGNmnnC1waR1cmCEZ5O8=' 'sha256-vIbPPxffAvrT1n0h+rTMn6qzKOW8GXye1ztFyElZ9rI='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1011,9 +1011,13 @@
   .rch-p.ok{background:var(--superficie-2);color:var(--papel-tinta);border:0}
   .rch-p p{margin-top:6px;font-size:14px;line-height:1.35}
   /* Ánimo */
-  .an-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .an-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
   .an-b{background:var(--superficie);border:1px solid var(--borde);border-radius:var(--radio-tarjeta);padding:12px 4px 10px;color:var(--texto);font:700 13px var(--f-body);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;transition:transform .15s}
-  .an-b span{font-size:34px;line-height:1}
+  .an-b span{font-size:28px;line-height:1}
+  .an-b{padding:10px 2px 8px;font-size:11.5px;line-height:1.2;text-align:center;min-width:0;overflow-wrap:anywhere}
+  .an-b[hidden]{display:none}
+  .an-mas{grid-column:1/-1;justify-self:center;background:none;border:0;color:var(--texto);opacity:.75;font:700 13.5px var(--f-body);padding:8px 14px;cursor:pointer}
+  .an-mas:focus-visible{outline:2px solid var(--texto);outline-offset:2px;border-radius:var(--radio-chip)}
   .an-b:active{transform:scale(.94)}
   .an-b.sel{background:var(--acento-fondo);border-color:transparent}
   .an-res{margin-top:14px;animation:pop .45s cubic-bezier(.2,.9,.3,1.3)}
@@ -3671,7 +3675,7 @@ function cartaLeidaLocal(seccion,id,clave,titulo,textoInicial,tipo){
   setTimeout(()=>{chk('planes');chk('editor')},6000);
 })();
 /* textos en masculino cuando es Jon */
-const MASC=(()=>{const W={enamorada:'enamorado',cansada:'cansado',estresada:'estresado',enojada:'enojado',querida:'querido',contenta:'contento',emocionada:'emocionado',nerviosa:'nervioso',preocupada:'preocupado',aburrida:'aburrido',agradecida:'agradecido',tranquila:'tranquilo',sola:'solo',lista:'listo',consentida:'consentido',ilusionada:'ilusionado',orgullosa:'orgulloso',enferma:'enfermo',relajada:'relajado',motivada:'motivado',celosa:'celoso',apapachada:'apapachado',amada:'amado',bonita:'guapo',hermosa:'guapo'};
+const MASC=(()=>{const W={divertida:'divertido',pensativa:'pensativo',enamorada:'enamorado',cansada:'cansado',estresada:'estresado',enojada:'enojado',querida:'querido',contenta:'contento',emocionada:'emocionado',nerviosa:'nervioso',preocupada:'preocupado',aburrida:'aburrido',agradecida:'agradecido',tranquila:'tranquilo',sola:'solo',lista:'listo',consentida:'consentido',ilusionada:'ilusionado',orgullosa:'orgulloso',enferma:'enfermo',relajada:'relajado',motivada:'motivado',celosa:'celoso',apapachada:'apapachado',amada:'amado',bonita:'guapo',hermosa:'guapo'};
   const re=new RegExp('\\b('+Object.keys(W).join('|')+')\\b','gi');
   return t=>String(t||'').replace(re,m=>{const r=W[m.toLowerCase()];return m[0]===m[0].toUpperCase()?r[0].toUpperCase()+r.slice(1):r})})();
 const GEN=(t,w)=>(w||VIEWER())==='yo'?MASC(t):String(t||'');
@@ -6415,7 +6419,12 @@ let indexNotes=()=>[];
     ['🤗','Con ganas de apapachos','Te mando todos los apapachos del mundo 🤗'],['😬','Nerviosa','Respira conmigo: inhala, exhala. Todo va a salir bien y aquí estoy 💗'],
     ['😟','Preocupada','Cuéntame qué pasa. Lo que sea, lo vemos juntos 💗'],['🤒','Enferma','Ay, mi amor. Toma agüita, descansa y cuídate mucho. Te mando apapachos 🤒💗'],
     ['🥱','Aburrida','¿Aburrida? Mándame mensaje y te hago compañía 😜'],['😋','Con hambre','¡Ve por algo rico y luego me cuentas qué comiste! 😋'],
-    ['🥳','De fiesta','¡Disfruta mucho! Y mándame fotos 🥳'],['💪','Motivada','¡Así se hace! Hoy te comes el mundo 💪💗']];
+    ['🥳','De fiesta','¡Disfruta mucho! Y mándame fotos 🥳'],['💪','Motivada','¡Así se hace! Hoy te comes el mundo 💪💗'],
+    ['😂','Divertida','¡Me encanta cuando andas así! Cuéntame el chisme 😂'],['🤔','Pensativa','¿En qué piensas, mi amor? Si quieres platicarlo, aquí estoy 💭'],
+    ['😪','Con sueño','Ve a dormir tantito, que mañana te quiero con energía 😴💗'],['🥶','Con frío','Ponte una cobija y hazte de cuenta que te estoy abrazando 🥶🤗'],
+    ['🥵','Con calor','¡Toma agüita fría y busca sombra! 🥵💧'],['😇','Consentida','Te lo mereces todo, mi amor 😇💗'],
+    ['🥹','Sentimental','Ven, déjame abrazarte. Aquí estoy para lo que necesites 🥹'],['😎','Orgullosa','¡Y yo de ti! Siempre 😎💗']];
+  const VISIBLES=8;let todas=false;
   const M=[...(C.animo||[]).filter(o=>o.emoji).map(o=>({e:o.emoji,n:FILL(o.nombre),r:FILL(o.respuesta)}))];
   EXTRA.forEach(([e,n,r])=>{if(!M.some(m=>m.e===e))M.push({e,n,r})});
   const $=id=>document.getElementById(id), grid=$('anGrid'), res=$('anRes'), hoy=$('anHoy');
@@ -6428,7 +6437,13 @@ let indexNotes=()=>[];
     const mine=lastOf(yo());
     $('anSub').textContent=yo()==='yo'?'¿y tú cómo te sientes hoy?':'toca una carita y cuéntame';
     grid.innerHTML='';
-    M.forEach(m=>{const b=document.createElement('button');b.className='an-b'+(mine&&mine.m===m.e?' sel':'');b.innerHTML=`<span>${esc(m.e)}</span>${esc(GEN(m.n))}`;b.onclick=()=>pick(m);grid.append(b)});
+    /* solo las primeras caritas a la vista; la elegida hoy siempre se ve; el resto en «Más emociones» */
+    const iSel=mine?M.findIndex(m=>m.e===mine.m):-1;
+    const orden=iSel>=VISIBLES?[...M.slice(0,VISIBLES-1),M[iSel],...M.filter((_,i)=>i>=VISIBLES-1&&i!==iSel)]:M;
+    orden.forEach((m,i)=>{const b=document.createElement('button');b.type='button';b.className='an-b'+(mine&&mine.m===m.e?' sel':'');b.innerHTML=`<span aria-hidden="true">${esc(m.e)}</span>${esc(GEN(m.n))}`;b.setAttribute('aria-label',GEN(m.n));if(i>=VISIBLES&&!todas)b.hidden=true;b.onclick=()=>pick(m);grid.append(b)});
+    if(orden.length>VISIBLES){const mas=document.createElement('button');mas.type='button';mas.className='an-mas';mas.setAttribute('aria-expanded',String(todas));
+      mas.textContent=todas?'Menos emociones ▴':'Más emociones ('+(orden.length-VISIBLES)+') ▾';
+      mas.onclick=()=>{todas=!todas;render();if(todas)grid.querySelectorAll('.an-b')[VISIBLES]?.focus({preventScroll:true})};grid.append(mas)}
     const L=[['ella',C.ella],['yo',C.yo]].map(([w,nm])=>{const x=lastOf(w);return x?`Hoy ${esc(nm)} se siente ${esc(x.m)} ${esc(GEN(x.n||'',w).toLowerCase())} <span style="opacity:.6">· ${fmtHora(x.a)}</span>`:''}).filter(Boolean);
     hoy.innerHTML=L.join('<br>');
     if(mine&&!shown){shown=true;respond(M.find(m=>m.e===mine.m),false)}

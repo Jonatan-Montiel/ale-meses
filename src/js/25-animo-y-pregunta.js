@@ -6,7 +6,12 @@
     ['🤗','Con ganas de apapachos','Te mando todos los apapachos del mundo 🤗'],['😬','Nerviosa','Respira conmigo: inhala, exhala. Todo va a salir bien y aquí estoy 💗'],
     ['😟','Preocupada','Cuéntame qué pasa. Lo que sea, lo vemos juntos 💗'],['🤒','Enferma','Ay, mi amor. Toma agüita, descansa y cuídate mucho. Te mando apapachos 🤒💗'],
     ['🥱','Aburrida','¿Aburrida? Mándame mensaje y te hago compañía 😜'],['😋','Con hambre','¡Ve por algo rico y luego me cuentas qué comiste! 😋'],
-    ['🥳','De fiesta','¡Disfruta mucho! Y mándame fotos 🥳'],['💪','Motivada','¡Así se hace! Hoy te comes el mundo 💪💗']];
+    ['🥳','De fiesta','¡Disfruta mucho! Y mándame fotos 🥳'],['💪','Motivada','¡Así se hace! Hoy te comes el mundo 💪💗'],
+    ['😂','Divertida','¡Me encanta cuando andas así! Cuéntame el chisme 😂'],['🤔','Pensativa','¿En qué piensas, mi amor? Si quieres platicarlo, aquí estoy 💭'],
+    ['😪','Con sueño','Ve a dormir tantito, que mañana te quiero con energía 😴💗'],['🥶','Con frío','Ponte una cobija y hazte de cuenta que te estoy abrazando 🥶🤗'],
+    ['🥵','Con calor','¡Toma agüita fría y busca sombra! 🥵💧'],['😇','Consentida','Te lo mereces todo, mi amor 😇💗'],
+    ['🥹','Sentimental','Ven, déjame abrazarte. Aquí estoy para lo que necesites 🥹'],['😎','Orgullosa','¡Y yo de ti! Siempre 😎💗']];
+  const VISIBLES=8;let todas=false;
   const M=[...(C.animo||[]).filter(o=>o.emoji).map(o=>({e:o.emoji,n:FILL(o.nombre),r:FILL(o.respuesta)}))];
   EXTRA.forEach(([e,n,r])=>{if(!M.some(m=>m.e===e))M.push({e,n,r})});
   const $=id=>document.getElementById(id), grid=$('anGrid'), res=$('anRes'), hoy=$('anHoy');
@@ -19,7 +24,13 @@
     const mine=lastOf(yo());
     $('anSub').textContent=yo()==='yo'?'¿y tú cómo te sientes hoy?':'toca una carita y cuéntame';
     grid.innerHTML='';
-    M.forEach(m=>{const b=document.createElement('button');b.className='an-b'+(mine&&mine.m===m.e?' sel':'');b.innerHTML=`<span>${esc(m.e)}</span>${esc(GEN(m.n))}`;b.onclick=()=>pick(m);grid.append(b)});
+    /* solo las primeras caritas a la vista; la elegida hoy siempre se ve; el resto en «Más emociones» */
+    const iSel=mine?M.findIndex(m=>m.e===mine.m):-1;
+    const orden=iSel>=VISIBLES?[...M.slice(0,VISIBLES-1),M[iSel],...M.filter((_,i)=>i>=VISIBLES-1&&i!==iSel)]:M;
+    orden.forEach((m,i)=>{const b=document.createElement('button');b.type='button';b.className='an-b'+(mine&&mine.m===m.e?' sel':'');b.innerHTML=`<span aria-hidden="true">${esc(m.e)}</span>${esc(GEN(m.n))}`;b.setAttribute('aria-label',GEN(m.n));if(i>=VISIBLES&&!todas)b.hidden=true;b.onclick=()=>pick(m);grid.append(b)});
+    if(orden.length>VISIBLES){const mas=document.createElement('button');mas.type='button';mas.className='an-mas';mas.setAttribute('aria-expanded',String(todas));
+      mas.textContent=todas?'Menos emociones ▴':'Más emociones ('+(orden.length-VISIBLES)+') ▾';
+      mas.onclick=()=>{todas=!todas;render();if(todas)grid.querySelectorAll('.an-b')[VISIBLES]?.focus({preventScroll:true})};grid.append(mas)}
     const L=[['ella',C.ella],['yo',C.yo]].map(([w,nm])=>{const x=lastOf(w);return x?`Hoy ${esc(nm)} se siente ${esc(x.m)} ${esc(GEN(x.n||'',w).toLowerCase())} <span style="opacity:.6">· ${fmtHora(x.a)}</span>`:''}).filter(Boolean);
     hoy.innerHTML=L.join('<br>');
     if(mine&&!shown){shown=true;respond(M.find(m=>m.e===mine.m),false)}
