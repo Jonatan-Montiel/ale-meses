@@ -189,7 +189,7 @@ public class MainActivity extends Activity {
         if (wv == null || !pageReady || (goTo == null && share == null)) return;
         String js = "(function(){var g=" + (goTo == null ? "null" : JSONObject.quote(goTo)) + ",s=" + (share == null ? "null" : share.toString()) + ";"
                 + "if(document.body.classList.contains('locked')||!window.GOTO){window.__goAfterUnlock=g;window.__pendingShare=s}"
-                + "else{if(s&&window.__sharePhotos)window.__sharePhotos(s);else if(g)(window.GO_ANY||GOTO)(g)}})()";
+                + "else{if(s&&window.__sharePhotos)window.__sharePhotos(s);else if(g)(window.GO_ANY||GOTO)(g);if(g==='chat')window.importAndroidChatReplies?.()}})()";
         goTo = null; share = null;
         wv.evaluateJavascript(js, null);
     }
@@ -742,6 +742,8 @@ public class MainActivity extends Activity {
                             WidgetFoto.borrarFoto(MainActivity.this);
                             SecureKey.wipe(MainActivity.this);
                             sp.edit().clear().apply();
+                            WidgetVernos.refresh(MainActivity.this);
+                            Notif.clearPequenos(MainActivity.this);
                             stopService(new Intent(MainActivity.this, StreamService.class));
                             showLinkScreen();
                         })
@@ -846,6 +848,34 @@ public class MainActivity extends Activity {
                 sp.edit().putInt("pendExtrano", 0).apply();
                 return n;
             }
+        }
+
+        @JavascriptInterface
+        public String chatReplies() {
+            if (!fromOurPage()) return "{}";
+            return ChatReplyActivity.replies(MainActivity.this);
+        }
+
+        // La página confirma el ID con una lectura fresca del mes antes de retirarlo.
+        @JavascriptInterface
+        public void ackChatReply(String id) {
+            if (!fromOurPage()) return;
+            if (ChatReplyActivity.acknowledge(MainActivity.this, id)) Notif.chatSent(MainActivity.this, id);
+        }
+
+        @JavascriptInterface
+        public boolean setVernos(String date, boolean hidden) {
+            return fromOurPage() && WidgetVernos.setDate(MainActivity.this, date, hidden);
+        }
+
+        @JavascriptInterface
+        public boolean getJuntarAvisos() {
+            return fromOurPage() && sp.getBoolean(Notif.JUNTAR_AVISOS, true);
+        }
+
+        @JavascriptInterface
+        public boolean setJuntarAvisos(boolean on) {
+            return fromOurPage() && Notif.setJuntarAvisos(MainActivity.this, on);
         }
 
         @JavascriptInterface

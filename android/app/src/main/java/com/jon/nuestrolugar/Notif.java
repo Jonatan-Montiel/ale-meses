@@ -6,6 +6,7 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
+import android.app.RemoteInput;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
@@ -29,6 +30,13 @@ class Notif {
     // avisos4: tono «Papoi» (raw/papoi.mp3) en lugar del anterior
     static final String CH = "avisos4", CH_ZB = "zumbido";
     private static final String CH_SILENCIO = "silencio";
+    private static final String CH_PEQUENOS = "avisos-pequenos";
+    static final String JUNTAR_AVISOS = "juntar-avisos";
+    private static final int PEQUENOS_ID = 4201;
+    private static final ArrayList<String> nuevosPequenos = new ArrayList<>();
+    private static final java.util.Set<String> TIPOS_PEQUENOS = new java.util.HashSet<>(java.util.Arrays.asList(
+            "like", "cancion", "plan", "aprender", "peli", "evento", "deseo", "receta", "reto",
+            "insignia", "probable", "debo", "fotocom", "racha", "entrada", "sello", "termo", "animo"));
     private static final String AVISOS_LOG = "avisos-log";
     private static final String AVISOS_GROUP = "nl-avisos";
     private static final int AVISOS_SUMMARY = 4200;
@@ -73,6 +81,11 @@ class Notif {
             quiet.setSound(null, null);
             quiet.enableVibration(false);
             nm.createNotificationChannel(quiet);
+            NotificationChannel pequenos = new NotificationChannel(CH_PEQUENOS,
+                    c.getString(R.string.canal_avisos_pequenos), NotificationManager.IMPORTANCE_LOW);
+            pequenos.setSound(null, null);
+            pequenos.enableVibration(false);
+            nm.createNotificationChannel(pequenos);
             for (String old : new String[]{"avisos", "avisos2", "avisos3"}) try { nm.deleteNotificationChannel(old); } catch (Exception ignored) { }
         }
     }
@@ -195,9 +208,97 @@ class Notif {
         if (title.isEmpty()) title = "💗 Nuestro lugar";
         // a qué sección llevar al tocarla (…?ir=tipo, o dentro del aviso cifrado)
         String ir = (tp != null && tp.matches("[a-z]{2,20}")) ? "n:" + tp + "\n" + msg : null;
+        if (tp != null && TIPOS_PEQUENOS.contains(tp) && sp.getBoolean(JUNTAR_AVISOS, true)) {
+            agregarPequeno(c, title);
+            return;
+        }
+        if ("chat".equals(tp)) ir = "chat";
         if (zb) { showZb(c, id.hashCode(), title, msg, ir); return; }
         if ("extrano".equals(tp)) { showExtrano(c, sp, title, msg, ir); return; }
         show(c, id.hashCode(), title, msg, true, ir);
+    }
+
+    static synchronized boolean setJuntarAvisos(Context c, boolean on) {
+        if (!Loc.sp(c).edit().putBoolean(JUNTAR_AVISOS, on).commit()) return false;
+        if (!on) clearPequenos(c);
+        return true;
+    }
+
+    static synchronized void clearPequenos(Context c) {
+        nuevosPequenos.clear();
+        NotificationManager nm = c.getSystemService(NotificationManager.class);
+        if (nm != null) nm.cancel(CH_PEQUENOS, PEQUENOS_ID);
+    }
+
+    private static void agregarPequeno(Context c, String title) {
+        if (nuevosPequenos.isEmpty()) {
+            Context app = c.getApplicationContext();
+            SUMMARY_HANDLER.postDelayed(() -> mostrarPequenos(app), 250);
+        }
+        nuevosPequenos.add(title);
+    }
+
+    private static synchronized void mostrarPequenos(Context c) {
+        if (nuevosPequenos.isEmpty()) return;
+        NotificationManager nm = c.getSystemService(NotificationManager.class);
+        if (nm == null) { nuevosPequenos.clear(); return; }
+        channel(c);
+        int total = nuevosPequenos.size();
+        CharSequence[] previos = null;
+        for (StatusBarNotification active : nm.getActiveNotifications()) {
+            if (active.getId() != PEQUENOS_ID || !CH_PEQUENOS.equals(active.getTag())) continue;
+            Notification n = active.getNotification();
+            total += n.number;
+            previos = n.extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES);
+            break;
+        }
+        String quien = MainActivity.IS_JON ? "Ale" : "Jon";
+        String title = c.getResources().getQuantityString(R.plurals.avisos_pequenos, total, total, quien);
+        Notification.InboxStyle inbox = new Notification.InboxStyle().setBigContentTitle(title);
+        int lineas = 0;
+        for (int i = nuevosPequenos.size() - 1; i >= 0 && lineas < 5; i--, lineas++) {
+            inbox.addLine(nuevosPequenos.get(i));
+        }
+        if (previos != null) for (int i = 0; i < previos.length && lineas < 5; i++, lineas++) {
+            inbox.addLine(previos[i]);
+        }
+        nuevosPequenos.clear();
+        Intent open = new Intent(c, MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent pi = PendingIntent.getActivity(c, PEQUENOS_ID, open, PendingIntent.FLAG_IMMUTABLE);
+        Notification.Builder b = Build.VERSION.SDK_INT >= 26
+                ? new Notification.Builder(c, enSilencio(c) ? CH_SILENCIO : CH_PEQUENOS)
+                : new Notification.Builder(c).setPriority(Notification.PRIORITY_LOW);
+        nm.notify(CH_PEQUENOS, PEQUENOS_ID, b.setSmallIcon(R.drawable.ic_stat)
+                .setContentTitle(title).setStyle(inbox).setNumber(total)
+                .setAutoCancel(true).setOnlyAlertOnce(true).setContentIntent(pi).build());
+    }
+
+    static synchronized void chatSending(Context c, int id, String replyId) {
+        NotificationManager nm = c.getSystemService(NotificationManager.class);
+        if (nm == null) return;
+        Intent open = new Intent(c, MainActivity.class).putExtra("ir", "chat")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent pi = PendingIntent.getActivity(c, id, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        Notification.Builder b = Build.VERSION.SDK_INT >= 26
+                ? new Notification.Builder(c, CH_SILENCIO) : new Notification.Builder(c);
+        Bundle extras = new Bundle();
+        extras.putString("reply-id", replyId);
+        nm.notify(id, b.setSmallIcon(R.drawable.ic_stat).setContentTitle(c.getString(R.string.app_name))
+                .setContentText(c.getText(R.string.chat_sending)).setOnlyAlertOnce(true)
+                .setGroup(AVISOS_GROUP).setAutoCancel(true).setContentIntent(pi).addExtras(extras).build());
+        refreshAvisos(c);
+    }
+
+    static synchronized void chatSent(Context c, String replyId) {
+        NotificationManager nm = c.getSystemService(NotificationManager.class);
+        if (nm == null) return;
+        for (StatusBarNotification active : nm.getActiveNotifications()) {
+            if (replyId.equals(active.getNotification().extras.getString("reply-id"))) {
+                nm.cancel(active.getId());
+            }
+        }
+        refreshAvisos(c);
     }
 
     /** «Te extraño» seguidos: una sola notificación que suma las veces y solo suena la primera. */
@@ -267,6 +368,18 @@ class Notif {
             }
         } catch (Exception ignored) { }
         if (Build.VERSION.SDK_INT < 26 && !silencio) b.setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_LIGHTS).setVibrate(VIB).setSound(snd(c, "papoi"));
+        if (actions && "chat".equals(ir)) {
+            CharSequence label = c.getText(R.string.chat_reply);
+            Intent reply = new Intent(c, ChatReplyActivity.class).putExtra("nid", id);
+            int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+            if (Build.VERSION.SDK_INT >= 31) flags |= PendingIntent.FLAG_MUTABLE;
+            PendingIntent action = PendingIntent.getActivity(c, id, reply, flags);
+            Notification.Action.Builder answer = new Notification.Action.Builder(null, label, action)
+                    .addRemoteInput(new RemoteInput.Builder(ChatReplyActivity.TEXT).setLabel(label).build());
+            if (Build.VERSION.SDK_INT >= 28) answer.setSemanticAction(Notification.Action.SEMANTIC_ACTION_REPLY);
+            if (Build.VERSION.SDK_INT >= 31) answer.setAuthenticationRequired(true);
+            b.addAction(answer.build());
+        }
         if (actions) {
             String[][] A = id == EXTRANO_ID
                 ? new String[][] {{"tambien", c.getString(R.string.aviso_yo_tambien)}, {"tequiero", c.getString(R.string.aviso_te_quiero)}}

@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8f9SiC2kE2ZLwaXlS/MFyqWtGNmnnC1waR1cmCEZ5O8=' 'sha256-q8LzU0sBxg7MJ58B2ykx/N2JAhPX5vht0IHm5adrsiQ='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8f9SiC2kE2ZLwaXlS/MFyqWtGNmnnC1waR1cmCEZ5O8=' 'sha256-p0ESldbqM02XhBKRyPiQ2Zbzf5k75GlvEW+XlTHuxQ8='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1185,10 +1185,13 @@
   .ma-r:last-child{border-bottom:0}
   .ma-r i{flex:none;width:44px;height:26px;border-radius:var(--radio-chip);background:var(--superficie-2);position:relative;transition:background .2s}
   .ma-r i::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--superficie);transition:transform .2s}
+  .ds-sw input,.ma-r input{position:absolute;width:1px;height:1px;opacity:0;clip-path:inset(50%)}
   .ma-r input:checked+i{background:var(--acento)}.ma-r input:checked+i::after{transform:translateX(18px)}
   .auth-warn{position:fixed;left:10px;right:10px;bottom:84px;z-index:46;background:var(--acento-fondo);color:var(--texto);border-radius:14px;padding:12px 40px 12px 14px;font:700 13.5px var(--f-body);box-shadow:none}
   .auth-warn button{position:absolute;top:8px;right:8px;border:0;background:none;color:var(--texto);font-size:16px;cursor:pointer}
   .maintenance-warn{background:var(--superficie);border:1px solid var(--borde)}
+  .fechas-warn{top:calc(64px + env(safe-area-inset-top));bottom:auto}
+  .locked .fechas-warn{display:none}
   .maintenance-warn a{display:inline-block;margin-top:8px}
   .pin-warn{position:fixed;left:10px;right:10px;top:calc(10px + var(--sat,0px));z-index:96;background:var(--acento-fondo);color:var(--texto);border-radius:14px;padding:12px 40px 12px 14px;font:700 13.5px var(--f-body);box-shadow:none;cursor:pointer}
   .pin-warn button{position:absolute;top:8px;right:8px;border:0;background:none;color:var(--texto);font-size:16px;cursor:pointer}
@@ -1352,6 +1355,10 @@
   .lb.open{display:flex;animation:fadeIn .4s}
   @keyframes fadeIn{from{opacity:0}to{opacity:1}}
   .lb-frame{width:92vw;max-width:520px;height:72vh;overflow:hidden;border-radius:var(--radio-tarjeta);position:relative;background:var(--superficie-2);box-shadow:none}
+  .gal-video-cover{width:100%;height:100%;border:0;background:var(--superficie);color:var(--acento);font-size:2rem;cursor:pointer;background-position:center;background-size:cover;text-shadow:0 1px 4px #000}
+  .gal-video-player{position:absolute;inset:0;display:grid;place-items:center}
+  .gal-video-player video{width:100%;height:100%;min-height:0;object-fit:contain}
+  .gal-video-player>span{position:absolute;color:var(--blanco)}
   .lb-frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity 1s ease}
   .lb-frame img.on{opacity:1;animation:kb 6s ease-out forwards}
   @keyframes kb{from{transform:scale(1.15) translate(2%,2%)}to{transform:scale(1) translate(0,0)}}
@@ -2446,13 +2453,13 @@ const temaMotor=(()=>{
   <!-- MOMENTOS -->
   <section id="momentos">
     <h2>Nuestros momentos</h2>
-    <div class="sub">desliza y toca una foto</div>
+    <div class="sub">desliza y toca un momento</div>
     <div class="car" id="car"></div>
     <div class="car-nav"><button id="carPrev" aria-label="Anterior">‹</button><div class="car-count" id="carCount"></div><button id="carNext" aria-label="Siguiente">›</button></div>
     <div class="car-actions">
       <button class="btn small" id="playShow">Ver como película</button>
-      <button class="btn small alt" id="carAdd" hidden>Agregar foto</button>
-      <input type="file" id="carFile" accept="image/*" multiple hidden>
+      <button class="btn small alt" id="carAdd" hidden>Agregar foto o video</button>
+      <input type="file" id="carFile" accept="image/*,video/*" multiple hidden>
     </div>
     <div class="fc" id="fcBox"></div>
     <div class="kb-st" id="carSt"></div>
@@ -3352,14 +3359,14 @@ const GG=(()=>{
     gc=null; if(!r.ok)throw ERR(r); return r;
   }
   async function push(name,obj){ if(PV_MODE)return; await patch(name,obj) }
-  /* leer-mezclar-escribir: GET fresco justo antes de escribir; fn(remoto|null) devuelve lo que se escribe. */
+  /* leer-mezclar-escribir: GET fresco justo antes de escribir; fn(remoto|null) devuelve lo que se escribe o undefined si ya está guardado. */
   async function update(name,fn){
     if(PV_MODE)return;
     const PK='gg-pend:'+name; try{localStorage.setItem(PK,'1')}catch(_){}
     const g=await gist(true);
     const t=await text((g.files||{})[name]);
     const obj=fn(t?await dec(t):null);
-    await patch(name,obj);
+    if(obj!==undefined)await patch(name,obj);
     try{localStorage.removeItem(PK)}catch(_){}
     return obj;
   }
@@ -3475,19 +3482,21 @@ function ACT_LOG(t,k,w){if(k==='secreto'&&w!=='ella')return;try{window.ACT_PUT?A
 function APK_URL(w){const f=w==='yo'?'nuestro-lugar-jon.apk':'nuestro-lugar.apk';
   return window.AndroidApp?'https://github.com/Jonatan-Montiel/ale-meses/releases/download/apk/'+f:location.origin+location.pathname.replace(/[^/]*$/,'')+'dl/'+f}
 function NTFY_ENC(w){try{const L=JSON.parse(localStorage.getItem('versiones-cache')||'[]');const x=L.find(y=>y.id===w&&!y.x);return !!x&&(+String(x.v).replace(/\D/g,'')||0)>=26}catch(e){return false}}
-function NTFY(o){if(PV_MODE)return Promise.resolve({ok:false});o=Object.assign({},o);o.topic=String(o.topic||'').trim();if(!o.topic)return Promise.resolve({ok:false});
-  const go=b=>fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify(b)});
+const NTFY_SERVER='https://ntfy.sh/';
+function NTFY(o,{pruebaPropia=false,signal}={}){if(PV_MODE)return Promise.resolve({ok:false});o=Object.assign({},o);o.topic=String(o.topic||'').trim();if(!o.topic)return Promise.resolve({ok:false});
+  const go=b=>fetch(NTFY_SERVER,{method:'POST',body:JSON.stringify(b),signal});
   const gen=()=>{const g={topic:o.topic,title:'💗 Nuestro lugar',message:'Tienes algo nuevo en Nuestro lugar 💌',priority:o.priority||4};if(o.delay)g.delay=o.delay;try{g.click=location.origin+location.pathname}catch(e){}return go(g)};
   let av={};try{av=AV||{}}catch(e){}
   const who=o.topic===String(av.ntfy||'').trim()?'yo':o.topic===String(av.ntfyElla||'').trim()?'ella':null;
   /* si la app que recibe no sabe descifrar (< v26 o se desconoce) NO viaja el texto: solo un aviso genérico.
      o.claro=true es solo para avisos del sistema sin contenido personal (p. ej. «actualiza la app», pruebas del editor) */
-  if(!who||!NTFY_ENC(who)){
+  if(pruebaPropia&&(VIEWER()!=='yo'||who!=='yo'||o.topic===String(av.ntfyElla||'').trim()))return Promise.resolve({ok:false});
+  if(!pruebaPropia&&(!who||!NTFY_ENC(who))){
     if(o.claro){delete o.claro;return go(o)}
     return gen()}
   let ir='';try{ir=new URL(o.click||'').searchParams.get('ir')||''}catch(e){}
   return encBuf(new TextEncoder().encode(JSON.stringify({t:o.title||'',m:o.message||'',ir}))).then(b=>{let x='';b.forEach(c=>x+=String.fromCharCode(c));
-    const e={topic:o.topic,title:'Nuestro lugar',message:'nl1:'+btoa(x),priority:o.priority||4};if(o.delay)e.delay=o.delay;return go(e)},()=>{if(o.claro){delete o.claro;return go(o)}return gen()})}
+    const e={topic:o.topic,title:'Nuestro lugar',message:'nl1:'+btoa(x),priority:o.priority||4};if(o.delay)e.delay=o.delay;return go(e)},err=>{if(pruebaPropia)throw err;if(o.claro){delete o.claro;return go(o)}return gen()})}
 window.NTFY=NTFY;
 /* Jon puede pausar los avisos que le llegan a Ale (solo en su dispositivo) */
 const MUTE_E={get(){let u=0;try{u=+localStorage.getItem('mute-ella')||0}catch(e){}if(u&&u<Date.now()){if(!PV_MODE)try{localStorage.removeItem('mute-ella')}catch(e){}u=0}return u},
@@ -3662,13 +3671,14 @@ const fmtHora=t=>new Date(t).toLocaleTimeString('es-MX',{hour:'numeric',minute:'
 const PHOTOS = (C.fotos||[]).map(photoURL);
 const tilts = [-3,2,-1.5,3,-2,1,2.5,-2.5,1.5,-1,3,-3,2];
 const GAL={items:PHOTOS.map((src,i)=>({src,own:false,id:'r:'+((C.fotoPaths||[])[i]||i)}))}; GAL.repo=GAL.items.slice();
+const esVideoMomento=it=>typeof it.mt==='string'&&it.mt.startsWith('video/');
 function diaFotoGaleria(photo){
   const date=photo.fecha||photo.d||photo.a;
   const day=Number.isFinite(date)&&date>0?DK(MXD(date)):date;
   return CAL.valid(day)?day:'';
 }
 function actualizarCacheGaleria(){
-  const subidas=GAL.items.filter(it=>it.own).sort((a,b)=>b.a-a.a);
+  const subidas=GAL.items.filter(it=>it.own&&!esVideoMomento(it)).sort((a,b)=>b.a-a.a);
   // El editor agrega las fotos del repo al final de C.fotos.
   const repo=GAL.items.filter(it=>!it.own).reverse();
   fotosSinRed.conservar([...subidas,...repo].map(it=>it.id));
@@ -3683,7 +3693,7 @@ if(!PV_MODE){
     async function descargarFaltantes(){
       while(cola.length&&!detenida()){
         const id=cola.shift(), foto=fotos.get(id);
-        if(!foto||await fotosSinRed.get(id)||detenida())continue;
+        if(!foto||esVideoMomento(foto)||await fotosSinRed.get(id)||detenida())continue;
         if(foto.own)await GAL.loadPhoto(id,true);
         else if(repoPhotoStates.has(foto.src))await loadRepoPhoto(foto.src);
       }
@@ -3729,29 +3739,33 @@ lb.innerHTML=`<button class="lb-close" aria-label="Cerrar">×</button><div class
 document.body.appendChild(lb);
 const frame=lb.querySelector('.lb-frame'), dots=lb.querySelector('.dots');
 let cur=0, timer=null, carIdx=0, galMounted=false;
-function galShown(){return GAL.items.filter(x=>x.src)}
+function galShown(){return GAL.items.filter(x=>x.src&&!esVideoMomento(x))}
 function galRender(keep){
   if(!galMounted)return;
   const sl=car.scrollLeft; car.innerHTML='';
   GAL.items.forEach((it,i)=>{
     const s=document.createElement('figure'); s.className='slide'+(i===carIdx?' on':''); s.style.setProperty('--r',tilts[i%tilts.length]+'deg'); if(it.id)s.dataset.id=it.id;
-    s.innerHTML=`<div class="ph">${it.src?`<img src="${esc(it.src)}" alt="Foto de un momento" loading="lazy" decoding="async">`:'<span class="photo-status">Cargando foto…</span>'}</div><figcaption>${it.own?(''+esc(fmtShort(it.a))):'&nbsp;'}</figcaption>`;
+    const video=esVideoMomento(it), tipo=video?'video':'foto';
+    s.innerHTML=`<div class="ph">${video?'<button type="button" class="gal-video-cover" aria-label="Ver video">▶</button>':it.src?`<img src="${esc(it.src)}" alt="Foto de un momento" loading="lazy" decoding="async">`:'<span class="photo-status">Cargando foto…</span>'}</div><figcaption>${it.own?(''+esc(fmtShort(it.a))):'&nbsp;'}</figcaption>`;
     const ph=s.querySelector('.ph');
-    if(!it.src)GAL.retryPhoto?.(it.id,ph.querySelector('.photo-status'));
+    if(video&&/^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(it.portada||'')){
+      ph.firstElementChild.style.backgroundImage='url("'+it.portada+'")';
+    }
+    if(!video&&!it.src)GAL.retryPhoto?.(it.id,ph.querySelector('.photo-status'));
     if(repoPhotoStates.has(it.src)){
       ph.classList.add('photo-bg-status');ph.append(repoPhotoStatus(it.src));
     }
-    if(GAL.canEdit){const d=document.createElement('button');d.className='del';buttonIcon(d,'trash','Borrar foto');
-      d.onclick=e=>{e.stopPropagation();confirmAction(d,'Quitar foto',()=>{GAL.remove(it.id)})};s.append(d)}
-    if(it.src)keyboardClick(ph.querySelector('img'),'Ampliar foto '+(i+1));
+    if(GAL.canEdit){const d=document.createElement('button');d.className='del';buttonIcon(d,'trash','Borrar '+tipo);
+      d.onclick=e=>{e.stopPropagation();confirmAction(d,'Quitar '+tipo,()=>{GAL.remove(it.id)})};s.append(d)}
+    if(!video&&it.src)keyboardClick(ph.querySelector('img'),'Ampliar foto '+(i+1));
     s.addEventListener('click',()=>openLB(i,false));
-    if(it.own&&!it.src)alAcercarseFoto(s,()=>GAL.loadPhoto?.(it.id));
+    if(!video&&it.own&&!it.src)alAcercarseFoto(s,()=>GAL.loadPhoto?.(it.id));
     car.appendChild(s);
   });
   carPad(); if(keep)car.scrollLeft=sl;
-  frame.innerHTML=''; dots.innerHTML='';
+  frame.querySelectorAll(':scope > img').forEach(im=>im.remove()); dots.innerHTML='';
   const sh=GAL.items;
-  sh.forEach(it=>{const im=new Image();im.dataset.s=it.src;im.alt='Foto de un momento';im.decoding='async';frame.appendChild(im)});
+  sh.forEach(it=>{const im=new Image();if(!esVideoMomento(it)&&it.src)im.dataset.s=it.src;im.alt='Foto de un momento';im.decoding='async';frame.appendChild(im)});
   if(sh.length<=20)sh.forEach(()=>dots.appendChild(document.createElement('i')));
   if(lb.classList.contains('open')&&sh.length){const k=lbOpenId!=null?sh.findIndex(x=>x.id===lbOpenId):-1;show(k>=0?k:Math.min(cur,sh.length-1))}
   if(lb.classList.contains('open')&&!sh.length)closeLB();
@@ -3772,21 +3786,65 @@ document.getElementById('carNext').onclick=()=>carGo(carIdx<GAL.items.length-1?c
 let lastTouch=0; ['pointerdown','touchstart','wheel'].forEach(ev=>car.addEventListener(ev,()=>lastTouch=Date.now(),{passive:true}));
 let carVis=false; new IntersectionObserver(es=>es.forEach(e=>carVis=e.isIntersecting),{threshold:.4}).observe(car);
 setInterval(()=>{if(carVis&&!document.hidden&&Date.now()-lastTouch>7000&&GAL.items.length>1&&!lb.classList.contains('open'))carGo(carIdx<GAL.items.length-1?carIdx+1:0)},4500);
+let videoAbierto=null;
+function cerrarVideoMomento(){
+  videoAbierto?.querySelector('video')?.pause();
+  videoAbierto?.remove();
+  videoAbierto=null;
+}
+function mostrarVideoMomento(it){
+  if(videoAbierto?.dataset.id===it.id)return;
+  cerrarVideoMomento();
+  const panel=document.createElement('div');
+  panel.className='gal-video-player';
+  panel.dataset.id=it.id;
+  const video=document.createElement('video');
+  video.controls=true;
+  video.playsInline=true;
+  video.preload='none';
+  video.setAttribute('aria-label','Video de un momento');
+  const status=document.createElement('span');
+  status.setAttribute('role','status');
+  panel.append(video,status);
+  frame.append(panel);
+  videoAbierto=panel;
+  async function cargar(){
+    status.textContent='Cargando video…';
+    try{
+      const src=await GG.media(it.id,it.mt);
+      if(panel!==videoAbierto)return;
+      video.src=src;
+      status.textContent='';
+    }catch(e){
+      const retry=document.createElement('button');
+      retry.type='button';
+      retry.className='btn small';
+      retry.textContent='No se pudo cargar · Reintentar';
+      retry.onclick=cargar;
+      status.replaceChildren(retry);
+    }
+  }
+  video.onerror=()=>{status.textContent='No se pudo reproducir este video'};
+  void cargar();
+}
 function show(i){
   const shown=GAL.items, n=shown.length; if(!n)return; cur=(i+n)%n;
   lbOpenId=shown[cur].id??null;
-  const ims=frame.querySelectorAll('img');
+  const video=esVideoMomento(shown[cur]);
+  if(video){clearInterval(timer);mostrarVideoMomento(shown[cur])}else cerrarVideoMomento();
+  const ims=frame.querySelectorAll(':scope > img');
   /* solo se cargan la foto actual y sus vecinas */
   [cur,cur+1,cur-1].forEach(k=>{
     const i=(k+n)%n, im=ims[i], it=shown[i];
+    if(esVideoMomento(it))return;
     if(im&&!im.getAttribute('src')&&im.dataset.s)im.src=im.dataset.s;
     if(it.own&&!it.src)GAL.loadPhoto?.(it.id);
     else if(repoPhotoStates.has(it.src))void loadRepoPhoto(it.src);
   });
-  ims.forEach((im,k)=>{im.classList.remove('on');if(k===cur){void im.offsetWidth;im.classList.add('on')}});
+  ims.forEach((im,k)=>{im.classList.remove('on');if(!video&&k===cur){void im.offsetWidth;im.classList.add('on')}});
   frame.querySelector('.photo-status')?.remove();
   if(repoPhotoStates.has(ims[cur]?.dataset.s))frame.append(repoPhotoStatus(ims[cur].dataset.s));
-  else if(!shown[cur].src){
+  else if(!video&&!shown[cur].src){
     const status=document.createElement('span');status.className='photo-status';
     GAL.retryPhoto?.(shown[cur].id,status);frame.append(status);
   }
@@ -3794,39 +3852,97 @@ function show(i){
   lb.querySelector('.lb-count').textContent=`${cur+1} / ${n}`;
   window.dispatchEvent(new Event('visor-foto'));
 }
-function openLB(i,auto){lb.classList.add('open');show(i);clearInterval(timer);if(auto){timer=setInterval(()=>show(cur+1),4000)}}
-function closeLB(){lb.classList.remove('open');clearInterval(timer);window.dispatchEvent(new Event('visor-foto'))}
+function openLB(i,auto){lb.classList.add('open');show(i);clearInterval(timer);if(auto&&!videoAbierto){timer=setInterval(()=>show(cur+1),4000)}}
+function closeLB(){cerrarVideoMomento();lb.classList.remove('open');clearInterval(timer);window.dispatchEvent(new Event('visor-foto'))}
 lb.addEventListener('focusin',()=>clearInterval(timer));
 lb.querySelector('.lb-close').onclick=closeLB;
 document.getElementById('lbPrev').onclick=()=>{clearInterval(timer);show(cur-1)};
 document.getElementById('lbNext').onclick=()=>{clearInterval(timer);show(cur+1)};
 document.getElementById('playShow').onclick=()=>{openLB(0,true);burst(25)};
 let sx=null;
-frame.addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});
+frame.addEventListener('touchstart',e=>{sx=e.target.closest('video')?null:e.touches[0].clientX},{passive:true});
 frame.addEventListener('touchend',e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>40){clearInterval(timer);show(cur+(dx<0?1:-1))}sx=null});
 LAZY('momentos',()=>{galMounted=true;galRender()});
 
 /* --- Fotos que sube Ale (cada foto en su propio gist privado y cifrado) --- */
 (function(){
   const K=C.kanban||{}; if(!(K.gist&&K.token)){actualizarCacheGaleria();return}
-  GAL.canEdit=true;
+  GAL.canEdit=!PV_MODE;
   const st=document.getElementById('carSt'), add=document.getElementById('carAdd'), file=document.getElementById('carFile');
-  add.hidden=false;
+  add.hidden=!GAL.canEdit;
   let idx=[];
   async function pullIdx(force){const o=await GG.pull('fotos.bin',force);return (o&&o.fotos)||[]}
   const merge=(a,b)=>{const m={};[...a,...b].forEach(x=>{if(x&&x.id&&(!m[x.id]||(x.u||0)>(m[x.id].u||0)))m[x.id]=x});return Object.values(m)};
-  /* GET fresco + mezcla por id justo antes de escribir (así subidas simultáneas no pierden entradas) */
-  async function pushIdx(){
-    await GG.update('fotos.bin',r=>{idx=merge(idx,(r&&r.fotos)||[]);return {fotos:idx}});
-    guardarIndice();
+  const pendingPrefix='fotos-pend:';
+  let indexSync=Promise.resolve(), updateBatchStatus=null;
+  function serializeIndex(fn){
+    const job=indexSync.then(fn);
+    indexSync=job.catch(()=>{});
+    return job;
   }
+  /* Comparte la misma secuencia con la recuperación de subidas pendientes. */
+  function pushIdx(){
+    return serializeIndex(async()=>{
+      if(cacheCerrada)return;
+      idx=(await GG.update('fotos.bin',r=>({fotos:merge(idx,r?.fotos||[])}))).fotos;
+      guardarIndice();
+    });
+  }
+  async function savePending(item){
+    const key=pendingPrefix+UID();
+    const bytes=await encBuf(new TextEncoder().encode(JSON.stringify({gist:K.gist,item})));
+    if(cacheCerrada)return false;
+    localStorage.setItem(key,b64(bytes));
+    return true;
+  }
+  function syncPending(){
+    return serializeIndex(async()=>{
+      if(PV_MODE||cacheCerrada)return false;
+      const pending=[];
+      for(const key of Object.keys(localStorage).filter(k=>k.startsWith(pendingPrefix))){
+        try{
+          const {gist,item}=await decodeContent(bytesCache(localStorage.getItem(key)));
+          if(gist===K.gist&&item?.id)pending.push({key,item});
+        }catch(e){}
+      }
+      if(!pending.length||cacheCerrada)return false;
+      let remote;
+      const written=await GG.update('fotos.bin',r=>{
+        remote=r?.fotos||[];
+        const ids=new Set(remote.map(x=>x.id));
+        const additions=pending.filter(({item})=>!ids.has(item.id));
+        if(!cacheCerrada&&additions.length)return {fotos:merge(remote,additions.map(({item})=>item))};
+      });
+      if(written&&!cacheCerrada)remote=await pullIdx(true);
+      if(cacheCerrada)return false;
+      const ids=new Set(remote.map(x=>x.id));
+      for(const {key,item} of pending){
+        if(!ids.has(item.id))continue;
+        localStorage.removeItem(key);
+      }
+      idx=merge(idx,remote);
+      GAL.ok=true;
+      guardarIndice();apply();
+      return pending.some(({item})=>!ids.has(item.id));
+    });
+  }
+  const retryPending=()=>{
+    if(PV_MODE||cacheCerrada||navigator.onLine===false)return;
+    const retryKey='galeria:indice';
+    return syncPending().then(remaining=>{
+      if(!cacheCerrada&&!add.disabled)updateBatchStatus?.();
+      if(!remaining)GG.ok(retryKey);
+      else if(!cacheCerrada)GG.retry(retryKey,retryPending);
+    }).catch(()=>{if(!cacheCerrada)GG.retry(retryKey,retryPending)});
+  };
   const indexKey='fotos-ale-cache';
   let indexWrites=Promise.resolve();
   function guardarIndice(){
-    if(PV_MODE)return;
+    if(PV_MODE||cacheCerrada)return;
     const snapshot=JSON.stringify({gist:K.gist,fotos:idx});
     indexWrites=indexWrites.then(async()=>{
-      LS.set(indexKey,b64(await encBuf(new TextEncoder().encode(snapshot))));
+      const encrypted=await encBuf(new TextEncoder().encode(snapshot));
+      if(!cacheCerrada)LS.set(indexKey,b64(encrypted));
     }).catch(()=>{});
   }
   async function leerIndice(){
@@ -3851,7 +3967,8 @@ LAZY('momentos',()=>{galMounted=true;galRender()});
   }
   function load(id,retry=false){
     const it=GAL.items.find(x=>x.id===id);
-    if(!it||it.src)return Promise.resolve(it?.src||'');
+    if(!it||esVideoMomento(it))return Promise.resolve('');
+    if(it.src)return Promise.resolve(it.src);
     const pending=photoLoads.get(id);
     if(pending&&pending!=='failed')return pending;
     if(pending==='failed'&&!retry)return Promise.resolve('');
@@ -3884,11 +4001,11 @@ LAZY('momentos',()=>{galMounted=true;galRender()});
     const isRepo=String(id).startsWith('r:');
     let x=idx.find(y=>y.id===id); if(!x){if(!isRepo)return; x={id,a:Date.now()}; idx.push(x)}
     x.x=1;x.u=Date.now(); apply();
-    try{await pushIdx();st.textContent='Foto quitada';if(!isRepo)GG.removePhoto(id).catch(()=>{})}catch(e){st.textContent='No se pudo quitar ahorita, intenta de nuevo'}
+    try{await pushIdx();st.textContent=esVideoMomento(x)?'Video quitado':'Foto quitada';if(!isRepo)GG.removePhoto(id).catch(()=>{})}catch(e){st.textContent='No se pudo quitar ahorita, intenta de nuevo'}
   };
   add.onclick=()=>file.click();
   file.onchange=()=>{const fs=[...file.files]; file.value=''; upFiles(fs)};
-  window.__sharePhotos=list=>{const fs=(list||[]).map(d=>{const b=atob(String(d).split(',')[1]||'');const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new Blob([u],{type:'image/jpeg'})});if(!fs.length)return;GOTO('momentos');
+  window.__sharePhotos=list=>{if(PV_MODE)return;const fs=(list||[]).map(d=>{const b=atob(String(d).split(',')[1]||'');const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new Blob([u],{type:'image/jpeg'})});if(!fs.length)return;GOTO('momentos');
     // otra app puede mandar fotos: se suben solo si tú confirmas
     const q=document.createElement('div');q.className='sh-ask';q.setAttribute('role','dialog');q.setAttribute('aria-label','Compartir fotos');const n=fs.length;
     q.innerHTML=`<b>¿Subir ${n} ${n===1?'foto compartida':'fotos compartidas'} a nuestras fotos?</b><div class="sh-th"></div><div class="sh-b"><button class="no">Cancelar</button><button class="si">Subir</button></div>`;
@@ -3896,27 +4013,103 @@ LAZY('momentos',()=>{galMounted=true;galRender()});
     const rv=()=>tu.forEach(u=>{try{URL.revokeObjectURL(u)}catch(e){}});
     q.querySelector('.no').onclick=()=>{q.remove();rv()};q.querySelector('.si').onclick=()=>{q.remove();rv();upFiles(fs)};
     document.body.append(q)};
-  async function upFiles(fs,total=fs.length,done=0){
-    if(PV_MODE||add.disabled||!fs.length)return; add.disabled=true;
-    const failed=[];
-    let okN=0, note='';
-    for(let i=0;i<fs.length;i++){
-      st.textContent=`Subiendo foto ${i+1} de ${fs.length}…`;
-      try{
-        const blob=await GG.shrink(fs[i]);
-        let cifrada;
-        const id=await GG.newPhoto(blob,blob.size,bytes=>{cifrada=bytes}), now=Date.now();
-        idx.push({id,a:now,u:now}); okN++;
-        GAL.items.unshift({own:true,id,a:now,src:await GG.photo(id)});
-        actualizarCacheGaleria();
-        if(cifrada)void fotosSinRed.save(id,cifrada);
-        window.dispatchEvent(new Event('indice-fotos'));
-      }catch(e){failed.push(fs[i]);if(e.message==='formato')note='Si alguna foto tiene un formato incompatible, prueba con JPG.';continue}
-      carIdx=0; galRender(); car.scrollLeft=0;
-    }
-    if(okN){avisar(`📷 ${C.ella} subió ${okN===1?'una foto':okN+' fotos'} al carrusel`,'foto');try{await pushIdx();burst(25)}catch(e){note='Falta confirmar el registro de las fotos subidas.'}}
-    photoBatchResult(st,done+okN,total,failed,upFiles,note);
-    add.disabled=false;
+  const videoChunk=700*1024, videoMax=5*1024*1024;
+  async function prepararVideo(file){
+    if(file.size>videoMax)return {note:'El video es muy pesado; prueba uno más corto'};
+    const video=document.createElement('video'), url=URL.createObjectURL(file);
+    video.preload='auto';
+    return new Promise(resolve=>{
+      const formato='No pudimos abrir el video. Prueba con otro';
+      let valido=false;
+      const timer=setTimeout(()=>finish(valido?{}:{note:formato}),12000);
+      function finish(result){
+        clearTimeout(timer);
+        video.onloadedmetadata=video.onloadeddata=video.onerror=null;
+        video.removeAttribute('src');
+        video.load();
+        URL.revokeObjectURL(url);
+        resolve(result);
+      }
+      video.onerror=()=>finish({note:formato});
+      video.onloadedmetadata=()=>{
+        const {duration,videoWidth}=video;
+        const note=!Number.isFinite(duration)||duration<=0||!videoWidth?formato:
+          duration>15?'Elige un video de hasta 15 segundos':'';
+        if(note)finish({note});
+        else valido=true;
+      };
+      video.onloadeddata=()=>{
+        const cover=document.createElement('canvas');
+        const scale=160/Math.max(video.videoWidth,video.videoHeight);
+        cover.width=Math.max(1,Math.round(video.videoWidth*scale));
+        cover.height=Math.max(1,Math.round(video.videoHeight*scale));
+        try{
+          cover.getContext('2d').drawImage(video,0,0,cover.width,cover.height);
+          finish({portada:cover.toDataURL('image/jpeg',.65)});
+        }catch(e){finish({})}
+      };
+      video.src=url;
+    });
+  }
+  async function upFiles(fs,total=fs.length,done=0,older=[]){
+    if(PV_MODE||cacheCerrada||add.disabled||!fs.length)return;
+    add.disabled=true;
+    updateBatchStatus=null;
+    const failed=[], notes=new Set(), batch=[...older];
+    try{
+      await GAL.ready;
+      for(const [i,file] of fs.entries()){
+        if(cacheCerrada)return;
+        const video=esVideoMomento({mt:file.type});
+        st.textContent=`Subiendo ${video?'video':'foto'} ${i+1} de ${fs.length}…`;
+        let id;
+        try{
+          const {note,portada}=video?await prepararVideo(file):{};
+          if(note){notes.add(note);continue}
+          const blob=video?file:await GG.shrink(file);
+          if(cacheCerrada)return;
+          let cifrada;
+          id=video?await GG.newPhoto(blob,videoChunk):
+            await GG.newPhoto(blob,blob.size,bytes=>{cifrada=bytes});
+          const now=Date.now(), item={id,a:now,u:now,mt:blob.type};
+          if(portada)item.portada=portada;
+          if(!await savePending(item))return;
+          batch.push(item);
+          if(cifrada)void fotosSinRed.save(id,cifrada);
+        }catch(e){
+          if(id)notes.add('El archivo subió, pero no se pudo guardar su registro en este dispositivo.');
+          else failed.push(file);
+          if(e.message==='formato')notes.add('Si alguna foto tiene un formato incompatible, prueba con JPG.');
+        }
+      }
+      if(batch.length){
+        st.textContent='Confirmando el registro de la subida…';
+        await syncPending().catch(()=>{});
+        if(cacheCerrada)return;
+      }
+      let pending=batch;
+      const report=()=>{
+        const indexed=new Set(idx.map(x=>x.id));
+        const confirmed=pending.filter(item=>indexed.has(item.id));
+        pending=pending.filter(item=>!indexed.has(item.id));
+        done+=confirmed.length;
+        if(confirmed.length){
+          const okN=confirmed.length, huboVideo=confirmed.some(esVideoMomento);
+          const autor=VIEWER()==='yo'?C.yo:C.ella;
+          const medios=huboVideo?(okN===1?'un video':'nuevos momentos'):(okN===1?'una foto':okN+' fotos');
+          avisar(`📷 ${autor} subió ${medios} al carrusel`,'foto');
+          carIdx=0;galRender();car.scrollLeft=0;burst(25);
+        }
+        const messages=[...notes];
+        if(pending.length)messages.push('Falta confirmar el registro de la subida.');
+        else updateBatchStatus=null;
+        photoBatchResult(st,done,total,failed,
+          (files,total,done)=>upFiles(files,total,done,pending),messages.join(' · '));
+      };
+      updateBatchStatus=report;
+      report();
+      if(pending.length)GG.retry('galeria:indice',retryPending);
+    }finally{add.disabled=false}
   }
   async function refreshIdx(force){
     const remote=await pullIdx(force);
@@ -3935,6 +4128,7 @@ LAZY('momentos',()=>{galMounted=true;galRender()});
     if(saved){idx=merge(idx,saved);GAL.indiceLocal=true;apply()}
     else actualizarCacheGaleria();
   })();
+  if(!PV_MODE)GAL.ready.then(retryPending);
   const refresh=force=>GAL.ready.then(()=>{
     if(galMounted&&sectionActive(document.getElementById('momentos')))galRender(true);
     if(navigator.onLine!==false)return refreshIdx(force);
@@ -3943,6 +4137,7 @@ LAZY('momentos',()=>{galMounted=true;galRender()});
   window.addEventListener('online',()=>{
     photoLoads.forEach((state,id)=>{if(state==='failed')photoLoads.delete(id)});
     if(PV_MODE)refresh();
+    else GAL.ready.then(retryPending);
   });
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
 })();
@@ -4033,7 +4228,7 @@ const overlaysCandado='.lb.open,.modal.open,.secret.open,.credits.open';
     confirmAction(b,'Cerrar sesión',async()=>{
       cacheCerrada=true;
       const borrarCaches=Promise.all([fotosSinRed.borrar(),borrarContenidoLocal()]);
-      try{Object.keys(localStorage).filter(k=>/^(app-key|respaldo-manual-t|planes-cache|aprender-cache|notas-cache|notas-visto|racha-|animo-cache|preguntas-cache|deseos-cache|data-cache|rs-visto|versiones-cache|ver-latest|botella-cache|debo-cache|elige-cache|corazones-cache|dibujos-cache|dw-visto|sellos-cache|fotoreto-cache|probable-cache|fotocom-cache|fc-visto|dt-visto-|detalles-cache|pend-quitados|actividad-cache|act-visto|act-desde|insignias-cache|insig-init|hoy-visto|especiales-cache|sv-av-|an-av-|prefs-cache|tema-cache|tema-compartido-u|voz-visto|like-visto|tip-|parajon-cache|cumpleyo-av-|extrano-cache|recetas-cache|cumple-av-|diario-cache|retos-cache|voz-cache|pelis-cache|cm-av-|eventos-cache|canciones-cache|juegos-cache|yo-soy|av-last-|fotos-ale-cache|gh-token|gh-repo|pin-fails|pin-until|vales-ale-|abrela-ale-|lista-ale-)/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}
+      try{Object.keys(localStorage).filter(k=>/^(app-key|respaldo-manual-t|planes-cache|aprender-cache|notas-cache|notas-visto|racha-|animo-cache|preguntas-cache|deseos-cache|data-cache|rs-visto|versiones-cache|ver-latest|botella-cache|debo-cache|elige-cache|corazones-cache|dibujos-cache|dw-visto|sellos-cache|fotoreto-cache|probable-cache|fotocom-cache|fc-visto|dt-visto-|detalles-cache|pend-quitados|actividad-cache|act-visto|act-desde|insignias-cache|insig-init|hoy-visto|especiales-cache|sv-av-|an-av-|prefs-cache|tema-cache|tema-compartido-u|voz-visto|like-visto|tip-|parajon-cache|cumpleyo-av-|extrano-cache|recetas-cache|cumple-av-|diario-cache|retos-cache|voz-cache|pelis-cache|cm-av-|eventos-cache|canciones-cache|juegos-cache|yo-soy|av-last-|fotos-ale-cache|fotos-pend:|gh-token|gh-repo|pin-fails|pin-until|vales-ale-|abrela-ale-|lista-ale-)/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}
       await borrarCaches;
       try{sessionStorage.clear()}catch(e){}
       try{if(window.AndroidApp){window.AndroidApp.relink();return}}catch(e){}
@@ -5167,7 +5362,17 @@ let indexNotes=()=>[];
       SHARE.blob(await card({emoji:'💞',title:C.ella+' & '+C.yo,big:n+' días juntos',sub:'desde el '+new Date(C.inicio+'T12:00:00').toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'})+' y contando…'}))});
     s.querySelector('.time-card').append(b)}}
   /* foto del carrusel */
-  {const a=document.querySelector('#momentos .car-actions');if(a)a.append(SHARE.btn('📤 Compartir foto',async()=>{const it=GAL.items[carIdx];if(!it||!it.src)return;SHARE.blob(await photos([it.src]))}))}
+  {const a=document.querySelector('#momentos .car-actions');
+    if(a){
+      const share=SHARE.btn('📤 Compartir foto',async()=>{
+        const it=GAL.items[carIdx];
+        if(!it?.src||esVideoMomento(it))return;
+        SHARE.blob(await photos([it.src]));
+      });
+      a.append(share);
+      window.addEventListener('carmove',()=>{const it=GAL.items[carIdx];share.hidden=Boolean(it&&esVideoMomento(it))});
+    }
+  }
 })();
 
 /* ====== Resumen de la semana ====== */
@@ -5244,7 +5449,7 @@ let indexNotes=()=>[];
       const value=item?.fecha||item?.a;
       return typeof value==='string'?value:Number.isFinite(value)&&value>0?DK(MXD(value)):'';
     };
-    const photos=visible('momentos')?GAL.items.map(photo=>({photo,day:diaFotoGaleria(photo)}))
+    const photos=visible('momentos')?GAL.items.filter(photo=>!esVideoMomento(photo)).map(photo=>({photo,day:diaFotoGaleria(photo)}))
       .filter(({photo,day})=>inPeriod(day)&&publicadoHoy(photo,today))
       .sort((a,b)=>b.day.localeCompare(a.day)):[];
     const thumbs=photos.slice(0,annual?6:3);
@@ -7069,23 +7274,46 @@ const TIPOS_AVISO=[['entrada','Entra a la app'],['cancion','Sube una canción'],
     ['evento','Agrega algo a «Lo que viene»'],['deseo','Lista de deseos'],['receta','Agrega una receta'],['reto','Reto de la semana'],['insignia','Desbloquean una insignia'],['probable','Vota en «¿Quién es más probable?»'],['botella','Encuentra tu mensaje en una botella'],['debo','Anota o paga algo en «Me debes…»'],['dibujo','Te manda un dibujito'],['corazones','Encuentra todos los corazones escondidos'],['fotoreto','Sube su foto del reto de la semana'],['sello','Elige el sello de su día'],['fotocom','Comenta o le da a una foto'],['detalle','Te deja un detalle (canción, reto, foto o antojo)'],['termo','Te dice cuánto te extraña'],['foto','Sube fotos'],['recuerdo','Guarda un recuerdo'],['parajon','Usa lo que le dejas en «Para ti»'],['zumbido','Te manda un zumbido'],['noches','Te manda las buenas noches'],['tregua','Usa el botón de tregua'],['lista','Agrega algo a «Nuestra lista»'],['bingo','Marca algo en el bingo de citas'],['historia','Agrega un momento a «Nuestra historia»']];
 (function(){
   const sec=document.getElementById('misavisos'), box=document.getElementById('maBox');
-  if(VIEWER()!=='ella'){sec.remove();return}
+  const ajustaAle=VIEWER()==='ella', juntos=ajustesAvisosPequenos();
+  if(!ajustaAle&&!juntos){sec.remove();return}
+  if(!ajustaAle){
+    sec.querySelector('.sub').textContent='Elige cómo llegan los avisos a este celular';
+    box.append(juntos);
+    return;
+  }
   /* solo las opciones de secciones que Ale sí ve */
   const SEC={vernos:['contador'],cancion:['cancion'],chat:['chat'],nota:['buzon'],voz:['voz'],like:['buzon'],extrano:['extrano'],pregunta:['pregunta'],animo:['animo'],diario:['diario'],plan:['planes'],aprender:['aprender'],peli:['pelis'],evento:['viene'],deseo:['deseos'],receta:['recetas'],reto:['reto'],insignia:['insignias'],probable:['probable'],botella:['botella'],debo:['debo'],dibujo:['pizarra'],corazones:['corazones'],fotoreto:['fotoreto'],sello:['sello'],fotocom:['momentos','albumes'],detalle:['detalles'],termo:['termo'],foto:['momentos','albumes','polaroid'],recuerdo:['momentos','albumes','diario'],parajon:['vales','rasca','carta','cartames','abrela','razones','galleta','sorpresas','capsula'],zumbido:['buzon'],noches:['noches'],tregua:['tregua'],lista:['lista'],bingo:['bingo'],historia:['historia']};
   const O=(C.ocultas&&typeof C.ocultas==='object')?C.ocultas:{};
   const ve=id=>{const e=document.getElementById(id);return !!e&&!e.hidden&&O[id]!=='ella'&&O[id]!=='dos'};
   const visible=k=>!SEC[k]||SEC[k].some(ve);
   const silencio=ajustesSilencio();
-  if(!silencio&&!TIPOS_AVISO.some(([k])=>visible(k))){sec.remove();return}
+  if(!juntos&&!silencio&&!TIPOS_AVISO.some(([k])=>visible(k))){sec.remove();return}
   function render(){
     const off=ELLA_PREF.off(); box.innerHTML='';
     if(silencio)box.append(silencio);
+    if(juntos)box.append(juntos);
     TIPOS_AVISO.filter(([k])=>visible(k)).forEach(([k,l])=>{const r=document.createElement('label');r.className='ma-r';
       r.innerHTML=`<span>${l}</span><input type="checkbox" ${off[k]?'':'checked'}><i></i>`;
       r.querySelector('input').onchange=e=>{const o=Object.assign({},ELLA_PREF.off());if(e.target.checked)delete o[k];else o[k]=1;ELLA_PREF.set(o)};box.append(r)});
   }
   ELLA_PREF.on(render); render();
 })();
+
+function ajustesAvisosPequenos(){
+  const A=window.AndroidApp;
+  if(PV_MODE||typeof A?.getJuntarAvisos!=='function'||typeof A.setJuntarAvisos!=='function')return null;
+  const on=h('input',{type:'checkbox',role:'switch'});
+  const estado=h('small',{role:'status'});
+  try{on.checked=A.getJuntarAvisos()}catch(e){return null}
+  on.onchange=()=>{
+    let ok=false;
+    try{ok=A.setJuntarAvisos(on.checked)}catch(e){}
+    if(!ok)on.checked=!on.checked;
+    estado.textContent=ok?'':'No se pudo guardar el ajuste.';
+  };
+  return h('div',{class:'ma-silencio'},
+    h('label',{class:'ma-r'},h('span',null,'Juntar avisos pequeños sin sonido'),on,h('i',{'aria-hidden':'true'})),estado);
+}
 
 function ajustesSilencio(){
   const A=window.AndroidApp;
@@ -7690,15 +7918,24 @@ const pendingSince=new Map();
     sections.forEach(initVisibleSection);
     renderSub();renderEmpty();
   }
-  function setGrp(t,k,keep){curG[t]=k;saveG();if(t===cur){apply();if(!keep)window.scrollTo(0,0);window.dispatchEvent(new Event('resize'))}}
+  function setGrp(t,k,keep){
+    const anterior=gOf(t);
+    curG[t]=k;saveG();
+    if(t===cur){
+      apply();
+      if(gOf(t)!==anterior)registrarAperturasAle('grupo:'+t+':'+gOf(t));
+      if(!keep)window.scrollTo(0,0);
+      window.dispatchEvent(new Event('resize'));
+    }
+  }
   function dots(){DOT=new Set();try{(window.PEND_VIS?PEND_VIS():PEND.all()).forEach(x=>{if(!x||!(x.n>0))return;const id=sidOf(x);if(id&&id!=='inicio'&&document.getElementById(id)&&!isOff(document.getElementById(id)))DOT.add(id)})}catch(e){}
     const tabs=new Set([...DOT].map(id=>document.getElementById(id).dataset.tab));
     nav.querySelectorAll('button').forEach(b=>b.classList.toggle('dot',tabs.has(b.dataset.k)&&b.dataset.k!==cur));renderSub()}
-  window.SEC_OF=sidOf; window.TABNAV={GRP,gOf,setGrp,cur:()=>cur,dots:()=>DOT,refresh:()=>dots()};
+  window.SEC_OF=sidOf; window.TABNAV={GRP,TABS,gOf,setGrp,cur:()=>cur,dots:()=>DOT,refresh:()=>dots()};
   /* Una sola línea de contexto debajo del título. */
   {
     const FOR={hoy:'cada',cumple:'ella',racha:'ella',escribir:'ella',medidor:'ella',adivina:'ella',
-      misavisos:'ella',cumpleyo:'yo'};
+      misavisos:VIEWER()==='ella'?'ella':null,cumpleyo:'yo'};
     const E=VIEWER()==='ella', other=E?C.yo:C.ella;
     const toMe='para ti, de '+other;
     const labels={cada:toMe,ella:E?toMe:'para '+C.ella+'. Así lo ve ella',
@@ -7719,6 +7956,7 @@ const pendingSince=new Map();
     if(!nav.querySelector('button[data-k="'+k+'"]')){const f=nav.querySelector('button[data-k]');k=f?f.dataset.k:'inicio'}
     if(k===cur)return; cur=k;
     apply();
+    registrarAperturasAle('tab:'+k,gOf(k)?'grupo:'+k+':'+gOf(k):null);
     nav.querySelectorAll('button').forEach(b=>b.classList.toggle('cur',b.dataset.k===k));
     if(!PV_MODE)try{sessionStorage.setItem('tab',k)}catch(e){}
     if(!keep)window.scrollTo(0,0);
@@ -7773,7 +8011,11 @@ const pendingSince=new Map();
     const groupChanged=group&&GRP[tab]&&gOf(tab)!==group;
     if(groupChanged){curG[tab]=group;saveG()}
     if(tab&&tab!==cur)setTab(tab,true);
-    else if(groupChanged)apply();
+    else if(groupChanged){
+      apply();
+      registrarAperturasAle('grupo:'+tab+':'+group);
+    }
+    if(sectionActive(s)&&s.id)registrarAperturasAle('sec:'+s.id);
     renderEmpty();
     if(s.classList.contains('is-empty')){
       s.classList.add('empty-open');
@@ -8192,7 +8434,7 @@ let indexChat=()=>[];
   function keep(m){
     if(!editable)return;
     const s=state(m);
-    try{localStorage.setItem(cache(m),JSON.stringify({m:s.items,pending:[...s.pending.values()]}))}catch(e){}
+    guardarCacheCifrada(cache(m),{m:s.items,pending:[...s.pending.values()]});
   }
   function showRecent(){
     const d=MXD(), recent=[DK(d).slice(0,7),DK(new Date(d.getFullYear(),d.getMonth()-1,1)).slice(0,7)];
@@ -8482,8 +8724,15 @@ let indexChat=()=>[];
     dirtyMonths.delete(m);writing=true;s.failed=false;statusLine();
     let sent;
     try{
+      let checkedAndroid=false;
       const result=await GG.update(file(m),remote=>{
+        const replies=normalize(remote?.m).filter(x=>x.id.startsWith('android:'));
+        for(const x of replies){
+          const pending=s.pending.get(x.id), local=s.items.find(item=>item.id===x.id);
+          if(pending&&!pending.seen&&local&&local.u===local.a&&local.u<=x.u){s.pending.delete(x.id);checkedAndroid=true}
+        }
         sent=new Map(s.pending);
+        if(!sent.size){s.items=merge(s.items,replies);return;}
         if([...sent.values()].some(p=>p.seen))lastSeenWrite=Date.now();
         return {m:merge(s.items,normalize(remote?.m))};
       });
@@ -8496,6 +8745,7 @@ let indexChat=()=>[];
         if(p.notice&&s.items.find(x=>x.id===id&&!x.x))notices.push(p.notice);
       }
       available.add(m);GG.ok(pendingKey(m));keep(m);
+      if(checkedAndroid||[...sent.keys()].some(id=>id.startsWith('android:')))importAndroidChatReplies(m);
       if(notices.length)try{avisar(`💬 ${VIEWER()==='yo'?C.yo:C.ella} te escribió en el chat`,'chat')}catch(e){}
       if(s.pending.size)queue(m);
     }catch(e){
@@ -8584,13 +8834,67 @@ let indexChat=()=>[];
 
   function add(k,t,blob,extra={}){
     if(!editable||!GG.on)return;
-    const a=Date.now(), m=month(a), message={id:m+':'+UID(),w:VIEWER(),a,u:a,k,t,...extra};
+    const a=extra.a??Date.now(), m=month(a), message={id:m+':'+UID(),w:VIEWER(),a,u:a,k,t,...extra};
     const rp='rp' in extra?extra.rp:reply;delete message.rp;if(rp)message.rp=rp;
     if(!('rp' in extra)){reply=null;renderReply()}shown.add(m);info='';
     if(blob){
       const task={message,blob,failed:false,busy:false};uploads.set(message.id,task);upload(task);
     }else change(m,message,summary(message));
     paint('bottom');
+  }
+  const androidRetry='chat:android-replies';
+  let androidImport=Promise.resolve();
+  function canImportAndroid(){
+    return editable&&!cacheCerrada&&!document.body.classList.contains('locked')&&AV_VE('chat',VIEWER());
+  }
+  function importAndroidChatReplies(writtenMonth){
+    if(!canImportAndroid()||typeof window.AndroidApp?.chatReplies!=='function')return;
+    androidImport=androidImport.then(()=>readAndroidChatReplies(writtenMonth)).catch(()=>{
+      if(!cacheCerrada)GG.retry(androidRetry,importAndroidChatReplies);
+    });
+  }
+  async function readAndroidChatReplies(writtenMonth){
+    if(!canImportAndroid())return;
+    const entries=Object.entries(JSON.parse(window.AndroidApp.chatReplies())), byMonth=new Map();
+    for(const [id,encrypted] of entries){
+      if(!/^android:[0-9a-f-]{36}$/.test(id)||typeof encrypted!=='string')continue;
+      try{
+        const {a,t}=await decodeContent(bytesCache(encrypted));
+        if(!Number.isFinite(a)||a<=0||a>=8.64e15||typeof t!=='string'||!t.trim()||t.length>1000)continue;
+        const m=month(a);
+        if(!byMonth.has(m))byMonth.set(m,[]);
+        byMonth.get(m).push({id,a,t});
+      }catch(e){}
+    }
+    let unconfirmed=false;
+    for(const [m,replies] of byMonth){
+      const remote=normalize((await GG.pull(file(m),true))?.m);
+      if(!canImportAndroid())return;
+      const s=state(m), remoteIds=new Set(remote.map(x=>x.id));
+      s.items=merge(s.items,remote);
+      for(const x of replies.sort((a,b)=>a.a-b.a)){
+        if(remoteIds.has(x.id)){
+          window.AndroidApp.ackChatReply(x.id);
+        }else if(m===writtenMonth){
+          unconfirmed=true;
+        }else if(s.pending.has(x.id)){
+          queue(m);
+        }else{
+          const local=s.items.find(item=>item.id===x.id);
+          if(local)change(m,local);
+          else add('t',x.t,null,{id:x.id,a:x.a,rp:null});
+        }
+      }
+      if(remote.length)available.add(m);
+      keep(m);paint();
+    }
+    if(unconfirmed)GG.retry(androidRetry,importAndroidChatReplies);
+    else GG.ok(androidRetry);
+  }
+  if(editable&&typeof window.AndroidApp?.chatReplies==='function'){
+    window.importAndroidChatReplies=importAndroidChatReplies;
+    window.addEventListener('unlocked',importAndroidChatReplies);
+    setTimeout(importAndroidChatReplies,0);
   }
   async function upload(task){
     if(!editable||task.busy)return;
@@ -8771,6 +9075,7 @@ let indexChat=()=>[];
   // Una lectura inicial alimenta la campana aunque el chat siga cerrado.
   if(editable)window.addEventListener('unlocked',()=>{if(!refreshed&&!document.hidden)refresh(true)},{once:true});
   window.addEventListener('online',()=>{
+    importAndroidChatReplies();
     for(const [m,s] of months)if(s.pending.size)queue(m);
     for(const task of uploads.values())if(task.failed)upload(task);
     if(active)refresh(true);statusLine();
@@ -8989,6 +9294,81 @@ const CAL=(()=>{
   return {colors,color,date,valid,shift,shiftMonth,today,occurrences,next,format,order};
 })();
 
+/* ====== Recordatorios de fechas para Jon ====== */
+(function(){
+  if(PV_MODE)return;
+  const clave='fechas-recordadas', pendientes=new Set();
+  const cumple=CAL.valid(C.cumple)?(C.cumple.endsWith('-02-29')?'2000':'1900')+C.cumple.slice(4):'';
+  const lista=grupo=>Array.isArray(grupo)?grupo:Array.isArray(grupo?.e)?grupo.e:[];
+  let aviso;
+  async function mostrar(){
+    if(VIEWER()!=='yo'||document.hidden||document.body.classList.contains('locked'))return;
+    const hoy=CAL.today();
+    const fechas=[
+      {id:'cumple',f:cumple,r:'año',nombre:'el cumpleaños de '+C.ella},
+      {id:'aniversario',f:C.inicio,r:'año',nombre:'nuestro aniversario'},
+      {id:'sanvalentin',f:'2000-02-14',r:'año',nombre:'San Valentín'},
+      {id:'nochebuena',f:'2000-12-24',r:'año',nombre:'Nochebuena'},
+      {id:'navidad',f:'2000-12-25',r:'año',nombre:'Navidad'},
+      {id:'fin-de-ano',f:'2000-12-31',r:'año',nombre:'fin de año'},
+      {id:'ano-nuevo',f:'2000-01-01',r:'año',nombre:'Año Nuevo'}
+    ];
+    const eventos=[...lista(C.especiales),...[...lista(C.eventos),...EVS.all()].filter(e=>e?.importante||e?.especial)];
+    for(const evento of eventos){
+      if(!evento||evento.x)continue;
+      if(typeof evento==='string'){fechas.push({f:evento,nombre:'una fecha especial'});continue}
+      fechas.push({id:evento.id,f:evento.f||evento.fecha||evento.d,r:evento.r,
+        nombre:String(evento.t||evento.titulo||evento.nombre||'una fecha especial')});
+    }
+    const avisos=[];
+    for(const evento of fechas){
+      const fecha=CAL.next(evento,CAL.shift(hoy,1));
+      if(!fecha)continue;
+      const dias=fecha===CAL.shift(hoy,1)?1:fecha===CAL.shift(hoy,7)?7:0;
+      if(!dias)continue;
+      const datos=JSON.stringify([evento.id||evento.nombre,fecha,dias]);
+      const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(datos));
+      const id='fecha-'+b64(new Uint8Array(hash));
+      const texto=dias===1?'Mañana es '+evento.nombre:'Faltan 7 días para '+evento.nombre;
+      avisos.push({id,texto,destino:['cumple','aniversario','sanvalentin'].includes(evento.id)?evento.id:'calendario'});
+    }
+    if(VIEWER()!=='yo'||document.hidden||document.body.classList.contains('locked'))return;
+    const vistos=new Set(datosLocales(clave)), nuevos=[];
+    for(const {id,texto,destino} of avisos){
+      if(vistos.has(id)||pendientes.has(id))continue;
+      vistos.add(id);pendientes.add(id);nuevos.push(texto);
+      const quitar=()=>{pendientes.delete(id);PEND.set(id,null)};
+      PEND.set(id,{n:1,t:texto,del:quitar,go:()=>{
+        quitar();
+        const s=document.getElementById(destino);
+        GOTO(s&&!s.hidden&&!s.matches('.oculta,.fuera')?destino:'calendario');
+      }});
+    }
+    if(!nuevos.length)return;
+    LS.set(clave,JSON.stringify([...vistos].slice(-200)));
+    if(!aviso?.isConnected){
+      aviso=h('div',{class:'auth-warn maintenance-warn fechas-warn'},
+        h('div',{role:'status'}),
+        h('button',{type:'button','aria-label':'Cerrar',onclick:()=>aviso.remove()},'×'));
+      document.body.append(aviso);
+    }
+    aviso.firstElementChild.append(...nuevos.map(texto=>h('div',null,texto)));
+  }
+  const revisar=()=>mostrar().catch(()=>{});
+  bienvenidaLista.then(()=>{
+    revisar();
+    EVS.on(revisar);
+    window.addEventListener('unlocked',revisar);
+    document.addEventListener('visibilitychange',revisar);
+    window.addEventListener('viewerchange',()=>{
+      if(VIEWER()==='yo'){revisar();return}
+      aviso?.remove();
+      for(const id of pendientes)PEND.set(id,null);
+      pendientes.clear();
+    });
+  });
+})();
+
 (function(){
   const A=window.AndroidApp;
   if(PV_MODE||!A||!A.setInfo)return;
@@ -9013,7 +9393,8 @@ const CAL=(()=>{
 (function(){
   const box=document.getElementById('vernos'), title=document.getElementById('vernosTitle');
   const open=document.getElementById('vernosOpen'), form=document.getElementById('vernosForm');
-  const input=form.elements.fecha;
+  const input=form.elements.fecha, A=window.AndroidApp;
+  let widgetDate, widgetHidden;
   function render(){
     const today=CAL.today(), f=EVS.visit()?.f;
     const next=CAL.valid(f)&&f>=today;
@@ -9023,6 +9404,10 @@ const CAL=(()=>{
     input.min=today;
     title.textContent=next?(days===0?'¡Hoy nos vemos!':days===1?'Falta 1 día para vernos':'Faltan '+days+' días para vernos'):'Ganas de vernos 💛';
     open.textContent=next?'Cambiar fecha':'Poner fecha';
+    if(PV_MODE||typeof A?.setVernos!=='function')return;
+    const hidden=!AV_VE('vernos',VIEWER()), date=!hidden&&next?f:'';
+    if(date===widgetDate&&hidden===widgetHidden)return;
+    try{if(A.setVernos(date,hidden)){widgetDate=date;widgetHidden=hidden}}catch(e){}
   }
   function toggle(edit){
     form.hidden=!edit;
@@ -9046,6 +9431,8 @@ const CAL=(()=>{
     toggle(false);
   };
   EVS.on(render);
+  window.addEventListener('viewerchange',render);
+  window.addEventListener('unlocked',render);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
   render();
   pollVisible(render,30000);
@@ -9595,6 +9982,7 @@ function REACT(btn,x,w,save,what){
     function photos(){
       const P=[], seen=new Set(), add=(k,o)=>{const id=o.g||o.src;if(!id||seen.has(id))return;seen.add(id);P.push(Object.assign({k},o))};
       GAL.items.forEach(x=>{
+        if(esVideoMomento(x))return;
         const day=diaFotoGaleria(x);
         if(x.src||x.own)add(day?day.slice(0,7):'siempre',{g:x.own?x.id:null,src:x.src,a:x.a||0,day,own:x.own});
       });
@@ -9824,6 +10212,7 @@ function REACT(btn,x,w,save,what){
   });
 })();
 async function fuenteFotoGaleria(photo){
+  if(esVideoMomento(photo))return '';
   if(photo.own&&!photo.src)return GAL.loadPhoto?.(photo.id)||'';
   const state=repoPhotoStates.get(photo.src);
   return state?state.url||await loadRepoPhoto(photo.src)||'':photo.src||'';
@@ -9854,7 +10243,7 @@ async function fuenteFotoGaleria(photo){
       if(pendingClear&&!clear())return;
       if(GAL.ok===false&&!GAL.indiceLocal)return;
       const today=DK(MXD());
-      const photos=hidden()?[]:GAL.items.filter(photo=>publicadoHoy(photo,today))
+      const photos=hidden()?[]:GAL.items.filter(photo=>!esVideoMomento(photo)&&publicadoHoy(photo,today))
         .sort((a,b)=>a.id.localeCompare(b.id));
       const previous=LS.get(photoKey), day=LS.get(dayKey);
       if(!photos.length){
@@ -9875,7 +10264,7 @@ async function fuenteFotoGaleria(photo){
       const base64=b64(new Uint8Array(await blob.arrayBuffer()));
       const id=identity(photo);
       if(base64.length>400000||DK(MXD())!==today||locked()||document.hidden||hidden()||
-        !GAL.items.some(item=>identity(item)===id&&publicadoHoy(item,today)))return;
+        !GAL.items.some(item=>!esVideoMomento(item)&&identity(item)===id&&publicadoHoy(item,today)))return;
       const date=photo.fecha||photo.d||(photo.a?DK(MXD(photo.a)):today);
       const caption=String(photo.pie||photo.titulo||photo.t||'').replace(/\s+/g,' ').trim();
       const text=String(caption||date).slice(0,60).replace(/[\uD800-\uDBFF]$/,'');
@@ -9924,6 +10313,67 @@ function hojaLocal(id,title,content,action){
   return close;
 }
 
+let pruebaAvisosEnCurso=false;
+async function probarAvisosPropios(topicEditado){
+  if(PV_MODE||VIEWER()!=='yo'||document.body.classList.contains('locked'))return '';
+  if(pruebaAvisosEnCurso)return 'Ya hay una prueba en curso.';
+  if(topicEditado!==undefined&&topicEditado!==String(AV.ntfy||'').trim())return 'Publica los cambios antes de probar.';
+  const topic=String(AV.ntfy||'').trim();
+  if(!/^[a-zA-Z0-9_-]+$/.test(topic)||topic===String(AV.ntfyElla||'').trim()){
+    return 'No se publicó; revisa el topic de tus avisos.';
+  }
+  const texto='🔔 Prueba de avisos', inicio=performance.now(), desde=Math.floor(Date.now()/1000);
+  const abortar=new AbortController(), {signal}=abortar;
+  const limite=setTimeout(()=>abortar.abort(),12000);
+  pruebaAvisosEnCurso=true;
+  try{
+    const post=await NTFY({topic,message:texto},{pruebaPropia:true,signal});
+    if(!post.ok)throw new Error();
+    const enviado=await post.json().catch(()=>null);
+    const url=new URL(encodeURIComponent(topic)+'/json',NTFY_SERVER);
+    url.searchParams.set('poll','1');
+    // El cursor por ID empieza después de ese aviso; la ventana corta sí lo incluye.
+    url.searchParams.set('since','30s');
+    if(enviado?.id)url.searchParams.set('id',enviado.id);
+    const consulta=await fetch(url,{signal,cache:'no-store'});
+    if(!consulta.ok)throw new Error();
+    let confirmado=false;
+    for(const linea of (await consulta.text()).split('\n')){
+      let aviso;
+      try{aviso=JSON.parse(linea)}catch(e){continue}
+      if(aviso?.event!=='message'||aviso.topic!==topic||!aviso.message?.startsWith('nl1:'))continue;
+      if(enviado?.id){if(aviso.id===enviado.id){confirmado=true;break}continue}
+      if(!Number.isFinite(aviso.time)||aviso.time<desde||aviso.time>Math.floor(Date.now()/1000))continue;
+      if(enviado?.message&&aviso.message!==enviado.message)continue;
+      try{
+        const bytes=Uint8Array.from(atob(aviso.message.slice(4)),c=>c.charCodeAt(0));
+        const contenido=JSON.parse(new TextDecoder().decode(await decBuf(bytes)));
+        if(contenido.m===texto){confirmado=true;break}
+      }catch(e){}
+    }
+    if(!confirmado)throw new Error();
+    const segundos=((performance.now()-inicio)/1000).toLocaleString('es-MX',{maximumFractionDigits:1});
+    return 'Publicado en ntfy en '+segundos+' s. Si te llegó la notificación, todo funciona.';
+  }catch(e){return 'No se publicó; revisa la conexión y tus avisos.'}
+  finally{
+    clearTimeout(limite);
+    pruebaAvisosEnCurso=false;
+  }
+}
+window.probarAvisosPropios=probarAvisosPropios;
+
+function controlPruebaAvisos(){
+  const boton=h('button',{type:'button',class:'btn small'},'Probar avisos');
+  const estado=h('p',{role:'status'});
+  boton.onclick=async()=>{
+    boton.disabled=true;
+    estado.textContent='Probando tus avisos…';
+    try{estado.textContent=await probarAvisosPropios()}
+    finally{boton.disabled=false}
+  };
+  return h('div',{class:'estado-avisos'},boton,estado);
+}
+
 function abrirEstado(versionAle,{ask,askTick}){
   if(PV_MODE||VIEWER()!=='yo'||document.body.classList.contains('locked')||document.getElementById('estado-app'))return;
   const rows=h('dl',{class:'estado-filas','aria-live':'polite'});
@@ -9957,7 +10407,7 @@ function abrirEstado(versionAle,{ask,askTick}){
     );
     askTick();
   }
-  hojaLocal('estado-app','Estado',h('div',null,rows,historialAvisos()));
+  hojaLocal('estado-app','Estado',h('div',null,rows,controlPruebaAvisos(),historialAvisos()));
   render();
   const events=['online','offline','backupchange','uso','storage'];
   for(const event of events)window.addEventListener(event,render);
@@ -9998,6 +10448,7 @@ function abrirEstado(versionAle,{ask,askTick}){
       if(months)matches.push({id,day,body,photo,months});
     }
     for(const photo of GAL.items){
+      if(esVideoMomento(photo))continue;
       add('momentos',photo,diaFotoGaleria(photo),photo.titulo||photo.pie||photo.t||'Una foto de nuestra galería',
         photo.src||photo.own?()=>fuenteFotoGaleria(photo):null);
     }
@@ -10083,8 +10534,8 @@ function abrirEstado(versionAle,{ask,askTick}){
 })();
 /* ====== Historial de avisos recibidos en el celular de Ale ====== */
 const ARCHIVO_AVISOS='avisos.bin';
-function diasDeAvisos(datos,today){
-  const desde=CAL.shift(today,-13);
+function diasDeAvisos(datos,today,dias=14){
+  const desde=CAL.shift(today,1-dias);
   return Object.fromEntries(Object.entries(datos||{}).filter(([fecha,tipos])=>
     CAL.valid(fecha)&&fecha>=desde&&fecha<=today&&tipos&&typeof tipos==='object'&&!Array.isArray(tipos)
   ).map(([fecha,tipos])=>[fecha,Object.fromEntries(Object.entries(tipos).filter(([,n])=>
@@ -10092,48 +10543,118 @@ function diasDeAvisos(datos,today){
   ))]));
 }
 
+function leerAperturasAle(today){
+  const datos=cachesMigradas.get('ale-aperturas')??leerCacheLocal('ale-aperturas');
+  return diasDeAvisos(datos,today,30);
+}
+
+function registrarAperturasAle(...ids){
+  if(PV_MODE||VIEWER()!=='ella'||document.hidden||document.body.classList.contains('locked'))return;
+  const today=CAL.today(), dias=leerAperturasAle(today), aperturas=dias[today]||={};
+  for(const id of ids)if(id)aperturas[id]=(aperturas[id]||0)+1;
+  guardarMetricaAle('ale-aperturas',dias);
+}
+
+function seccionesDeUso(){
+  return [...document.querySelectorAll('main section[id]')].filter(s=>
+    !s.hidden&&!s.matches('.oculta,.fuera')&&!['ella','dos'].includes(C.ocultas?.[s.id])
+  ).map(s=>s.id);
+}
+
+function unirConteos(remoto,local,today,dias){
+  const merged=diasDeAvisos(remoto,today,dias);
+  for(const [fecha,tipos] of Object.entries(diasDeAvisos(local,today,dias))){
+    const anteriores=new Map(Object.entries(merged[fecha]||{}));
+    for(const [tipo,n] of Object.entries(tipos))anteriores.set(tipo,Math.max(n,anteriores.get(tipo)||0));
+    merged[fecha]=Object.fromEntries(anteriores);
+  }
+  return merged;
+}
+
 (function(){
   const A=window.AndroidApp, clave='avisos-log-pub';
-  if(PV_MODE||VIEWER()!=='ella'||!GG.on||typeof A?.avisosLog!=='function')return;
-  try{localStorage.removeItem('avisos-log-d')}catch(e){}
-  let enCurso=false, enviado=LS.get(clave);
+  if(PV_MODE||!GG.on)return;
+  if(VIEWER()==='ella')try{localStorage.removeItem('avisos-log-d')}catch(e){}
+  let enCurso=false, cambios=false, timer, enviado=LS.get(clave);
   async function sincronizar(){
-    const today=DK(new Date());
-    if(document.hidden||enCurso)return;
-    enCurso=true;
+    if(VIEWER()!=='ella'||document.hidden||document.body.classList.contains('locked')||enCurso)return;
+    enCurso=true;cambios=false;
     try{
-      const log=JSON.parse(A.avisosLog());
-      if(!log||typeof log!=='object'||Array.isArray(log))return;
-      const d=diasDeAvisos(log,today), publicado=JSON.stringify(d), u=Date.now();
-      if(publicado===(LS.get(clave)??enviado)){GG.ok(ARCHIVO_AVISOS);return}
+      let log;
+      try{if(typeof A?.avisosLog==='function')log=JSON.parse(A.avisosLog())}catch(e){}
+      const today=CAL.today(), d=diasDeAvisos(log,today), u=Date.now();
+      const tiempos=leerTiemposAle(), aperturas=leerAperturasAle(today), visibles=seccionesDeUso();
+      const firma=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify({d,tiempos,aperturas,visibles})));
+      const publicado=b64(new Uint8Array(firma));
+      if(VIEWER()!=='ella'||!cacheVigente())return;
+      if(publicado===(LS.get(clave)??enviado)&&LS.get('gg-pend:'+ARCHIVO_AVISOS)!=='1'){
+        GG.ok(ARCHIVO_AVISOS);return;
+      }
       await GG.update(ARCHIVO_AVISOS,remoto=>{
-        const hoy=DK(new Date()), merged=diasDeAvisos(remoto?.d,hoy);
-        for(const [fecha,tipos] of Object.entries(diasDeAvisos(d,hoy))){
-          const anteriores=new Map(Object.entries(merged[fecha]||{}));
-          for(const [tipo,n] of Object.entries(tipos))anteriores.set(tipo,Math.max(n,anteriores.get(tipo)||0));
-          merged[fecha]=Object.fromEntries(anteriores);
-        }
-        return {d:merged,u:Math.max(u,+remoto?.u||0)};
+        const hoy=CAL.today();
+        return {...remoto,d:unirConteos(remoto?.d,d,hoy,14),u:Math.max(u,+remoto?.u||0),
+          ...(tiempos.length?{tiempos}:{}),
+          aperturas:unirConteos(remoto?.aperturas,aperturas,hoy,30),visibles};
       });
       enviado=publicado;
       LS.set(clave,publicado);
       GG.ok(ARCHIVO_AVISOS);
     }catch(e){GG.retry(ARCHIVO_AVISOS,sincronizar)}
-    finally{enCurso=false}
+    finally{enCurso=false;if(cambios)programar()}
   }
-  setTimeout(sincronizar,3500);
+  function programar(){
+    cambios=true;
+    if(enCurso)return;
+    clearTimeout(timer);
+    timer=setTimeout(sincronizar,3500);
+  }
+  window.addEventListener('unlocked',programar);
+  window.addEventListener('viewerchange',programar);
+  window.addEventListener('metricas-ale',programar);
+  window.addEventListener('secciones-visibles',programar);
   setInterval(sincronizar,30*60e3);
   window.addEventListener('online',sincronizar);
   document.addEventListener('visibilitychange',sincronizar);
 })();
 
+function resumenUsoAle(remoto){
+  const tiempos=leerTiemposAle(remoto?.tiempos??[]).sort((a,b)=>a-b), n=tiempos.length;
+  const formato=new Intl.NumberFormat('es-MX',{maximumFractionDigits:1});
+  const mediana=n?(tiempos[Math.floor((n-1)/2)]+tiempos[Math.floor(n/2)])/2000:0;
+  const nombres=new Map();
+  for(const [id,,nombre] of TABNAV.TABS){
+    nombres.set('tab:'+id,nombre);
+    for(const [grupo,titulo] of TABNAV.GRP[id]||[])nombres.set('grupo:'+id+':'+grupo,nombre+' › '+titulo);
+  }
+  for(const s of document.querySelectorAll('main section[id]')){
+    const titulo=s.querySelector(':scope>h2')?.textContent.trim();
+    if(titulo)nombres.set('sec:'+s.id,titulo);
+  }
+  const totales=new Map();
+  for(const dia of Object.values(diasDeAvisos(remoto?.aperturas,CAL.today(),30))){
+    for(const [id,n] of Object.entries(dia))if(nombres.has(id))totales.set(id,(totales.get(id)||0)+n);
+  }
+  const top=[...totales].sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const sinUso=(Array.isArray(remoto?.visibles)?remoto.visibles:[])
+    .filter(id=>!['ella','dos'].includes(C.ocultas?.[id])&&nombres.has('sec:'+id)&&!totales.has('sec:'+id))
+    .slice(0,8).map(id=>nombres.get('sec:'+id));
+  return h('div',{class:'estado-avisos'},
+    n?h('p',null,'La app de Ale abre en ~'+formato.format(mediana)+' s (mediana de los últimos '+n+')'):null,
+    h('h4',null,'Lo que más usa Ale'),
+    h('p',null,top.length?top.map(([id,n])=>nombres.get(id)+' ('+n+')').join(' · '):'Sin aperturas registradas todavía.'),
+    h('h4',null,'Lo que casi no abre'),
+    h('p',null,sinUso.length?sinUso.join(' · '):remoto?.aperturas?'Ninguna sección visible con 0 aperturas.':'Sin datos todavía.'),
+    remoto?.aperturas?h('small',null,'Aperturas registradas en los últimos 30 días.'):null);
+}
+
 function historialAvisos(){
   const sinDatos='Sin datos todavía. Aparecen cuando Ale tenga la app más nueva.';
   const resumen=h('div',{role:'status'},GG.on?'Cargando…':sinDatos);
-  const seccion=h('section',{class:'estado-avisos','aria-labelledby':'estado-avisos-titulo'},
+  const seccion=h('div',{class:'estado-avisos',role:'group','aria-labelledby':'estado-avisos-titulo'},
     h('h4',{id:'estado-avisos-titulo'},'Avisos que le llegaron a Ale'),resumen);
   if(GG.on)GG.pull(ARCHIVO_AVISOS).then(remoto=>{
-    const today=DK(new Date()), datos=diasDeAvisos(remoto?.d,today);
+    if(remoto?.tiempos||remoto?.aperturas)seccion.after(resumenUsoAle(remoto));
+    const today=CAL.today(), datos=diasDeAvisos(remoto?.d,today);
     const fechas=Array.from({length:7},(_,i)=>CAL.shift(today,-i));
     if(!fechas.some(fecha=>Object.prototype.hasOwnProperty.call(datos,fecha))){resumen.textContent=sinDatos;return}
     const nombres=new Map(TIPOS_AVISO);
@@ -10388,7 +10909,7 @@ const getKey=()=>KEYP||(KEYP=crypto.subtle.importKey('raw',b64uDec(KEY_B64),{nam
 async function decBuf(buf){const u=new Uint8Array(buf);return crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},await getKey(),u.slice(12))}
 async function encBuf(bytes){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await getKey(),bytes));const o=new Uint8Array(12+ct.length);o.set(iv);o.set(ct,12);return o}
 const contenidoCache='nl-contenido-cifrado-v1', contenidoPath='data.bin';
-const cachePrivada=k=>['parajon-cache','notas-cache','voz-cache'].includes(k)||/^chat-cache-\d{4}-\d{2}$/.test(k);
+const cachePrivada=k=>['parajon-cache','notas-cache','voz-cache','ale-aperturas','ale-arranque-ms'].includes(k)||/^chat-cache-\d{4}-\d{2}$/.test(k);
 const cachesMigradas=new Map();
 let cacheCerrada=false, escrituraContenido;
 const cacheVigente=()=>!PV_MODE&&!cacheCerrada&&LS.get('app-key')===KEY_B64;
@@ -10405,6 +10926,18 @@ function leerCacheLocal(k){
   const raw=LS.get(k);
   if(raw?.startsWith('nl1:'))return cachesMigradas.get(k);
   try{return JSON.parse(raw||'null')}catch(e){}
+}
+function guardarCacheCifrada(k,datos){
+  if(!cacheVigente())return;
+  cachesMigradas.set(k,datos);
+  encBuf(new TextEncoder().encode(JSON.stringify(datos))).then(bytes=>{
+    if(cacheVigente()&&cachesMigradas.get(k)===datos)LS.set(k,'nl1:'+b64(bytes));
+  }).catch(()=>{});
+}
+function guardarMetricaAle(k,datos){
+  if(PV_MODE||VIEWER()!=='ella'||!cacheVigente())return;
+  guardarCacheCifrada(k,datos);
+  window.dispatchEvent(new Event('metricas-ale'));
 }
 async function leerCachesMigradas(){
   let keys=[];
@@ -10878,6 +11411,12 @@ function scheduleAutoBackup(){
   document.addEventListener('visibilitychange',schedule);
   navigator.connection?.addEventListener?.('change',schedule);
 }
+function leerTiemposAle(datos){
+  if(datos===undefined){
+    datos=cachesMigradas.get('ale-arranque-ms')??leerCacheLocal('ale-arranque-ms');
+  }
+  return Array.isArray(datos)?datos.filter(ms=>Number.isFinite(ms)&&ms>0).slice(-20):[];
+}
 function leerArranques(){
   try{
     const datos=JSON.parse(localStorage.getItem('arranque-ms')||'[]');
@@ -10947,6 +11486,24 @@ let CUR=null;
   },{once:true});
   observarFotosCerca();
   try{boot(VIEW);bootMs=performance.now()-ARRANQUE_INICIO;document.getElementById('slowMsg')?.remove();document.getElementById('lock').classList.remove('booting')}catch(e){console.error(e);slowScreen('Algo falló al abrir la página ('+String(e&&e.message||e).slice(0,80)+').');throw e}
+  if(!PV_MODE&&VIEWER()==='ella'){
+    // performance.now() parte de navigationStart. Si el candado no puede pintar,
+    // se usa el instante en que quedó listo, sin esperar al usuario.
+    const listo=performance.now();
+    let medido=false;
+    const medir=ms=>{
+      if(medido)return;
+      medido=true;
+      document.removeEventListener('visibilitychange',oculto);
+      guardarMetricaAle('ale-arranque-ms',[...leerTiemposAle(),Math.round(ms)].slice(-20));
+    };
+    const oculto=()=>{if(document.hidden)medir(listo)};
+    if(document.hidden)medir(listo);
+    else{
+      document.addEventListener('visibilitychange',oculto);
+      requestAnimationFrame(()=>requestAnimationFrame(()=>medir(performance.now())));
+    }
+  }
   /* abrir sin internet: service worker solo de la cáscara (no dentro de la app Android, ni en vista previa ni al editar) */
   try{if('serviceWorker' in navigator&&!window.AndroidApp&&!PV_MODE&&!EDIT&&/^https?:$/.test(location.protocol))
     navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{})}catch(e){}
@@ -11441,10 +11998,15 @@ function initEditor(){
         const inp=(k,ph,type)=>{const i=h('input',{class:'ed-in',type:type||'text',placeholder:ph||'',value:A[k]||'',autocomplete:'off'});i.addEventListener('input',()=>{A[k]=i.value.trim();markDirty()});return i};
         const notas=h('input',{type:'checkbox'}); notas.checked=A.notas!==false; notas.addEventListener('change',()=>{A.notas=notas.checked;markDirty()});
         const msg=h('div',{class:'ed-note'});
-        async function test(){
-          msg.textContent='Enviando prueba…';msg.className='ed-note'; const add=t=>{if(msg.textContent==='Enviando prueba…')msg.textContent='';msg.textContent+=t}; const txt='Prueba: así te va a llegar el aviso cuando '+(D.ella||'Ale')+' canjee un vale'; let any=false;
-          if(A.ntfy){any=true;try{const r=await NTFY({topic:A.ntfy,title:'Prueba de aviso',message:txt,tags:['heart'],priority:4,claro:true});add(r.ok?'Notificación enviada a ntfy. ':'No se pudo mandar a ntfy. ')}catch(e){add('No se pudo mandar a ntfy. ')}}
-          if(!any){msg.textContent='Primero toca «Generar nombre secreto» y luego «Publicar cambios».';msg.className='ed-note bad'}else msg.className='ed-note ok';
+        async function test(e){
+          const boton=e.currentTarget;
+          boton.disabled=true;
+          msg.textContent='Probando tus avisos…';msg.className='ed-note';
+          try{
+            const resultado=await window.probarAvisosPropios(String(A.ntfy||'').trim());
+            msg.textContent=resultado;
+            msg.className='ed-note '+(resultado.startsWith('Publicado en ntfy en ')?'ok':'bad');
+          }finally{boton.disabled=false}
         }
         content.append(section(sec.t,[
           h('div',{class:'ed-note',html:'Cuando Ale use la app (canjea un vale, gira la ruleta, te deja una notita…) te llega un aviso automático, sin que ella haga nada. Abajo eliges de qué cosas. Te llega como <b>notificación en tu celular</b> con la app gratuita <b>ntfy</b>. Toca «Publicar cambios» y luego «Enviar prueba».'}),
@@ -11464,7 +12026,7 @@ function initEditor(){
           h('button',{class:'ed-btn',onclick:test},'Enviar prueba'),msg,
           (()=>{const cb=h('input',{type:'checkbox'}); cb.checked=A.yo===true; cb.addEventListener('change',()=>{A.yo=cb.checked;markDirty()});
             return h('label',{class:'ed-lab',style:'display:flex;gap:10px;align-items:center;margin-top:8px'},cb,h('span',{style:'margin:0;font-size:14px;color:#2a0a14;font-weight:700'},'Avisarme también de lo que haga yo (sale con mi nombre)'))})(),
-          h('div',{class:'ed-note',html:'Los avisos normales se envían cifrados cuando la otra app lo admite. En versiones anteriores llega un aviso genérico. Los avisos de prueba se envían como texto.'}),
+          h('div',{class:'ed-note',html:'Los avisos normales se envían cifrados cuando la otra app lo admite. En versiones anteriores llega un aviso genérico. La prueba de tus avisos también se envía cifrada.'}),
           (()=>{const t=inp('ntfyElla','Toca «Generar»'); const m2=h('div',{class:'ed-note'});
             const ok=(x,good)=>{m2.textContent=x;m2.className='ed-note '+(good?'ok':'bad')};
             const gen=h('button',{class:'ed-btn',style:'background:#7a6168',onclick:()=>{const r=[...crypto.getRandomValues(new Uint8Array(15))].map(x=>'abcdefghijkmnpqrstuvwxyz23456789'[x%32]).join('');t.value='al-'+r;A.ntfyElla=t.value;markDirty();ok('Listo. Toca «Publicar cambios»: su app lo toma sola la próxima vez que la abra.',true)}},'Generar');

@@ -4,23 +4,46 @@ const TIPOS_AVISO=[['entrada','Entra a la app'],['cancion','Sube una canción'],
     ['evento','Agrega algo a «Lo que viene»'],['deseo','Lista de deseos'],['receta','Agrega una receta'],['reto','Reto de la semana'],['insignia','Desbloquean una insignia'],['probable','Vota en «¿Quién es más probable?»'],['botella','Encuentra tu mensaje en una botella'],['debo','Anota o paga algo en «Me debes…»'],['dibujo','Te manda un dibujito'],['corazones','Encuentra todos los corazones escondidos'],['fotoreto','Sube su foto del reto de la semana'],['sello','Elige el sello de su día'],['fotocom','Comenta o le da a una foto'],['detalle','Te deja un detalle (canción, reto, foto o antojo)'],['termo','Te dice cuánto te extraña'],['foto','Sube fotos'],['recuerdo','Guarda un recuerdo'],['parajon','Usa lo que le dejas en «Para ti»'],['zumbido','Te manda un zumbido'],['noches','Te manda las buenas noches'],['tregua','Usa el botón de tregua'],['lista','Agrega algo a «Nuestra lista»'],['bingo','Marca algo en el bingo de citas'],['historia','Agrega un momento a «Nuestra historia»']];
 (function(){
   const sec=document.getElementById('misavisos'), box=document.getElementById('maBox');
-  if(VIEWER()!=='ella'){sec.remove();return}
+  const ajustaAle=VIEWER()==='ella', juntos=ajustesAvisosPequenos();
+  if(!ajustaAle&&!juntos){sec.remove();return}
+  if(!ajustaAle){
+    sec.querySelector('.sub').textContent='Elige cómo llegan los avisos a este celular';
+    box.append(juntos);
+    return;
+  }
   /* solo las opciones de secciones que Ale sí ve */
   const SEC={vernos:['contador'],cancion:['cancion'],chat:['chat'],nota:['buzon'],voz:['voz'],like:['buzon'],extrano:['extrano'],pregunta:['pregunta'],animo:['animo'],diario:['diario'],plan:['planes'],aprender:['aprender'],peli:['pelis'],evento:['viene'],deseo:['deseos'],receta:['recetas'],reto:['reto'],insignia:['insignias'],probable:['probable'],botella:['botella'],debo:['debo'],dibujo:['pizarra'],corazones:['corazones'],fotoreto:['fotoreto'],sello:['sello'],fotocom:['momentos','albumes'],detalle:['detalles'],termo:['termo'],foto:['momentos','albumes','polaroid'],recuerdo:['momentos','albumes','diario'],parajon:['vales','rasca','carta','cartames','abrela','razones','galleta','sorpresas','capsula'],zumbido:['buzon'],noches:['noches'],tregua:['tregua'],lista:['lista'],bingo:['bingo'],historia:['historia']};
   const O=(C.ocultas&&typeof C.ocultas==='object')?C.ocultas:{};
   const ve=id=>{const e=document.getElementById(id);return !!e&&!e.hidden&&O[id]!=='ella'&&O[id]!=='dos'};
   const visible=k=>!SEC[k]||SEC[k].some(ve);
   const silencio=ajustesSilencio();
-  if(!silencio&&!TIPOS_AVISO.some(([k])=>visible(k))){sec.remove();return}
+  if(!juntos&&!silencio&&!TIPOS_AVISO.some(([k])=>visible(k))){sec.remove();return}
   function render(){
     const off=ELLA_PREF.off(); box.innerHTML='';
     if(silencio)box.append(silencio);
+    if(juntos)box.append(juntos);
     TIPOS_AVISO.filter(([k])=>visible(k)).forEach(([k,l])=>{const r=document.createElement('label');r.className='ma-r';
       r.innerHTML=`<span>${l}</span><input type="checkbox" ${off[k]?'':'checked'}><i></i>`;
       r.querySelector('input').onchange=e=>{const o=Object.assign({},ELLA_PREF.off());if(e.target.checked)delete o[k];else o[k]=1;ELLA_PREF.set(o)};box.append(r)});
   }
   ELLA_PREF.on(render); render();
 })();
+
+function ajustesAvisosPequenos(){
+  const A=window.AndroidApp;
+  if(PV_MODE||typeof A?.getJuntarAvisos!=='function'||typeof A.setJuntarAvisos!=='function')return null;
+  const on=h('input',{type:'checkbox',role:'switch'});
+  const estado=h('small',{role:'status'});
+  try{on.checked=A.getJuntarAvisos()}catch(e){return null}
+  on.onchange=()=>{
+    let ok=false;
+    try{ok=A.setJuntarAvisos(on.checked)}catch(e){}
+    if(!ok)on.checked=!on.checked;
+    estado.textContent=ok?'':'No se pudo guardar el ajuste.';
+  };
+  return h('div',{class:'ma-silencio'},
+    h('label',{class:'ma-r'},h('span',null,'Juntar avisos pequeños sin sonido'),on,h('i',{'aria-hidden':'true'})),estado);
+}
 
 function ajustesSilencio(){
   const A=window.AndroidApp;

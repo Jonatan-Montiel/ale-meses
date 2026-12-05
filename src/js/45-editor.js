@@ -478,10 +478,15 @@ function initEditor(){
         const inp=(k,ph,type)=>{const i=h('input',{class:'ed-in',type:type||'text',placeholder:ph||'',value:A[k]||'',autocomplete:'off'});i.addEventListener('input',()=>{A[k]=i.value.trim();markDirty()});return i};
         const notas=h('input',{type:'checkbox'}); notas.checked=A.notas!==false; notas.addEventListener('change',()=>{A.notas=notas.checked;markDirty()});
         const msg=h('div',{class:'ed-note'});
-        async function test(){
-          msg.textContent='Enviando prueba…';msg.className='ed-note'; const add=t=>{if(msg.textContent==='Enviando prueba…')msg.textContent='';msg.textContent+=t}; const txt='Prueba: así te va a llegar el aviso cuando '+(D.ella||'Ale')+' canjee un vale'; let any=false;
-          if(A.ntfy){any=true;try{const r=await NTFY({topic:A.ntfy,title:'Prueba de aviso',message:txt,tags:['heart'],priority:4,claro:true});add(r.ok?'Notificación enviada a ntfy. ':'No se pudo mandar a ntfy. ')}catch(e){add('No se pudo mandar a ntfy. ')}}
-          if(!any){msg.textContent='Primero toca «Generar nombre secreto» y luego «Publicar cambios».';msg.className='ed-note bad'}else msg.className='ed-note ok';
+        async function test(e){
+          const boton=e.currentTarget;
+          boton.disabled=true;
+          msg.textContent='Probando tus avisos…';msg.className='ed-note';
+          try{
+            const resultado=await window.probarAvisosPropios(String(A.ntfy||'').trim());
+            msg.textContent=resultado;
+            msg.className='ed-note '+(resultado.startsWith('Publicado en ntfy en ')?'ok':'bad');
+          }finally{boton.disabled=false}
         }
         content.append(section(sec.t,[
           h('div',{class:'ed-note',html:'Cuando Ale use la app (canjea un vale, gira la ruleta, te deja una notita…) te llega un aviso automático, sin que ella haga nada. Abajo eliges de qué cosas. Te llega como <b>notificación en tu celular</b> con la app gratuita <b>ntfy</b>. Toca «Publicar cambios» y luego «Enviar prueba».'}),
@@ -501,7 +506,7 @@ function initEditor(){
           h('button',{class:'ed-btn',onclick:test},'Enviar prueba'),msg,
           (()=>{const cb=h('input',{type:'checkbox'}); cb.checked=A.yo===true; cb.addEventListener('change',()=>{A.yo=cb.checked;markDirty()});
             return h('label',{class:'ed-lab',style:'display:flex;gap:10px;align-items:center;margin-top:8px'},cb,h('span',{style:'margin:0;font-size:14px;color:#2a0a14;font-weight:700'},'Avisarme también de lo que haga yo (sale con mi nombre)'))})(),
-          h('div',{class:'ed-note',html:'Los avisos normales se envían cifrados cuando la otra app lo admite. En versiones anteriores llega un aviso genérico. Los avisos de prueba se envían como texto.'}),
+          h('div',{class:'ed-note',html:'Los avisos normales se envían cifrados cuando la otra app lo admite. En versiones anteriores llega un aviso genérico. La prueba de tus avisos también se envía cifrada.'}),
           (()=>{const t=inp('ntfyElla','Toca «Generar»'); const m2=h('div',{class:'ed-note'});
             const ok=(x,good)=>{m2.textContent=x;m2.className='ed-note '+(good?'ok':'bad')};
             const gen=h('button',{class:'ed-btn',style:'background:#7a6168',onclick:()=>{const r=[...crypto.getRandomValues(new Uint8Array(15))].map(x=>'abcdefghijkmnpqrstuvwxyz23456789'[x%32]).join('');t.value='al-'+r;A.ntfyElla=t.value;markDirty();ok('Listo. Toca «Publicar cambios»: su app lo toma sola la próxima vez que la abra.',true)}},'Generar');

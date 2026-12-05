@@ -33,14 +33,14 @@ const GG=(()=>{
     gc=null; if(!r.ok)throw ERR(r); return r;
   }
   async function push(name,obj){ if(PV_MODE)return; await patch(name,obj) }
-  /* leer-mezclar-escribir: GET fresco justo antes de escribir; fn(remoto|null) devuelve lo que se escribe. */
+  /* leer-mezclar-escribir: GET fresco justo antes de escribir; fn(remoto|null) devuelve lo que se escribe o undefined si ya está guardado. */
   async function update(name,fn){
     if(PV_MODE)return;
     const PK='gg-pend:'+name; try{localStorage.setItem(PK,'1')}catch(_){}
     const g=await gist(true);
     const t=await text((g.files||{})[name]);
     const obj=fn(t?await dec(t):null);
-    await patch(name,obj);
+    if(obj!==undefined)await patch(name,obj);
     try{localStorage.removeItem(PK)}catch(_){}
     return obj;
   }

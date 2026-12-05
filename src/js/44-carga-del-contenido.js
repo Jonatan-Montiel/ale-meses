@@ -54,7 +54,7 @@ const getKey=()=>KEYP||(KEYP=crypto.subtle.importKey('raw',b64uDec(KEY_B64),{nam
 async function decBuf(buf){const u=new Uint8Array(buf);return crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},await getKey(),u.slice(12))}
 async function encBuf(bytes){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await getKey(),bytes));const o=new Uint8Array(12+ct.length);o.set(iv);o.set(ct,12);return o}
 const contenidoCache='nl-contenido-cifrado-v1', contenidoPath='data.bin';
-const cachePrivada=k=>['parajon-cache','notas-cache','voz-cache'].includes(k)||/^chat-cache-\d{4}-\d{2}$/.test(k);
+const cachePrivada=k=>['parajon-cache','notas-cache','voz-cache','ale-aperturas','ale-arranque-ms'].includes(k)||/^chat-cache-\d{4}-\d{2}$/.test(k);
 const cachesMigradas=new Map();
 let cacheCerrada=false, escrituraContenido;
 const cacheVigente=()=>!PV_MODE&&!cacheCerrada&&LS.get('app-key')===KEY_B64;
@@ -71,6 +71,18 @@ function leerCacheLocal(k){
   const raw=LS.get(k);
   if(raw?.startsWith('nl1:'))return cachesMigradas.get(k);
   try{return JSON.parse(raw||'null')}catch(e){}
+}
+function guardarCacheCifrada(k,datos){
+  if(!cacheVigente())return;
+  cachesMigradas.set(k,datos);
+  encBuf(new TextEncoder().encode(JSON.stringify(datos))).then(bytes=>{
+    if(cacheVigente()&&cachesMigradas.get(k)===datos)LS.set(k,'nl1:'+b64(bytes));
+  }).catch(()=>{});
+}
+function guardarMetricaAle(k,datos){
+  if(PV_MODE||VIEWER()!=='ella'||!cacheVigente())return;
+  guardarCacheCifrada(k,datos);
+  window.dispatchEvent(new Event('metricas-ale'));
 }
 async function leerCachesMigradas(){
   let keys=[];
@@ -544,6 +556,12 @@ function scheduleAutoBackup(){
   document.addEventListener('visibilitychange',schedule);
   navigator.connection?.addEventListener?.('change',schedule);
 }
+function leerTiemposAle(datos){
+  if(datos===undefined){
+    datos=cachesMigradas.get('ale-arranque-ms')??leerCacheLocal('ale-arranque-ms');
+  }
+  return Array.isArray(datos)?datos.filter(ms=>Number.isFinite(ms)&&ms>0).slice(-20):[];
+}
 function leerArranques(){
   try{
     const datos=JSON.parse(localStorage.getItem('arranque-ms')||'[]');
@@ -613,6 +631,24 @@ let CUR=null;
   },{once:true});
   observarFotosCerca();
   try{boot(VIEW);bootMs=performance.now()-ARRANQUE_INICIO;document.getElementById('slowMsg')?.remove();document.getElementById('lock').classList.remove('booting')}catch(e){console.error(e);slowScreen('Algo falló al abrir la página ('+String(e&&e.message||e).slice(0,80)+').');throw e}
+  if(!PV_MODE&&VIEWER()==='ella'){
+    // performance.now() parte de navigationStart. Si el candado no puede pintar,
+    // se usa el instante en que quedó listo, sin esperar al usuario.
+    const listo=performance.now();
+    let medido=false;
+    const medir=ms=>{
+      if(medido)return;
+      medido=true;
+      document.removeEventListener('visibilitychange',oculto);
+      guardarMetricaAle('ale-arranque-ms',[...leerTiemposAle(),Math.round(ms)].slice(-20));
+    };
+    const oculto=()=>{if(document.hidden)medir(listo)};
+    if(document.hidden)medir(listo);
+    else{
+      document.addEventListener('visibilitychange',oculto);
+      requestAnimationFrame(()=>requestAnimationFrame(()=>medir(performance.now())));
+    }
+  }
   /* abrir sin internet: service worker solo de la cáscara (no dentro de la app Android, ni en vista previa ni al editar) */
   try{if('serviceWorker' in navigator&&!window.AndroidApp&&!PV_MODE&&!EDIT&&/^https?:$/.test(location.protocol))
     navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{})}catch(e){}

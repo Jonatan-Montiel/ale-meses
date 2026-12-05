@@ -45,6 +45,7 @@ grep -q Success $OUT/install-jon.txt || falla "no se instalo $APP2"
 adb shell dumpsys appwidget > "$OUT/widgets.txt"
 for app in "$APP1" "$APP2"; do
   grep -Fq "$app/com.jon.nuestrolugar.WidgetFoto" "$OUT/widgets.txt" || falla "Foto del día no está registrado en $app"
+  grep -Fq "$app/com.jon.nuestrolugar.WidgetVernos" "$OUT/widgets.txt" || falla "Ganas de vernos no está registrado en $app"
 done
 adb shell pm grant $APP2 android.permission.POST_NOTIFICATIONS 2>/dev/null
 adb shell monkey -p $APP2 -c android.intent.category.LAUNCHER 1 > $OUT/start-jon.txt 2>&1

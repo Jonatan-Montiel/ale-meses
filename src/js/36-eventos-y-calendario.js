@@ -156,6 +156,81 @@ const CAL=(()=>{
   return {colors,color,date,valid,shift,shiftMonth,today,occurrences,next,format,order};
 })();
 
+/* ====== Recordatorios de fechas para Jon ====== */
+(function(){
+  if(PV_MODE)return;
+  const clave='fechas-recordadas', pendientes=new Set();
+  const cumple=CAL.valid(C.cumple)?(C.cumple.endsWith('-02-29')?'2000':'1900')+C.cumple.slice(4):'';
+  const lista=grupo=>Array.isArray(grupo)?grupo:Array.isArray(grupo?.e)?grupo.e:[];
+  let aviso;
+  async function mostrar(){
+    if(VIEWER()!=='yo'||document.hidden||document.body.classList.contains('locked'))return;
+    const hoy=CAL.today();
+    const fechas=[
+      {id:'cumple',f:cumple,r:'año',nombre:'el cumpleaños de '+C.ella},
+      {id:'aniversario',f:C.inicio,r:'año',nombre:'nuestro aniversario'},
+      {id:'sanvalentin',f:'2000-02-14',r:'año',nombre:'San Valentín'},
+      {id:'nochebuena',f:'2000-12-24',r:'año',nombre:'Nochebuena'},
+      {id:'navidad',f:'2000-12-25',r:'año',nombre:'Navidad'},
+      {id:'fin-de-ano',f:'2000-12-31',r:'año',nombre:'fin de año'},
+      {id:'ano-nuevo',f:'2000-01-01',r:'año',nombre:'Año Nuevo'}
+    ];
+    const eventos=[...lista(C.especiales),...[...lista(C.eventos),...EVS.all()].filter(e=>e?.importante||e?.especial)];
+    for(const evento of eventos){
+      if(!evento||evento.x)continue;
+      if(typeof evento==='string'){fechas.push({f:evento,nombre:'una fecha especial'});continue}
+      fechas.push({id:evento.id,f:evento.f||evento.fecha||evento.d,r:evento.r,
+        nombre:String(evento.t||evento.titulo||evento.nombre||'una fecha especial')});
+    }
+    const avisos=[];
+    for(const evento of fechas){
+      const fecha=CAL.next(evento,CAL.shift(hoy,1));
+      if(!fecha)continue;
+      const dias=fecha===CAL.shift(hoy,1)?1:fecha===CAL.shift(hoy,7)?7:0;
+      if(!dias)continue;
+      const datos=JSON.stringify([evento.id||evento.nombre,fecha,dias]);
+      const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(datos));
+      const id='fecha-'+b64(new Uint8Array(hash));
+      const texto=dias===1?'Mañana es '+evento.nombre:'Faltan 7 días para '+evento.nombre;
+      avisos.push({id,texto,destino:['cumple','aniversario','sanvalentin'].includes(evento.id)?evento.id:'calendario'});
+    }
+    if(VIEWER()!=='yo'||document.hidden||document.body.classList.contains('locked'))return;
+    const vistos=new Set(datosLocales(clave)), nuevos=[];
+    for(const {id,texto,destino} of avisos){
+      if(vistos.has(id)||pendientes.has(id))continue;
+      vistos.add(id);pendientes.add(id);nuevos.push(texto);
+      const quitar=()=>{pendientes.delete(id);PEND.set(id,null)};
+      PEND.set(id,{n:1,t:texto,del:quitar,go:()=>{
+        quitar();
+        const s=document.getElementById(destino);
+        GOTO(s&&!s.hidden&&!s.matches('.oculta,.fuera')?destino:'calendario');
+      }});
+    }
+    if(!nuevos.length)return;
+    LS.set(clave,JSON.stringify([...vistos].slice(-200)));
+    if(!aviso?.isConnected){
+      aviso=h('div',{class:'auth-warn maintenance-warn fechas-warn'},
+        h('div',{role:'status'}),
+        h('button',{type:'button','aria-label':'Cerrar',onclick:()=>aviso.remove()},'×'));
+      document.body.append(aviso);
+    }
+    aviso.firstElementChild.append(...nuevos.map(texto=>h('div',null,texto)));
+  }
+  const revisar=()=>mostrar().catch(()=>{});
+  bienvenidaLista.then(()=>{
+    revisar();
+    EVS.on(revisar);
+    window.addEventListener('unlocked',revisar);
+    document.addEventListener('visibilitychange',revisar);
+    window.addEventListener('viewerchange',()=>{
+      if(VIEWER()==='yo'){revisar();return}
+      aviso?.remove();
+      for(const id of pendientes)PEND.set(id,null);
+      pendientes.clear();
+    });
+  });
+})();
+
 (function(){
   const A=window.AndroidApp;
   if(PV_MODE||!A||!A.setInfo)return;
@@ -180,7 +255,8 @@ const CAL=(()=>{
 (function(){
   const box=document.getElementById('vernos'), title=document.getElementById('vernosTitle');
   const open=document.getElementById('vernosOpen'), form=document.getElementById('vernosForm');
-  const input=form.elements.fecha;
+  const input=form.elements.fecha, A=window.AndroidApp;
+  let widgetDate, widgetHidden;
   function render(){
     const today=CAL.today(), f=EVS.visit()?.f;
     const next=CAL.valid(f)&&f>=today;
@@ -190,6 +266,10 @@ const CAL=(()=>{
     input.min=today;
     title.textContent=next?(days===0?'¡Hoy nos vemos!':days===1?'Falta 1 día para vernos':'Faltan '+days+' días para vernos'):'Ganas de vernos 💛';
     open.textContent=next?'Cambiar fecha':'Poner fecha';
+    if(PV_MODE||typeof A?.setVernos!=='function')return;
+    const hidden=!AV_VE('vernos',VIEWER()), date=!hidden&&next?f:'';
+    if(date===widgetDate&&hidden===widgetHidden)return;
+    try{if(A.setVernos(date,hidden)){widgetDate=date;widgetHidden=hidden}}catch(e){}
   }
   function toggle(edit){
     form.hidden=!edit;
@@ -213,6 +293,8 @@ const CAL=(()=>{
     toggle(false);
   };
   EVS.on(render);
+  window.addEventListener('viewerchange',render);
+  window.addEventListener('unlocked',render);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
   render();
   pollVisible(render,30000);

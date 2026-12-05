@@ -202,10 +202,13 @@
   .ma-r:last-child{border-bottom:0}
   .ma-r i{flex:none;width:44px;height:26px;border-radius:var(--radio-chip);background:var(--superficie-2);position:relative;transition:background .2s}
   .ma-r i::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--superficie);transition:transform .2s}
+  .ds-sw input,.ma-r input{position:absolute;width:1px;height:1px;opacity:0;clip-path:inset(50%)}
   .ma-r input:checked+i{background:var(--acento)}.ma-r input:checked+i::after{transform:translateX(18px)}
   .auth-warn{position:fixed;left:10px;right:10px;bottom:84px;z-index:46;background:var(--acento-fondo);color:var(--texto);border-radius:14px;padding:12px 40px 12px 14px;font:700 13.5px var(--f-body);box-shadow:none}
   .auth-warn button{position:absolute;top:8px;right:8px;border:0;background:none;color:var(--texto);font-size:16px;cursor:pointer}
   .maintenance-warn{background:var(--superficie);border:1px solid var(--borde)}
+  .fechas-warn{top:calc(64px + env(safe-area-inset-top));bottom:auto}
+  .locked .fechas-warn{display:none}
   .maintenance-warn a{display:inline-block;margin-top:8px}
   .pin-warn{position:fixed;left:10px;right:10px;top:calc(10px + var(--sat,0px));z-index:96;background:var(--acento-fondo);color:var(--texto);border-radius:14px;padding:12px 40px 12px 14px;font:700 13.5px var(--f-body);box-shadow:none;cursor:pointer}
   .pin-warn button{position:absolute;top:8px;right:8px;border:0;background:none;color:var(--texto);font-size:16px;cursor:pointer}

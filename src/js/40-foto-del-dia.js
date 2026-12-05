@@ -1,4 +1,5 @@
 async function fuenteFotoGaleria(photo){
+  if(esVideoMomento(photo))return '';
   if(photo.own&&!photo.src)return GAL.loadPhoto?.(photo.id)||'';
   const state=repoPhotoStates.get(photo.src);
   return state?state.url||await loadRepoPhoto(photo.src)||'':photo.src||'';
@@ -29,7 +30,7 @@ async function fuenteFotoGaleria(photo){
       if(pendingClear&&!clear())return;
       if(GAL.ok===false&&!GAL.indiceLocal)return;
       const today=DK(MXD());
-      const photos=hidden()?[]:GAL.items.filter(photo=>publicadoHoy(photo,today))
+      const photos=hidden()?[]:GAL.items.filter(photo=>!esVideoMomento(photo)&&publicadoHoy(photo,today))
         .sort((a,b)=>a.id.localeCompare(b.id));
       const previous=LS.get(photoKey), day=LS.get(dayKey);
       if(!photos.length){
@@ -50,7 +51,7 @@ async function fuenteFotoGaleria(photo){
       const base64=b64(new Uint8Array(await blob.arrayBuffer()));
       const id=identity(photo);
       if(base64.length>400000||DK(MXD())!==today||locked()||document.hidden||hidden()||
-        !GAL.items.some(item=>identity(item)===id&&publicadoHoy(item,today)))return;
+        !GAL.items.some(item=>!esVideoMomento(item)&&identity(item)===id&&publicadoHoy(item,today)))return;
       const date=photo.fecha||photo.d||(photo.a?DK(MXD(photo.a)):today);
       const caption=String(photo.pie||photo.titulo||photo.t||'').replace(/\s+/g,' ').trim();
       const text=String(caption||date).slice(0,60).replace(/[\uD800-\uDBFF]$/,'');

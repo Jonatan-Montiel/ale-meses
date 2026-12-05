@@ -120,15 +120,24 @@ const pendingSince=new Map();
     sections.forEach(initVisibleSection);
     renderSub();renderEmpty();
   }
-  function setGrp(t,k,keep){curG[t]=k;saveG();if(t===cur){apply();if(!keep)window.scrollTo(0,0);window.dispatchEvent(new Event('resize'))}}
+  function setGrp(t,k,keep){
+    const anterior=gOf(t);
+    curG[t]=k;saveG();
+    if(t===cur){
+      apply();
+      if(gOf(t)!==anterior)registrarAperturasAle('grupo:'+t+':'+gOf(t));
+      if(!keep)window.scrollTo(0,0);
+      window.dispatchEvent(new Event('resize'));
+    }
+  }
   function dots(){DOT=new Set();try{(window.PEND_VIS?PEND_VIS():PEND.all()).forEach(x=>{if(!x||!(x.n>0))return;const id=sidOf(x);if(id&&id!=='inicio'&&document.getElementById(id)&&!isOff(document.getElementById(id)))DOT.add(id)})}catch(e){}
     const tabs=new Set([...DOT].map(id=>document.getElementById(id).dataset.tab));
     nav.querySelectorAll('button').forEach(b=>b.classList.toggle('dot',tabs.has(b.dataset.k)&&b.dataset.k!==cur));renderSub()}
-  window.SEC_OF=sidOf; window.TABNAV={GRP,gOf,setGrp,cur:()=>cur,dots:()=>DOT,refresh:()=>dots()};
+  window.SEC_OF=sidOf; window.TABNAV={GRP,TABS,gOf,setGrp,cur:()=>cur,dots:()=>DOT,refresh:()=>dots()};
   /* Una sola línea de contexto debajo del título. */
   {
     const FOR={hoy:'cada',cumple:'ella',racha:'ella',escribir:'ella',medidor:'ella',adivina:'ella',
-      misavisos:'ella',cumpleyo:'yo'};
+      misavisos:VIEWER()==='ella'?'ella':null,cumpleyo:'yo'};
     const E=VIEWER()==='ella', other=E?C.yo:C.ella;
     const toMe='para ti, de '+other;
     const labels={cada:toMe,ella:E?toMe:'para '+C.ella+'. Así lo ve ella',
@@ -149,6 +158,7 @@ const pendingSince=new Map();
     if(!nav.querySelector('button[data-k="'+k+'"]')){const f=nav.querySelector('button[data-k]');k=f?f.dataset.k:'inicio'}
     if(k===cur)return; cur=k;
     apply();
+    registrarAperturasAle('tab:'+k,gOf(k)?'grupo:'+k+':'+gOf(k):null);
     nav.querySelectorAll('button').forEach(b=>b.classList.toggle('cur',b.dataset.k===k));
     if(!PV_MODE)try{sessionStorage.setItem('tab',k)}catch(e){}
     if(!keep)window.scrollTo(0,0);
@@ -203,7 +213,11 @@ const pendingSince=new Map();
     const groupChanged=group&&GRP[tab]&&gOf(tab)!==group;
     if(groupChanged){curG[tab]=group;saveG()}
     if(tab&&tab!==cur)setTab(tab,true);
-    else if(groupChanged)apply();
+    else if(groupChanged){
+      apply();
+      registrarAperturasAle('grupo:'+tab+':'+group);
+    }
+    if(sectionActive(s)&&s.id)registrarAperturasAle('sec:'+s.id);
     renderEmpty();
     if(s.classList.contains('is-empty')){
       s.classList.add('empty-open');

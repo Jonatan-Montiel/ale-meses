@@ -7,6 +7,7 @@
     function photos(){
       const P=[], seen=new Set(), add=(k,o)=>{const id=o.g||o.src;if(!id||seen.has(id))return;seen.add(id);P.push(Object.assign({k},o))};
       GAL.items.forEach(x=>{
+        if(esVideoMomento(x))return;
         const day=diaFotoGaleria(x);
         if(x.src||x.own)add(day?day.slice(0,7):'siempre',{g:x.own?x.id:null,src:x.src,a:x.a||0,day,own:x.own});
       });

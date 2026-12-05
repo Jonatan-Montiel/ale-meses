@@ -44,19 +44,21 @@ function ACT_LOG(t,k,w){if(k==='secreto'&&w!=='ella')return;try{window.ACT_PUT?A
 function APK_URL(w){const f=w==='yo'?'nuestro-lugar-jon.apk':'nuestro-lugar.apk';
   return window.AndroidApp?'https://github.com/Jonatan-Montiel/ale-meses/releases/download/apk/'+f:location.origin+location.pathname.replace(/[^/]*$/,'')+'dl/'+f}
 function NTFY_ENC(w){try{const L=JSON.parse(localStorage.getItem('versiones-cache')||'[]');const x=L.find(y=>y.id===w&&!y.x);return !!x&&(+String(x.v).replace(/\D/g,'')||0)>=26}catch(e){return false}}
-function NTFY(o){if(PV_MODE)return Promise.resolve({ok:false});o=Object.assign({},o);o.topic=String(o.topic||'').trim();if(!o.topic)return Promise.resolve({ok:false});
-  const go=b=>fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify(b)});
+const NTFY_SERVER='https://ntfy.sh/';
+function NTFY(o,{pruebaPropia=false,signal}={}){if(PV_MODE)return Promise.resolve({ok:false});o=Object.assign({},o);o.topic=String(o.topic||'').trim();if(!o.topic)return Promise.resolve({ok:false});
+  const go=b=>fetch(NTFY_SERVER,{method:'POST',body:JSON.stringify(b),signal});
   const gen=()=>{const g={topic:o.topic,title:'💗 Nuestro lugar',message:'Tienes algo nuevo en Nuestro lugar 💌',priority:o.priority||4};if(o.delay)g.delay=o.delay;try{g.click=location.origin+location.pathname}catch(e){}return go(g)};
   let av={};try{av=AV||{}}catch(e){}
   const who=o.topic===String(av.ntfy||'').trim()?'yo':o.topic===String(av.ntfyElla||'').trim()?'ella':null;
   /* si la app que recibe no sabe descifrar (< v26 o se desconoce) NO viaja el texto: solo un aviso genérico.
      o.claro=true es solo para avisos del sistema sin contenido personal (p. ej. «actualiza la app», pruebas del editor) */
-  if(!who||!NTFY_ENC(who)){
+  if(pruebaPropia&&(VIEWER()!=='yo'||who!=='yo'||o.topic===String(av.ntfyElla||'').trim()))return Promise.resolve({ok:false});
+  if(!pruebaPropia&&(!who||!NTFY_ENC(who))){
     if(o.claro){delete o.claro;return go(o)}
     return gen()}
   let ir='';try{ir=new URL(o.click||'').searchParams.get('ir')||''}catch(e){}
   return encBuf(new TextEncoder().encode(JSON.stringify({t:o.title||'',m:o.message||'',ir}))).then(b=>{let x='';b.forEach(c=>x+=String.fromCharCode(c));
-    const e={topic:o.topic,title:'Nuestro lugar',message:'nl1:'+btoa(x),priority:o.priority||4};if(o.delay)e.delay=o.delay;return go(e)},()=>{if(o.claro){delete o.claro;return go(o)}return gen()})}
+    const e={topic:o.topic,title:'Nuestro lugar',message:'nl1:'+btoa(x),priority:o.priority||4};if(o.delay)e.delay=o.delay;return go(e)},err=>{if(pruebaPropia)throw err;if(o.claro){delete o.claro;return go(o)}return gen()})}
 window.NTFY=NTFY;
 /* Jon puede pausar los avisos que le llegan a Ale (solo en su dispositivo) */
 const MUTE_E={get(){let u=0;try{u=+localStorage.getItem('mute-ella')||0}catch(e){}if(u&&u<Date.now()){if(!PV_MODE)try{localStorage.removeItem('mute-ella')}catch(e){}u=0}return u},

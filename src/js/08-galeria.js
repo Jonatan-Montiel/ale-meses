@@ -2,13 +2,14 @@
 const PHOTOS = (C.fotos||[]).map(photoURL);
 const tilts = [-3,2,-1.5,3,-2,1,2.5,-2.5,1.5,-1,3,-3,2];
 const GAL={items:PHOTOS.map((src,i)=>({src,own:false,id:'r:'+((C.fotoPaths||[])[i]||i)}))}; GAL.repo=GAL.items.slice();
+const esVideoMomento=it=>typeof it.mt==='string'&&it.mt.startsWith('video/');
 function diaFotoGaleria(photo){
   const date=photo.fecha||photo.d||photo.a;
   const day=Number.isFinite(date)&&date>0?DK(MXD(date)):date;
   return CAL.valid(day)?day:'';
 }
 function actualizarCacheGaleria(){
-  const subidas=GAL.items.filter(it=>it.own).sort((a,b)=>b.a-a.a);
+  const subidas=GAL.items.filter(it=>it.own&&!esVideoMomento(it)).sort((a,b)=>b.a-a.a);
   // El editor agrega las fotos del repo al final de C.fotos.
   const repo=GAL.items.filter(it=>!it.own).reverse();
   fotosSinRed.conservar([...subidas,...repo].map(it=>it.id));
@@ -23,7 +24,7 @@ if(!PV_MODE){
     async function descargarFaltantes(){
       while(cola.length&&!detenida()){
         const id=cola.shift(), foto=fotos.get(id);
-        if(!foto||await fotosSinRed.get(id)||detenida())continue;
+        if(!foto||esVideoMomento(foto)||await fotosSinRed.get(id)||detenida())continue;
         if(foto.own)await GAL.loadPhoto(id,true);
         else if(repoPhotoStates.has(foto.src))await loadRepoPhoto(foto.src);
       }
@@ -69,29 +70,33 @@ lb.innerHTML=`<button class="lb-close" aria-label="Cerrar">×</button><div class
 document.body.appendChild(lb);
 const frame=lb.querySelector('.lb-frame'), dots=lb.querySelector('.dots');
 let cur=0, timer=null, carIdx=0, galMounted=false;
-function galShown(){return GAL.items.filter(x=>x.src)}
+function galShown(){return GAL.items.filter(x=>x.src&&!esVideoMomento(x))}
 function galRender(keep){
   if(!galMounted)return;
   const sl=car.scrollLeft; car.innerHTML='';
   GAL.items.forEach((it,i)=>{
     const s=document.createElement('figure'); s.className='slide'+(i===carIdx?' on':''); s.style.setProperty('--r',tilts[i%tilts.length]+'deg'); if(it.id)s.dataset.id=it.id;
-    s.innerHTML=`<div class="ph">${it.src?`<img src="${esc(it.src)}" alt="Foto de un momento" loading="lazy" decoding="async">`:'<span class="photo-status">Cargando foto…</span>'}</div><figcaption>${it.own?(''+esc(fmtShort(it.a))):'&nbsp;'}</figcaption>`;
+    const video=esVideoMomento(it), tipo=video?'video':'foto';
+    s.innerHTML=`<div class="ph">${video?'<button type="button" class="gal-video-cover" aria-label="Ver video">▶</button>':it.src?`<img src="${esc(it.src)}" alt="Foto de un momento" loading="lazy" decoding="async">`:'<span class="photo-status">Cargando foto…</span>'}</div><figcaption>${it.own?(''+esc(fmtShort(it.a))):'&nbsp;'}</figcaption>`;
     const ph=s.querySelector('.ph');
-    if(!it.src)GAL.retryPhoto?.(it.id,ph.querySelector('.photo-status'));
+    if(video&&/^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(it.portada||'')){
+      ph.firstElementChild.style.backgroundImage='url("'+it.portada+'")';
+    }
+    if(!video&&!it.src)GAL.retryPhoto?.(it.id,ph.querySelector('.photo-status'));
     if(repoPhotoStates.has(it.src)){
       ph.classList.add('photo-bg-status');ph.append(repoPhotoStatus(it.src));
     }
-    if(GAL.canEdit){const d=document.createElement('button');d.className='del';buttonIcon(d,'trash','Borrar foto');
-      d.onclick=e=>{e.stopPropagation();confirmAction(d,'Quitar foto',()=>{GAL.remove(it.id)})};s.append(d)}
-    if(it.src)keyboardClick(ph.querySelector('img'),'Ampliar foto '+(i+1));
+    if(GAL.canEdit){const d=document.createElement('button');d.className='del';buttonIcon(d,'trash','Borrar '+tipo);
+      d.onclick=e=>{e.stopPropagation();confirmAction(d,'Quitar '+tipo,()=>{GAL.remove(it.id)})};s.append(d)}
+    if(!video&&it.src)keyboardClick(ph.querySelector('img'),'Ampliar foto '+(i+1));
     s.addEventListener('click',()=>openLB(i,false));
-    if(it.own&&!it.src)alAcercarseFoto(s,()=>GAL.loadPhoto?.(it.id));
+    if(!video&&it.own&&!it.src)alAcercarseFoto(s,()=>GAL.loadPhoto?.(it.id));
     car.appendChild(s);
   });
   carPad(); if(keep)car.scrollLeft=sl;
-  frame.innerHTML=''; dots.innerHTML='';
+  frame.querySelectorAll(':scope > img').forEach(im=>im.remove()); dots.innerHTML='';
   const sh=GAL.items;
-  sh.forEach(it=>{const im=new Image();im.dataset.s=it.src;im.alt='Foto de un momento';im.decoding='async';frame.appendChild(im)});
+  sh.forEach(it=>{const im=new Image();if(!esVideoMomento(it)&&it.src)im.dataset.s=it.src;im.alt='Foto de un momento';im.decoding='async';frame.appendChild(im)});
   if(sh.length<=20)sh.forEach(()=>dots.appendChild(document.createElement('i')));
   if(lb.classList.contains('open')&&sh.length){const k=lbOpenId!=null?sh.findIndex(x=>x.id===lbOpenId):-1;show(k>=0?k:Math.min(cur,sh.length-1))}
   if(lb.classList.contains('open')&&!sh.length)closeLB();
@@ -112,21 +117,65 @@ document.getElementById('carNext').onclick=()=>carGo(carIdx<GAL.items.length-1?c
 let lastTouch=0; ['pointerdown','touchstart','wheel'].forEach(ev=>car.addEventListener(ev,()=>lastTouch=Date.now(),{passive:true}));
 let carVis=false; new IntersectionObserver(es=>es.forEach(e=>carVis=e.isIntersecting),{threshold:.4}).observe(car);
 setInterval(()=>{if(carVis&&!document.hidden&&Date.now()-lastTouch>7000&&GAL.items.length>1&&!lb.classList.contains('open'))carGo(carIdx<GAL.items.length-1?carIdx+1:0)},4500);
+let videoAbierto=null;
+function cerrarVideoMomento(){
+  videoAbierto?.querySelector('video')?.pause();
+  videoAbierto?.remove();
+  videoAbierto=null;
+}
+function mostrarVideoMomento(it){
+  if(videoAbierto?.dataset.id===it.id)return;
+  cerrarVideoMomento();
+  const panel=document.createElement('div');
+  panel.className='gal-video-player';
+  panel.dataset.id=it.id;
+  const video=document.createElement('video');
+  video.controls=true;
+  video.playsInline=true;
+  video.preload='none';
+  video.setAttribute('aria-label','Video de un momento');
+  const status=document.createElement('span');
+  status.setAttribute('role','status');
+  panel.append(video,status);
+  frame.append(panel);
+  videoAbierto=panel;
+  async function cargar(){
+    status.textContent='Cargando video…';
+    try{
+      const src=await GG.media(it.id,it.mt);
+      if(panel!==videoAbierto)return;
+      video.src=src;
+      status.textContent='';
+    }catch(e){
+      const retry=document.createElement('button');
+      retry.type='button';
+      retry.className='btn small';
+      retry.textContent='No se pudo cargar · Reintentar';
+      retry.onclick=cargar;
+      status.replaceChildren(retry);
+    }
+  }
+  video.onerror=()=>{status.textContent='No se pudo reproducir este video'};
+  void cargar();
+}
 function show(i){
   const shown=GAL.items, n=shown.length; if(!n)return; cur=(i+n)%n;
   lbOpenId=shown[cur].id??null;
-  const ims=frame.querySelectorAll('img');
+  const video=esVideoMomento(shown[cur]);
+  if(video){clearInterval(timer);mostrarVideoMomento(shown[cur])}else cerrarVideoMomento();
+  const ims=frame.querySelectorAll(':scope > img');
   /* solo se cargan la foto actual y sus vecinas */
   [cur,cur+1,cur-1].forEach(k=>{
     const i=(k+n)%n, im=ims[i], it=shown[i];
+    if(esVideoMomento(it))return;
     if(im&&!im.getAttribute('src')&&im.dataset.s)im.src=im.dataset.s;
     if(it.own&&!it.src)GAL.loadPhoto?.(it.id);
     else if(repoPhotoStates.has(it.src))void loadRepoPhoto(it.src);
   });
-  ims.forEach((im,k)=>{im.classList.remove('on');if(k===cur){void im.offsetWidth;im.classList.add('on')}});
+  ims.forEach((im,k)=>{im.classList.remove('on');if(!video&&k===cur){void im.offsetWidth;im.classList.add('on')}});
   frame.querySelector('.photo-status')?.remove();
   if(repoPhotoStates.has(ims[cur]?.dataset.s))frame.append(repoPhotoStatus(ims[cur].dataset.s));
-  else if(!shown[cur].src){
+  else if(!video&&!shown[cur].src){
     const status=document.createElement('span');status.className='photo-status';
     GAL.retryPhoto?.(shown[cur].id,status);frame.append(status);
   }
@@ -134,39 +183,97 @@ function show(i){
   lb.querySelector('.lb-count').textContent=`${cur+1} / ${n}`;
   window.dispatchEvent(new Event('visor-foto'));
 }
-function openLB(i,auto){lb.classList.add('open');show(i);clearInterval(timer);if(auto){timer=setInterval(()=>show(cur+1),4000)}}
-function closeLB(){lb.classList.remove('open');clearInterval(timer);window.dispatchEvent(new Event('visor-foto'))}
+function openLB(i,auto){lb.classList.add('open');show(i);clearInterval(timer);if(auto&&!videoAbierto){timer=setInterval(()=>show(cur+1),4000)}}
+function closeLB(){cerrarVideoMomento();lb.classList.remove('open');clearInterval(timer);window.dispatchEvent(new Event('visor-foto'))}
 lb.addEventListener('focusin',()=>clearInterval(timer));
 lb.querySelector('.lb-close').onclick=closeLB;
 document.getElementById('lbPrev').onclick=()=>{clearInterval(timer);show(cur-1)};
 document.getElementById('lbNext').onclick=()=>{clearInterval(timer);show(cur+1)};
 document.getElementById('playShow').onclick=()=>{openLB(0,true);burst(25)};
 let sx=null;
-frame.addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});
+frame.addEventListener('touchstart',e=>{sx=e.target.closest('video')?null:e.touches[0].clientX},{passive:true});
 frame.addEventListener('touchend',e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>40){clearInterval(timer);show(cur+(dx<0?1:-1))}sx=null});
 LAZY('momentos',()=>{galMounted=true;galRender()});
 
 /* --- Fotos que sube Ale (cada foto en su propio gist privado y cifrado) --- */
 (function(){
   const K=C.kanban||{}; if(!(K.gist&&K.token)){actualizarCacheGaleria();return}
-  GAL.canEdit=true;
+  GAL.canEdit=!PV_MODE;
   const st=document.getElementById('carSt'), add=document.getElementById('carAdd'), file=document.getElementById('carFile');
-  add.hidden=false;
+  add.hidden=!GAL.canEdit;
   let idx=[];
   async function pullIdx(force){const o=await GG.pull('fotos.bin',force);return (o&&o.fotos)||[]}
   const merge=(a,b)=>{const m={};[...a,...b].forEach(x=>{if(x&&x.id&&(!m[x.id]||(x.u||0)>(m[x.id].u||0)))m[x.id]=x});return Object.values(m)};
-  /* GET fresco + mezcla por id justo antes de escribir (así subidas simultáneas no pierden entradas) */
-  async function pushIdx(){
-    await GG.update('fotos.bin',r=>{idx=merge(idx,(r&&r.fotos)||[]);return {fotos:idx}});
-    guardarIndice();
+  const pendingPrefix='fotos-pend:';
+  let indexSync=Promise.resolve(), updateBatchStatus=null;
+  function serializeIndex(fn){
+    const job=indexSync.then(fn);
+    indexSync=job.catch(()=>{});
+    return job;
   }
+  /* Comparte la misma secuencia con la recuperación de subidas pendientes. */
+  function pushIdx(){
+    return serializeIndex(async()=>{
+      if(cacheCerrada)return;
+      idx=(await GG.update('fotos.bin',r=>({fotos:merge(idx,r?.fotos||[])}))).fotos;
+      guardarIndice();
+    });
+  }
+  async function savePending(item){
+    const key=pendingPrefix+UID();
+    const bytes=await encBuf(new TextEncoder().encode(JSON.stringify({gist:K.gist,item})));
+    if(cacheCerrada)return false;
+    localStorage.setItem(key,b64(bytes));
+    return true;
+  }
+  function syncPending(){
+    return serializeIndex(async()=>{
+      if(PV_MODE||cacheCerrada)return false;
+      const pending=[];
+      for(const key of Object.keys(localStorage).filter(k=>k.startsWith(pendingPrefix))){
+        try{
+          const {gist,item}=await decodeContent(bytesCache(localStorage.getItem(key)));
+          if(gist===K.gist&&item?.id)pending.push({key,item});
+        }catch(e){}
+      }
+      if(!pending.length||cacheCerrada)return false;
+      let remote;
+      const written=await GG.update('fotos.bin',r=>{
+        remote=r?.fotos||[];
+        const ids=new Set(remote.map(x=>x.id));
+        const additions=pending.filter(({item})=>!ids.has(item.id));
+        if(!cacheCerrada&&additions.length)return {fotos:merge(remote,additions.map(({item})=>item))};
+      });
+      if(written&&!cacheCerrada)remote=await pullIdx(true);
+      if(cacheCerrada)return false;
+      const ids=new Set(remote.map(x=>x.id));
+      for(const {key,item} of pending){
+        if(!ids.has(item.id))continue;
+        localStorage.removeItem(key);
+      }
+      idx=merge(idx,remote);
+      GAL.ok=true;
+      guardarIndice();apply();
+      return pending.some(({item})=>!ids.has(item.id));
+    });
+  }
+  const retryPending=()=>{
+    if(PV_MODE||cacheCerrada||navigator.onLine===false)return;
+    const retryKey='galeria:indice';
+    return syncPending().then(remaining=>{
+      if(!cacheCerrada&&!add.disabled)updateBatchStatus?.();
+      if(!remaining)GG.ok(retryKey);
+      else if(!cacheCerrada)GG.retry(retryKey,retryPending);
+    }).catch(()=>{if(!cacheCerrada)GG.retry(retryKey,retryPending)});
+  };
   const indexKey='fotos-ale-cache';
   let indexWrites=Promise.resolve();
   function guardarIndice(){
-    if(PV_MODE)return;
+    if(PV_MODE||cacheCerrada)return;
     const snapshot=JSON.stringify({gist:K.gist,fotos:idx});
     indexWrites=indexWrites.then(async()=>{
-      LS.set(indexKey,b64(await encBuf(new TextEncoder().encode(snapshot))));
+      const encrypted=await encBuf(new TextEncoder().encode(snapshot));
+      if(!cacheCerrada)LS.set(indexKey,b64(encrypted));
     }).catch(()=>{});
   }
   async function leerIndice(){
@@ -191,7 +298,8 @@ LAZY('momentos',()=>{galMounted=true;galRender()});
   }
   function load(id,retry=false){
     const it=GAL.items.find(x=>x.id===id);
-    if(!it||it.src)return Promise.resolve(it?.src||'');
+    if(!it||esVideoMomento(it))return Promise.resolve('');
+    if(it.src)return Promise.resolve(it.src);
     const pending=photoLoads.get(id);
     if(pending&&pending!=='failed')return pending;
     if(pending==='failed'&&!retry)return Promise.resolve('');
@@ -224,11 +332,11 @@ LAZY('momentos',()=>{galMounted=true;galRender()});
     const isRepo=String(id).startsWith('r:');
     let x=idx.find(y=>y.id===id); if(!x){if(!isRepo)return; x={id,a:Date.now()}; idx.push(x)}
     x.x=1;x.u=Date.now(); apply();
-    try{await pushIdx();st.textContent='Foto quitada';if(!isRepo)GG.removePhoto(id).catch(()=>{})}catch(e){st.textContent='No se pudo quitar ahorita, intenta de nuevo'}
+    try{await pushIdx();st.textContent=esVideoMomento(x)?'Video quitado':'Foto quitada';if(!isRepo)GG.removePhoto(id).catch(()=>{})}catch(e){st.textContent='No se pudo quitar ahorita, intenta de nuevo'}
   };
   add.onclick=()=>file.click();
   file.onchange=()=>{const fs=[...file.files]; file.value=''; upFiles(fs)};
-  window.__sharePhotos=list=>{const fs=(list||[]).map(d=>{const b=atob(String(d).split(',')[1]||'');const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new Blob([u],{type:'image/jpeg'})});if(!fs.length)return;GOTO('momentos');
+  window.__sharePhotos=list=>{if(PV_MODE)return;const fs=(list||[]).map(d=>{const b=atob(String(d).split(',')[1]||'');const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new Blob([u],{type:'image/jpeg'})});if(!fs.length)return;GOTO('momentos');
     // otra app puede mandar fotos: se suben solo si tú confirmas
     const q=document.createElement('div');q.className='sh-ask';q.setAttribute('role','dialog');q.setAttribute('aria-label','Compartir fotos');const n=fs.length;
     q.innerHTML=`<b>¿Subir ${n} ${n===1?'foto compartida':'fotos compartidas'} a nuestras fotos?</b><div class="sh-th"></div><div class="sh-b"><button class="no">Cancelar</button><button class="si">Subir</button></div>`;
@@ -236,27 +344,103 @@ LAZY('momentos',()=>{galMounted=true;galRender()});
     const rv=()=>tu.forEach(u=>{try{URL.revokeObjectURL(u)}catch(e){}});
     q.querySelector('.no').onclick=()=>{q.remove();rv()};q.querySelector('.si').onclick=()=>{q.remove();rv();upFiles(fs)};
     document.body.append(q)};
-  async function upFiles(fs,total=fs.length,done=0){
-    if(PV_MODE||add.disabled||!fs.length)return; add.disabled=true;
-    const failed=[];
-    let okN=0, note='';
-    for(let i=0;i<fs.length;i++){
-      st.textContent=`Subiendo foto ${i+1} de ${fs.length}…`;
-      try{
-        const blob=await GG.shrink(fs[i]);
-        let cifrada;
-        const id=await GG.newPhoto(blob,blob.size,bytes=>{cifrada=bytes}), now=Date.now();
-        idx.push({id,a:now,u:now}); okN++;
-        GAL.items.unshift({own:true,id,a:now,src:await GG.photo(id)});
-        actualizarCacheGaleria();
-        if(cifrada)void fotosSinRed.save(id,cifrada);
-        window.dispatchEvent(new Event('indice-fotos'));
-      }catch(e){failed.push(fs[i]);if(e.message==='formato')note='Si alguna foto tiene un formato incompatible, prueba con JPG.';continue}
-      carIdx=0; galRender(); car.scrollLeft=0;
-    }
-    if(okN){avisar(`📷 ${C.ella} subió ${okN===1?'una foto':okN+' fotos'} al carrusel`,'foto');try{await pushIdx();burst(25)}catch(e){note='Falta confirmar el registro de las fotos subidas.'}}
-    photoBatchResult(st,done+okN,total,failed,upFiles,note);
-    add.disabled=false;
+  const videoChunk=700*1024, videoMax=5*1024*1024;
+  async function prepararVideo(file){
+    if(file.size>videoMax)return {note:'El video es muy pesado; prueba uno más corto'};
+    const video=document.createElement('video'), url=URL.createObjectURL(file);
+    video.preload='auto';
+    return new Promise(resolve=>{
+      const formato='No pudimos abrir el video. Prueba con otro';
+      let valido=false;
+      const timer=setTimeout(()=>finish(valido?{}:{note:formato}),12000);
+      function finish(result){
+        clearTimeout(timer);
+        video.onloadedmetadata=video.onloadeddata=video.onerror=null;
+        video.removeAttribute('src');
+        video.load();
+        URL.revokeObjectURL(url);
+        resolve(result);
+      }
+      video.onerror=()=>finish({note:formato});
+      video.onloadedmetadata=()=>{
+        const {duration,videoWidth}=video;
+        const note=!Number.isFinite(duration)||duration<=0||!videoWidth?formato:
+          duration>15?'Elige un video de hasta 15 segundos':'';
+        if(note)finish({note});
+        else valido=true;
+      };
+      video.onloadeddata=()=>{
+        const cover=document.createElement('canvas');
+        const scale=160/Math.max(video.videoWidth,video.videoHeight);
+        cover.width=Math.max(1,Math.round(video.videoWidth*scale));
+        cover.height=Math.max(1,Math.round(video.videoHeight*scale));
+        try{
+          cover.getContext('2d').drawImage(video,0,0,cover.width,cover.height);
+          finish({portada:cover.toDataURL('image/jpeg',.65)});
+        }catch(e){finish({})}
+      };
+      video.src=url;
+    });
+  }
+  async function upFiles(fs,total=fs.length,done=0,older=[]){
+    if(PV_MODE||cacheCerrada||add.disabled||!fs.length)return;
+    add.disabled=true;
+    updateBatchStatus=null;
+    const failed=[], notes=new Set(), batch=[...older];
+    try{
+      await GAL.ready;
+      for(const [i,file] of fs.entries()){
+        if(cacheCerrada)return;
+        const video=esVideoMomento({mt:file.type});
+        st.textContent=`Subiendo ${video?'video':'foto'} ${i+1} de ${fs.length}…`;
+        let id;
+        try{
+          const {note,portada}=video?await prepararVideo(file):{};
+          if(note){notes.add(note);continue}
+          const blob=video?file:await GG.shrink(file);
+          if(cacheCerrada)return;
+          let cifrada;
+          id=video?await GG.newPhoto(blob,videoChunk):
+            await GG.newPhoto(blob,blob.size,bytes=>{cifrada=bytes});
+          const now=Date.now(), item={id,a:now,u:now,mt:blob.type};
+          if(portada)item.portada=portada;
+          if(!await savePending(item))return;
+          batch.push(item);
+          if(cifrada)void fotosSinRed.save(id,cifrada);
+        }catch(e){
+          if(id)notes.add('El archivo subió, pero no se pudo guardar su registro en este dispositivo.');
+          else failed.push(file);
+          if(e.message==='formato')notes.add('Si alguna foto tiene un formato incompatible, prueba con JPG.');
+        }
+      }
+      if(batch.length){
+        st.textContent='Confirmando el registro de la subida…';
+        await syncPending().catch(()=>{});
+        if(cacheCerrada)return;
+      }
+      let pending=batch;
+      const report=()=>{
+        const indexed=new Set(idx.map(x=>x.id));
+        const confirmed=pending.filter(item=>indexed.has(item.id));
+        pending=pending.filter(item=>!indexed.has(item.id));
+        done+=confirmed.length;
+        if(confirmed.length){
+          const okN=confirmed.length, huboVideo=confirmed.some(esVideoMomento);
+          const autor=VIEWER()==='yo'?C.yo:C.ella;
+          const medios=huboVideo?(okN===1?'un video':'nuevos momentos'):(okN===1?'una foto':okN+' fotos');
+          avisar(`📷 ${autor} subió ${medios} al carrusel`,'foto');
+          carIdx=0;galRender();car.scrollLeft=0;burst(25);
+        }
+        const messages=[...notes];
+        if(pending.length)messages.push('Falta confirmar el registro de la subida.');
+        else updateBatchStatus=null;
+        photoBatchResult(st,done,total,failed,
+          (files,total,done)=>upFiles(files,total,done,pending),messages.join(' · '));
+      };
+      updateBatchStatus=report;
+      report();
+      if(pending.length)GG.retry('galeria:indice',retryPending);
+    }finally{add.disabled=false}
   }
   async function refreshIdx(force){
     const remote=await pullIdx(force);
@@ -275,6 +459,7 @@ LAZY('momentos',()=>{galMounted=true;galRender()});
     if(saved){idx=merge(idx,saved);GAL.indiceLocal=true;apply()}
     else actualizarCacheGaleria();
   })();
+  if(!PV_MODE)GAL.ready.then(retryPending);
   const refresh=force=>GAL.ready.then(()=>{
     if(galMounted&&sectionActive(document.getElementById('momentos')))galRender(true);
     if(navigator.onLine!==false)return refreshIdx(force);
@@ -283,6 +468,7 @@ LAZY('momentos',()=>{galMounted=true;galRender()});
   window.addEventListener('online',()=>{
     photoLoads.forEach((state,id)=>{if(state==='failed')photoLoads.delete(id)});
     if(PV_MODE)refresh();
+    else GAL.ready.then(retryPending);
   });
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
 })();

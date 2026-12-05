@@ -5,4 +5,20 @@
   <string name="aviso_te_quiero">Te quiero</string>
   <string name="widget_foto_nombre">Foto del día</string>
   <string name="widget_foto_sin_foto">Abre la app para ver la foto del día</string>
+  <string name="chat_reply">Responder</string>
+  <string name="chat_reply_failed">No se guardó. Escribe hasta 1000 caracteres e inténtalo otra vez.</string>
+  <string name="chat_sending">Enviando…</string>
+  <string name="canal_avisos_pequenos">Avisos pequeños</string>
+  <plurals name="avisos_pequenos">
+    <item quantity="one">%1$d novedad de %2$s</item>
+    <item quantity="other">%1$d novedades de %2$s</item>
+  </plurals>
+  <string name="widget_vernos_nombre">Ganas de vernos</string>
+  <string name="widget_vernos_neutro">Abre Nuestro lugar 💗</string>
+  <string name="widget_vernos_sin_fecha">Pon la fecha en la app</string>
+  <string name="widget_vernos_hoy">¡Hoy nos vemos!</string>
+  <plurals name="widget_vernos_dias">
+    <item quantity="one">Falta %d día para vernos</item>
+    <item quantity="other">Faltan %d días para vernos</item>
+  </plurals>
 </resources>

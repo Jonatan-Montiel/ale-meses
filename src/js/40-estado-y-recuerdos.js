@@ -29,6 +29,67 @@ function hojaLocal(id,title,content,action){
   return close;
 }
 
+let pruebaAvisosEnCurso=false;
+async function probarAvisosPropios(topicEditado){
+  if(PV_MODE||VIEWER()!=='yo'||document.body.classList.contains('locked'))return '';
+  if(pruebaAvisosEnCurso)return 'Ya hay una prueba en curso.';
+  if(topicEditado!==undefined&&topicEditado!==String(AV.ntfy||'').trim())return 'Publica los cambios antes de probar.';
+  const topic=String(AV.ntfy||'').trim();
+  if(!/^[a-zA-Z0-9_-]+$/.test(topic)||topic===String(AV.ntfyElla||'').trim()){
+    return 'No se publicó; revisa el topic de tus avisos.';
+  }
+  const texto='🔔 Prueba de avisos', inicio=performance.now(), desde=Math.floor(Date.now()/1000);
+  const abortar=new AbortController(), {signal}=abortar;
+  const limite=setTimeout(()=>abortar.abort(),12000);
+  pruebaAvisosEnCurso=true;
+  try{
+    const post=await NTFY({topic,message:texto},{pruebaPropia:true,signal});
+    if(!post.ok)throw new Error();
+    const enviado=await post.json().catch(()=>null);
+    const url=new URL(encodeURIComponent(topic)+'/json',NTFY_SERVER);
+    url.searchParams.set('poll','1');
+    // El cursor por ID empieza después de ese aviso; la ventana corta sí lo incluye.
+    url.searchParams.set('since','30s');
+    if(enviado?.id)url.searchParams.set('id',enviado.id);
+    const consulta=await fetch(url,{signal,cache:'no-store'});
+    if(!consulta.ok)throw new Error();
+    let confirmado=false;
+    for(const linea of (await consulta.text()).split('\n')){
+      let aviso;
+      try{aviso=JSON.parse(linea)}catch(e){continue}
+      if(aviso?.event!=='message'||aviso.topic!==topic||!aviso.message?.startsWith('nl1:'))continue;
+      if(enviado?.id){if(aviso.id===enviado.id){confirmado=true;break}continue}
+      if(!Number.isFinite(aviso.time)||aviso.time<desde||aviso.time>Math.floor(Date.now()/1000))continue;
+      if(enviado?.message&&aviso.message!==enviado.message)continue;
+      try{
+        const bytes=Uint8Array.from(atob(aviso.message.slice(4)),c=>c.charCodeAt(0));
+        const contenido=JSON.parse(new TextDecoder().decode(await decBuf(bytes)));
+        if(contenido.m===texto){confirmado=true;break}
+      }catch(e){}
+    }
+    if(!confirmado)throw new Error();
+    const segundos=((performance.now()-inicio)/1000).toLocaleString('es-MX',{maximumFractionDigits:1});
+    return 'Publicado en ntfy en '+segundos+' s. Si te llegó la notificación, todo funciona.';
+  }catch(e){return 'No se publicó; revisa la conexión y tus avisos.'}
+  finally{
+    clearTimeout(limite);
+    pruebaAvisosEnCurso=false;
+  }
+}
+window.probarAvisosPropios=probarAvisosPropios;
+
+function controlPruebaAvisos(){
+  const boton=h('button',{type:'button',class:'btn small'},'Probar avisos');
+  const estado=h('p',{role:'status'});
+  boton.onclick=async()=>{
+    boton.disabled=true;
+    estado.textContent='Probando tus avisos…';
+    try{estado.textContent=await probarAvisosPropios()}
+    finally{boton.disabled=false}
+  };
+  return h('div',{class:'estado-avisos'},boton,estado);
+}
+
 function abrirEstado(versionAle,{ask,askTick}){
   if(PV_MODE||VIEWER()!=='yo'||document.body.classList.contains('locked')||document.getElementById('estado-app'))return;
   const rows=h('dl',{class:'estado-filas','aria-live':'polite'});
@@ -62,7 +123,7 @@ function abrirEstado(versionAle,{ask,askTick}){
     );
     askTick();
   }
-  hojaLocal('estado-app','Estado',h('div',null,rows,historialAvisos()));
+  hojaLocal('estado-app','Estado',h('div',null,rows,controlPruebaAvisos(),historialAvisos()));
   render();
   const events=['online','offline','backupchange','uso','storage'];
   for(const event of events)window.addEventListener(event,render);
@@ -103,6 +164,7 @@ function abrirEstado(versionAle,{ask,askTick}){
       if(months)matches.push({id,day,body,photo,months});
     }
     for(const photo of GAL.items){
+      if(esVideoMomento(photo))continue;
       add('momentos',photo,diaFotoGaleria(photo),photo.titulo||photo.pie||photo.t||'Una foto de nuestra galería',
         photo.src||photo.own?()=>fuenteFotoGaleria(photo):null);
     }

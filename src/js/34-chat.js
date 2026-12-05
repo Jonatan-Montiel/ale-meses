@@ -99,7 +99,7 @@ let indexChat=()=>[];
   function keep(m){
     if(!editable)return;
     const s=state(m);
-    try{localStorage.setItem(cache(m),JSON.stringify({m:s.items,pending:[...s.pending.values()]}))}catch(e){}
+    guardarCacheCifrada(cache(m),{m:s.items,pending:[...s.pending.values()]});
   }
   function showRecent(){
     const d=MXD(), recent=[DK(d).slice(0,7),DK(new Date(d.getFullYear(),d.getMonth()-1,1)).slice(0,7)];
@@ -389,8 +389,15 @@ let indexChat=()=>[];
     dirtyMonths.delete(m);writing=true;s.failed=false;statusLine();
     let sent;
     try{
+      let checkedAndroid=false;
       const result=await GG.update(file(m),remote=>{
+        const replies=normalize(remote?.m).filter(x=>x.id.startsWith('android:'));
+        for(const x of replies){
+          const pending=s.pending.get(x.id), local=s.items.find(item=>item.id===x.id);
+          if(pending&&!pending.seen&&local&&local.u===local.a&&local.u<=x.u){s.pending.delete(x.id);checkedAndroid=true}
+        }
         sent=new Map(s.pending);
+        if(!sent.size){s.items=merge(s.items,replies);return;}
         if([...sent.values()].some(p=>p.seen))lastSeenWrite=Date.now();
         return {m:merge(s.items,normalize(remote?.m))};
       });
@@ -403,6 +410,7 @@ let indexChat=()=>[];
         if(p.notice&&s.items.find(x=>x.id===id&&!x.x))notices.push(p.notice);
       }
       available.add(m);GG.ok(pendingKey(m));keep(m);
+      if(checkedAndroid||[...sent.keys()].some(id=>id.startsWith('android:')))importAndroidChatReplies(m);
       if(notices.length)try{avisar(`💬 ${VIEWER()==='yo'?C.yo:C.ella} te escribió en el chat`,'chat')}catch(e){}
       if(s.pending.size)queue(m);
     }catch(e){
@@ -491,13 +499,67 @@ let indexChat=()=>[];
 
   function add(k,t,blob,extra={}){
     if(!editable||!GG.on)return;
-    const a=Date.now(), m=month(a), message={id:m+':'+UID(),w:VIEWER(),a,u:a,k,t,...extra};
+    const a=extra.a??Date.now(), m=month(a), message={id:m+':'+UID(),w:VIEWER(),a,u:a,k,t,...extra};
     const rp='rp' in extra?extra.rp:reply;delete message.rp;if(rp)message.rp=rp;
     if(!('rp' in extra)){reply=null;renderReply()}shown.add(m);info='';
     if(blob){
       const task={message,blob,failed:false,busy:false};uploads.set(message.id,task);upload(task);
     }else change(m,message,summary(message));
     paint('bottom');
+  }
+  const androidRetry='chat:android-replies';
+  let androidImport=Promise.resolve();
+  function canImportAndroid(){
+    return editable&&!cacheCerrada&&!document.body.classList.contains('locked')&&AV_VE('chat',VIEWER());
+  }
+  function importAndroidChatReplies(writtenMonth){
+    if(!canImportAndroid()||typeof window.AndroidApp?.chatReplies!=='function')return;
+    androidImport=androidImport.then(()=>readAndroidChatReplies(writtenMonth)).catch(()=>{
+      if(!cacheCerrada)GG.retry(androidRetry,importAndroidChatReplies);
+    });
+  }
+  async function readAndroidChatReplies(writtenMonth){
+    if(!canImportAndroid())return;
+    const entries=Object.entries(JSON.parse(window.AndroidApp.chatReplies())), byMonth=new Map();
+    for(const [id,encrypted] of entries){
+      if(!/^android:[0-9a-f-]{36}$/.test(id)||typeof encrypted!=='string')continue;
+      try{
+        const {a,t}=await decodeContent(bytesCache(encrypted));
+        if(!Number.isFinite(a)||a<=0||a>=8.64e15||typeof t!=='string'||!t.trim()||t.length>1000)continue;
+        const m=month(a);
+        if(!byMonth.has(m))byMonth.set(m,[]);
+        byMonth.get(m).push({id,a,t});
+      }catch(e){}
+    }
+    let unconfirmed=false;
+    for(const [m,replies] of byMonth){
+      const remote=normalize((await GG.pull(file(m),true))?.m);
+      if(!canImportAndroid())return;
+      const s=state(m), remoteIds=new Set(remote.map(x=>x.id));
+      s.items=merge(s.items,remote);
+      for(const x of replies.sort((a,b)=>a.a-b.a)){
+        if(remoteIds.has(x.id)){
+          window.AndroidApp.ackChatReply(x.id);
+        }else if(m===writtenMonth){
+          unconfirmed=true;
+        }else if(s.pending.has(x.id)){
+          queue(m);
+        }else{
+          const local=s.items.find(item=>item.id===x.id);
+          if(local)change(m,local);
+          else add('t',x.t,null,{id:x.id,a:x.a,rp:null});
+        }
+      }
+      if(remote.length)available.add(m);
+      keep(m);paint();
+    }
+    if(unconfirmed)GG.retry(androidRetry,importAndroidChatReplies);
+    else GG.ok(androidRetry);
+  }
+  if(editable&&typeof window.AndroidApp?.chatReplies==='function'){
+    window.importAndroidChatReplies=importAndroidChatReplies;
+    window.addEventListener('unlocked',importAndroidChatReplies);
+    setTimeout(importAndroidChatReplies,0);
   }
   async function upload(task){
     if(!editable||task.busy)return;
@@ -678,6 +740,7 @@ let indexChat=()=>[];
   // Una lectura inicial alimenta la campana aunque el chat siga cerrado.
   if(editable)window.addEventListener('unlocked',()=>{if(!refreshed&&!document.hidden)refresh(true)},{once:true});
   window.addEventListener('online',()=>{
+    importAndroidChatReplies();
     for(const [m,s] of months)if(s.pending.size)queue(m);
     for(const task of uploads.values())if(task.failed)upload(task);
     if(active)refresh(true);statusLine();

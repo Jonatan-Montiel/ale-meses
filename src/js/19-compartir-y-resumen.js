@@ -47,7 +47,17 @@
       SHARE.blob(await card({emoji:'💞',title:C.ella+' & '+C.yo,big:n+' días juntos',sub:'desde el '+new Date(C.inicio+'T12:00:00').toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'})+' y contando…'}))});
     s.querySelector('.time-card').append(b)}}
   /* foto del carrusel */
-  {const a=document.querySelector('#momentos .car-actions');if(a)a.append(SHARE.btn('📤 Compartir foto',async()=>{const it=GAL.items[carIdx];if(!it||!it.src)return;SHARE.blob(await photos([it.src]))}))}
+  {const a=document.querySelector('#momentos .car-actions');
+    if(a){
+      const share=SHARE.btn('📤 Compartir foto',async()=>{
+        const it=GAL.items[carIdx];
+        if(!it?.src||esVideoMomento(it))return;
+        SHARE.blob(await photos([it.src]));
+      });
+      a.append(share);
+      window.addEventListener('carmove',()=>{const it=GAL.items[carIdx];share.hidden=Boolean(it&&esVideoMomento(it))});
+    }
+  }
 })();
 
 /* ====== Resumen de la semana ====== */
@@ -124,7 +134,7 @@
       const value=item?.fecha||item?.a;
       return typeof value==='string'?value:Number.isFinite(value)&&value>0?DK(MXD(value)):'';
     };
-    const photos=visible('momentos')?GAL.items.map(photo=>({photo,day:diaFotoGaleria(photo)}))
+    const photos=visible('momentos')?GAL.items.filter(photo=>!esVideoMomento(photo)).map(photo=>({photo,day:diaFotoGaleria(photo)}))
       .filter(({photo,day})=>inPeriod(day)&&publicadoHoy(photo,today))
       .sort((a,b)=>b.day.localeCompare(a.day)):[];
     const thumbs=photos.slice(0,annual?6:3);
