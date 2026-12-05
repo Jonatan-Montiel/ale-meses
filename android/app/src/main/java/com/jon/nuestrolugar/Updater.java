@@ -538,7 +538,7 @@ class Updater {
                     .setTitle("Hay una versión nueva 💗")
                     .setMessage("Versión " + versionLabel(r.vc, r.vn) + " (tienes la " + versionLabel(local, BuildConfig.VERSION_NAME) + "). Se descarga y la instalas encima; no se borra nada."
                             + (sinPermiso ? "\n\nSi activas «Instalar apps desconocidas» para esta app, las próximas se instalan solas." : ""))
-                    .setPositiveButton("Actualizar", (d, w) -> manual(a, r))
+                    .setPositiveButton("Actualizar", (d, w) -> { showing = false; manual(a, r); })
                     .setNegativeButton("Después", null)
                     .setOnDismissListener(d -> showing = false);
             if (sinPermiso) b.setNeutralButton("Activar automáticas", (d, w) -> openUnknownSources(a));
@@ -717,9 +717,9 @@ class Updater {
     static void downloadManual(final Activity a, final Remote r) {
         final Context c = a.getApplicationContext();
         if (Build.VERSION.SDK_INT >= 26 && !c.getPackageManager().canRequestPackageInstalls()) {
-            rec(c, "sin permiso de instalar", "se abrió la descarga en el navegador");
-            try { Toast.makeText(a, "Abriendo el navegador para bajar la actualización. Al terminar, toca el archivo descargado para instalarla.", Toast.LENGTH_LONG).show(); } catch (Exception ignored) { }
-            viewFallback(a);
+            // sin permiso: primero se pide (al regresar, la página vuelve a abrir el actualizador); el navegador queda de respaldo
+            rec(c, "sin permiso de instalar", "se pidió el permiso");
+            pedirPermiso(a, "Para actualizar la app hace falta un permiso: en la pantalla que sigue activa «Permitir de esta fuente» y regresa.", true);
             return;
         }
         if (!manualBusy.compareAndSet(false, true)) { try { Toast.makeText(a, "Ya se está actualizando…", Toast.LENGTH_SHORT).show(); } catch (Exception ignored) { } return; }
@@ -745,6 +745,22 @@ class Updater {
                 fail(a, "No se pudo bajar o verificar la actualización: " + why(e));
             } finally { manualBusy.set(false); }
         }).start();
+    }
+
+    /** Pide «Instalar apps desconocidas» para esta app. conNavegador: ofrece bajarla con el navegador como respaldo. */
+    static void pedirPermiso(final Activity a, final String texto, final boolean conNavegador) {
+        a.runOnUiThread(() -> {
+            if (a.isFinishing() || a.isDestroyed() || showing) return;
+            showing = true;
+            AlertDialog.Builder b = new AlertDialog.Builder(a)
+                    .setTitle("Permiso para actualizar 💗")
+                    .setMessage(texto)
+                    .setPositiveButton("Dar permiso", (d, w) -> openUnknownSources(a))
+                    .setOnDismissListener(d -> showing = false);
+            if (conNavegador) b.setNeutralButton("Bajarla con el navegador", (d, w) -> viewFallback(a));
+            b.setNegativeButton("Ahora no", null);
+            b.show();
+        });
     }
 
     static void viewFallback(Activity a) {
@@ -803,18 +819,13 @@ class Updater {
             try { Toast.makeText(a, "Se actualizó a la versión " + versionLabel(v, BuildConfig.VERSION_NAME) + " 💗", Toast.LENGTH_LONG).show(); } catch (Exception ignored) { }
             try { NotificationManager nm = a.getSystemService(NotificationManager.class); if (nm != null) { nm.cancel(4102); nm.cancel(4103); } } catch (Exception ignored) { }
         }
-        if (Build.VERSION.SDK_INT >= 31 && linked && !isEmulator() && !sp.getBoolean("auto-ask", false) && !a.getPackageManager().canRequestPackageInstalls()) {
+        // sin el permiso de instalar no hay actualizaciones automáticas: se pide cada vez que se abre la app (máximo cada 10 min) hasta que lo dé
+        if (Build.VERSION.SDK_INT >= 26 && linked && !isEmulator() && !a.getPackageManager().canRequestPackageInstalls()
+                && System.currentTimeMillis() - sp.getLong("auto-ask-t", 0) > 10 * 60 * 1000L) {
             new Handler(Looper.getMainLooper()).postDelayed(() -> {
-                if (a.isFinishing() || a.isDestroyed() || showing || sp.getBoolean("auto-ask", false)) return;
-                sp.edit().putBoolean("auto-ask", true).apply();
-                showing = true;
-                new AlertDialog.Builder(a)
-                        .setTitle("Actualizaciones automáticas 💗")
-                        .setMessage("Para que la app se actualice sola, sin que tengas que hacer nada, activa «Permitir de esta fuente» en la pantalla que sigue.")
-                        .setPositiveButton("Activar", (d, w) -> openUnknownSources(a))
-                        .setNegativeButton("Ahora no", null)
-                        .setOnDismissListener(d -> showing = false)
-                        .show();
+                if (a.isFinishing() || a.isDestroyed() || showing || manualBusy.get() || a.getPackageManager().canRequestPackageInstalls()) return;
+                sp.edit().putLong("auto-ask-t", System.currentTimeMillis()).apply();
+                pedirPermiso(a, "Para que la app se actualice sola, sin que tengas que hacer nada, activa «Permitir de esta fuente» en la pantalla que sigue.", false);
             }, 5000);
         }
     }

@@ -208,3 +208,11 @@
   .cr-roll .v{font-family:var(--f-display);font-size:24px;margin-top:4px}
   .cr-roll .end{font-family:var(--f-body);font-size:14px;color:var(--blanco);margin-top:90px}
   .cr-x{position:absolute;top:14px;right:16px;z-index:2;background:var(--superficie);border:0;color:var(--blanco);width:40px;height:40px;border-radius:50%;font-size:22px;cursor:pointer}
+
+  /* actualización obligatoria: tapa el teclado y la huella */
+  #lock.upd .pin-dots,#lock.upd .pad,#lock.upd .bio-btn,#lock.upd .pin-msg{display:none}
+  .upd-gate{display:flex;flex-direction:column;align-items:center;gap:14px;max-width:320px}
+  .upd-gate b{font-size:1.2em}
+  .upd-gate p{margin:0;line-height:1.5}
+  .upd-gate a{color:inherit;opacity:.8;font-size:.9em;text-decoration:underline}
+  .upd-gate a:focus-visible,.upd-gate .btn:focus-visible{outline:2px solid currentColor;outline-offset:3px}
