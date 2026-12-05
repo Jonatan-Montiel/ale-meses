@@ -45,8 +45,11 @@ function APK_URL(w){const f=w==='yo'?'nuestro-lugar-jon.apk':'nuestro-lugar.apk'
   return window.AndroidApp?'https://github.com/Jonatan-Montiel/ale-meses/releases/download/apk/'+f:location.origin+location.pathname.replace(/[^/]*$/,'')+'dl/'+f}
 function NTFY_ENC(w){try{const L=JSON.parse(localStorage.getItem('versiones-cache')||'[]');const x=L.find(y=>y.id===w&&!y.x);return !!x&&(+String(x.v).replace(/\D/g,'')||0)>=26}catch(e){return false}}
 const NTFY_SERVER='https://ntfy.sh/';
-function NTFY(o,{pruebaPropia=false,signal}={}){if(PV_MODE)return Promise.resolve({ok:false});o=Object.assign({},o);o.topic=String(o.topic||'').trim();if(!o.topic)return Promise.resolve({ok:false});
-  const go=b=>fetch(NTFY_SERVER,{method:'POST',body:JSON.stringify(b),signal});
+function NTFY(o,{pruebaPropia=false,signal,programar}={}){if(PV_MODE)return Promise.resolve({ok:false});o=Object.assign({},o);o.topic=String(o.topic||'').trim();if(!o.topic)return Promise.resolve({ok:false});
+  const go=b=>{
+    if(programar){const delay=programar();if(delay)b.delay=delay}
+    return fetch(NTFY_SERVER,{method:'POST',body:JSON.stringify(b),signal});
+  };
   const gen=()=>{const g={topic:o.topic,title:'💗 Nuestro lugar',message:'Tienes algo nuevo en Nuestro lugar 💌',priority:o.priority||4};if(o.delay)g.delay=o.delay;try{g.click=location.origin+location.pathname}catch(e){}return go(g)};
   let av={};try{av=AV||{}}catch(e){}
   const who=o.topic===String(av.ntfy||'').trim()?'yo':o.topic===String(av.ntfyElla||'').trim()?'ella':null;
@@ -61,10 +64,21 @@ function NTFY(o,{pruebaPropia=false,signal}={}){if(PV_MODE)return Promise.resolv
     const e={topic:o.topic,title:'Nuestro lugar',message:'nl1:'+btoa(x),priority:o.priority||4};if(o.delay)e.delay=o.delay;return go(e)},err=>{if(pruebaPropia)throw err;if(o.claro){delete o.claro;return go(o)}return gen()})}
 window.NTFY=NTFY;
 /* Jon puede pausar los avisos que le llegan a Ale (solo en su dispositivo) */
-const MUTE_E={get(){let u=0;try{u=+localStorage.getItem('mute-ella')||0}catch(e){}if(u&&u<Date.now()){if(!PV_MODE)try{localStorage.removeItem('mute-ella')}catch(e){}u=0}return u},
+const MUTE_E={get(){
+  let u=0;
+  try{u=+localStorage.getItem('mute-ella')||0}catch(e){}
+  if(u&&u<=Date.now()){
+    if(!PV_MODE&&VIEWER()==='yo')try{
+      localStorage.removeItem('mute-ella');
+      queueMicrotask(()=>window.dispatchEvent(new Event('muteElla')));
+    }catch(e){}
+    u=0;
+  }
+  return u;
+},
   on(){return !!this.get()},
-  set(u){try{u?localStorage.setItem('mute-ella',String(u)):localStorage.removeItem('mute-ella')}catch(e){}
-    try{if(window.AndroidApp&&AndroidApp.setOther&&VIEWER()==='yo')AndroidApp.setOther(u?'':(AV.ntfyElla||''),C.yo)}catch(e){}
+  set(u){if(PV_MODE||VIEWER()!=='yo')return;try{u?localStorage.setItem('mute-ella',String(u)):localStorage.removeItem('mute-ella')}catch(e){}
+    try{if(window.AndroidApp?.setOther&&!AndroidApp.setLocks)AndroidApp.setOther(u?'':(AV.ntfyElla||''),C.yo)}catch(e){}
     window.dispatchEvent(new Event('muteElla'))}};
 /* «Te extraño» muchas veces seguidas: un solo aviso cada 2 minutos por destino; los demás toques
    igual se guardan y se cuentan en la app. (La app de Android además junta los que lleguen seguidos.)
@@ -76,16 +90,65 @@ function extranoEnvio(dest,mandar){
   const libera=()=>{try{if(localStorage.getItem(k)===String(now))localStorage.removeItem(k)}catch(e){}};
   return Promise.resolve(mandar()).then(r=>{if(!r||!r.ok)libera()},libera);
 }
-function avisarElla(txt,tipo,directo=false){
-  if(PV_MODE||tipo==='secreto')return;
+const AVISOS_ELLA_LOG='avisos-ella-log';
+function registraAvisoElla(tipo,r,t=Date.now(),e){
+  if(PV_MODE||VIEWER()!=='yo')return;
+  try{
+    const L=datosLocales(AVISOS_ELLA_LOG);
+    L.unshift(e?{t,tipo,r,e}:{t,tipo,r});
+    L.sort((a,b)=>b.t-a.t);
+    localStorage.setItem(AVISOS_ELLA_LOG,JSON.stringify(L.slice(0,200)));
+    window.dispatchEvent(new Event('avisosEllaLog'));
+  }catch(e){}
+}
+function finSilencioElla(quiet,at){
+  if(!quiet||quiet.de===quiet.a||![quiet.de,quiet.a].every(x=>/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(x)))return 0;
+  const d=new Date(at);
+  const hora=[d.getHours(),d.getMinutes()].map(n=>String(n).padStart(2,'0')).join(':');
+  const cruza=quiet.de>quiet.a;
+  const dentro=cruza?hora>=quiet.de||hora<quiet.a:hora>=quiet.de&&hora<quiet.a;
+  if(!dentro)return 0;
+  const [h,m]=quiet.a.split(':').map(Number);
+  if(cruza&&hora>=quiet.de)d.setDate(d.getDate()+1);
+  return d.setHours(h,m,0,0);
+}
+function enviarAvisoElla(tipo,o,{at=0,prefs=ELLA_PREF}={}){
+  if(PV_MODE||VIEWER()!=='yo')return;
+  const lock=prefs.lock()[tipo];
+  const motivo=MUTE_E.on()?'pausa':lock==='off'||!AV_VE(tipo,'ella')?'candado':
+    !prefs.ok(tipo)?'ella-lo-apago':!String(o.topic||'').trim()?'sin-topic':'';
+  if(motivo){registraAvisoElla(tipo,motivo);return}
+  const go=async()=>{
+    const t=Date.now();
+    let e=0;
+    try{
+      const r=await NTFY(o,{programar:()=>{
+        const ahora=Date.now(), quiet=prefs.quiet();
+        const cuando=Math.max(at>ahora?at:0,finSilencioElla(quiet,ahora));
+        if(!cuando)return;
+        const entrega=Math.max(cuando,finSilencioElla(quiet,cuando));
+        const segundos=Math.ceil(Math.max(entrega,ahora+30000)/1000);
+        e=segundos*1000;
+        return String(segundos);
+      }});
+      if(r?.ok)registraAvisoElla(tipo,e?'diferido':'enviado',t,e);
+      else registraAvisoElla(tipo,'fallo',t);
+      return r;
+    }catch(err){
+      registraAvisoElla(tipo,'fallo',t);
+      throw err;
+    }
+  };
+  return tipo==='extrano'?extranoEnvio('ella',go):go();
+}
+function avisarElla(txt,tipo,directo=false,prefs=ELLA_PREF){
+  if(PV_MODE||VIEWER()!=='yo'||tipo==='secreto')return;
   let m=directo?txt:txt.split(C.ella+' ').join(C.yo+' ');
   if(tipo==='pregunta')m='💭 '+C.yo+' ya contestó la pregunta del día. Contesta para ver su respuesta';
-  ACT_LOG(m,tipo,'yo');
-  if(!AV.ntfyElla||MUTE_E.on()||!AV_VE(tipo,'ella'))return;
-  try{if(!ELLA_PREF.ok(tipo))return}catch(e){}
+  if(tipo!=='entrada'||prefs.ok(tipo))ACT_LOG(m,tipo,'yo');
   const title=({entrada:C.yo+' está en la app',vernos:'Para vernos',cancion:'Nuestras canciones',chat:'Nuestro chat',zumbido:'¡Zumbido!',noches:'Buenas noches',tregua:'Botón de tregua',lista:'Nuestra lista',bingo:'Bingo de citas',historia:'Nuestra historia',botella:'Mensaje en una botella',debo:'Me debes…',dibujo:'Un dibujito',corazones:'Corazones escondidos',insignia:'¡Nueva insignia!',fotoreto:'Reto de fotos',sello:'El sello del día',probable:'¿Quién es más probable?',fotocom:'Nuestras fotos',detalle:'Un detalle de '+C.yo,termo:'¿Cuánto te extraña '+C.yo+'?',nota:'Notita de '+C.yo,voz:'Mensaje de voz de '+C.yo,pregunta:'Pregunta del día',animo:'¿Cómo se siente '+C.yo+'?',cartames:'Carta del mes',plan:'Nuestros planes',aprender:'Cosas que aprender',peli:'Pelis y series',evento:'Lo que viene',foto:'Fotos nuevas',recuerdo:'Un recuerdo nuevo',abrazo:'Un abrazo de '+C.yo,deseo:'Lista de deseos',diario:'Nuestro diario',reto:'Reto de la semana',extrano:''+C.yo+' te extraña',receta:'Nuestro recetario',adivina:'Adivina la foto',like:'A '+C.yo+' le gustó',parajon:''+C.yo}[tipo])||''+C.yo;
-  const go=()=>NTFY({topic:AV.ntfyElla.trim(),title,message:m,tags:['love_letter'],priority:4,click:location.origin+location.pathname+'?ir='+encodeURIComponent(tipo||'')});
-  return (tipo==='extrano'?extranoEnvio('ella',go):go()).catch(()=>{});
+  return enviarAvisoElla(tipo,{topic:AV.ntfyElla,title,message:m,tags:['love_letter'],priority:4,
+    click:location.origin+location.pathname+'?ir='+encodeURIComponent(tipo||'')},{prefs})?.catch(()=>{});
 }
 function avisar(txt,tipo,destino){
   if(PV_MODE)return;
@@ -209,22 +272,39 @@ const PEND=window.PEND=(()=>{
 /* Jon entra a la app: confirma la preferencia de Ale en el gist antes de avisarle (si no se puede leer, no se avisa) */
 async function avisarEntradaJon(){
   if(PV_MODE||VIEWER()!=='yo')return;
+  let prefs=ELLA_PREF;
   if(GG.on){
-    try{const r=await GG.pull('prefs.bin',true),L=(r||{}).p||[];const x=L.find(y=>y&&y.id==='ella'&&!y.x),c=L.find(y=>y&&y.id==='jon-control'&&!y.x);
-      const lock=c&&c.lock&&c.lock.entrada;if(lock==='off'||(lock!=='on'&&x&&x.off&&x.off.entrada))return}
+    try{prefs=ELLA_PREF.conRemoto((await GG.pull('prefs.bin',true))?.p)}
     catch(e){return}
   }
-  avisarElla(`👀 ${C.yo} entró a nuestra app`,'entrada',true);
+  avisarElla(`👀 ${C.yo} entró a nuestra app`,'entrada',true,prefs);
 }
-/* Preferencias de avisos de Ale (prefs.bin): «ella» = lo que Ale apagó; «jon-control» = lo que Jon fijó por aviso
-   (lock[tipo]: 'off' = apagado y Ale no lo puede encender; 'on' = encendido y Ale no lo puede apagar; sin valor = decide Ale) */
-const ELLA_PREF=(()=>{let off={},lock={};const subs=[];
-  const leer=()=>{const x=S.all().find(y=>y.id==='ella'&&!y.x),c=S.all().find(y=>y.id==='jon-control'&&!y.x);off=(x&&x.off)||{};lock=(c&&c.lock&&typeof c.lock==='object')?c.lock:{}};
-  const S=SHARED('prefs.bin','p','prefs-cache',20,()=>{leer();subs.forEach(f=>{try{f()}catch(e){}})});
-  leer();
-  return {off:()=>off,lock:()=>lock,on:f=>subs.push(f),
-    ok:t=>lock[t]==='off'?false:lock[t]==='on'?true:!off[t],
-    setLock(o){if(PV_MODE||VIEWER()!=='yo')return;lock=o;const c=S.all().find(y=>y.id==='jon-control');if(c){c.lock=o;c.x=0;c.u=Date.now();S.save()}else S.add({id:'jon-control',lock:o,a:Date.now(),u:Date.now()});subs.forEach(f=>{try{f()}catch(e){}})},set(o){off=o;const x=S.all().find(y=>y.id==='ella');if(x){x.off=o;x.u=Date.now();S.save()}else S.add({id:'ella',off:o,a:Date.now(),u:Date.now()});subs.forEach(f=>{try{f()}catch(e){}})}};
+/* Cada registro de preferencias tiene su propia revisión. */
+function preferenciasElla(L){
+  const x=L.find(y=>y?.id==='ella'&&!y.x), c=L.find(y=>y?.id==='jon-control'&&!y.x);
+  const q=L.find(y=>y?.id==='jon-quiet'&&!y.x);
+  const off=x?.off||{}, lock=c?.lock||{}, quiet=q?q.quiet:c?.quiet;
+  return {off:()=>off,lock:()=>lock,quiet:()=>quiet,
+    ok:t=>lock[t]==='off'?false:lock[t]==='on'?true:!off[t]};
+}
+const ELLA_PREF=(()=>{
+  const subs=[];
+  const S=SHARED('prefs.bin','p','prefs-cache',20,()=>subs.forEach(f=>{try{f()}catch(e){}}));
+  function guardar(id,campos){
+    const u=Date.now(), x=S.all().find(y=>y.id===id);
+    if(x){Object.assign(x,campos,{x:0,u});S.save()}
+    else S.add({id,a:u,u,...campos});
+  }
+  function control(id,campos){
+    if(PV_MODE||VIEWER()!=='yo')return;
+    guardar(id,campos);
+  }
+  return {off:()=>preferenciasElla(S.all()).off(),lock:()=>preferenciasElla(S.all()).lock(),
+    quiet:()=>preferenciasElla(S.all()).quiet(),ok:t=>preferenciasElla(S.all()).ok(t),
+    conRemoto:p=>preferenciasElla(GG.merge(S.all(),p)),
+    on(f){subs.push(f);return ()=>{const i=subs.indexOf(f);if(i>=0)subs.splice(i,1)}},
+    setLock:lock=>control('jon-control',{lock}),setQuiet:quiet=>control('jon-quiet',{quiet}),
+    set(off){if(!PV_MODE&&VIEWER()==='ella')guardar('ella',{off})}};
 })();
 function deleteSharedItem(store,id){
   const current=store.all().find(x=>x.id===id&&!x.x);

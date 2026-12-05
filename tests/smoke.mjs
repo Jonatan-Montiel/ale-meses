@@ -19,9 +19,9 @@ const chrome = process.env.CHROME || [
 ].find(existsSync);
 
 const scenarios = [
+  { name: 'editar', viewer: 'yo', theme: 'noche', query: '?editar' },
   { name: 'ale', viewer: 'ella', theme: 'vino', query: '' },
   { name: 'jon', viewer: 'yo', theme: 'noche', query: '', identifyJon: true },
-  { name: 'editar', viewer: 'yo', theme: 'noche', query: '?editar' },
   { name: 'previa', viewer: 'ella', theme: 'vino', query: '?ver=ella&pv=1', identifyJon: true, preview: true },
 ];
 const tabs = ['inicio', 'nosotros', 'cartas', 'juegos', 'planes'];
@@ -125,7 +125,18 @@ async function checkOffline(page) {
   await page.evaluate(() => { delete navigator.onLine; });
 }
 
-async function runScenario(browser, origin, key, scenario) {
+async function decrypt(key, encoded) {
+  const cipher = await webcrypto.subtle.importKey(
+    'raw', Buffer.from(key, 'base64url'), 'AES-GCM', false, ['decrypt'],
+  );
+  const bytes = Buffer.from(encoded, 'base64');
+  const decoded = await webcrypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: bytes.subarray(0, 12) }, cipher, bytes.subarray(12),
+  );
+  return Buffer.from(decoded).toString();
+}
+
+async function runScenario(browser, origin, key, scenario, sharedPrefs) {
   const context = await browser.createBrowserContext();
   const errors = new Set();
   const githubWrites = [];
@@ -156,6 +167,9 @@ async function runScenario(browser, origin, key, scenario) {
     await page.setBypassServiceWorker(true);
     await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
     const { gists, repo: githubRepo } = await installMocks(page, origin, scenario.preview, errors);
+    if (scenario.name === 'ale' && sharedPrefs.ciphertext) {
+      gists.get('gmain').set('prefs.bin', sharedPrefs.ciphertext);
+    }
     await page.evaluateOnNewDocument(({ theme, identifyJon, name }, event) => {
       localStorage.setItem('tema', theme);
       if (identifyJon) localStorage.setItem('yo-soy', 'yo');
@@ -225,6 +239,16 @@ async function runScenario(browser, origin, key, scenario) {
     }
 
     if (scenario.name === 'ale') {
+      step = 'candado de Jon en Mis avisos';
+      assert.ok(sharedPrefs.ciphertext, 'Faltan las preferencias escritas desde el escenario de Jon');
+      await page.waitForFunction(() => [...document.querySelectorAll('#maBox .ma-r.fijo')]
+        .some(row => row.textContent.includes('Entra a la app')));
+      const fixed = await page.$$eval('#maBox .ma-r.fijo', rows => {
+        const input = rows.find(row => row.textContent.includes('Entra a la app'))?.querySelector('input');
+        return input && { disabled: input.disabled, checked: input.checked };
+      });
+      assert.deepEqual(fixed, { disabled: true, checked: false });
+
       step = 'mensaje del día programado';
       const messages = ['Mensaje de humo en formato original', 'Mensaje de humo publicado'];
       assert.deepEqual(await page.evaluate(() => CUR.mensajesDia), messages.slice(0, 1));
@@ -264,6 +288,21 @@ async function runScenario(browser, origin, key, scenario) {
     }
 
     if (scenario.name === 'editar') {
+      step = 'candado de avisos desde la campana';
+      await page.$eval('button.bell', button => button.click());
+      await page.$eval('.mute-e button::-p-text(uno por uno)', button => button.click());
+      const selector = '.uxa[open] select[aria-label="Entra a la app"]';
+      await page.waitForSelector(selector, { visible: true });
+      const written = page.waitForResponse(response =>
+        response.request().method() === 'PATCH' && response.url().endsWith('/gists/gmain')
+          && response.ok() && gists.get('gmain').has('prefs.bin'));
+      await page.select(selector, 'off');
+      await written;
+      sharedPrefs.ciphertext = gists.get('gmain').get('prefs.bin');
+      const prefs = JSON.parse(await decrypt(key, sharedPrefs.ciphertext));
+      assert.equal(prefs.p.find(item => item.id === 'jon-control')?.lock?.entrada, 'off');
+      await page.$eval('.uxa[open] button::-p-text(Listo)', button => button.click());
+
       step = 'publicar sin cambios';
       const writeCount = githubWrites.length;
       const requestCount = editorRequests.length;
@@ -389,23 +428,13 @@ async function runScenario(browser, origin, key, scenario) {
       await page.waitForFunction(() => document.querySelector('.ed-panel .ed-status')
         ?.textContent.startsWith('¡Publicado!'));
       assert.ok(githubRepo.published, 'Falta el contenido cifrado publicado');
-      const cipher = await webcrypto.subtle.importKey(
-        'raw', Buffer.from(key, 'base64url'), 'AES-GCM', false, ['decrypt'],
-      );
-      async function decrypt(encoded) {
-        const bytes = Buffer.from(encoded, 'base64');
-        const decoded = await webcrypto.subtle.decrypt(
-          { name: 'AES-GCM', iv: bytes.subarray(0, 12) }, cipher, bytes.subarray(12),
-        );
-        return Buffer.from(decoded).toString();
-      }
-      const content = JSON.parse(await decrypt(githubRepo.published));
+      const content = JSON.parse(await decrypt(key, githubRepo.published));
       const note = content.programados.find(item => item.id === 'mensaje-publicado')?.voz;
       assert.match(note?.g || '', /^[0-9a-f]{32}$/);
       assert.equal(note.mt, 'audio/webm');
       const attachment = gists.get(note.g)?.get('f.bin');
       assert.ok(attachment, 'Falta el adjunto en el gist');
-      assert.equal(await decrypt(attachment), 'audio sintético');
+      assert.equal(await decrypt(key, attachment), 'audio sintético');
     }
     if (scenario.preview) {
       step = 'hojas de solo lectura en vista previa';
@@ -467,8 +496,9 @@ try {
   });
 
   let passed = 0;
+  const sharedPrefs = {};
   for (const scenario of scenarios) {
-    const errors = await runScenario(browser, origin, key, scenario);
+    const errors = await runScenario(browser, origin, key, scenario, sharedPrefs);
     if (errors.size) {
       for (const error of errors) console.error(`✗ ${scenario.name} — ${error.replaceAll(key, '[llave temporal]')}`);
     } else {

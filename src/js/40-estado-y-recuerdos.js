@@ -90,6 +90,33 @@ function controlPruebaAvisos(){
   return h('div',{class:'estado-avisos'},boton,estado);
 }
 
+function controlRevisionSincronizacion(){
+  const boton=h('button',{type:'button',class:'btn small'},'Revisar sincronización');
+  const estado=h('p',{role:'status'});
+  boton.onclick=async()=>{
+    if(PV_MODE||VIEWER()!=='yo')return;
+    if(!GG.on){estado.textContent='Falta configurar el guardado compartido.';return}
+    if(navigator.onLine===false){estado.textContent='Sin internet. Revisa tu conexión.';return}
+    boton.disabled=true;
+    estado.textContent='Escribiendo y leyendo la prueba…';
+    const inicio=performance.now(), u=Date.now();
+    try{
+      await GG.update('diag.bin',()=>({u}));
+      const r=await GG.pull('diag.bin',true);
+      estado.textContent=r?.u===u
+        ?'Funciona: escribió y leyó en '+((performance.now()-inicio)/1000).toLocaleString('es-MX',{maximumFractionDigits:2})+' s'
+        :'Se escribió la prueba, pero la lectura no la confirmó.';
+    }catch(e){
+      estado.textContent=e.status===401||e.status===403?'GitHub rechazó el acceso. Revisa el token y sus permisos.':
+        e.status===404?'No se encontró el gist compartido.':
+        e.status?'GitHub respondió con un error ('+e.status+').':
+        e instanceof TypeError?'No se pudo conectar con GitHub. Revisa tu conexión.':
+        'No se pudo leer o descifrar la prueba.';
+    }finally{boton.disabled=false}
+  };
+  return h('div',{class:'estado-avisos'},boton,estado);
+}
+
 function abrirEstado(versionAle,{ask,askTick}){
   if(PV_MODE||VIEWER()!=='yo'||document.body.classList.contains('locked')||document.getElementById('estado-app'))return;
   const rows=h('dl',{class:'estado-filas','aria-live':'polite'});
@@ -123,7 +150,7 @@ function abrirEstado(versionAle,{ask,askTick}){
     );
     askTick();
   }
-  hojaLocal('estado-app','Estado',h('div',null,rows,controlPruebaAvisos(),historialAvisos()));
+  hojaLocal('estado-app','Estado',h('div',null,rows,controlPruebaAvisos(),controlRevisionSincronizacion(),historialAvisos()));
   render();
   const events=['online','offline','backupchange','uso','storage'];
   for(const event of events)window.addEventListener(event,render);

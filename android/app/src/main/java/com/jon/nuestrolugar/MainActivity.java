@@ -841,6 +841,17 @@ public class MainActivity extends Activity {
         public void setOther(String topic, String myName) { if (!fromOurPage()) { return; } sp.edit().putString("other", topic == null ? "" : topic.trim()).putString("myName", myName == null ? "" : myName).apply(); }
 
         @JavascriptInterface
+        public void setLocks(String json) {
+            if (!IS_JON || !fromOurPage() || json == null || json.length() > 8192) return;
+            try {
+                JSONObject parsed = new JSONObject(json);
+                if (parsed.optJSONObject("allowed") != null) {
+                    sp.edit().putString(AvisosAle.PREF, parsed.toString()).apply();
+                }
+            } catch (org.json.JSONException ignored) {}
+        }
+
+        @JavascriptInterface
         public int takeExtrano() {
             if (!fromOurPage()) return 0;
             synchronized (Action.class) {

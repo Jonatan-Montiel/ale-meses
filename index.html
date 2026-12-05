@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8f9SiC2kE2ZLwaXlS/MFyqWtGNmnnC1waR1cmCEZ5O8=' 'sha256-HCI4iT+Q2F+WjB9NCSPoJn/6RAed8PmSL94bihd0WhQ='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8f9SiC2kE2ZLwaXlS/MFyqWtGNmnnC1waR1cmCEZ5O8=' 'sha256-XcewwnAtNVNXYNuiNejprlzaLZmjoqyCZhFupFQ1oXg='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1244,6 +1244,12 @@
   .uxa-r b{display:block;font-size:14.5px}.uxa-r small{display:block;font-size:12px;opacity:.7}
   .uxa-s{flex:none;background:var(--superficie-2);color:var(--texto);border:1px solid var(--borde);border-radius:var(--radio-chip);padding:6px 8px;font:700 13px var(--f-body)}
   .uxa .btn{display:block;margin:14px auto 0}
+
+  .uxa-grupo{border-top:1px solid var(--borde);padding:10px 0}
+  .uxa-grupo .uxa-n{margin:6px 0 0}
+  .uxa-opciones:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+  .uxa-opciones .btn{margin:0}
+  .uxa-registro{max-height:32vh;overflow-y:auto}
   /* Voz */
   .vz-list{display:grid;gap:10px;max-height:380px;overflow-y:auto;padding:2px}
   .vz-m{display:flex;align-items:center;gap:10px;max-width:88%;background:var(--superficie);border:1px solid var(--borde);border-radius:18px 18px 18px 6px;padding:10px 12px}
@@ -3492,8 +3498,11 @@ function APK_URL(w){const f=w==='yo'?'nuestro-lugar-jon.apk':'nuestro-lugar.apk'
   return window.AndroidApp?'https://github.com/Jonatan-Montiel/ale-meses/releases/download/apk/'+f:location.origin+location.pathname.replace(/[^/]*$/,'')+'dl/'+f}
 function NTFY_ENC(w){try{const L=JSON.parse(localStorage.getItem('versiones-cache')||'[]');const x=L.find(y=>y.id===w&&!y.x);return !!x&&(+String(x.v).replace(/\D/g,'')||0)>=26}catch(e){return false}}
 const NTFY_SERVER='https://ntfy.sh/';
-function NTFY(o,{pruebaPropia=false,signal}={}){if(PV_MODE)return Promise.resolve({ok:false});o=Object.assign({},o);o.topic=String(o.topic||'').trim();if(!o.topic)return Promise.resolve({ok:false});
-  const go=b=>fetch(NTFY_SERVER,{method:'POST',body:JSON.stringify(b),signal});
+function NTFY(o,{pruebaPropia=false,signal,programar}={}){if(PV_MODE)return Promise.resolve({ok:false});o=Object.assign({},o);o.topic=String(o.topic||'').trim();if(!o.topic)return Promise.resolve({ok:false});
+  const go=b=>{
+    if(programar){const delay=programar();if(delay)b.delay=delay}
+    return fetch(NTFY_SERVER,{method:'POST',body:JSON.stringify(b),signal});
+  };
   const gen=()=>{const g={topic:o.topic,title:'💗 Nuestro lugar',message:'Tienes algo nuevo en Nuestro lugar 💌',priority:o.priority||4};if(o.delay)g.delay=o.delay;try{g.click=location.origin+location.pathname}catch(e){}return go(g)};
   let av={};try{av=AV||{}}catch(e){}
   const who=o.topic===String(av.ntfy||'').trim()?'yo':o.topic===String(av.ntfyElla||'').trim()?'ella':null;
@@ -3508,10 +3517,21 @@ function NTFY(o,{pruebaPropia=false,signal}={}){if(PV_MODE)return Promise.resolv
     const e={topic:o.topic,title:'Nuestro lugar',message:'nl1:'+btoa(x),priority:o.priority||4};if(o.delay)e.delay=o.delay;return go(e)},err=>{if(pruebaPropia)throw err;if(o.claro){delete o.claro;return go(o)}return gen()})}
 window.NTFY=NTFY;
 /* Jon puede pausar los avisos que le llegan a Ale (solo en su dispositivo) */
-const MUTE_E={get(){let u=0;try{u=+localStorage.getItem('mute-ella')||0}catch(e){}if(u&&u<Date.now()){if(!PV_MODE)try{localStorage.removeItem('mute-ella')}catch(e){}u=0}return u},
+const MUTE_E={get(){
+  let u=0;
+  try{u=+localStorage.getItem('mute-ella')||0}catch(e){}
+  if(u&&u<=Date.now()){
+    if(!PV_MODE&&VIEWER()==='yo')try{
+      localStorage.removeItem('mute-ella');
+      queueMicrotask(()=>window.dispatchEvent(new Event('muteElla')));
+    }catch(e){}
+    u=0;
+  }
+  return u;
+},
   on(){return !!this.get()},
-  set(u){try{u?localStorage.setItem('mute-ella',String(u)):localStorage.removeItem('mute-ella')}catch(e){}
-    try{if(window.AndroidApp&&AndroidApp.setOther&&VIEWER()==='yo')AndroidApp.setOther(u?'':(AV.ntfyElla||''),C.yo)}catch(e){}
+  set(u){if(PV_MODE||VIEWER()!=='yo')return;try{u?localStorage.setItem('mute-ella',String(u)):localStorage.removeItem('mute-ella')}catch(e){}
+    try{if(window.AndroidApp?.setOther&&!AndroidApp.setLocks)AndroidApp.setOther(u?'':(AV.ntfyElla||''),C.yo)}catch(e){}
     window.dispatchEvent(new Event('muteElla'))}};
 /* «Te extraño» muchas veces seguidas: un solo aviso cada 2 minutos por destino; los demás toques
    igual se guardan y se cuentan en la app. (La app de Android además junta los que lleguen seguidos.)
@@ -3523,16 +3543,65 @@ function extranoEnvio(dest,mandar){
   const libera=()=>{try{if(localStorage.getItem(k)===String(now))localStorage.removeItem(k)}catch(e){}};
   return Promise.resolve(mandar()).then(r=>{if(!r||!r.ok)libera()},libera);
 }
-function avisarElla(txt,tipo,directo=false){
-  if(PV_MODE||tipo==='secreto')return;
+const AVISOS_ELLA_LOG='avisos-ella-log';
+function registraAvisoElla(tipo,r,t=Date.now(),e){
+  if(PV_MODE||VIEWER()!=='yo')return;
+  try{
+    const L=datosLocales(AVISOS_ELLA_LOG);
+    L.unshift(e?{t,tipo,r,e}:{t,tipo,r});
+    L.sort((a,b)=>b.t-a.t);
+    localStorage.setItem(AVISOS_ELLA_LOG,JSON.stringify(L.slice(0,200)));
+    window.dispatchEvent(new Event('avisosEllaLog'));
+  }catch(e){}
+}
+function finSilencioElla(quiet,at){
+  if(!quiet||quiet.de===quiet.a||![quiet.de,quiet.a].every(x=>/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(x)))return 0;
+  const d=new Date(at);
+  const hora=[d.getHours(),d.getMinutes()].map(n=>String(n).padStart(2,'0')).join(':');
+  const cruza=quiet.de>quiet.a;
+  const dentro=cruza?hora>=quiet.de||hora<quiet.a:hora>=quiet.de&&hora<quiet.a;
+  if(!dentro)return 0;
+  const [h,m]=quiet.a.split(':').map(Number);
+  if(cruza&&hora>=quiet.de)d.setDate(d.getDate()+1);
+  return d.setHours(h,m,0,0);
+}
+function enviarAvisoElla(tipo,o,{at=0,prefs=ELLA_PREF}={}){
+  if(PV_MODE||VIEWER()!=='yo')return;
+  const lock=prefs.lock()[tipo];
+  const motivo=MUTE_E.on()?'pausa':lock==='off'||!AV_VE(tipo,'ella')?'candado':
+    !prefs.ok(tipo)?'ella-lo-apago':!String(o.topic||'').trim()?'sin-topic':'';
+  if(motivo){registraAvisoElla(tipo,motivo);return}
+  const go=async()=>{
+    const t=Date.now();
+    let e=0;
+    try{
+      const r=await NTFY(o,{programar:()=>{
+        const ahora=Date.now(), quiet=prefs.quiet();
+        const cuando=Math.max(at>ahora?at:0,finSilencioElla(quiet,ahora));
+        if(!cuando)return;
+        const entrega=Math.max(cuando,finSilencioElla(quiet,cuando));
+        const segundos=Math.ceil(Math.max(entrega,ahora+30000)/1000);
+        e=segundos*1000;
+        return String(segundos);
+      }});
+      if(r?.ok)registraAvisoElla(tipo,e?'diferido':'enviado',t,e);
+      else registraAvisoElla(tipo,'fallo',t);
+      return r;
+    }catch(err){
+      registraAvisoElla(tipo,'fallo',t);
+      throw err;
+    }
+  };
+  return tipo==='extrano'?extranoEnvio('ella',go):go();
+}
+function avisarElla(txt,tipo,directo=false,prefs=ELLA_PREF){
+  if(PV_MODE||VIEWER()!=='yo'||tipo==='secreto')return;
   let m=directo?txt:txt.split(C.ella+' ').join(C.yo+' ');
   if(tipo==='pregunta')m='💭 '+C.yo+' ya contestó la pregunta del día. Contesta para ver su respuesta';
-  ACT_LOG(m,tipo,'yo');
-  if(!AV.ntfyElla||MUTE_E.on()||!AV_VE(tipo,'ella'))return;
-  try{if(!ELLA_PREF.ok(tipo))return}catch(e){}
+  if(tipo!=='entrada'||prefs.ok(tipo))ACT_LOG(m,tipo,'yo');
   const title=({entrada:C.yo+' está en la app',vernos:'Para vernos',cancion:'Nuestras canciones',chat:'Nuestro chat',zumbido:'¡Zumbido!',noches:'Buenas noches',tregua:'Botón de tregua',lista:'Nuestra lista',bingo:'Bingo de citas',historia:'Nuestra historia',botella:'Mensaje en una botella',debo:'Me debes…',dibujo:'Un dibujito',corazones:'Corazones escondidos',insignia:'¡Nueva insignia!',fotoreto:'Reto de fotos',sello:'El sello del día',probable:'¿Quién es más probable?',fotocom:'Nuestras fotos',detalle:'Un detalle de '+C.yo,termo:'¿Cuánto te extraña '+C.yo+'?',nota:'Notita de '+C.yo,voz:'Mensaje de voz de '+C.yo,pregunta:'Pregunta del día',animo:'¿Cómo se siente '+C.yo+'?',cartames:'Carta del mes',plan:'Nuestros planes',aprender:'Cosas que aprender',peli:'Pelis y series',evento:'Lo que viene',foto:'Fotos nuevas',recuerdo:'Un recuerdo nuevo',abrazo:'Un abrazo de '+C.yo,deseo:'Lista de deseos',diario:'Nuestro diario',reto:'Reto de la semana',extrano:''+C.yo+' te extraña',receta:'Nuestro recetario',adivina:'Adivina la foto',like:'A '+C.yo+' le gustó',parajon:''+C.yo}[tipo])||''+C.yo;
-  const go=()=>NTFY({topic:AV.ntfyElla.trim(),title,message:m,tags:['love_letter'],priority:4,click:location.origin+location.pathname+'?ir='+encodeURIComponent(tipo||'')});
-  return (tipo==='extrano'?extranoEnvio('ella',go):go()).catch(()=>{});
+  return enviarAvisoElla(tipo,{topic:AV.ntfyElla,title,message:m,tags:['love_letter'],priority:4,
+    click:location.origin+location.pathname+'?ir='+encodeURIComponent(tipo||'')},{prefs})?.catch(()=>{});
 }
 function avisar(txt,tipo,destino){
   if(PV_MODE)return;
@@ -3656,22 +3725,39 @@ const PEND=window.PEND=(()=>{
 /* Jon entra a la app: confirma la preferencia de Ale en el gist antes de avisarle (si no se puede leer, no se avisa) */
 async function avisarEntradaJon(){
   if(PV_MODE||VIEWER()!=='yo')return;
+  let prefs=ELLA_PREF;
   if(GG.on){
-    try{const r=await GG.pull('prefs.bin',true),L=(r||{}).p||[];const x=L.find(y=>y&&y.id==='ella'&&!y.x),c=L.find(y=>y&&y.id==='jon-control'&&!y.x);
-      const lock=c&&c.lock&&c.lock.entrada;if(lock==='off'||(lock!=='on'&&x&&x.off&&x.off.entrada))return}
+    try{prefs=ELLA_PREF.conRemoto((await GG.pull('prefs.bin',true))?.p)}
     catch(e){return}
   }
-  avisarElla(`👀 ${C.yo} entró a nuestra app`,'entrada',true);
+  avisarElla(`👀 ${C.yo} entró a nuestra app`,'entrada',true,prefs);
 }
-/* Preferencias de avisos de Ale (prefs.bin): «ella» = lo que Ale apagó; «jon-control» = lo que Jon fijó por aviso
-   (lock[tipo]: 'off' = apagado y Ale no lo puede encender; 'on' = encendido y Ale no lo puede apagar; sin valor = decide Ale) */
-const ELLA_PREF=(()=>{let off={},lock={};const subs=[];
-  const leer=()=>{const x=S.all().find(y=>y.id==='ella'&&!y.x),c=S.all().find(y=>y.id==='jon-control'&&!y.x);off=(x&&x.off)||{};lock=(c&&c.lock&&typeof c.lock==='object')?c.lock:{}};
-  const S=SHARED('prefs.bin','p','prefs-cache',20,()=>{leer();subs.forEach(f=>{try{f()}catch(e){}})});
-  leer();
-  return {off:()=>off,lock:()=>lock,on:f=>subs.push(f),
-    ok:t=>lock[t]==='off'?false:lock[t]==='on'?true:!off[t],
-    setLock(o){if(PV_MODE||VIEWER()!=='yo')return;lock=o;const c=S.all().find(y=>y.id==='jon-control');if(c){c.lock=o;c.x=0;c.u=Date.now();S.save()}else S.add({id:'jon-control',lock:o,a:Date.now(),u:Date.now()});subs.forEach(f=>{try{f()}catch(e){}})},set(o){off=o;const x=S.all().find(y=>y.id==='ella');if(x){x.off=o;x.u=Date.now();S.save()}else S.add({id:'ella',off:o,a:Date.now(),u:Date.now()});subs.forEach(f=>{try{f()}catch(e){}})}};
+/* Cada registro de preferencias tiene su propia revisión. */
+function preferenciasElla(L){
+  const x=L.find(y=>y?.id==='ella'&&!y.x), c=L.find(y=>y?.id==='jon-control'&&!y.x);
+  const q=L.find(y=>y?.id==='jon-quiet'&&!y.x);
+  const off=x?.off||{}, lock=c?.lock||{}, quiet=q?q.quiet:c?.quiet;
+  return {off:()=>off,lock:()=>lock,quiet:()=>quiet,
+    ok:t=>lock[t]==='off'?false:lock[t]==='on'?true:!off[t]};
+}
+const ELLA_PREF=(()=>{
+  const subs=[];
+  const S=SHARED('prefs.bin','p','prefs-cache',20,()=>subs.forEach(f=>{try{f()}catch(e){}}));
+  function guardar(id,campos){
+    const u=Date.now(), x=S.all().find(y=>y.id===id);
+    if(x){Object.assign(x,campos,{x:0,u});S.save()}
+    else S.add({id,a:u,u,...campos});
+  }
+  function control(id,campos){
+    if(PV_MODE||VIEWER()!=='yo')return;
+    guardar(id,campos);
+  }
+  return {off:()=>preferenciasElla(S.all()).off(),lock:()=>preferenciasElla(S.all()).lock(),
+    quiet:()=>preferenciasElla(S.all()).quiet(),ok:t=>preferenciasElla(S.all()).ok(t),
+    conRemoto:p=>preferenciasElla(GG.merge(S.all(),p)),
+    on(f){subs.push(f);return ()=>{const i=subs.indexOf(f);if(i>=0)subs.splice(i,1)}},
+    setLock:lock=>control('jon-control',{lock}),setQuiet:quiet=>control('jon-quiet',{quiet}),
+    set(off){if(!PV_MODE&&VIEWER()==='ella')guardar('ella',{off})}};
 })();
 function deleteSharedItem(store,id){
   const current=store.all().find(x=>x.id===id&&!x.x);
@@ -6081,8 +6167,11 @@ let indexNotes=()=>[];
   }
   $('btForm').onsubmit=e=>{e.preventDefault();const i=$('btIn'),t=i.value.trim();if(!t)return;const at=when();
     const rec={id:UID(),w:me,t,at,a:Date.now(),u:Date.now()}; S.add(rec);i.value='';burst(10);$('btSt').textContent='¡Al agua! Le va a llegar a una hora sorpresa';
-    const tp=topic(oth); if(tp&&!(oth==='ella'&&(MUTE_E.on()||!ELLA_PREF.ok('botella')))&&AV_VE('botella',oth))NTFY({topic:tp.trim(),title:'Mensaje en una botella',message:'Te llegó un mensaje en una botella de '+nm(me)+'. Ábrelo en Nuestro lugar',tags:['love_letter'],priority:4,click:location.origin+location.pathname+'?ir=botella',delay:String(Math.round(at/1000))})
-      .then(r=>r&&r.json?r.json():null).then(j=>{if(j&&j.id){const x=S.all().find(y=>y.id===rec.id);if(x){x.nid=String(j.id);x.u=Date.now();S.save()}}}).catch(()=>{})};
+    const tp=topic(oth), aviso={topic:tp,title:'Mensaje en una botella',message:'Te llegó un mensaje en una botella de '+nm(me)+'. Ábrelo en Nuestro lugar',
+      tags:['love_letter'],priority:4,click:location.origin+location.pathname+'?ir=botella'};
+    const envio=oth==='ella'?enviarAvisoElla('botella',aviso,{at}):
+      tp&&AV_VE('botella',oth)?NTFY({...aviso,delay:String(Math.round(at/1000))}):null;
+    envio?.then(r=>r&&r.json?r.json():null).then(j=>{if(j&&j.id){const x=S.all().find(y=>y.id===rec.id);if(x){x.nid=String(j.id);x.u=Date.now();S.save()}}}).catch(()=>{})};
   render(); pollVisible(float,30000); window.addEventListener('unlocked',()=>setTimeout(float,1500));
 })();
 
@@ -6547,7 +6636,7 @@ let indexNotes=()=>[];
 
 /* ====== App de Android: recibe su nombre secreto de avisos ====== */
 try{if(window.AndroidApp&&!PV_MODE){const E=VIEWER()==='ella';window.AndroidApp.setTopic(E?(AV.ntfyElla||''):(AV.ntfy||''));
-  if(AndroidApp.setOther)AndroidApp.setOther(E?(AV.ntfy||''):(MUTE_E.on()?'':(AV.ntfyElla||'')),E?C.ella:C.yo);
+  if(AndroidApp.setOther)AndroidApp.setOther(E?(AV.ntfy||''):(MUTE_E.on()&&!AndroidApp.setLocks?'':(AV.ntfyElla||'')),E?C.ella:C.yo);
   if(AndroidApp.setWidget&&E)AndroidApp.setWidget(JSON.stringify({inicio:C.inicio,msgs:(C.mensajesDia.length?C.mensajesDia:['Te quiero']).map(FILL)}));
   window.addEventListener('unlocked',()=>{try{AndroidApp.visited&&AndroidApp.visited()}catch(e){}});
   if(EDIT)try{AndroidApp.visited&&AndroidApp.visited()}catch(e){}}}catch(e){}
@@ -7287,6 +7376,16 @@ let indexDuoLetters=()=>[];
 const TIPOS_AVISO=[['entrada','Entra a la app'],['cancion','Sube una canción'],['chat','Te escribe en el chat'],['nota','Te deja una notita'],['voz','Te manda un mensaje de voz'],['like','Le da like a lo tuyo'],['extrano','Te dice que te extraña'],['pregunta','Contesta la pregunta del día'],
     ['animo','Dice cómo se siente'],['diario','Guarda un momento en el diario'],['plan','Agrega o cumple un plan'],['aprender','Cosas que aprender'],['peli','Pelis y series'],
     ['evento','Agrega algo a «Lo que viene»'],['deseo','Lista de deseos'],['receta','Agrega una receta'],['reto','Reto de la semana'],['insignia','Desbloquean una insignia'],['probable','Vota en «¿Quién es más probable?»'],['botella','Encuentra tu mensaje en una botella'],['debo','Anota o paga algo en «Me debes…»'],['dibujo','Te manda un dibujito'],['corazones','Encuentra todos los corazones escondidos'],['fotoreto','Sube su foto del reto de la semana'],['sello','Elige el sello de su día'],['fotocom','Comenta o le da a una foto'],['detalle','Te deja un detalle (canción, reto, foto o antojo)'],['termo','Te dice cuánto te extraña'],['foto','Sube fotos'],['recuerdo','Guarda un recuerdo'],['parajon','Usa lo que le dejas en «Para ti»'],['zumbido','Te manda un zumbido'],['noches','Te manda las buenas noches'],['tregua','Usa el botón de tregua'],['lista','Agrega algo a «Nuestra lista»'],['bingo','Marca algo en el bingo de citas'],['historia','Agrega un momento a «Nuestra historia»']];
+if(!PV_MODE&&VIEWER()==='yo'&&typeof window.AndroidApp?.setLocks==='function'){
+  function sincronizarCandadosAndroid(){
+    if(PV_MODE||VIEWER()!=='yo')return;
+    const allowed=Object.fromEntries(TIPOS_AVISO.map(([tipo])=>[tipo,ELLA_PREF.ok(tipo)&&AV_VE(tipo,'ella')]));
+    try{AndroidApp.setLocks(JSON.stringify({allowed,muteUntil:MUTE_E.get(),quiet:ELLA_PREF.quiet()}))}catch(e){}
+  }
+  ELLA_PREF.on(sincronizarCandadosAndroid);
+  window.addEventListener('muteElla',sincronizarCandadosAndroid);
+  sincronizarCandadosAndroid();
+}
 (function(){
   const sec=document.getElementById('misavisos'), box=document.getElementById('maBox');
   const ajustaAle=VIEWER()==='ella', juntos=ajustesAvisosPequenos();
@@ -7360,7 +7459,7 @@ function ajustesSilencio(){
     ayuda,estado);
 }
 
-let ultimaPresenciaAle=()=>0;
+let ultimaPresenciaAle=()=>0, comparteVistoAle=()=>false;
 /* ====== Saber si el otro está usando la app (en línea, visto, ruta, resumen, días sin entrar) ====== */
 (function(){
   const sec=document.getElementById('presencia'); if(!sec)return;
@@ -7425,7 +7524,10 @@ let ultimaPresenciaAle=()=>0;
     for(const m of M.slice(-12)){try{const u=Uint8Array.from(atob(String(m).trim()),c=>c.charCodeAt(0));const o=JSON.parse(new TextDecoder().decode(await decBuf(u.buffer)));if(o&&o.t&&(!pr||o.t>=pr.t))pr=o}catch(e){}}
     render()}catch(e){}}
   const visto=()=>{let t=0;recs(oth).forEach(x=>{if((x.ls||0)>t)t=x.ls});if(pr&&pr.t>t)t=pr.t;return t};
-  if(!PV_MODE&&me==='yo')ultimaPresenciaAle=()=>veo('visto')||veo('online')||veo('inactiva')?visto():0;
+  if(!PV_MODE&&me==='yo'){
+    comparteVistoAle=()=>veo('visto');
+    ultimaPresenciaAle=()=>veo('visto')||veo('online')||veo('inactiva')?visto():0;
+  }
   const enLinea=()=>!!(pr&&pr.on&&Date.now()-pr.t<3*60e3);
   const ago=t=>{const m=Math.max(0,Math.round((Date.now()-t)/6e4));return m<2?'hace un momento':m<60?'hace '+m+' min':m<1440?'hace '+Math.round(m/60)+' h':(()=>{const d=Math.floor(m/1440);return d===1?'ayer':'hace '+d+' días'})()};
   /* ---------- visto (para las notitas y lo que le dejas) ---------- */
@@ -7696,9 +7798,58 @@ function avisosUnoPorUno(){
   const previo=document.activeElement;
   const lista=h('div',{class:'ma uxa-l'});
   const nota=h('p',{class:'uxa-n'},'«'+C.ella+' decide» deja que ella lo prenda o lo apague. «Siempre» y «Nunca» los fijas tú y ella no los puede cambiar.');
+  const activo=h('input',{type:'checkbox',role:'switch'});
+  const de=h('input',{type:'time',class:'uxa-s'}), a=h('input',{type:'time',class:'uxa-s'});
+  const horas=h('div',{class:'uxa-opciones'},h('label',null,'De ',de),h('label',null,'A ',a));
+  const error=h('small',{role:'status'});
+  function guardarHorario(){
+    horas.hidden=!activo.checked;
+    if(activo.checked&&(!de.value||!a.value||de.value===a.value)){
+      error.textContent='Elige dos horas distintas.';
+      return;
+    }
+    error.textContent='';
+    ELLA_PREF.setQuiet(activo.checked?{de:de.value,a:a.value}:null);
+  }
+  activo.onchange=de.onchange=a.onchange=guardarHorario;
+  const silencio=h('div',{class:'uxa-grupo'},
+    h('label',null,activo,' Horario de silencio'),horas,error,
+    h('p',{class:'uxa-n'},'Al terminar el horario se mandan juntos los avisos pendientes, incluso los de «Siempre». Se usa la hora de este aparato.'));
+  const importantes=new Set(['chat','nota','voz','extrano','termo','parajon','zumbido']);
+  const acciones=[
+    ['Decide '+C.ella+' en todo',()=>({})],
+    ['Todo siempre',()=>Object.fromEntries(TIPOS_AVISO.map(([k])=>[k,'on']))],
+    ['Solo lo importante',()=>Object.fromEntries(TIPOS_AVISO.map(([k])=>[k,importantes.has(k)?'on':'off']))]
+  ];
+  const rapidos=h('div',{class:'uxa-opciones'},acciones.map(([nombre,candados])=>
+    h('button',{type:'button',class:'btn small',onclick:()=>{
+      if(confirm('¿Aplicar «'+nombre+'» a todos los avisos?'))ELLA_PREF.setLock(candados());
+    }},nombre)));
+  const registro=h('div',{class:'uxa-registro'});
+  const historial=h('details',{class:'uxa-grupo'},h('summary',null,'Lo que se le mandó'),registro);
+  const etiquetas=new Map([...AV_TIPOS,...TIPOS_AVISO]);
+  const resultados={enviado:'Enviado',diferido:'Programado',candado:'Bloqueado',pausa:'Avisos en pausa',fallo:'No se pudo mandar',
+    'ella-lo-apago':C.ella+' lo apagó','sin-topic':'Canal de avisos sin configurar'};
+  function pintarHistorial(){
+    if(!historial.open)return;
+    const visto=comparteVistoAle()?ultimaPresenciaAle():0;
+    const filas=datosLocales(AVISOS_ELLA_LOG).map(({t,tipo,r,e})=>h('div',{class:'uxa-r'},
+      h('div',null,h('b',null,etiquetas.get(tipo)||tipo),h('small',null,fmtDia(t)+' · '+fmtHora(t))),
+      h('div',null,resultados[r],(r==='enviado'||(r==='diferido'&&e))&&visto>Math.max(t,e||0)?h('small',null,'Entró después'):null)));
+    registro.replaceChildren(...(filas.length?filas:[h('p',{class:'uxa-n'},'Todavía no hay avisos registrados.')]));
+  }
+  historial.addEventListener('toggle',pintarHistorial);
   const cerrar=h('button',{type:'button',class:'btn small'},'Listo');
   const hoja=h('dialog',{class:'th-box uxa',role:'dialog','aria-modal':'true','aria-labelledby':'uxa-t'},
-    h('h3',{id:'uxa-t'},'Avisos de '+C.ella),nota,lista,cerrar);
+    h('h3',{id:'uxa-t'},'Avisos de '+C.ella),silencio,nota,rapidos,historial,lista,cerrar);
+  function pintarHorario(){
+    const quiet=ELLA_PREF.quiet();
+    activo.checked=!!quiet;
+    horas.hidden=!activo.checked;
+    de.value=quiet?.de||'22:00';
+    a.value=quiet?.a||'08:00';
+    error.textContent='';
+  }
   function pintar(){
     const off=ELLA_PREF.off(), lock=ELLA_PREF.lock();
     lista.replaceChildren(...TIPOS_AVISO.map(([k,l])=>{
@@ -7710,11 +7861,22 @@ function avisosUnoPorUno(){
       return h('div',{class:'uxa-r'},h('div',null,h('b',null,l),h('small',null,efecto+(lock[k]?'':' · '+suyo))),sel);
     }));
   }
-  const quitar=()=>{hoja.close();hoja.remove();if(previo?.getClientRects().length)previo.focus({preventScroll:true})};
+  const dejarDeEscuchar=ELLA_PREF.on(()=>{
+    pintar();
+    const quiet=ELLA_PREF.quiet();
+    if(quiet!==horario){horario=quiet;pintarHorario()}
+  });
+  let horario=ELLA_PREF.quiet();
+  const eventos=['avisosEllaLog','uso'];
+  eventos.forEach(e=>window.addEventListener(e,pintarHistorial));
+  const quitar=()=>{
+    dejarDeEscuchar();
+    eventos.forEach(e=>window.removeEventListener(e,pintarHistorial));
+    hoja.close();hoja.remove();if(previo?.getClientRects().length)previo.focus({preventScroll:true});
+  };
   cerrar.onclick=quitar;
   hoja.addEventListener('cancel',e=>{e.preventDefault();quitar()});
-  ELLA_PREF.on(()=>{if(hoja.isConnected)pintar()});
-  pintar();document.body.append(hoja);hoja.showModal();
+  pintarHorario();pintar();document.body.append(hoja);hoja.showModal();
 }
 /* ====== Mini recorrido para Ale (una vez por sección) ====== */
 (function(){
@@ -8877,14 +9039,14 @@ let indexChat=()=>[];
   }
   history.onclick=older;
 
-  function add(k,t,blob,extra={}){
+  function add(k,t,blob,extra={},noNotice=false){
     if(!editable||!GG.on)return;
     const a=extra.a??Date.now(), m=month(a), message={id:m+':'+UID(),w:VIEWER(),a,u:a,k,t,...extra};
     const rp='rp' in extra?extra.rp:reply;delete message.rp;if(rp)message.rp=rp;
     if(!('rp' in extra)){reply=null;renderReply()}shown.add(m);info='';
     if(blob){
       const task={message,blob,failed:false,busy:false};uploads.set(message.id,task);upload(task);
-    }else change(m,message,summary(message));
+    }else change(m,message,noNotice?undefined:summary(message));
     paint('bottom');
   }
   const androidRetry='chat:android-replies';
@@ -8904,11 +9066,11 @@ let indexChat=()=>[];
     for(const [id,encrypted] of entries){
       if(!/^android:[0-9a-f-]{36}$/.test(id)||typeof encrypted!=='string')continue;
       try{
-        const {a,t}=await decodeContent(bytesCache(encrypted));
+        const {a,t,noNotice}=await decodeContent(bytesCache(encrypted));
         if(!Number.isFinite(a)||a<=0||a>=8.64e15||typeof t!=='string'||!t.trim()||t.length>1000)continue;
         const m=month(a);
         if(!byMonth.has(m))byMonth.set(m,[]);
-        byMonth.get(m).push({id,a,t});
+        byMonth.get(m).push({id,a,t,noNotice});
       }catch(e){}
     }
     let unconfirmed=false;
@@ -8927,7 +9089,7 @@ let indexChat=()=>[];
         }else{
           const local=s.items.find(item=>item.id===x.id);
           if(local)change(m,local);
-          else add('t',x.t,null,{id:x.id,a:x.a,rp:null});
+          else add('t',x.t,null,{id:x.id,a:x.a,rp:null},VIEWER()==='yo'&&x.noNotice===true);
         }
       }
       if(remote.length)available.add(m);
@@ -10419,6 +10581,33 @@ function controlPruebaAvisos(){
   return h('div',{class:'estado-avisos'},boton,estado);
 }
 
+function controlRevisionSincronizacion(){
+  const boton=h('button',{type:'button',class:'btn small'},'Revisar sincronización');
+  const estado=h('p',{role:'status'});
+  boton.onclick=async()=>{
+    if(PV_MODE||VIEWER()!=='yo')return;
+    if(!GG.on){estado.textContent='Falta configurar el guardado compartido.';return}
+    if(navigator.onLine===false){estado.textContent='Sin internet. Revisa tu conexión.';return}
+    boton.disabled=true;
+    estado.textContent='Escribiendo y leyendo la prueba…';
+    const inicio=performance.now(), u=Date.now();
+    try{
+      await GG.update('diag.bin',()=>({u}));
+      const r=await GG.pull('diag.bin',true);
+      estado.textContent=r?.u===u
+        ?'Funciona: escribió y leyó en '+((performance.now()-inicio)/1000).toLocaleString('es-MX',{maximumFractionDigits:2})+' s'
+        :'Se escribió la prueba, pero la lectura no la confirmó.';
+    }catch(e){
+      estado.textContent=e.status===401||e.status===403?'GitHub rechazó el acceso. Revisa el token y sus permisos.':
+        e.status===404?'No se encontró el gist compartido.':
+        e.status?'GitHub respondió con un error ('+e.status+').':
+        e instanceof TypeError?'No se pudo conectar con GitHub. Revisa tu conexión.':
+        'No se pudo leer o descifrar la prueba.';
+    }finally{boton.disabled=false}
+  };
+  return h('div',{class:'estado-avisos'},boton,estado);
+}
+
 function abrirEstado(versionAle,{ask,askTick}){
   if(PV_MODE||VIEWER()!=='yo'||document.body.classList.contains('locked')||document.getElementById('estado-app'))return;
   const rows=h('dl',{class:'estado-filas','aria-live':'polite'});
@@ -10452,7 +10641,7 @@ function abrirEstado(versionAle,{ask,askTick}){
     );
     askTick();
   }
-  hojaLocal('estado-app','Estado',h('div',null,rows,controlPruebaAvisos(),historialAvisos()));
+  hojaLocal('estado-app','Estado',h('div',null,rows,controlPruebaAvisos(),controlRevisionSincronizacion(),historialAvisos()));
   render();
   const events=['online','offline','backupchange','uso','storage'];
   for(const event of events)window.addEventListener(event,render);

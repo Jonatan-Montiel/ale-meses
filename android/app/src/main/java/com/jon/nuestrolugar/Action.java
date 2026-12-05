@@ -63,11 +63,17 @@ public class Action extends BroadcastReceiver {
         new Thread(() -> {
             try {
                 SharedPreferences sp = Loc.sp(c);
-                boolean tambien = "tambien".equals(act);
-                boolean extrano = tambien || "extrano".equals(act);
+                String tipo = tipoAviso(act);
+                if (tipo == null) return;
+                boolean extrano = "extrano".equals(tipo);
+                JSONObject config = AvisosAle.read(c);
+                if (AvisosAle.blocked(config, tipo)) {
+                    AvisosAle.showBlocked(c);
+                    return;
+                }
                 boolean sent;
                 try {
-                    sent = post(c, sp, act, tambien, extrano);
+                    sent = post(c, sp, act, extrano, config);
                 } catch (Exception ignored) {
                     sent = false;
                 }
@@ -88,8 +94,14 @@ public class Action extends BroadcastReceiver {
         }).start();
     }
 
+    private static String tipoAviso(String act) {
+        if ("extrano".equals(act) || "tambien".equals(act)) return "extrano";
+        if ("love".equals(act) || "tequiero".equals(act)) return "like";
+        return null;
+    }
+
     private static boolean post(Context c, SharedPreferences sp, String act,
-                                boolean tambien, boolean extrano) throws Exception {
+                                boolean extrano, JSONObject config) throws Exception {
         String topic = sp.getString("other", "").trim();
         if (topic.isEmpty()) return false;
         String ir = extrano ? "extrano" : "";
@@ -98,7 +110,7 @@ public class Action extends BroadcastReceiver {
         String me = sp.getString("myName", MainActivity.IS_JON ? "Jon" : "Ale");
         String t, m;
         if (extrano) {
-            t = m = "🥺 " + me + (tambien ? " también te extraña" : " te extraña");
+            t = m = "🥺 " + me + ("tambien".equals(act) ? " también te extraña" : " te extraña");
         } else if ("tequiero".equals(act)) {
             t = m = "❤️ " + me + " te quiere";
         } else {
@@ -119,6 +131,8 @@ public class Action extends BroadcastReceiver {
             h.setDoOutput(true);
             h.setRequestMethod("POST");
             h.setRequestProperty("Content-Type", "application/json");
+            long delay = AvisosAle.delay(config);
+            if (delay > 0) body.put("delay", Long.toString(delay));
             try (OutputStream os = h.getOutputStream()) {
                 os.write(body.toString().getBytes(StandardCharsets.UTF_8));
             }

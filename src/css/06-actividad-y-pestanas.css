@@ -261,3 +261,9 @@
   .uxa-r b{display:block;font-size:14.5px}.uxa-r small{display:block;font-size:12px;opacity:.7}
   .uxa-s{flex:none;background:var(--superficie-2);color:var(--texto);border:1px solid var(--borde);border-radius:var(--radio-chip);padding:6px 8px;font:700 13px var(--f-body)}
   .uxa .btn{display:block;margin:14px auto 0}
+
+  .uxa-grupo{border-top:1px solid var(--borde);padding:10px 0}
+  .uxa-grupo .uxa-n{margin:6px 0 0}
+  .uxa-opciones:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+  .uxa-opciones .btn{margin:0}
+  .uxa-registro{max-height:32vh;overflow-y:auto}

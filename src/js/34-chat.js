@@ -497,14 +497,14 @@ let indexChat=()=>[];
   }
   history.onclick=older;
 
-  function add(k,t,blob,extra={}){
+  function add(k,t,blob,extra={},noNotice=false){
     if(!editable||!GG.on)return;
     const a=extra.a??Date.now(), m=month(a), message={id:m+':'+UID(),w:VIEWER(),a,u:a,k,t,...extra};
     const rp='rp' in extra?extra.rp:reply;delete message.rp;if(rp)message.rp=rp;
     if(!('rp' in extra)){reply=null;renderReply()}shown.add(m);info='';
     if(blob){
       const task={message,blob,failed:false,busy:false};uploads.set(message.id,task);upload(task);
-    }else change(m,message,summary(message));
+    }else change(m,message,noNotice?undefined:summary(message));
     paint('bottom');
   }
   const androidRetry='chat:android-replies';
@@ -524,11 +524,11 @@ let indexChat=()=>[];
     for(const [id,encrypted] of entries){
       if(!/^android:[0-9a-f-]{36}$/.test(id)||typeof encrypted!=='string')continue;
       try{
-        const {a,t}=await decodeContent(bytesCache(encrypted));
+        const {a,t,noNotice}=await decodeContent(bytesCache(encrypted));
         if(!Number.isFinite(a)||a<=0||a>=8.64e15||typeof t!=='string'||!t.trim()||t.length>1000)continue;
         const m=month(a);
         if(!byMonth.has(m))byMonth.set(m,[]);
-        byMonth.get(m).push({id,a,t});
+        byMonth.get(m).push({id,a,t,noNotice});
       }catch(e){}
     }
     let unconfirmed=false;
@@ -547,7 +547,7 @@ let indexChat=()=>[];
         }else{
           const local=s.items.find(item=>item.id===x.id);
           if(local)change(m,local);
-          else add('t',x.t,null,{id:x.id,a:x.a,rp:null});
+          else add('t',x.t,null,{id:x.id,a:x.a,rp:null},VIEWER()==='yo'&&x.noNotice===true);
         }
       }
       if(remote.length)available.add(m);

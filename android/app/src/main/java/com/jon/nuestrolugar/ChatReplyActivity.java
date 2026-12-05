@@ -22,25 +22,28 @@ public class ChatReplyActivity extends Activity {
         Bundle results = RemoteInput.getResultsFromIntent(incoming);
         CharSequence raw = results == null ? null : results.getCharSequence(TEXT);
         String reply = raw == null ? "" : raw.toString().trim();
-        String replyId = reply.isEmpty() || reply.length() > 1000 ? null : enqueue(this, reply);
+        boolean blocked = AvisosAle.blocked(AvisosAle.read(this), "chat");
+        String replyId = reply.isEmpty() || reply.length() > 1000 ? null : enqueue(this, reply, blocked);
         if (replyId == null) {
             android.widget.Toast.makeText(this, R.string.chat_reply_failed, android.widget.Toast.LENGTH_SHORT).show();
             finish();
             return;
         }
+        if (blocked) AvisosAle.showBlocked(this);
         Notif.chatSending(this, incoming.getIntExtra("nid", 0), replyId);
         startActivity(new Intent(this, MainActivity.class).putExtra("ir", "chat")
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
         finish();
     }
 
-    private static synchronized String enqueue(Context c, String text) {
+    private static synchronized String enqueue(Context c, String text, boolean blocked) {
         try {
             SharedPreferences sp = Loc.sp(c);
             byte[] key = Loc.key(c);
             if (key == null) return null;
             String id = "android:" + UUID.randomUUID();
             JSONObject reply = new JSONObject().put("t", text).put("a", System.currentTimeMillis());
+            if (blocked) reply.put("noNotice", true);
             JSONObject queue = new JSONObject(sp.getString(QUEUE, "{}"));
             queue.put(id, Loc.enc(key, reply.toString()));
             return sp.edit().putString(QUEUE, queue.toString()).commit() ? id : null;

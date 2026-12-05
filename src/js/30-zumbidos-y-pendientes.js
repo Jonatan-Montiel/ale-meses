@@ -207,9 +207,58 @@ function avisosUnoPorUno(){
   const previo=document.activeElement;
   const lista=h('div',{class:'ma uxa-l'});
   const nota=h('p',{class:'uxa-n'},'«'+C.ella+' decide» deja que ella lo prenda o lo apague. «Siempre» y «Nunca» los fijas tú y ella no los puede cambiar.');
+  const activo=h('input',{type:'checkbox',role:'switch'});
+  const de=h('input',{type:'time',class:'uxa-s'}), a=h('input',{type:'time',class:'uxa-s'});
+  const horas=h('div',{class:'uxa-opciones'},h('label',null,'De ',de),h('label',null,'A ',a));
+  const error=h('small',{role:'status'});
+  function guardarHorario(){
+    horas.hidden=!activo.checked;
+    if(activo.checked&&(!de.value||!a.value||de.value===a.value)){
+      error.textContent='Elige dos horas distintas.';
+      return;
+    }
+    error.textContent='';
+    ELLA_PREF.setQuiet(activo.checked?{de:de.value,a:a.value}:null);
+  }
+  activo.onchange=de.onchange=a.onchange=guardarHorario;
+  const silencio=h('div',{class:'uxa-grupo'},
+    h('label',null,activo,' Horario de silencio'),horas,error,
+    h('p',{class:'uxa-n'},'Al terminar el horario se mandan juntos los avisos pendientes, incluso los de «Siempre». Se usa la hora de este aparato.'));
+  const importantes=new Set(['chat','nota','voz','extrano','termo','parajon','zumbido']);
+  const acciones=[
+    ['Decide '+C.ella+' en todo',()=>({})],
+    ['Todo siempre',()=>Object.fromEntries(TIPOS_AVISO.map(([k])=>[k,'on']))],
+    ['Solo lo importante',()=>Object.fromEntries(TIPOS_AVISO.map(([k])=>[k,importantes.has(k)?'on':'off']))]
+  ];
+  const rapidos=h('div',{class:'uxa-opciones'},acciones.map(([nombre,candados])=>
+    h('button',{type:'button',class:'btn small',onclick:()=>{
+      if(confirm('¿Aplicar «'+nombre+'» a todos los avisos?'))ELLA_PREF.setLock(candados());
+    }},nombre)));
+  const registro=h('div',{class:'uxa-registro'});
+  const historial=h('details',{class:'uxa-grupo'},h('summary',null,'Lo que se le mandó'),registro);
+  const etiquetas=new Map([...AV_TIPOS,...TIPOS_AVISO]);
+  const resultados={enviado:'Enviado',diferido:'Programado',candado:'Bloqueado',pausa:'Avisos en pausa',fallo:'No se pudo mandar',
+    'ella-lo-apago':C.ella+' lo apagó','sin-topic':'Canal de avisos sin configurar'};
+  function pintarHistorial(){
+    if(!historial.open)return;
+    const visto=comparteVistoAle()?ultimaPresenciaAle():0;
+    const filas=datosLocales(AVISOS_ELLA_LOG).map(({t,tipo,r,e})=>h('div',{class:'uxa-r'},
+      h('div',null,h('b',null,etiquetas.get(tipo)||tipo),h('small',null,fmtDia(t)+' · '+fmtHora(t))),
+      h('div',null,resultados[r],(r==='enviado'||(r==='diferido'&&e))&&visto>Math.max(t,e||0)?h('small',null,'Entró después'):null)));
+    registro.replaceChildren(...(filas.length?filas:[h('p',{class:'uxa-n'},'Todavía no hay avisos registrados.')]));
+  }
+  historial.addEventListener('toggle',pintarHistorial);
   const cerrar=h('button',{type:'button',class:'btn small'},'Listo');
   const hoja=h('dialog',{class:'th-box uxa',role:'dialog','aria-modal':'true','aria-labelledby':'uxa-t'},
-    h('h3',{id:'uxa-t'},'Avisos de '+C.ella),nota,lista,cerrar);
+    h('h3',{id:'uxa-t'},'Avisos de '+C.ella),silencio,nota,rapidos,historial,lista,cerrar);
+  function pintarHorario(){
+    const quiet=ELLA_PREF.quiet();
+    activo.checked=!!quiet;
+    horas.hidden=!activo.checked;
+    de.value=quiet?.de||'22:00';
+    a.value=quiet?.a||'08:00';
+    error.textContent='';
+  }
   function pintar(){
     const off=ELLA_PREF.off(), lock=ELLA_PREF.lock();
     lista.replaceChildren(...TIPOS_AVISO.map(([k,l])=>{
@@ -221,9 +270,20 @@ function avisosUnoPorUno(){
       return h('div',{class:'uxa-r'},h('div',null,h('b',null,l),h('small',null,efecto+(lock[k]?'':' · '+suyo))),sel);
     }));
   }
-  const quitar=()=>{hoja.close();hoja.remove();if(previo?.getClientRects().length)previo.focus({preventScroll:true})};
+  const dejarDeEscuchar=ELLA_PREF.on(()=>{
+    pintar();
+    const quiet=ELLA_PREF.quiet();
+    if(quiet!==horario){horario=quiet;pintarHorario()}
+  });
+  let horario=ELLA_PREF.quiet();
+  const eventos=['avisosEllaLog','uso'];
+  eventos.forEach(e=>window.addEventListener(e,pintarHistorial));
+  const quitar=()=>{
+    dejarDeEscuchar();
+    eventos.forEach(e=>window.removeEventListener(e,pintarHistorial));
+    hoja.close();hoja.remove();if(previo?.getClientRects().length)previo.focus({preventScroll:true});
+  };
   cerrar.onclick=quitar;
   hoja.addEventListener('cancel',e=>{e.preventDefault();quitar()});
-  ELLA_PREF.on(()=>{if(hoja.isConnected)pintar()});
-  pintar();document.body.append(hoja);hoja.showModal();
+  pintarHorario();pintar();document.body.append(hoja);hoja.showModal();
 }
