@@ -152,6 +152,7 @@
     <label class="th-lite th-compartir"><b>Usar el mismo tema los dos</b><input type="checkbox"></label>
     <label class="th-lite"><span><b>Modo ligero</b><small>más rápido en celulares sencillos: menos efectos y animaciones</small></span><input class="th-ligero" type="checkbox"></label>
     <label class="th-lite th-tamano"><b>Tamaño de letra</b><select></select></label>
+    <label class="th-lite th-tamano th-entrar" hidden><span><b>Entrar a la app</b><small>solo en este celular</small></span><select></select></label>
     <div class="th-out"></div>
     <div class="th-listo"><button class="btn small" type="button">Listo</button></div>
   </div>`;
@@ -164,6 +165,12 @@
   letra.value=tamanoLetra;
   letra.disabled=PV_MODE;
   letra.onchange=()=>guardarTamanoLetra(letra.value);
+  {const cm=window.CANDADO_MODO,lab=sh.querySelector('.th-entrar'),sel=lab.querySelector('select'),nota=lab.querySelector('small');
+   if(cm?.disponible()){lab.hidden=false;
+     [['huella','Con huella'],...(cm.conCodigo()?[['codigo','Con el código de 4 números']]:[]),['directo','Directo, sin pedir nada']].forEach(([v,n])=>sel.add(new Option(n,v)));
+     const pinta=()=>{sel.value=cm.get();nota.textContent=sel.value==='directo'?'cualquiera con tu celular desbloqueado podrá entrar':'solo en este celular'};pinta();
+     sel.onchange=()=>{const quiere=sel.value;if(quiere!=='huella')nota.textContent='Confirma con tu huella para cambiarlo…';
+       cm.set(quiere,ok=>{pinta();if(!ok&&quiere!=='huella')nota.textContent='No se cambió: hay que confirmar con tu huella'})}}}
   document.body.append(sh);
   const par=sh.querySelector('.th-par'), hora=sh.querySelector('.th-hora'), color=sh.querySelector('.th-color input');
   const compartir=sh.querySelector('.th-compartir input'), listo=sh.querySelector('.th-listo button');

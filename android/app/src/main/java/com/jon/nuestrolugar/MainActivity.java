@@ -471,6 +471,14 @@ public class MainActivity extends Activity {
     boolean bioBusy = false;
     /** Momento (SystemClock.elapsedRealtime) en que la huella o el bloqueo del celular se validó en ESTA Activity; 0 = nunca. */
     volatile long bioAt = 0;
+    /** Modo de entrada que espera una huella NUEVA pedida solo para ese cambio (null = ninguno). */
+    volatile String entradaPend = null;
+
+    void entradaFin(boolean ok) {
+        String m = entradaPend; entradaPend = null;
+        if (ok && m != null) ok = sp.edit().putString("entrada", m).commit();
+        if (m != null && wv != null && fromOurPage()) wv.evaluateJavascript("window.__entradaCambio&&window.__entradaCambio(" + ok + ")", null);
+    }
     static final long BIO_VALID_MS = 30 * 1000L;
 
     /** Verdadero solo si se validó hace poco; lo consulta la página por el puente (no puede falsificarse desde JS). */
@@ -521,19 +529,20 @@ public class MainActivity extends Activity {
             } else if (Build.VERSION.SDK_INT == 29 && deviceSecure()) {
                 b.setDeviceCredentialAllowed(true);
             } else {
-                b.setNegativeButton("Cancelar", getMainExecutor(), (d, w) -> bioBusy = false);
+                b.setNegativeButton("Cancelar", getMainExecutor(), (d, w) -> { bioBusy = false; entradaFin(false); });
             }
             b.build().authenticate(new CancellationSignal(), getMainExecutor(), new BiometricPrompt.AuthenticationCallback() {
                 @Override
                 public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult r) {
                     bioBusy = false;
                     bioAt = android.os.SystemClock.elapsedRealtime();
+                    if (entradaPend != null) { entradaFin(true); return; }
                     if (wv != null && fromOurPage()) wv.evaluateJavascript("window.__bioOk&&window.__bioOk()", null);
                 }
                 @Override
-                public void onAuthenticationError(int code, CharSequence msg) { bioBusy = false; }
+                public void onAuthenticationError(int code, CharSequence msg) { bioBusy = false; entradaFin(false); }
             });
-        } catch (Exception e) { bioBusy = false; }
+        } catch (Exception e) { bioBusy = false; entradaFin(false); }
     }
 
     @Override
@@ -792,6 +801,34 @@ public class MainActivity extends Activity {
         /** true solo si la huella o el bloqueo del celular se validó en esta Activity hace menos de BIO_VALID_MS. */
         @JavascriptInterface
         public boolean bioOk() { if (!fromOurPage()) { return false; } return bioFresh(); }
+
+        /** Cómo entrar en este celular: huella, codigo o directo. Lo guarda la app (igual para los dos servidores).
+         *  Quitar la huella solo se permite con una huella o bloqueo del celular recién validado. */
+        @JavascriptInterface
+        public String entrada() {
+            if (!fromOurPage()) return "huella";
+            String m = sp.getString("entrada", "huella");
+            return "codigo".equals(m) || "directo".equals(m) ? m : "huella";
+        }
+
+        /** Cambia el modo. Volver a huella es inmediato; quitarla abre una huella nueva solo para este cambio
+         *  y el resultado llega a window.__entradaCambio(ok). */
+        @JavascriptInterface
+        public boolean pedirEntrada(String m) {
+            if (!fromOurPage() || m == null) return false;
+            // volver a huella anula cualquier cambio que esperaba su huella (un éxito tardío ya no lo aplica)
+            if ("huella".equals(m)) { entradaPend = null; return sp.edit().putString("entrada", "huella").commit(); }
+            if (!"codigo".equals(m) && !"directo".equals(m)) return false;
+            runOnUiThread(() -> {
+                if (bioBusy || entradaPend != null || !nativeLockAvailable()) {
+                    if (wv != null && fromOurPage()) wv.evaluateJavascript("window.__entradaCambio&&window.__entradaCambio(false)", null);
+                    return;
+                }
+                entradaPend = m;
+                askBio();
+            });
+            return true;
+        }
         @JavascriptInterface
         public void setWidget(String json) { if (!fromOurPage()) { return; } sp.edit().putString("widget", json).apply(); Widget.refresh(MainActivity.this); }
 

@@ -54,18 +54,38 @@ const overlaysCandado='.lb.open,.modal.open,.secret.open,.credits.open';
      Con una app vieja (sin bioOk) todo sigue como antes. */
   const nativeBio=()=>{try{return !!(window.AndroidApp&&typeof AndroidApp.bioOk==='function')}catch(e){return false}};
   const nativeOk=()=>{try{return nativeBio()&&AndroidApp.bioOk()===true}catch(e){return false}};
-  const askBio=()=>{if(open||(lockedFor()>0&&!nativeBio())||!hasBio())return;try{AndroidApp.bio()}catch(e){}};
+  /* Cómo entrar en ESTE celular: 'huella' (como siempre), 'codigo' (PIN de la app) o 'directo' (sin pedir nada).
+     Lo guarda la app de Android (AndroidApp.entrada/pedirEntrada), no la página: así vale igual en los dos servidores,
+     y para quitar la huella la app pide una huella nueva solo para ese cambio. Con APK sin ese puente siempre es huella. */
+  const nativeModo=()=>{try{return nativeBio()&&typeof AndroidApp.entrada==='function'&&typeof AndroidApp.pedirEntrada==='function'}catch(e){return false}};
+  const pinValido=()=>/^\d{1,4}$/.test(String(C.pin??''))&&CODE!=='0000';
+  const modo=()=>{if(!hasBio()||!nativeModo())return 'huella';let m='huella';try{m=AndroidApp.entrada()}catch(e){}return m==='codigo'&&pinValido()?'codigo':m==='directo'?'directo':'huella'};
+  let alCambiar=null;
+  window.__entradaCambio=ok=>{pintaModo();const cb=alCambiar;alCambiar=null;cb?.(ok===true)};
+  window.CANDADO_MODO={disponible:()=>!PV_MODE&&hasBio()&&nativeModo(),conCodigo:pinValido,get:modo,
+    /* volver a huella es inmediato; quitarla pide en Android una huella nueva solo para este cambio */
+    set:(m,cb)=>{if(PV_MODE||!nativeModo()||!['huella','codigo','directo'].includes(m))return cb?.(false);
+      if(m==='codigo'&&!pinValido())return cb?.(false);
+      let r=false;
+      if(m==='huella'){try{r=AndroidApp.pedirEntrada('huella')===true}catch(e){}pintaModo();return cb?.(r)}
+      alCambiar=cb;try{r=AndroidApp.pedirEntrada(m)===true}catch(e){}
+      if(!r){alCambiar=null;cb?.(false)}}};
+  const askBio=()=>{if(open||modo()!=='huella'||(lockedFor()>0&&!nativeBio())||!hasBio())return;try{AndroidApp.bio()}catch(e){}};
   window.__bioOk=()=>{if(open)return; if(nativeBio()&&!nativeOk())return; v='';paint();ok()};
   // después de guardar en el editor, la página se recarga: no vuelvas a pedir el código
   let edU=0; if(!PV_MODE)try{edU=+(sessionStorage.getItem('ed-unlock')||0);sessionStorage.removeItem('ed-unlock')}catch(e){}
   if(PV_MODE||(EDIT&&edU>Date.now())){lock.style.display='none';lock.classList.add('out');document.body.classList.remove('locked');open=true;window.__unlockRestore=true;setTimeout(()=>{try{last=Date.now()}catch(e){}window.dispatchEvent(new Event('unlocked'))},50)}
-  else if(hasBio()){bioB.hidden=false;bioB.onclick=askBio;if(nativeBio())lock.classList.add('nat');setTimeout(askBio,500)}
+  /* directo: se abre en cuanto termina de arrancar (antes, otras partes aún no existen) */
+  else if(hasBio()&&modo()==='directo'){setTimeout(()=>{if(open)return;lock.style.display='none';lock.classList.add('out');document.body.classList.remove('locked');open=true;last=Date.now();window.dispatchEvent(new Event('unlocked'))},0)}
+  else if(hasBio()){pintaModo();setTimeout(askBio,500)}
+  bioB.onclick=askBio;
+  function pintaModo(){if(!hasBio())return;const h=modo()==='huella';bioB.hidden=!h;lock.classList.toggle('nat',h&&nativeBio())}
   /* ---- Volver a bloquear si se deja sin usar o al regresar de otra app ---- */
   function relock(){
-    if(PV_MODE||!open||!document.getElementById('lock'))return; open=false; v=''; paint();
+    if(PV_MODE||!open||modo()==='directo'||!document.getElementById('lock'))return; open=false; v=''; paint();
     document.querySelectorAll(overlaysCandado).forEach(e=>e.classList.remove('open'));
     msg.textContent='';
-    lock.style.display=''; void lock.offsetWidth; lock.classList.remove('out'); document.body.classList.add('locked'); checkWait(); setTimeout(askBio,400);
+    pintaModo(); lock.style.display=''; void lock.offsetWidth; lock.classList.remove('out'); document.body.classList.add('locked'); checkWait(); setTimeout(askBio,400);
   }
   let last=Date.now(), hiddenAt=0;
   ['pointerdown','keydown','scroll','touchstart'].forEach(ev=>window.addEventListener(ev,()=>{last=Date.now()},{passive:true,capture:true}));
