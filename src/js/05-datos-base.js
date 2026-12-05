@@ -17,8 +17,10 @@ const CUTOF=k=>+C[k]||0, NEWER=(x,k)=>((x.a||x.u||0)>CUTOF(k));
 const MESN=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const fdate=d=>{const [y,m,dd]=d.split('-').map(Number);return `${dd} de ${MESN[m-1]} de ${y}`};
 document.title=C.ella+' & '+C.yo+' ♥';
-document.getElementById('heroMe').textContent=C.yo;
-document.getElementById('heroName').textContent=C.ella;
+/* cada quien ve primero el nombre del otro: Jon ve «Ale & Jon», Ale ve «Jon & Ale» */
+{const ella=VIEWER()==='ella';
+document.getElementById('heroName').textContent=ella?C.yo:C.ella;
+document.getElementById('heroMe').textContent=ella?C.ella:C.yo;}
 document.getElementById('since').textContent=`desde el ${SD} de ${MESN[SM-1]} de ${SY}`;
 document.getElementById('vinylLabel').textContent=INI;
 document.getElementById('songTitle').textContent=C.cancion.titulo;

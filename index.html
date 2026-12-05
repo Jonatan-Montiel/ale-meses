@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8f9SiC2kE2ZLwaXlS/MFyqWtGNmnnC1waR1cmCEZ5O8=' 'sha256-fNLxvy4lBPw6LGFL/iwVaoeXg/AAxp9qpinnK7BKQ14='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8f9SiC2kE2ZLwaXlS/MFyqWtGNmnnC1waR1cmCEZ5O8=' 'sha256-HXmXsoWKM8gE2lXcLzM9ZuaiTDti9AE+17xNQJ6LKGc='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -3282,8 +3282,10 @@ const CUTOF=k=>+C[k]||0, NEWER=(x,k)=>((x.a||x.u||0)>CUTOF(k));
 const MESN=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const fdate=d=>{const [y,m,dd]=d.split('-').map(Number);return `${dd} de ${MESN[m-1]} de ${y}`};
 document.title=C.ella+' & '+C.yo+' ♥';
-document.getElementById('heroMe').textContent=C.yo;
-document.getElementById('heroName').textContent=C.ella;
+/* cada quien ve primero el nombre del otro: Jon ve «Ale & Jon», Ale ve «Jon & Ale» */
+{const ella=VIEWER()==='ella';
+document.getElementById('heroName').textContent=ella?C.yo:C.ella;
+document.getElementById('heroMe').textContent=ella?C.ella:C.yo;}
 document.getElementById('since').textContent=`desde el ${SD} de ${MESN[SM-1]} de ${SY}`;
 document.getElementById('vinylLabel').textContent=INI;
 document.getElementById('songTitle').textContent=C.cancion.titulo;
