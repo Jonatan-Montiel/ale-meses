@@ -296,30 +296,58 @@ let openedDuoLetters=()=>[];
     });
   }
   const claveCuando=w=>normalizarCuando(w)||nz(w);
+  const claveTexto=t=>nz(t).toLowerCase().replace(/\s+/g,' ');
+  const claveSorpresa=({f,n})=>`${claveTexto(f)}:${claveTexto(n)}`;
+  const LISTAS_IMPORTACION={vales:['vale','Vales'],razones:['razon','Razones'],galletas:['fortuna','Galletas'],mensajes:['msg','Mensajes']};
+  function separarEmoji(texto,def){
+    const emoji=texto.match(/^(?:\p{Regional_Indicator}{2}|[#*\d]\uFE0F?\u20E3|\p{Extended_Pictographic}\uFE0F?\p{Emoji_Modifier}?(?:\u200D\p{Extended_Pictographic}\uFE0F?\p{Emoji_Modifier}?)*)/u)?.[0];
+    return [emoji||def,emoji?texto.slice(emoji.length).trimStart():texto];
+  }
   function leerImportacion(texto){
-    const cartas=[], claves=new Set();
+    const items=[], claves=new Set();
     let bloque;
     function revisar(){
       if(!bloque)return;
       const {encabezado, titulo, linea, cuerpo}=bloque;
       const t=cuerpo.join('\n').trim();
       if(!t)return;
-      const error=mensaje=>{throw new Error(`Línea ${linea}: ${mensaje}`)};
-      const limite=(valor,max,campo)=>{if(valor.length>max)error(`${campo} supera el límite de ${max} caracteres.`)};
+      const error=(mensaje,n=linea)=>{throw new Error(`Línea ${n}: ${mensaje}`)};
+      const limite=(valor,max,campo,n)=>{if(valor.length>max)error(`${campo} supera el límite de ${max} caracteres.`,n)};
+      const lista=LISTAS_IMPORTACION[encabezado.toLowerCase()];
+      if(titulo&&!/^mes\s/i.test(encabezado))error('solo [mes N] admite un título después de ].');
+      if(lista){
+        const [k]=lista;
+        cuerpo.forEach((renglon,i)=>{
+          const texto=renglon.trim(), n=linea+i+1;
+          if(!texto)return;
+          const item={k,t:texto};
+          if(k==='vale'){
+            const corte=texto.indexOf('|');
+            const nombre=corte<0?texto:texto.slice(0,corte).trim();
+            [item.e,item.t]=separarEmoji(nombre,EDS.vale.def.e);
+            item.d=corte<0?'':texto.slice(corte+1).trim();
+            if(!item.t)error('escribe por qué es el vale.',n);
+          }
+          EDS[k].f.forEach(([campo,label,,max])=>limite(item[campo],max,label,n));
+          items.push(item);
+        });
+        return;
+      }
       const mes=encabezado.match(/^mes\s+(\d+)$/i);
       const abrela=encabezado.match(/^abrela\s+(.+)$/i);
-      let carta, clave;
-      if(encabezado.toLowerCase()==='carta'&&!titulo){
+      const sorpresa=encabezado.match(/^sorpresa\s+(\d{4}-\d{2}-\d{2})\s+(.+)$/i);
+      let item, clave;
+      if(encabezado.toLowerCase()==='carta'){
         limite(t,MAX_CARTA_PRINCIPAL,'la carta principal');
-        carta={k:'cartaj',t}; clave='cartaj';
+        item={k:'cartaj',t}; clave='cartaj';
       }else if(mes){
         const m=Number(mes[1]);
         if(m<1||m>120)error('el mes debe estar entre 1 y 120.');
         const [maxTitulo,maxTexto]=EDS.mes.f.map(campo=>campo[3]);
         limite(titulo,maxTitulo,`el título del mes ${m}`);
         limite(t,maxTexto,`el texto del mes ${m}`);
-        carta={k:'mes',m,h:titulo,t}; clave='mes:'+m;
-      }else if(abrela&&!titulo){
+        item={k:'mes',m,h:titulo,t}; clave='mes:'+m;
+      }else if(abrela){
         const cuando=abrela[1].trim();
         const w=cuando.replace(/^[^\p{L}\p{N}¿¡]+/u,'').trim();
         const versiones=separarVersiones(t);
@@ -329,24 +357,35 @@ let openedDuoLetters=()=>[];
         limite(w,maxCuando,'el campo «cuándo»');
         versiones.forEach((v,i)=>limite(v,maxTexto,i?`la versión ${i} de «${w}»`:`el texto principal de «${w}»`));
         const [principal,...v]=versiones;
-        carta={k:'carta',w,t:principal,...(v.length?{v}:{})}; clave='abrela:'+claveCuando(w);
-      }else error('usa [carta], [mes N] o [abrela cuándo]. Solo [mes N] admite un título después de ].');
-      if(claves.has(clave))error('este encabezado repite una carta del mismo lote.');
+        item={k:'carta',w,t:principal,...(v.length?{v}:{})}; clave='abrela:'+claveCuando(w);
+      }else if(sorpresa){
+        const [,f,nombre]=sorpresa, fecha=new Date(f+'T00:00:00Z');
+        if(f.startsWith('0000')||isNaN(fecha)||fecha.toISOString().slice(0,10)!==f)
+          error('escribe una fecha válida en formato AAAA-MM-DD.');
+        const [e,n]=separarEmoji(nombre,EDS.sorpresa.def.e);
+        if(!n)error('escribe el nombre de la sorpresa.');
+        item={k:'sorpresa',f,e,n,t};
+        EDS.sorpresa.f.forEach(([campo,label,,max])=>{if(max)limite(item[campo],max,label)});
+        clave='sorpresa:'+claveSorpresa(item);
+      }else if(/^sorpresa\b/i.test(encabezado))error('usa [sorpresa AAAA-MM-DD 🎁 Nombre].');
+      else error('encabezado desconocido.');
+      if(claves.has(clave))error('este encabezado repite un bloque del mismo lote.');
       claves.add(clave);
-      cartas.push(carta);
+      items.push(item);
     }
     texto.split(/\r\n?|\n/).forEach((linea,i)=>{
       const partes=linea.trim().match(/^\[([^\]]*)\](.*)$/);
-      if(partes&&/^(carta|mes\s+\d+|abrela\s+.+)$/i.test(partes[1].trim())){
+      if(partes&&/^(carta|mes\s+\d+|abrela\s+.+|vales|razones|galletas|mensajes|sorpresa\b.*)$/i.test(partes[1].trim())){
         revisar();
         bloque={encabezado:partes[1].trim(),titulo:partes[2].trim(),linea:i+1,cuerpo:[]};
       }else if(bloque)bloque.cuerpo.push(linea);
-      else if(linea.trim())throw new Error(`Línea ${i+1}: empieza con un encabezado de carta.`);
+      else if(linea.trim())throw new Error(`Línea ${i+1}: empieza con un encabezado del importador.`);
     });
     revisar();
-    return cartas;
+    return items;
   }
-  function planImportacion(cartas){
+  function planImportacion(items){
+    const cartas=items.filter(x=>x.k==='cartaj'||x.k==='mes'||x.k==='carta');
     const principales=live('cartaj','ella'), meses=live('mes','ella'), abrela=live('carta','ella');
     const mesesPrevios=S.all().filter(x=>x.k==='mes'&&P(x)==='ella');
     const mesesBase=meses.length||!cartas.some(x=>x.k==='mes')?meses:
@@ -375,49 +414,79 @@ let openedDuoLetters=()=>[];
       if(actual.id)cambios.push([actual,datos]);
       else Object.assign(actual,datos);
     }
-    if(S.all().length+nuevas.length>MAX_DUO&&nuevas.length)
-      throw new Error(`El lote rebasa el límite de ${MAX_DUO} registros compartidos de DUO.`);
     const resumen=[];
     if(principal)resumen.push('Carta principal: '+principal);
-    resumen.push(`Cartas del mes: ${totales.mes[0]} nuevas, ${totales.mes[1]} actualizadas`+
-      (numeros.length?` (meses ${numeros.sort((a,b)=>a-b).join(', ')})`:''));
-    resumen.push(`Ábrela cuando: ${totales.carta[0]} nuevas, ${totales.carta[1]} actualizadas`);
-    return {nuevas,cambios,resumen,aviso};
+    if(cartas.length){
+      resumen.push(`Cartas del mes: ${totales.mes[0]} nuevas, ${totales.mes[1]} actualizadas`+
+        (numeros.length?` (meses ${numeros.sort((a,b)=>a-b).join(', ')})`:''));
+      resumen.push(`Ábrela cuando: ${totales.carta[0]} nuevas, ${totales.carta[1]} actualizadas`);
+    }
+    for(const [k,label] of Object.values(LISTAS_IMPORTACION)){
+      const lista=items.filter(x=>x.k===k);
+      if(!lista.length)continue;
+      const claves=new Set(live(k,'ella').map(x=>claveTexto(x.t)));
+      let agregados=0;
+      for(const item of lista){
+        const clave=claveTexto(item.t);
+        if(claves.has(clave))continue;
+        claves.add(clave);nuevas.push(item);agregados++;
+      }
+      resumen.push(`${label}: ${agregados} nuevos (${lista.length-agregados} ya estaban)`);
+      aviso=aviso||agregados>0;
+    }
+    const sorpresas=items.filter(x=>x.k==='sorpresa');
+    if(sorpresas.length){
+      const existentes=live('sorpresa','ella');
+      let agregadas=0, actualizadas=0;
+      for(const item of sorpresas){
+        const actual=existentes.find(x=>claveSorpresa(x)===claveSorpresa(item));
+        if(!actual){nuevas.push(item);agregadas++;aviso=true;continue}
+        const {t,e}=item, cambiaTexto=nz(actual.t)!==t;
+        if(!cambiaTexto&&nz(actual.e)===e)continue;
+        cambios.push([actual,{t,e,...(cambiaTexto?EDS.sorpresa.reset:{})}]);
+        actualizadas++;aviso=aviso||cambiaTexto;
+      }
+      resumen.push(`Sorpresas: ${agregadas} nuevas, ${actualizadas} actualizadas`);
+    }
+    /* margen: si otro celular agrega algo mientras se guarda, no se recorta nada viejo */
+    const sobran=nuevas.length-Math.max(0,MAX_DUO-20-S.all().length);
+    if(sobran>0)throw new Error(`El lote rebasa el límite de ${MAX_DUO} registros compartidos de DUO. ${sobran===1?'Sobra 1 registro nuevo':`Sobran ${sobran} registros nuevos`}.`);
+    return {nuevas,cambios,resumen,aviso,soloCartas:cartas.length===items.length};
   }
   let formularioImportacion;
   function importadorCartas(){
     if(formularioImportacion)return formularioImportacion;
-    const entrada=h('textarea',{class:'pq-in',rows:7,placeholder:'Pega aquí tus cartas','aria-label':'Texto para importar cartas'});
+    const entrada=h('textarea',{class:'pq-in',rows:7,placeholder:'Pega aquí el contenido','aria-label':'Texto para importar cartas y listas'});
     const revisar=h('button',{type:'submit',class:'btn small'},'Revisar');
     const estado=h('div',{class:'kb-st',role:'status'});
     const f=h('form',{class:'di-add card pj-f pj-import'},
-      h('p',{class:'pj-note'},'Pon cada encabezado en su propia línea: [carta], [mes 3] Título opcional o [abrela 💧 estés triste] (emoji opcional). Escribe el texto debajo. Para «Ábrela cuando…», separa cada versión con una línea que solo diga ---.'),
+      h('p',{class:'pj-note'},'Escribe el texto debajo de [carta], [mes 3] Título opcional, [abrela 💧 necesites una pausa] o [sorpresa 2099-01-01 🎁 Nombre]. Separa versiones de «Ábrela cuando…» con una línea que solo diga ---. En [vales], [razones], [galletas] y [mensajes], pon un elemento por línea. Formato del vale: 🎟️ Texto | detalle opcional. Los emojis son opcionales.'),
       entrada,revisar,estado);
     f.onsubmit=async e=>{
       e.preventDefault();
       if(!soyJon()||PV_MODE||pvm.carta||revisar.disabled)return;
       estado.textContent='';
       try{
-        const cartas=leerImportacion(entrada.value);
-        if(!cartas.length)throw new Error('Pega al menos una carta con texto.');
+        const items=leerImportacion(entrada.value);
+        if(!items.length)throw new Error('Pega al menos un bloque con contenido.');
         const borrador=entrada.value;
         revisar.disabled=true;
         await S.refresh(true);
         if(!soyJon()||PV_MODE||pvm.carta||!f.isConnected||entrada.value!==borrador)return;
-        const {resumen}=planImportacion(cartas);
+        const {resumen}=planImportacion(items);
         confirmAction(revisar,'Importar',()=>{
-          if(!soyJon()||PV_MODE||pvm.carta)return;
+          if(!soyJon()||PV_MODE||pvm.carta||!f.isConnected||entrada.value!==borrador)return;
           try{
-            const lote=planImportacion(cartas);
-            if(lote.resumen.join('\n')!==resumen.join('\n'))return appToast('Las cartas cambiaron. Toca Revisar de nuevo.');
-            if(!lote.nuevas.length&&!lote.cambios.length)return appToast('Las cartas ya tienen ese contenido.');
+            const lote=planImportacion(items);
+            if(lote.resumen.join('\n')!==resumen.join('\n'))return appToast('El contenido cambió. Toca Revisar de nuevo.');
+            if(!lote.nuevas.length&&!lote.cambios.length)return appToast('Ese contenido ya está en la app.');
             const now=Date.now();
             for(const [actual,datos] of lote.cambios)Object.assign(actual,datos,{u:now});
             entrada.value='';
             if(lote.nuevas.length)add(...lote.nuevas);
             else S.save();
-            if(lote.aviso)avisar(`💌 ${C.yo} te dejó cartas nuevas`,'parajon','ella');
-            appToast('Cartas importadas.');
+            if(lote.aviso)avisar(`💌 ${C.yo} te dejó ${lote.soloCartas?'cartas nuevas':'cosas nuevas en la app'}`,'parajon','ella');
+            appToast(lote.soloCartas?'Cartas importadas.':'Contenido importado.');
           }catch(error){appToast(error.message)}
         },resumen);
       }catch(error){estado.textContent=error.message}

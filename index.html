@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8f9SiC2kE2ZLwaXlS/MFyqWtGNmnnC1waR1cmCEZ5O8=' 'sha256-tvNBCbP9f1Al+iwkSM8YHjouW88ERoqkCtc83iKCHYk='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8f9SiC2kE2ZLwaXlS/MFyqWtGNmnnC1waR1cmCEZ5O8=' 'sha256-THFaUB+eT9Ko4h+ePHjNKaED7hKRa2Hc8iuOagJy8vg='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7785,30 +7785,58 @@ let openedDuoLetters=()=>[];
     });
   }
   const claveCuando=w=>normalizarCuando(w)||nz(w);
+  const claveTexto=t=>nz(t).toLowerCase().replace(/\s+/g,' ');
+  const claveSorpresa=({f,n})=>`${claveTexto(f)}:${claveTexto(n)}`;
+  const LISTAS_IMPORTACION={vales:['vale','Vales'],razones:['razon','Razones'],galletas:['fortuna','Galletas'],mensajes:['msg','Mensajes']};
+  function separarEmoji(texto,def){
+    const emoji=texto.match(/^(?:\p{Regional_Indicator}{2}|[#*\d]\uFE0F?\u20E3|\p{Extended_Pictographic}\uFE0F?\p{Emoji_Modifier}?(?:\u200D\p{Extended_Pictographic}\uFE0F?\p{Emoji_Modifier}?)*)/u)?.[0];
+    return [emoji||def,emoji?texto.slice(emoji.length).trimStart():texto];
+  }
   function leerImportacion(texto){
-    const cartas=[], claves=new Set();
+    const items=[], claves=new Set();
     let bloque;
     function revisar(){
       if(!bloque)return;
       const {encabezado, titulo, linea, cuerpo}=bloque;
       const t=cuerpo.join('\n').trim();
       if(!t)return;
-      const error=mensaje=>{throw new Error(`Línea ${linea}: ${mensaje}`)};
-      const limite=(valor,max,campo)=>{if(valor.length>max)error(`${campo} supera el límite de ${max} caracteres.`)};
+      const error=(mensaje,n=linea)=>{throw new Error(`Línea ${n}: ${mensaje}`)};
+      const limite=(valor,max,campo,n)=>{if(valor.length>max)error(`${campo} supera el límite de ${max} caracteres.`,n)};
+      const lista=LISTAS_IMPORTACION[encabezado.toLowerCase()];
+      if(titulo&&!/^mes\s/i.test(encabezado))error('solo [mes N] admite un título después de ].');
+      if(lista){
+        const [k]=lista;
+        cuerpo.forEach((renglon,i)=>{
+          const texto=renglon.trim(), n=linea+i+1;
+          if(!texto)return;
+          const item={k,t:texto};
+          if(k==='vale'){
+            const corte=texto.indexOf('|');
+            const nombre=corte<0?texto:texto.slice(0,corte).trim();
+            [item.e,item.t]=separarEmoji(nombre,EDS.vale.def.e);
+            item.d=corte<0?'':texto.slice(corte+1).trim();
+            if(!item.t)error('escribe por qué es el vale.',n);
+          }
+          EDS[k].f.forEach(([campo,label,,max])=>limite(item[campo],max,label,n));
+          items.push(item);
+        });
+        return;
+      }
       const mes=encabezado.match(/^mes\s+(\d+)$/i);
       const abrela=encabezado.match(/^abrela\s+(.+)$/i);
-      let carta, clave;
-      if(encabezado.toLowerCase()==='carta'&&!titulo){
+      const sorpresa=encabezado.match(/^sorpresa\s+(\d{4}-\d{2}-\d{2})\s+(.+)$/i);
+      let item, clave;
+      if(encabezado.toLowerCase()==='carta'){
         limite(t,MAX_CARTA_PRINCIPAL,'la carta principal');
-        carta={k:'cartaj',t}; clave='cartaj';
+        item={k:'cartaj',t}; clave='cartaj';
       }else if(mes){
         const m=Number(mes[1]);
         if(m<1||m>120)error('el mes debe estar entre 1 y 120.');
         const [maxTitulo,maxTexto]=EDS.mes.f.map(campo=>campo[3]);
         limite(titulo,maxTitulo,`el título del mes ${m}`);
         limite(t,maxTexto,`el texto del mes ${m}`);
-        carta={k:'mes',m,h:titulo,t}; clave='mes:'+m;
-      }else if(abrela&&!titulo){
+        item={k:'mes',m,h:titulo,t}; clave='mes:'+m;
+      }else if(abrela){
         const cuando=abrela[1].trim();
         const w=cuando.replace(/^[^\p{L}\p{N}¿¡]+/u,'').trim();
         const versiones=separarVersiones(t);
@@ -7818,24 +7846,35 @@ let openedDuoLetters=()=>[];
         limite(w,maxCuando,'el campo «cuándo»');
         versiones.forEach((v,i)=>limite(v,maxTexto,i?`la versión ${i} de «${w}»`:`el texto principal de «${w}»`));
         const [principal,...v]=versiones;
-        carta={k:'carta',w,t:principal,...(v.length?{v}:{})}; clave='abrela:'+claveCuando(w);
-      }else error('usa [carta], [mes N] o [abrela cuándo]. Solo [mes N] admite un título después de ].');
-      if(claves.has(clave))error('este encabezado repite una carta del mismo lote.');
+        item={k:'carta',w,t:principal,...(v.length?{v}:{})}; clave='abrela:'+claveCuando(w);
+      }else if(sorpresa){
+        const [,f,nombre]=sorpresa, fecha=new Date(f+'T00:00:00Z');
+        if(f.startsWith('0000')||isNaN(fecha)||fecha.toISOString().slice(0,10)!==f)
+          error('escribe una fecha válida en formato AAAA-MM-DD.');
+        const [e,n]=separarEmoji(nombre,EDS.sorpresa.def.e);
+        if(!n)error('escribe el nombre de la sorpresa.');
+        item={k:'sorpresa',f,e,n,t};
+        EDS.sorpresa.f.forEach(([campo,label,,max])=>{if(max)limite(item[campo],max,label)});
+        clave='sorpresa:'+claveSorpresa(item);
+      }else if(/^sorpresa\b/i.test(encabezado))error('usa [sorpresa AAAA-MM-DD 🎁 Nombre].');
+      else error('encabezado desconocido.');
+      if(claves.has(clave))error('este encabezado repite un bloque del mismo lote.');
       claves.add(clave);
-      cartas.push(carta);
+      items.push(item);
     }
     texto.split(/\r\n?|\n/).forEach((linea,i)=>{
       const partes=linea.trim().match(/^\[([^\]]*)\](.*)$/);
-      if(partes&&/^(carta|mes\s+\d+|abrela\s+.+)$/i.test(partes[1].trim())){
+      if(partes&&/^(carta|mes\s+\d+|abrela\s+.+|vales|razones|galletas|mensajes|sorpresa\b.*)$/i.test(partes[1].trim())){
         revisar();
         bloque={encabezado:partes[1].trim(),titulo:partes[2].trim(),linea:i+1,cuerpo:[]};
       }else if(bloque)bloque.cuerpo.push(linea);
-      else if(linea.trim())throw new Error(`Línea ${i+1}: empieza con un encabezado de carta.`);
+      else if(linea.trim())throw new Error(`Línea ${i+1}: empieza con un encabezado del importador.`);
     });
     revisar();
-    return cartas;
+    return items;
   }
-  function planImportacion(cartas){
+  function planImportacion(items){
+    const cartas=items.filter(x=>x.k==='cartaj'||x.k==='mes'||x.k==='carta');
     const principales=live('cartaj','ella'), meses=live('mes','ella'), abrela=live('carta','ella');
     const mesesPrevios=S.all().filter(x=>x.k==='mes'&&P(x)==='ella');
     const mesesBase=meses.length||!cartas.some(x=>x.k==='mes')?meses:
@@ -7864,49 +7903,79 @@ let openedDuoLetters=()=>[];
       if(actual.id)cambios.push([actual,datos]);
       else Object.assign(actual,datos);
     }
-    if(S.all().length+nuevas.length>MAX_DUO&&nuevas.length)
-      throw new Error(`El lote rebasa el límite de ${MAX_DUO} registros compartidos de DUO.`);
     const resumen=[];
     if(principal)resumen.push('Carta principal: '+principal);
-    resumen.push(`Cartas del mes: ${totales.mes[0]} nuevas, ${totales.mes[1]} actualizadas`+
-      (numeros.length?` (meses ${numeros.sort((a,b)=>a-b).join(', ')})`:''));
-    resumen.push(`Ábrela cuando: ${totales.carta[0]} nuevas, ${totales.carta[1]} actualizadas`);
-    return {nuevas,cambios,resumen,aviso};
+    if(cartas.length){
+      resumen.push(`Cartas del mes: ${totales.mes[0]} nuevas, ${totales.mes[1]} actualizadas`+
+        (numeros.length?` (meses ${numeros.sort((a,b)=>a-b).join(', ')})`:''));
+      resumen.push(`Ábrela cuando: ${totales.carta[0]} nuevas, ${totales.carta[1]} actualizadas`);
+    }
+    for(const [k,label] of Object.values(LISTAS_IMPORTACION)){
+      const lista=items.filter(x=>x.k===k);
+      if(!lista.length)continue;
+      const claves=new Set(live(k,'ella').map(x=>claveTexto(x.t)));
+      let agregados=0;
+      for(const item of lista){
+        const clave=claveTexto(item.t);
+        if(claves.has(clave))continue;
+        claves.add(clave);nuevas.push(item);agregados++;
+      }
+      resumen.push(`${label}: ${agregados} nuevos (${lista.length-agregados} ya estaban)`);
+      aviso=aviso||agregados>0;
+    }
+    const sorpresas=items.filter(x=>x.k==='sorpresa');
+    if(sorpresas.length){
+      const existentes=live('sorpresa','ella');
+      let agregadas=0, actualizadas=0;
+      for(const item of sorpresas){
+        const actual=existentes.find(x=>claveSorpresa(x)===claveSorpresa(item));
+        if(!actual){nuevas.push(item);agregadas++;aviso=true;continue}
+        const {t,e}=item, cambiaTexto=nz(actual.t)!==t;
+        if(!cambiaTexto&&nz(actual.e)===e)continue;
+        cambios.push([actual,{t,e,...(cambiaTexto?EDS.sorpresa.reset:{})}]);
+        actualizadas++;aviso=aviso||cambiaTexto;
+      }
+      resumen.push(`Sorpresas: ${agregadas} nuevas, ${actualizadas} actualizadas`);
+    }
+    /* margen: si otro celular agrega algo mientras se guarda, no se recorta nada viejo */
+    const sobran=nuevas.length-Math.max(0,MAX_DUO-20-S.all().length);
+    if(sobran>0)throw new Error(`El lote rebasa el límite de ${MAX_DUO} registros compartidos de DUO. ${sobran===1?'Sobra 1 registro nuevo':`Sobran ${sobran} registros nuevos`}.`);
+    return {nuevas,cambios,resumen,aviso,soloCartas:cartas.length===items.length};
   }
   let formularioImportacion;
   function importadorCartas(){
     if(formularioImportacion)return formularioImportacion;
-    const entrada=h('textarea',{class:'pq-in',rows:7,placeholder:'Pega aquí tus cartas','aria-label':'Texto para importar cartas'});
+    const entrada=h('textarea',{class:'pq-in',rows:7,placeholder:'Pega aquí el contenido','aria-label':'Texto para importar cartas y listas'});
     const revisar=h('button',{type:'submit',class:'btn small'},'Revisar');
     const estado=h('div',{class:'kb-st',role:'status'});
     const f=h('form',{class:'di-add card pj-f pj-import'},
-      h('p',{class:'pj-note'},'Pon cada encabezado en su propia línea: [carta], [mes 3] Título opcional o [abrela 💧 estés triste] (emoji opcional). Escribe el texto debajo. Para «Ábrela cuando…», separa cada versión con una línea que solo diga ---.'),
+      h('p',{class:'pj-note'},'Escribe el texto debajo de [carta], [mes 3] Título opcional, [abrela 💧 necesites una pausa] o [sorpresa 2099-01-01 🎁 Nombre]. Separa versiones de «Ábrela cuando…» con una línea que solo diga ---. En [vales], [razones], [galletas] y [mensajes], pon un elemento por línea. Formato del vale: 🎟️ Texto | detalle opcional. Los emojis son opcionales.'),
       entrada,revisar,estado);
     f.onsubmit=async e=>{
       e.preventDefault();
       if(!soyJon()||PV_MODE||pvm.carta||revisar.disabled)return;
       estado.textContent='';
       try{
-        const cartas=leerImportacion(entrada.value);
-        if(!cartas.length)throw new Error('Pega al menos una carta con texto.');
+        const items=leerImportacion(entrada.value);
+        if(!items.length)throw new Error('Pega al menos un bloque con contenido.');
         const borrador=entrada.value;
         revisar.disabled=true;
         await S.refresh(true);
         if(!soyJon()||PV_MODE||pvm.carta||!f.isConnected||entrada.value!==borrador)return;
-        const {resumen}=planImportacion(cartas);
+        const {resumen}=planImportacion(items);
         confirmAction(revisar,'Importar',()=>{
-          if(!soyJon()||PV_MODE||pvm.carta)return;
+          if(!soyJon()||PV_MODE||pvm.carta||!f.isConnected||entrada.value!==borrador)return;
           try{
-            const lote=planImportacion(cartas);
-            if(lote.resumen.join('\n')!==resumen.join('\n'))return appToast('Las cartas cambiaron. Toca Revisar de nuevo.');
-            if(!lote.nuevas.length&&!lote.cambios.length)return appToast('Las cartas ya tienen ese contenido.');
+            const lote=planImportacion(items);
+            if(lote.resumen.join('\n')!==resumen.join('\n'))return appToast('El contenido cambió. Toca Revisar de nuevo.');
+            if(!lote.nuevas.length&&!lote.cambios.length)return appToast('Ese contenido ya está en la app.');
             const now=Date.now();
             for(const [actual,datos] of lote.cambios)Object.assign(actual,datos,{u:now});
             entrada.value='';
             if(lote.nuevas.length)add(...lote.nuevas);
             else S.save();
-            if(lote.aviso)avisar(`💌 ${C.yo} te dejó cartas nuevas`,'parajon','ella');
-            appToast('Cartas importadas.');
+            if(lote.aviso)avisar(`💌 ${C.yo} te dejó ${lote.soloCartas?'cartas nuevas':'cosas nuevas en la app'}`,'parajon','ella');
+            appToast(lote.soloCartas?'Cartas importadas.':'Contenido importado.');
           }catch(error){appToast(error.message)}
         },resumen);
       }catch(error){estado.textContent=error.message}
@@ -13187,6 +13256,7 @@ const SCHEMA=[
   {g:'General'},
   {t:'Página inactiva',special:'inactiva'},
   {t:'Ocultar secciones',special:'ocultas'},
+  {t:'Importar listas',special:'importarListas'},
   {t:'Saber si usa la app',special:'actividad'},
   {t:'Nombres, fecha y candado',f:[['ella','Su nombre','text'],['yo','Tu nombre (firma)','text'],['inicio','Fecha en que empezó todo','date'],['pin','Código del candado (4 números)','text']]},
   {g:'Inicio'},
@@ -13226,6 +13296,35 @@ const SCHEMA=[
 ];
 const getP=(o,p)=>p.split('.').reduce((a,k)=>a==null?a:a[k],o);
 const setP=(o,p,v)=>{const ks=p.split('.');let a=o;ks.slice(0,-1).forEach(k=>{if(a[k]==null||typeof a[k]!=='object')a[k]={};a=a[k]});a[ks[ks.length-1]]=v};
+const LISTAS_EDITOR=[
+  ['preguntas','Preguntas'],['retos','Retos'],['probable','¿Quién es más probable?'],
+  ['horoscopo','Horóscopo'],['retosFoto','Retos de fotos'],['buenasNoches','Buenas noches'],
+  ['mensajitos','Mensajitos'],['comida','Comida',12],['ruleta','Ruleta',12],['bingo','Bingo',16]
+];
+function leerListasEditor(texto){
+  const listas=new Map();
+  let lista, nombre, max;
+  texto.split(/\r\n?|\n/).forEach((renglon,i)=>{
+    const linea=renglon.trim();
+    if(!linea)return;
+    const encabezado=linea.match(/^\[([^\]]*)\](.*)$/);
+    const error=msg=>{throw new Error(`Línea ${i+1}: ${msg}`)};
+    if(encabezado){
+      const campo=LISTAS_EDITOR.find(([key])=>key.toLowerCase()===encabezado[1].trim().toLowerCase());
+      if(!campo||encabezado[2])error(`encabezado desconocido: ${linea}`);
+      const [key,label,limite]=campo;
+      if(listas.has(key))error(`ya incluiste la lista [${key}].`);
+      lista=[];nombre=label;max=limite;
+      listas.set(key,{nombre,lista});
+    }else{
+      if(!lista)error('empieza con un encabezado de lista.');
+      if(lista.length===max)error(`la lista «${nombre}» admite hasta ${max} elementos.`);
+      lista.push(linea);
+    }
+  });
+  if(!listas.size)throw new Error('Pega al menos un encabezado de lista.');
+  return listas;
+}
 function h(tag,attrs,...kids){const e=document.createElement(tag);for(const k in (attrs||{})){const v=attrs[k];if(k==='class')e.className=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(k==='html')e.innerHTML=v;else if(v!==false&&v!=null)e.setAttribute(k,v===true?'':v)}kids.flat().forEach(c=>{if(c!=null)e.append(c.nodeType?c:document.createTextNode(c))});return e}
 function b64buf(buf){const by=new Uint8Array(buf);let s='';for(let i=0;i<by.length;i+=0x8000)s+=String.fromCharCode.apply(null,by.subarray(i,i+0x8000));return btoa(s)}
 function autosize(t){t.style.height='auto';if(!t.offsetParent)return;t.style.height=(t.scrollHeight+(t.offsetHeight-t.clientHeight)+1)+'px'}
@@ -13577,6 +13676,8 @@ function initEditor(){
     content.replaceChildren();
     const contentEventsForDraft=contentEvents;
     const markDirty=()=>{if(!contentEventsForDraft.signal.aborted)setDirty()};
+    const renderLists=new Map();
+    const draftField=(fd,inl)=>field(fd,inl,D,markDirty,renderLists);
     jumpBox.replaceChildren(...SCHEMA.filter((x,i)=>x.g&&grpShown(i)).map(x=>h('button',{onclick:()=>{const e=document.getElementById('edg-'+x.g.replace(/[^a-záéíóúñ]/gi,''));if(e)body.scrollTo({top:e.offsetTop-8,behavior:'smooth'})}},x.g)));
     // Secciones de contenido
     const emptyEnts=[];
@@ -13592,7 +13693,7 @@ function initEditor(){
           const pvb=previewButton(sec);
           const card=h('div',{class:'sec-ed'+(open?' open':'')});
           const hd=h('button',{class:'sec-ed-h',type:'button',onclick:()=>{card.classList.toggle('open');try{sessionStorage.setItem(key,card.classList.contains('open')?'1':'')}catch(e){};if(!card.classList.contains('open')){recargarSiPublico(panel.classList.contains('open'));}const fit=()=>card.querySelectorAll('textarea').forEach(t=>autosize(t));fit();requestAnimationFrame(fit);setTimeout(fit,120)}},'Editar '+(sec.label||sec.t));
-          card.append(hd,h('div',{class:'sec-ed-b'},sec.f.map(fd=>field(fd,true,D,markDirty)),h('div',{class:'sec-ed-f'},sb,pvb,st)));
+          card.append(hd,h('div',{class:'sec-ed-b'},sec.f.map(fd=>draftField(fd,true)),h('div',{class:'sec-ed-f'},sb,pvb,st)));
           host.append(card);inlineCards.push(card);
           {const fitC=()=>{if(card.classList.contains('open'))card.querySelectorAll('textarea').forEach(t=>autosize(t))};
             try{document.fonts&&document.fonts.ready.then(()=>{fitC();setTimeout(fitC,150)})}catch(e){}
@@ -13601,6 +13702,36 @@ function initEditor(){
           return;
         }}
       if(sec.g){if(!grpShown(si))return;const gid='edg-'+sec.g.replace(/[^a-záéíóúñ]/gi,'');content.append(h('div',{class:'ed-group',id:gid},sec.g));return}
+      if(sec.special==='importarListas'){
+        const entrada=h('textarea',{class:'ed-in',rows:6,'aria-label':'Texto para importar listas'});
+        const revisar=h('button',{type:'submit',class:'ed-btn'},'Revisar');
+        const estado=h('div',{class:'ed-note',role:'status'});
+        const form=h('form',{class:'ed-import-lists'},
+          h('p',{class:'ed-note'},LISTAS_EDITOR.map(([key])=>`[${key}]`).join(', ')+'. Escribe un elemento por línea. Un bloque vacío vacía esa lista.'),
+          entrada,revisar,estado);
+        const permitido=()=>!PV_MODE&&VIEWER()==='yo'&&!contentEventsForDraft.signal.aborted;
+        form.onsubmit=e=>{
+          e.preventDefault();
+          if(!permitido())return;
+          estado.textContent='';
+          try{
+            const texto=entrada.value, listas=leerListasEditor(texto);
+            const resumen=[...listas].map(([key,{nombre,lista}])=>`${nombre}: ${getP(D,key)?.length||0} → ${lista.length}, se reemplazan`);
+            confirmAction(revisar,'Reemplazar listas',()=>{
+              if(!permitido()||entrada.value!==texto)return;
+              for(const [key,{lista}] of listas){setP(D,key,lista);renderLists.get(key)?.()}
+              markDirty();
+              entrada.value='';autosize(entrada);
+              estado.className='ed-note ok';
+              estado.textContent='Listas reemplazadas en el borrador. Toca «Publicar cambios» para aplicarlas.';
+            },resumen);
+          }catch(error){estado.className='ed-note bad';estado.textContent=error.message}
+        };
+        const tarjeta=section(sec.t,[form]);
+        tarjeta.id='ed-importar-listas';
+        content.append(tarjeta);
+        return;
+      }
       if(sec.special==='inactiva'){
         const st=h('div',{class:'ed-note'});
         const tg=h('button',{class:'ed-btn',style:'display:block;margin:6px 0'});
@@ -13903,12 +14034,12 @@ function initEditor(){
           ...groups,danger]));
         return;
       }
-      content.append(section(sec.t, [...sec.f.map(fd=>field(fd,false,D,markDirty)),previewButton(sec)],false,sec.label));
+      content.append(section(sec.t, [...sec.f.map(fd=>draftField(fd,false)),previewButton(sec)],false,sec.label));
     });
     if(emptyEnts.length){
       content.append(h('div',{class:'ed-group',id:'edg-vacias'},'Secciones vacías'),
         h('div',{class:'ed-note'},'Agrega contenido y toca «Publicar cambios» para que aparezca en la app.'));
-      emptyEnts.forEach(sec=>content.append(section(sec.t,[...sec.f.map(fd=>field(fd,false,D,markDirty)),previewButton(sec)],false,sec.label)));
+      emptyEnts.forEach(sec=>content.append(section(sec.t,[...sec.f.map(fd=>draftField(fd,false)),previewButton(sec)],false,sec.label)));
       jumpBox.append(h('button',{onclick:()=>{const e=document.getElementById('edg-vacias');if(e)body.scrollTo({top:e.offsetTop-8,behavior:'smooth'})}},'Vacías'));
     }
 
@@ -14062,7 +14193,7 @@ function initEditor(){
     return h('div',null,calendar,list);
   }
 
-  function field([path,label,type,extra],inl,D,markDirty){
+  function field([path,label,type,extra],inl,D,markDirty,renderLists){
     const wrap=h('div',{class:'ed-field'});
     const lab=h('div',{class:'ed-flab'},label);
     if(type==='text'||type==='date'||type==='time'||type==='number'){
@@ -14087,6 +14218,7 @@ function initEditor(){
           it.append(h('div',{class:'ed-row'},t,tools(arr,i,render,markDirty)));setTimeout(()=>autosize(t))});
         box.append(h('button',{class:'ed-add',onclick:()=>{arr.push('');setP(D,path,arr);markDirty();render(true);const last=box.querySelectorAll('textarea');last[last.length-1]?.focus()}},'+ Agregar'));
         if(inl&&goEnd===true)setTimeout(()=>{it.scrollTop=it.scrollHeight;it._upd()},30)};
+      renderLists.set(path,render);
       render();
     }else if(type==='objlist'){
       wrap.append(lab); const box=h('div',{class:'ed-list'}); wrap.append(box);

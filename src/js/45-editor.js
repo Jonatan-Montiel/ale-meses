@@ -5,6 +5,7 @@ const SCHEMA=[
   {g:'General'},
   {t:'Página inactiva',special:'inactiva'},
   {t:'Ocultar secciones',special:'ocultas'},
+  {t:'Importar listas',special:'importarListas'},
   {t:'Saber si usa la app',special:'actividad'},
   {t:'Nombres, fecha y candado',f:[['ella','Su nombre','text'],['yo','Tu nombre (firma)','text'],['inicio','Fecha en que empezó todo','date'],['pin','Código del candado (4 números)','text']]},
   {g:'Inicio'},
@@ -44,6 +45,35 @@ const SCHEMA=[
 ];
 const getP=(o,p)=>p.split('.').reduce((a,k)=>a==null?a:a[k],o);
 const setP=(o,p,v)=>{const ks=p.split('.');let a=o;ks.slice(0,-1).forEach(k=>{if(a[k]==null||typeof a[k]!=='object')a[k]={};a=a[k]});a[ks[ks.length-1]]=v};
+const LISTAS_EDITOR=[
+  ['preguntas','Preguntas'],['retos','Retos'],['probable','¿Quién es más probable?'],
+  ['horoscopo','Horóscopo'],['retosFoto','Retos de fotos'],['buenasNoches','Buenas noches'],
+  ['mensajitos','Mensajitos'],['comida','Comida',12],['ruleta','Ruleta',12],['bingo','Bingo',16]
+];
+function leerListasEditor(texto){
+  const listas=new Map();
+  let lista, nombre, max;
+  texto.split(/\r\n?|\n/).forEach((renglon,i)=>{
+    const linea=renglon.trim();
+    if(!linea)return;
+    const encabezado=linea.match(/^\[([^\]]*)\](.*)$/);
+    const error=msg=>{throw new Error(`Línea ${i+1}: ${msg}`)};
+    if(encabezado){
+      const campo=LISTAS_EDITOR.find(([key])=>key.toLowerCase()===encabezado[1].trim().toLowerCase());
+      if(!campo||encabezado[2])error(`encabezado desconocido: ${linea}`);
+      const [key,label,limite]=campo;
+      if(listas.has(key))error(`ya incluiste la lista [${key}].`);
+      lista=[];nombre=label;max=limite;
+      listas.set(key,{nombre,lista});
+    }else{
+      if(!lista)error('empieza con un encabezado de lista.');
+      if(lista.length===max)error(`la lista «${nombre}» admite hasta ${max} elementos.`);
+      lista.push(linea);
+    }
+  });
+  if(!listas.size)throw new Error('Pega al menos un encabezado de lista.');
+  return listas;
+}
 function h(tag,attrs,...kids){const e=document.createElement(tag);for(const k in (attrs||{})){const v=attrs[k];if(k==='class')e.className=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(k==='html')e.innerHTML=v;else if(v!==false&&v!=null)e.setAttribute(k,v===true?'':v)}kids.flat().forEach(c=>{if(c!=null)e.append(c.nodeType?c:document.createTextNode(c))});return e}
 function b64buf(buf){const by=new Uint8Array(buf);let s='';for(let i=0;i<by.length;i+=0x8000)s+=String.fromCharCode.apply(null,by.subarray(i,i+0x8000));return btoa(s)}
 function autosize(t){t.style.height='auto';if(!t.offsetParent)return;t.style.height=(t.scrollHeight+(t.offsetHeight-t.clientHeight)+1)+'px'}
@@ -395,6 +425,8 @@ function initEditor(){
     content.replaceChildren();
     const contentEventsForDraft=contentEvents;
     const markDirty=()=>{if(!contentEventsForDraft.signal.aborted)setDirty()};
+    const renderLists=new Map();
+    const draftField=(fd,inl)=>field(fd,inl,D,markDirty,renderLists);
     jumpBox.replaceChildren(...SCHEMA.filter((x,i)=>x.g&&grpShown(i)).map(x=>h('button',{onclick:()=>{const e=document.getElementById('edg-'+x.g.replace(/[^a-záéíóúñ]/gi,''));if(e)body.scrollTo({top:e.offsetTop-8,behavior:'smooth'})}},x.g)));
     // Secciones de contenido
     const emptyEnts=[];
@@ -410,7 +442,7 @@ function initEditor(){
           const pvb=previewButton(sec);
           const card=h('div',{class:'sec-ed'+(open?' open':'')});
           const hd=h('button',{class:'sec-ed-h',type:'button',onclick:()=>{card.classList.toggle('open');try{sessionStorage.setItem(key,card.classList.contains('open')?'1':'')}catch(e){};if(!card.classList.contains('open')){recargarSiPublico(panel.classList.contains('open'));}const fit=()=>card.querySelectorAll('textarea').forEach(t=>autosize(t));fit();requestAnimationFrame(fit);setTimeout(fit,120)}},'Editar '+(sec.label||sec.t));
-          card.append(hd,h('div',{class:'sec-ed-b'},sec.f.map(fd=>field(fd,true,D,markDirty)),h('div',{class:'sec-ed-f'},sb,pvb,st)));
+          card.append(hd,h('div',{class:'sec-ed-b'},sec.f.map(fd=>draftField(fd,true)),h('div',{class:'sec-ed-f'},sb,pvb,st)));
           host.append(card);inlineCards.push(card);
           {const fitC=()=>{if(card.classList.contains('open'))card.querySelectorAll('textarea').forEach(t=>autosize(t))};
             try{document.fonts&&document.fonts.ready.then(()=>{fitC();setTimeout(fitC,150)})}catch(e){}
@@ -419,6 +451,36 @@ function initEditor(){
           return;
         }}
       if(sec.g){if(!grpShown(si))return;const gid='edg-'+sec.g.replace(/[^a-záéíóúñ]/gi,'');content.append(h('div',{class:'ed-group',id:gid},sec.g));return}
+      if(sec.special==='importarListas'){
+        const entrada=h('textarea',{class:'ed-in',rows:6,'aria-label':'Texto para importar listas'});
+        const revisar=h('button',{type:'submit',class:'ed-btn'},'Revisar');
+        const estado=h('div',{class:'ed-note',role:'status'});
+        const form=h('form',{class:'ed-import-lists'},
+          h('p',{class:'ed-note'},LISTAS_EDITOR.map(([key])=>`[${key}]`).join(', ')+'. Escribe un elemento por línea. Un bloque vacío vacía esa lista.'),
+          entrada,revisar,estado);
+        const permitido=()=>!PV_MODE&&VIEWER()==='yo'&&!contentEventsForDraft.signal.aborted;
+        form.onsubmit=e=>{
+          e.preventDefault();
+          if(!permitido())return;
+          estado.textContent='';
+          try{
+            const texto=entrada.value, listas=leerListasEditor(texto);
+            const resumen=[...listas].map(([key,{nombre,lista}])=>`${nombre}: ${getP(D,key)?.length||0} → ${lista.length}, se reemplazan`);
+            confirmAction(revisar,'Reemplazar listas',()=>{
+              if(!permitido()||entrada.value!==texto)return;
+              for(const [key,{lista}] of listas){setP(D,key,lista);renderLists.get(key)?.()}
+              markDirty();
+              entrada.value='';autosize(entrada);
+              estado.className='ed-note ok';
+              estado.textContent='Listas reemplazadas en el borrador. Toca «Publicar cambios» para aplicarlas.';
+            },resumen);
+          }catch(error){estado.className='ed-note bad';estado.textContent=error.message}
+        };
+        const tarjeta=section(sec.t,[form]);
+        tarjeta.id='ed-importar-listas';
+        content.append(tarjeta);
+        return;
+      }
       if(sec.special==='inactiva'){
         const st=h('div',{class:'ed-note'});
         const tg=h('button',{class:'ed-btn',style:'display:block;margin:6px 0'});
@@ -721,12 +783,12 @@ function initEditor(){
           ...groups,danger]));
         return;
       }
-      content.append(section(sec.t, [...sec.f.map(fd=>field(fd,false,D,markDirty)),previewButton(sec)],false,sec.label));
+      content.append(section(sec.t, [...sec.f.map(fd=>draftField(fd,false)),previewButton(sec)],false,sec.label));
     });
     if(emptyEnts.length){
       content.append(h('div',{class:'ed-group',id:'edg-vacias'},'Secciones vacías'),
         h('div',{class:'ed-note'},'Agrega contenido y toca «Publicar cambios» para que aparezca en la app.'));
-      emptyEnts.forEach(sec=>content.append(section(sec.t,[...sec.f.map(fd=>field(fd,false,D,markDirty)),previewButton(sec)],false,sec.label)));
+      emptyEnts.forEach(sec=>content.append(section(sec.t,[...sec.f.map(fd=>draftField(fd,false)),previewButton(sec)],false,sec.label)));
       jumpBox.append(h('button',{onclick:()=>{const e=document.getElementById('edg-vacias');if(e)body.scrollTo({top:e.offsetTop-8,behavior:'smooth'})}},'Vacías'));
     }
 
@@ -880,7 +942,7 @@ function initEditor(){
     return h('div',null,calendar,list);
   }
 
-  function field([path,label,type,extra],inl,D,markDirty){
+  function field([path,label,type,extra],inl,D,markDirty,renderLists){
     const wrap=h('div',{class:'ed-field'});
     const lab=h('div',{class:'ed-flab'},label);
     if(type==='text'||type==='date'||type==='time'||type==='number'){
@@ -905,6 +967,7 @@ function initEditor(){
           it.append(h('div',{class:'ed-row'},t,tools(arr,i,render,markDirty)));setTimeout(()=>autosize(t))});
         box.append(h('button',{class:'ed-add',onclick:()=>{arr.push('');setP(D,path,arr);markDirty();render(true);const last=box.querySelectorAll('textarea');last[last.length-1]?.focus()}},'+ Agregar'));
         if(inl&&goEnd===true)setTimeout(()=>{it.scrollTop=it.scrollHeight;it._upd()},30)};
+      renderLists.set(path,render);
       render();
     }else if(type==='objlist'){
       wrap.append(lab); const box=h('div',{class:'ed-list'}); wrap.append(box);

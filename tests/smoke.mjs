@@ -178,14 +178,23 @@ async function checkLetterImport(page, key, gist, initial) {
     await paste('[mes 121]\nTexto fuera de rango');
     await page.$eval(review, button => button.click());
     assert.match(await page.$eval('.pj-import [role="status"]', status => status.textContent), /entre 1 y 120/);
+    await paste('[mensajes]\nUn mensaje\n[sorpresa 2099-1-01 Regalo]\nTexto');
+    await page.$eval(review, button => button.click());
+    assert.match(await page.$eval('.pj-import [role="status"]', status => status.textContent), /AAAA-MM-DD/);
     assert.equal(await page.$(confirm), null);
 
     await paste([
       '[carta]\nTexto principal de prueba.\n\nSegundo párrafo.',
       '[mes 3] Título nuevo\nTexto del tercer mes.',
-      '[mes 4]\nTexto del cuarto mes.\n[Posdata] Te quiero.',
+      '[mes 4]\nTexto del cuarto mes.\n[Posdata] Fin de la prueba.',
       '[abrela 💧ESTÉS SIN ENERGÍA]\nTexto que ya existía.\n  ---  \nVersión agregada.',
       '[abrela necesites una pausa]\nTexto de pausa.\n---\nPrimera variante.\n---\nSegunda variante.',
+      '[vales]\n☕ Bebida de prueba | Detalle de prueba\nPase de prueba',
+      '[razones]\n  RAZÓN    EXISTENTE  \nRazón nueva',
+      '[galletas]\nFortuna de prueba\nFORTUNA    DE PRUEBA',
+      '[mensajes]\nMensaje DUO de prueba',
+      '[sorpresa 2099-01-01 🎁 Prueba]\nTexto de sorpresa.\n\nSegundo párrafo.',
+      '[sorpresa 2099-01-01 ⭐  OTRA   PRUEBA]\nTexto actualizado.',
     ].join('\r\n\r\n'));
     await page.$eval(review, button => button.click());
     const dialog = await page.waitForSelector(confirm, { visible: true });
@@ -193,6 +202,11 @@ async function checkLetterImport(page, key, gist, initial) {
       'Carta principal: se reemplaza',
       'Cartas del mes: 1 nuevas, 1 actualizadas (meses 3, 4)',
       'Ábrela cuando: 1 nuevas, 1 actualizadas',
+      'Vales: 2 nuevos (0 ya estaban)',
+      'Razones: 1 nuevos (1 ya estaban)',
+      'Galletas: 1 nuevos (1 ya estaban)',
+      'Mensajes: 1 nuevos (0 ya estaban)',
+      'Sorpresas: 1 nuevas, 1 actualizadas',
     ]);
     await dialog.$eval('button::-p-text(Cancelar)', button => button.click());
     await page.waitForSelector(confirm, { hidden: true });
@@ -215,16 +229,70 @@ async function checkLetterImport(page, key, gist, initial) {
       { k: 'cartaj', t: 'Texto principal de prueba.\n\nSegundo párrafo.', o: 0 },
       { k: 'mes', m: 3, h: 'Título nuevo', t: 'Texto del tercer mes.', o: 0 },
       { k: 'carta', w: 'estés sin energía', t: 'Texto que ya existía.', v: ['Versión agregada.'], o: opened },
-      { k: 'mes', m: 4, h: '', t: 'Texto del cuarto mes.\n[Posdata] Te quiero.' },
+      { k: 'mes', m: 4, h: '', t: 'Texto del cuarto mes.\n[Posdata] Fin de la prueba.' },
       { k: 'carta', w: 'necesites una pausa', t: 'Texto de pausa.', v: ['Primera variante.', 'Segunda variante.'] },
     ]));
     assert.equal(p.find(x => x.id === 'principal-existente')?.o, 0);
     assert.equal(p.find(x => x.id === 'mes-existente')?.o, 0);
     assert.equal(p.find(x => x.id === 'para-jon')?.t, 'Texto de otro destinatario.');
+    const paraAle = k => p.filter(x => x.para === 'ella' && !x.x && x.k === k);
+    assert.deepEqual(paraAle('vale').map(({ id, a, u, para, ...vale }) => vale), [
+      { k: 'vale', t: 'Bebida de prueba', d: 'Detalle de prueba', e: '☕' },
+      { k: 'vale', t: 'Pase de prueba', d: '', e: '🎟️' },
+    ]);
+    assert.deepEqual(paraAle('razon').map(x => x.t), ['Razón existente', 'Razón nueva']);
+    assert.deepEqual(paraAle('fortuna').map(x => x.t), ['Fortuna de prueba']);
+    assert.deepEqual(paraAle('msg').map(x => x.t), ['Mensaje DUO de prueba']);
+    assert.deepEqual(paraAle('sorpresa').map(({ f, e, n, t, o }) => ({ f, e, n, t, o })), [
+      { f: '2099-01-01', e: '⭐', n: 'Otra prueba', t: 'Texto actualizado.', o: 0 },
+      { f: '2099-01-01', e: '🎁', n: 'Prueba', t: 'Texto de sorpresa.\n\nSegundo párrafo.', o: undefined },
+    ]);
+    assert.equal(paraAle('sorpresa')[0].id, 'sorpresa-existente');
     await page.evaluate(() => GOTO('inicio'));
   } finally {
     page.off('request', track);
   }
+}
+
+async function checkListImport(page) {
+  const section = '#ed-importar-listas';
+  await page.$eval(`${section} .ed-sec-h`, button => button.click());
+  const input = `${section} textarea`;
+  const review = `${section} button[type="submit"]`;
+  const status = `${section} [role="status"]`;
+  const confirm = 'dialog.confirm-action[aria-label="Reemplazar listas"][open]';
+  const paste = value => page.$eval(input, (textarea, text) => { textarea.value = text; }, value);
+  const values = sel => page.$$eval(`${sel} .sec-ed .ed-list textarea`, fields => fields.map(f => f.value));
+  const preguntas = ['¿Cuál es la opción A?', '¿Cuál es la opción B?'];
+  const comida = ['Sopa de prueba', 'Ensalada de prueba'];
+  const previo = { preguntas: await values('#pregunta'), comida: await values('#comida'), ruleta: await values('#ruleta') };
+
+  await paste('[comida]\n' + Array.from({ length: 13 }, (_, i) => `Opción ${i + 1}`).join('\n'));
+  await page.$eval(review, button => button.click());
+  assert.match(await page.$eval(status, el => el.textContent), /Línea 14: .*Comida.*hasta 12/);
+  assert.equal(await page.$(confirm), null);
+  assert.deepEqual(await values('#comida'), previo.comida);
+
+  await paste('[preguntas]\nPregunta de prueba\n[desconocido]\nOpción de prueba');
+  await page.$eval(review, button => button.click());
+  assert.match(await page.$eval(status, el => el.textContent), /Línea 3: encabezado desconocido/);
+  assert.equal(await page.$(confirm), null);
+
+  await paste(['[preguntas]', ...preguntas, '', '[comida]', ...comida].join('\r\n'));
+  await page.$eval(review, button => button.click());
+  const dialog = await page.waitForSelector(confirm, { visible: true });
+  assert.deepEqual(await dialog.$$eval('p', lines => lines.map(line => line.textContent)), [
+    `Preguntas: ${previo.preguntas.length} → 2, se reemplazan`,
+    `Comida: ${previo.comida.length} → 2, se reemplazan`,
+  ]);
+  assert.deepEqual(await values('#pregunta'), previo.preguntas);
+  await dialog.$eval('button.btn:not(.alt)', button => button.click());
+  await page.waitForFunction(selector => document.querySelector(selector)?.textContent.includes('en el borrador'), {}, status);
+  assert.deepEqual(await values('#pregunta'), preguntas);
+  assert.deepEqual(await values('#comida'), comida);
+  assert.deepEqual(await values('#ruleta'), previo.ruleta);
+  assert.match(await page.$eval('.ed-save', button => button.textContent), /Publicar cambios •/);
+  return { preguntas, comida };
 }
 
 async function runScenario(browser, origin, key, scenario, sharedPrefs) {
@@ -267,6 +335,8 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs) {
         { id: 'mes-existente', k: 'mes', para: 'ella', a, u: a, o: a, m: 3, h: 'Título anterior', t: 'Texto anterior.' },
         { id: 'cuando-existente', k: 'carta', para: 'ella', a, u: a, o: a, w: 'estés sin energía', t: 'Texto que ya existía.' },
         { id: 'para-jon', k: 'carta', a, u: a, w: 'necesites una pausa', t: 'Texto de otro destinatario.' },
+        { id: 'razon-existente', k: 'razon', para: 'ella', a, u: a, t: 'Razón existente' },
+        { id: 'sorpresa-existente', k: 'sorpresa', para: 'ella', a, u: a, o: a, f: '2099-01-01', e: '🎈', n: 'Otra prueba', t: 'Texto anterior.' },
       ] });
       gists.get('gmain').set('parajon.bin', originalLetters);
     }
@@ -571,9 +641,13 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs) {
     await page.waitForNetworkIdle({ idleTime: 300, timeout: 8000, concurrency: idleSlack });
     await page.screenshot({ path: join(output, `${scenario.name}-inicio.png`) });
     if (scenario.name === 'editar') {
-      step = 'grabar y publicar la nota de voz de un mensaje programado';
+      step = 'importar listas en el borrador';
       const save = '.ed-panel.open .ed-save';
       await page.$eval('nav.tabbar .tab-ed', button => button.click());
+      const imported = await checkListImport(page);
+      assert.equal(githubRepo.published, null);
+
+      step = 'grabar y publicar la nota de voz de un mensaje programado';
       const recorder = await page.evaluateHandle(() => {
         const heading = [...document.querySelectorAll('.ed-panel .ed-sec-h')]
           .find(button => button.firstElementChild.textContent === 'Programados');
@@ -599,6 +673,8 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs) {
         ?.textContent.startsWith('¡Publicado!'));
       assert.ok(githubRepo.published, 'Falta el contenido cifrado publicado');
       const content = JSON.parse(await decrypt(key, githubRepo.published));
+      assert.deepEqual(content.preguntas, imported.preguntas);
+      assert.deepEqual(content.comida, imported.comida);
       const note = content.programados.find(item => item.id === 'mensaje-publicado')?.voz;
       assert.match(note?.g || '', /^[0-9a-f]{32}$/);
       assert.equal(note.mt, 'audio/webm');
@@ -616,6 +692,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs) {
       ]);
       assert.equal(await page.evaluate(() => window.smokeSinRecarga), undefined, 'No se recargó al cerrar el editor');
     }
+    if (scenario.viewer === 'ella') assert.equal(await page.$('#ed-importar-listas'), null);
     if (scenario.preview) {
       step = 'hojas de solo lectura en vista previa';
       assert.equal(await page.$('.pj-import, button::-p-text(Importar cartas)'), null);
