@@ -132,13 +132,15 @@ const overlaysCandado='.lb.open,.modal.open,.secret.open,.credits.open';
   /* directo: se abre en cuanto termina de arrancar (antes, otras partes aún no existen) */
   else if(hasBio()&&modo()==='directo'){
     // con la app vieja no se entra: primero se revisa la versión
+    pintaModo();
     if(revisado)setTimeout(abrirDirecto,0);else window.addEventListener('upd-revisado',()=>setTimeout(abrirDirecto,0),{once:true})}
   else if(hasBio()){pintaModo();setTimeout(askBio,500)}
   bioB.onclick=askBio;
   function abrirDirecto(){if(open||gated)return;lock.style.display='none';lock.classList.add('out');document.body.classList.remove('locked');open=true;last=Date.now();window.dispatchEvent(new Event('unlocked'))}
   // revisión de versión: va después de la entrada para poder cerrar lo que se haya abierto (p. ej. la recarga del editor)
   if(conPuerta){const m=vistaMin();if(m>appVc)puerta(m);revisar()}
-  function pintaModo(){if(!hasBio())return;const h=modo()==='huella';bioB.hidden=!h;lock.classList.toggle('nat',h&&nativeBio())}
+  /* en directo tampoco se ve el teclado del PIN (mientras se revisa la versión, el candado queda sin teclado) */
+  function pintaModo(){if(!hasBio())return;const m=modo(),h=m==='huella';bioB.hidden=!h;lock.classList.toggle('nat',(h&&nativeBio())||m==='directo')}
   /* ---- Volver a bloquear si se deja sin usar o al regresar de otra app ---- */
   function relock(){
     if(PV_MODE||!open||modo()==='directo'||!document.getElementById('lock'))return; open=false; v=''; paint();
