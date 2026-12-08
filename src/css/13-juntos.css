@@ -58,7 +58,8 @@
 
   .planes-form label,.planes-filtros label{display:block;color:var(--texto-suave);margin-bottom:4px}
   .planes-filtros{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
-  .planes-filtros[hidden],.planes-form [role="status"]:empty{display:none}
+  .bebe-filtros{margin-top:12px}.bebe-filtros .dp-chips{margin:0 auto 8px}.bebe-filtros .dp-chips button{font-size:13px;padding:6px 14px;min-height:34px}
+  .bebe-filtros[hidden],.planes-filtros[hidden],.planes-form [role="status"]:empty{display:none}
   .planes-form [role="status"]{color:var(--texto-suave);text-align:center}
   .confirm-action.planes-dialogo{width:min(calc(100vw - 24px),30rem);max-width:none;
     max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain}
@@ -106,6 +107,8 @@
   .bebe-fila{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:5px 12px}
   .bebe-g{font-size:18px}
   .bebe-nm{font-weight:600;overflow-wrap:anywhere;text-align:left}
+  .bebe-nm-btn{border:0;background:none;color:inherit;font:inherit;font-weight:600;padding:6px 0;cursor:pointer;text-decoration:underline dotted var(--texto-suave);text-underline-offset:3px}
+  .bebe-nm-btn:focus-visible{outline:2px solid var(--acento);outline-offset:2px;border-radius:4px}
   .bebe-nm small{font-weight:400;color:var(--texto-suave)}
   .bebe-fila small.bebe-propuso{border:1px solid var(--borde);border-radius:12px;padding:2px 8px;color:var(--acento)}
   .bebe-fila small.bebe-propuso[data-de="yo"]{color:var(--texto)}

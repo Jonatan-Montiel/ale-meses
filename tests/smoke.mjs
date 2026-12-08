@@ -347,6 +347,28 @@ async function checkSharedPlans(page, key, gist) {
     assert.ok(editedName.u > names[0].u);
     assert.equal(editedName.e, editedName.u);
     assert.deepEqual(editedName, {...names[0], nm: 'Alex', g: 'nino', u: editedName.u, e: editedName.e});
+    const visibles = () => page.$$eval('#bebes .bebe-nm', nodes => nodes.map(node => node.firstChild.textContent));
+    const pick = (group, value) => page.$eval(`#${group} button[data-v="${value}"]`, button => button.click());
+    await page.waitForFunction(() => !document.querySelector('#bebe-dialogo[open]'));
+    assert.deepEqual(await visibles(), ['Alex']);
+    await pick('bebe-filtro', 'nina');
+    assert.deepEqual(await visibles(), ['Lía']);
+    await pick('bebe-filtro', 'nino');
+    assert.deepEqual(await visibles(), ['Alex']);
+    assert.equal(await page.$eval('#bebe-filtro button[data-v="nino"]', button => button.getAttribute('aria-pressed')), 'true');
+    await pick('bebe-propuestas', 'ella');
+    assert.deepEqual(await visibles(), []);
+    await pick('bebe-propuestas', 'yo');
+    assert.deepEqual(await visibles(), ['Alex']);
+    await open('bebes', '＋ Proponer nombre', 'bebe-dialogo');
+    assert.equal(await page.$eval('#bebe-genero', select => select.value), 'nino');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('#bebe-dialogo[open]'));
+    await page.$eval('#bebes', section => window.scrollTo(0, section.getBoundingClientRect().top + window.scrollY - 110));
+    await page.screenshot({path: join(output, 'v-bebe-filtros.png')});
+    assert.ok(!(await page.$eval('#bebes .bebe-lista', n => n.innerText)).includes('null'));
+    await pick('bebe-propuestas', '');
+    await pick('bebe-filtro', 'nina');
 
     const bodies = await Promise.all(notices);
     const sent = [];

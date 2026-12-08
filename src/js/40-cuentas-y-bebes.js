@@ -435,11 +435,27 @@ function ventanaGenerador(disponible,usar,copiar){
   const select=(id,opts)=>h('select',{id,class:'pq-in',autocomplete:'off',spellcheck:'false'},
     opts.map(([value,label])=>h('option',{value},label)));
   const gender=select('bebe-genero',['ambos','nina','nino'].map(value=>[value,genders[value]]));
-  const ownerFilter=select('bebe-propuestas',[['','Todos'],...people.map(w=>[w,'Los de '+romance.nombre(w)])]);
-  const genderFilter=select('bebe-filtro',[['','Todos'],...Object.entries(genders)]);
-  const controls=h('div',{class:'card planes-filtros'},
-    h('div',null,h('label',{for:ownerFilter.id},'Propuestas'),ownerFilter),
-    h('div',null,h('label',{for:genderFilter.id},'Filtrar por'),genderFilter));
+  // Primero Niña o Niño (los de «Cualquiera» salen en los dos), luego quién lo propuso.
+  const vista={g:'nina',de:''};
+  const chips=(id,opts,key)=>{
+    const box=h('div',{class:'dp-chips bebe-chips',id,role:'group'});
+    const pintar=()=>box.querySelectorAll('button').forEach(b=>{
+      const on=b.dataset.v===vista[key];
+      b.classList.toggle('cur',on);
+      b.setAttribute('aria-pressed',String(on));
+    });
+    for(const [value,label] of opts){
+      const b=h('button',{type:'button','data-v':value,onclick:()=>{vista[key]=value;pintar();render()}},label);
+      box.append(b);
+    }
+    pintar();
+    return {box,pintar};
+  };
+  const genderChips=chips('bebe-filtro',[['nina','👧 Niña'],['nino','👦 Niño']],'g');
+  const ownerChips=chips('bebe-propuestas',[...people.map(w=>[w,romance.nombre(w)]),['','Todos']],'de');
+  genderChips.box.setAttribute('aria-label','Niña o niño');
+  ownerChips.box.setAttribute('aria-label','Quién lo propuso');
+  const controls=h('div',{class:'bebe-filtros'},genderChips.box,ownerChips.box);
   const rows=()=>S.all().filter(x=>!x.x);
   const find=id=>rows().find(x=>x.id===id);
   const editable=()=>romance.editable('bebes')&&sectionActive(sec);
@@ -458,6 +474,9 @@ function ventanaGenerador(disponible,usar,copiar){
       return;
     }
     bebe.cerrar();
+    // que se vea lo que acaba de guardar
+    if(g!=='ambos'&&g!==vista.g){vista.g=g;genderChips.pintar()}
+    if(vista.de&&vista.de!==de){vista.de='';ownerChips.pintar()}
     if(item){
       const t=Math.max(Date.now(),item.u+1);
       Object.assign(item,{nm,g,u:t,e:t});
@@ -488,7 +507,7 @@ function ventanaGenerador(disponible,usar,copiar){
       editing=id;
       name.input.value=item.nm;
       gender.value=item.g;
-    }
+    }else gender.value=vista.g;
     bebe.dlg.showModal();
     name.input.focus();
   }
@@ -513,39 +532,45 @@ function ventanaGenerador(disponible,usar,copiar){
     vote.setAttribute('aria-pressed',String(liked));
     vote.setAttribute('aria-label',(liked?'Ya te gusta ':'Me gusta ')+x.nm);
     const likes=people.filter(person=>likedBy(x,person)).map(romance.nombre);
+    const mio=!PV_MODE&&GG.on&&x.de===me;
+    // quien lo propuso lo edita tocando el nombre
+    const nm=mio?h('button',{type:'button',class:'bebe-nm bebe-nm-btn','aria-label':'Editar '+x.nm,title:'Toca para editar',onclick:()=>abrirBebe(x.id)}):h('span',{class:'bebe-nm'});
     const row=h('div',{class:'bebe-fila'},
       h('span',{class:'bebe-g',title:genders[x.g],'aria-label':genders[x.g]},GICO[x.g]||'✨'),
-      h('span',{class:'bebe-nm'},x.nm,both?h('small',null,' 💞 A los dos'):likes.length?h('small',null,' ♥ '+likes[0]):null),
+      nm,
       h('small',{class:'bebe-propuso','data-de':x.de},romance.nombre(x.de)));
+    nm.append(x.nm);
+    if(both||likes.length)nm.append(h('small',null,both?' 💞 A los dos':' ♥ '+likes[0]));
     const actions=h('div',{class:'romance-actions bebe-acciones'},vote);
-    if(!PV_MODE&&GG.on&&x.de===me){
-      const edit=romance.boton('✏️ Editar',()=>abrirBebe(x.id),true);
-      edit.setAttribute('aria-label','Editar '+x.nm);
+    if(mio){
       const del=h('button',{type:'button',class:'btn small alt bebe-ico','aria-label':'Borrar '+x.nm,onclick:()=>confirmAction(del,'Borrar para los dos',()=>update(x.id,item=>{
         if(item.de!==VIEWER())return false;
         item.x=1;
         return true;
       }))},'✕');
-      actions.append(edit,del);
+      actions.append(del);
     }
     row.append(actions);
     return row;
   }
 
   function render(){
-    const owner=ownerFilter.value, filter=genderFilter.value;
+    const owner=vista.de, filter=vista.g;
     const items=rows();
     if(editing&&find(editing)?.de!==VIEWER())bebe.cerrar();
-    const shown=items.filter(x=>(!owner||x.de===owner)&&(!filter||x.g===filter||(filter!=='ambos'&&x.g==='ambos')))
+    ownerChips.box.querySelectorAll('button').forEach(b=>{if(b.dataset.v)b.textContent=romance.nombre(b.dataset.v)});
+    const deGenero=items.filter(x=>x.g===filter||x.g==='ambos');
+    const shown=deGenero.filter(x=>!owner||x.de===owner)
       .sort((a,b)=>a.nm.localeCompare(b.nm,'es-MX',{sensitivity:'base'}));
     controls.hidden=!items.length;
-    list.replaceChildren(...(shown.length?[h('div',{class:'card bebe-lista'},shown.map(card))]:[romance.vacio(items.length?'No hay nombres con estos filtros.':'Aquí quedarán los nombres que propongan.')]));
-    count.textContent=items.length?`${shown.length} de ${items.length} nombres`:'';
+    const vacio=!items.length?'Aquí quedarán los nombres que propongan.'
+      :owner?`${romance.nombre(owner)} todavía no propone nombres de ${filter==='nina'?'niña':'niño'}.`
+      :`Todavía no hay nombres de ${filter==='nina'?'niña':'niño'}.`;
+    list.replaceChildren(...(shown.length?[h('div',{class:'card bebe-lista'},shown.map(card))]:[romance.vacio(vacio)]));
+    count.textContent=items.length?`${shown.length} de ${deGenero.length} nombres de ${filter==='nina'?'niña':'niño'}`:'';
   }
 
   name.input.addEventListener('input',()=>{status.textContent=''});
-  ownerFilter.addEventListener('change',render);
-  genderFilter.addEventListener('change',render);
   if(!PV_MODE){
     box.append(h('div',{class:'romance-actions planes-centro'},nuevoBebe));
     document.body.append(bebe.dlg);

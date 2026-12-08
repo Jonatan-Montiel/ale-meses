@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8f9SiC2kE2ZLwaXlS/MFyqWtGNmnnC1waR1cmCEZ5O8=' 'sha256-ACG3DwR2tXXjfiF/Dm1agR+zXoKtHqVLqB51cob95jU='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8f9SiC2kE2ZLwaXlS/MFyqWtGNmnnC1waR1cmCEZ5O8=' 'sha256-kKDrrBgR2m72l/m38uvbej1+faB1TA2Y/SKzWr1skhQ='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -2056,7 +2056,8 @@
 
   .planes-form label,.planes-filtros label{display:block;color:var(--texto-suave);margin-bottom:4px}
   .planes-filtros{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
-  .planes-filtros[hidden],.planes-form [role="status"]:empty{display:none}
+  .bebe-filtros{margin-top:12px}.bebe-filtros .dp-chips{margin:0 auto 8px}.bebe-filtros .dp-chips button{font-size:13px;padding:6px 14px;min-height:34px}
+  .bebe-filtros[hidden],.planes-filtros[hidden],.planes-form [role="status"]:empty{display:none}
   .planes-form [role="status"]{color:var(--texto-suave);text-align:center}
   .confirm-action.planes-dialogo{width:min(calc(100vw - 24px),30rem);max-width:none;
     max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain}
@@ -2104,6 +2105,8 @@
   .bebe-fila{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:5px 12px}
   .bebe-g{font-size:18px}
   .bebe-nm{font-weight:600;overflow-wrap:anywhere;text-align:left}
+  .bebe-nm-btn{border:0;background:none;color:inherit;font:inherit;font-weight:600;padding:6px 0;cursor:pointer;text-decoration:underline dotted var(--texto-suave);text-underline-offset:3px}
+  .bebe-nm-btn:focus-visible{outline:2px solid var(--acento);outline-offset:2px;border-radius:4px}
   .bebe-nm small{font-weight:400;color:var(--texto-suave)}
   .bebe-fila small.bebe-propuso{border:1px solid var(--borde);border-radius:12px;padding:2px 8px;color:var(--acento)}
   .bebe-fila small.bebe-propuso[data-de="yo"]{color:var(--texto)}
@@ -12789,11 +12792,27 @@ function ventanaGenerador(disponible,usar,copiar){
   const select=(id,opts)=>h('select',{id,class:'pq-in',autocomplete:'off',spellcheck:'false'},
     opts.map(([value,label])=>h('option',{value},label)));
   const gender=select('bebe-genero',['ambos','nina','nino'].map(value=>[value,genders[value]]));
-  const ownerFilter=select('bebe-propuestas',[['','Todos'],...people.map(w=>[w,'Los de '+romance.nombre(w)])]);
-  const genderFilter=select('bebe-filtro',[['','Todos'],...Object.entries(genders)]);
-  const controls=h('div',{class:'card planes-filtros'},
-    h('div',null,h('label',{for:ownerFilter.id},'Propuestas'),ownerFilter),
-    h('div',null,h('label',{for:genderFilter.id},'Filtrar por'),genderFilter));
+  // Primero Niña o Niño (los de «Cualquiera» salen en los dos), luego quién lo propuso.
+  const vista={g:'nina',de:''};
+  const chips=(id,opts,key)=>{
+    const box=h('div',{class:'dp-chips bebe-chips',id,role:'group'});
+    const pintar=()=>box.querySelectorAll('button').forEach(b=>{
+      const on=b.dataset.v===vista[key];
+      b.classList.toggle('cur',on);
+      b.setAttribute('aria-pressed',String(on));
+    });
+    for(const [value,label] of opts){
+      const b=h('button',{type:'button','data-v':value,onclick:()=>{vista[key]=value;pintar();render()}},label);
+      box.append(b);
+    }
+    pintar();
+    return {box,pintar};
+  };
+  const genderChips=chips('bebe-filtro',[['nina','👧 Niña'],['nino','👦 Niño']],'g');
+  const ownerChips=chips('bebe-propuestas',[...people.map(w=>[w,romance.nombre(w)]),['','Todos']],'de');
+  genderChips.box.setAttribute('aria-label','Niña o niño');
+  ownerChips.box.setAttribute('aria-label','Quién lo propuso');
+  const controls=h('div',{class:'bebe-filtros'},genderChips.box,ownerChips.box);
   const rows=()=>S.all().filter(x=>!x.x);
   const find=id=>rows().find(x=>x.id===id);
   const editable=()=>romance.editable('bebes')&&sectionActive(sec);
@@ -12812,6 +12831,9 @@ function ventanaGenerador(disponible,usar,copiar){
       return;
     }
     bebe.cerrar();
+    // que se vea lo que acaba de guardar
+    if(g!=='ambos'&&g!==vista.g){vista.g=g;genderChips.pintar()}
+    if(vista.de&&vista.de!==de){vista.de='';ownerChips.pintar()}
     if(item){
       const t=Math.max(Date.now(),item.u+1);
       Object.assign(item,{nm,g,u:t,e:t});
@@ -12842,7 +12864,7 @@ function ventanaGenerador(disponible,usar,copiar){
       editing=id;
       name.input.value=item.nm;
       gender.value=item.g;
-    }
+    }else gender.value=vista.g;
     bebe.dlg.showModal();
     name.input.focus();
   }
@@ -12867,39 +12889,45 @@ function ventanaGenerador(disponible,usar,copiar){
     vote.setAttribute('aria-pressed',String(liked));
     vote.setAttribute('aria-label',(liked?'Ya te gusta ':'Me gusta ')+x.nm);
     const likes=people.filter(person=>likedBy(x,person)).map(romance.nombre);
+    const mio=!PV_MODE&&GG.on&&x.de===me;
+    // quien lo propuso lo edita tocando el nombre
+    const nm=mio?h('button',{type:'button',class:'bebe-nm bebe-nm-btn','aria-label':'Editar '+x.nm,title:'Toca para editar',onclick:()=>abrirBebe(x.id)}):h('span',{class:'bebe-nm'});
     const row=h('div',{class:'bebe-fila'},
       h('span',{class:'bebe-g',title:genders[x.g],'aria-label':genders[x.g]},GICO[x.g]||'✨'),
-      h('span',{class:'bebe-nm'},x.nm,both?h('small',null,' 💞 A los dos'):likes.length?h('small',null,' ♥ '+likes[0]):null),
+      nm,
       h('small',{class:'bebe-propuso','data-de':x.de},romance.nombre(x.de)));
+    nm.append(x.nm);
+    if(both||likes.length)nm.append(h('small',null,both?' 💞 A los dos':' ♥ '+likes[0]));
     const actions=h('div',{class:'romance-actions bebe-acciones'},vote);
-    if(!PV_MODE&&GG.on&&x.de===me){
-      const edit=romance.boton('✏️ Editar',()=>abrirBebe(x.id),true);
-      edit.setAttribute('aria-label','Editar '+x.nm);
+    if(mio){
       const del=h('button',{type:'button',class:'btn small alt bebe-ico','aria-label':'Borrar '+x.nm,onclick:()=>confirmAction(del,'Borrar para los dos',()=>update(x.id,item=>{
         if(item.de!==VIEWER())return false;
         item.x=1;
         return true;
       }))},'✕');
-      actions.append(edit,del);
+      actions.append(del);
     }
     row.append(actions);
     return row;
   }
 
   function render(){
-    const owner=ownerFilter.value, filter=genderFilter.value;
+    const owner=vista.de, filter=vista.g;
     const items=rows();
     if(editing&&find(editing)?.de!==VIEWER())bebe.cerrar();
-    const shown=items.filter(x=>(!owner||x.de===owner)&&(!filter||x.g===filter||(filter!=='ambos'&&x.g==='ambos')))
+    ownerChips.box.querySelectorAll('button').forEach(b=>{if(b.dataset.v)b.textContent=romance.nombre(b.dataset.v)});
+    const deGenero=items.filter(x=>x.g===filter||x.g==='ambos');
+    const shown=deGenero.filter(x=>!owner||x.de===owner)
       .sort((a,b)=>a.nm.localeCompare(b.nm,'es-MX',{sensitivity:'base'}));
     controls.hidden=!items.length;
-    list.replaceChildren(...(shown.length?[h('div',{class:'card bebe-lista'},shown.map(card))]:[romance.vacio(items.length?'No hay nombres con estos filtros.':'Aquí quedarán los nombres que propongan.')]));
-    count.textContent=items.length?`${shown.length} de ${items.length} nombres`:'';
+    const vacio=!items.length?'Aquí quedarán los nombres que propongan.'
+      :owner?`${romance.nombre(owner)} todavía no propone nombres de ${filter==='nina'?'niña':'niño'}.`
+      :`Todavía no hay nombres de ${filter==='nina'?'niña':'niño'}.`;
+    list.replaceChildren(...(shown.length?[h('div',{class:'card bebe-lista'},shown.map(card))]:[romance.vacio(vacio)]));
+    count.textContent=items.length?`${shown.length} de ${deGenero.length} nombres de ${filter==='nina'?'niña':'niño'}`:'';
   }
 
   name.input.addEventListener('input',()=>{status.textContent=''});
-  ownerFilter.addEventListener('change',render);
-  genderFilter.addEventListener('change',render);
   if(!PV_MODE){
     box.append(h('div',{class:'romance-actions planes-centro'},nuevoBebe));
     document.body.append(bebe.dlg);
