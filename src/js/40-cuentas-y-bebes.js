@@ -31,10 +31,21 @@ function campoPlan(id,label,max,type='text'){
   const mask='••••••';
   let editing='', hideCard=null, cardTimer=0, formTimer=0;
   const eye=romance.boton('',()=>showInput(password.input.type==='password'),true);
+  /* contraseña al azar con crypto (sin letras que se confunden: l, I, O, 0) */
+  function generarClave(n=16){
+    const grupos=['abcdefghijkmnopqrstuvwxyz','ABCDEFGHJKLMNPQRSTUVWXYZ','23456789','!@#$%&*-_+=?'];
+    const todo=grupos.join(''), azar=max=>{const lim=Math.floor(2**32/max)*max,u=new Uint32Array(1);do crypto.getRandomValues(u);while(u[0]>=lim);return u[0]%max};
+    const out=grupos.map(g=>g[azar(g.length)]);
+    while(out.length<n)out.push(todo[azar(todo.length)]);
+    for(let i=out.length-1;i>0;i--){const j=azar(i+1);[out[i],out[j]]=[out[j],out[i]]}
+    return out.join('');
+  }
+  const gen=romance.boton('Generar',()=>{password.input.value=generarClave();showInput(true);password.input.focus()},true);
+  gen.setAttribute('aria-label','Generar una contraseña segura');
   const form=h('form',{class:'card romance-form planes-form',autocomplete:'off',onsubmit:save},
     h('div',null,service.label,service.input),
     h('div',null,user.label,user.input),
-    h('div',null,password.label,h('div',{class:'cuenta-clave'},password.input,eye)),
+    h('div',null,password.label,h('div',{class:'cuenta-clave'},password.input,eye,gen)),
     h('div',null,h('label',{for:'cuenta-nota'},'Nota (opcional)'),note),
     h('div',{class:'romance-actions'},submit,cancel));
   const find=id=>S.all().find(x=>x.id===id&&!x.x);
@@ -175,7 +186,32 @@ function campoPlan(id,label,max,type='text'){
     box.append(form);
     if(!GG.on)box.append(romance.vacio('Activa el guardado compartido para agregar cuentas.'));
   }
-  box.append(list);
+  /* solo Jon puede exportar: un archivo en claro para guardar en su gestor de contraseñas */
+  /* «Soy Jon» del buzón no basta: hace falta la app de Jon (?editar) o su token del editor */
+  const soyAdmin=()=>!PV_MODE&&VIEWER()==='yo'&&(EDIT||!!LS.get('gh-token'));
+  const exportar=romance.boton('Exportar contraseñas',()=>confirmAction(exportar,'Exportar',()=>{
+    if(!soyAdmin()||!visible())return;
+    const rows=S.all().filter(x=>!x.x).sort((a,b)=>a.s.localeCompare(b.s,'es-MX',{sensitivity:'base'}));
+    if(!rows.length)return appToast('Todavía no hay cuentas para exportar.');
+    const dia=DK(new Date()), app=window.AndroidApp;
+    try{
+      if(typeof app?.saveFile==='function'){
+        const datos=JSON.stringify(rows.map(x=>({servicio:x.s,usuario:x.us,contrasena:x.pw,nota:x.n||''})),null,2);
+        const donde=app.saveFile('cuentas-'+dia+'.json',datos);
+        appToast(donde?'Listo: se guardó en '+donde:'No se pudo guardar el archivo.');
+        return;
+      }
+      const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+      const csv='name,url,username,password,note\r\n'+rows.map(x=>[x.s,'',x.us,x.pw,x.n||''].map(q).join(',')).join('\r\n')+'\r\n';
+      const a=h('a',{href:URL.createObjectURL(new Blob([csv],{type:'text/csv'})),download:'cuentas-'+dia+'.csv'});
+      document.body.append(a);a.click();a.remove();
+      setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+    }catch(e){appToast('No se pudo exportar.')}
+  },['El archivo tendrá todas las contraseñas sin cifrar.','Guárdalo en tu gestor de contraseñas y bórralo después.']),true);
+  const exportBox=h('div',{class:'romance-actions'},exportar);
+  const verExport=()=>{exportBox.hidden=!soyAdmin()};
+  verExport();
+  box.append(exportBox,list);
   showInput(false);
   romanceOnEntry(sec,S);
   /* al salir no queda ninguna contraseña escrita en el formulario */
@@ -190,6 +226,7 @@ function campoPlan(id,label,max,type='text'){
     .observe(sec,{attributes:true,attributeFilter:['class','hidden']});
   window.addEventListener('viewerchange',()=>{
     sec.classList.toggle('oculta',!romance.visible(sec.id));
+    verExport();
     stopEdit();
     render();
   });

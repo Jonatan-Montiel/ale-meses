@@ -184,6 +184,35 @@ async function checkSharedPlans(page, key, gist) {
     const { c: accounts } = JSON.parse(await decrypt(key, gist.get('cuentas.bin')));
     assert.equal(accounts.length, 1);
     assert.equal(accounts[0].s, testService);
+    const generated = await page.evaluate(() => {
+      [...document.querySelectorAll('#cuentas form button')].find(b => b.textContent === 'Generar').click();
+      const v = document.querySelector('#cuenta-clave').value;
+      document.querySelector('#cuenta-clave').value = '';
+      return v;
+    });
+    assert.equal(generated.length, 16);
+    assert.match(generated, /[a-z]/); assert.match(generated, /[A-Z]/); assert.match(generated, /[2-9]/); assert.match(generated, /[!@#$%&*\-_+=?]/);
+    const tryExport = token => page.evaluate(async token => {
+      window.__exp = null;
+      if (token) localStorage.setItem('gh-token', 'tok-sintetico');
+      window.AndroidApp = { saveFile: (n, t) => { window.__exp = { n, t }; return 'Descargas/' + n; } };
+      const button = [...document.querySelectorAll('#cuentas button')].find(b => b.textContent === 'Exportar contraseñas');
+      const hidden = !!button.closest('[hidden]');
+      button.click();
+      await new Promise(r => setTimeout(r, 100));
+      document.querySelector('dialog.confirm-action[aria-label="Exportar"][open] button.btn:not(.alt)').click();
+      await new Promise(r => setTimeout(r, 100));
+      delete window.AndroidApp;
+      localStorage.removeItem('gh-token');
+      return { hidden, exp: window.__exp };
+    }, token);
+    // «Soy Jon» del buzón (sin la app de Jon ni su token) no puede exportar
+    const blocked = await tryExport(false);
+    assert.equal(blocked.hidden, true);
+    assert.equal(blocked.exp, null);
+    const exported = (await tryExport(true)).exp;
+    assert.match(exported.n, /^cuentas-\d{4}-\d{2}-\d{2}\.json$/);
+    assert.deepEqual(JSON.parse(exported.t), [{ servicio: testService, usuario: 'persona@ejemplo.invalid', contrasena: testPassword, nota: '' }]);
     assert.equal(accounts[0].pw, testPassword);
     assert.equal(accounts[0].de, 'yo');
     await page.waitForFunction(() => localStorage.getItem('cuentas-cache')?.startsWith('nl1:')
@@ -817,6 +846,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs) {
       assert.equal(await page.evaluate(() => window.smokeSinRecarga), undefined, 'No se recargó al cerrar el editor');
     }
     if (scenario.viewer === 'ella') assert.equal(await page.$('#ed-importar-listas'), null);
+    if (scenario.viewer === 'ella') assert.equal(await page.$$eval('#cuentas button', bs => bs.some(b => b.textContent === 'Exportar contraseñas' && !b.closest('[hidden]'))), false);
     if (scenario.preview) {
       step = 'hojas de solo lectura en vista previa';
       await page.evaluate(() => window.GOTO('cuentas'));
