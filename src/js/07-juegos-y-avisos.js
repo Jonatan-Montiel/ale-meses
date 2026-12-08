@@ -22,7 +22,8 @@ const JUEGOS=(()=>{
 const AV=C.avisos||{};
 const AV_ROMANTICOS=[
   ['juntos','Carta para abrir juntos'],['promesa','Nuestras promesas'],
-  ['pense','Pensé en ti hoy'],['profunda','Pregunta profunda de la semana']
+  ['pense','Pensé en ti hoy'],['profunda','Pregunta profunda de la semana'],
+  ['cuentas','Nuestras cuentas'],['bebes','Nombres para bebé']
 ];
 const AV_TITULOS_ROMANTICOS=Object.fromEntries(AV_ROMANTICOS);
 const AV_TIPOS=window.AV_TIPOS=[['cancion','Sube una canción'],['chat','Te escribe en el chat'],['vale','Canjea un vale'],['nota','Te deja una notita en el buzón'],['ruleta','Gira la ruleta de citas'],['abrela','Abre una carta «Ábrela cuando…»'],
@@ -33,7 +34,7 @@ const AV_OFF_DEF=window.AV_OFF_DEF={};
 const avOn=t=>{const off=Object.assign({},AV_OFF_DEF,(AV.off||{}));if(t==='nota'&&AV.notas===false)return false;return !off[t]};
 /* sección de cada tipo de aviso: si quien recibe no ve ninguna (C.ocultas: 'ella' = oculta para Ale, 'dos' = para los dos), no se le manda notificación */
 const AV_SEC=window.AV_SEC={juntos:['juntos'],promesa:['promesa'],pense:['pense'],profunda:['profunda'],cancion:['cancion'],chat:['chat'],nota:['buzon'],voz:['voz'],like:['buzon','voz'],extrano:['extrano'],pregunta:['pregunta'],animo:['animo'],diario:['diario'],
-  plan:['planes'],aprender:['aprender'],peli:['pelis'],vernos:['contador'],evento:['viene'],deseo:['deseos'],receta:['recetas'],reto:['reto'],insignia:['insignias'],probable:['probable'],botella:['botella'],
+  cuentas:['cuentas'],bebes:['bebes'],plan:['planes'],aprender:['aprender'],peli:['pelis'],vernos:['contador'],evento:['viene'],deseo:['deseos'],receta:['recetas'],reto:['reto'],insignia:['insignias'],probable:['probable'],botella:['botella'],
   debo:['debo'],dibujo:['pizarra'],fotoreto:['fotoreto'],sello:['sello'],fotocom:['momentos','albumes'],detalle:['detalles'],termo:['termo'],
   foto:['momentos','albumes','polaroid'],recuerdo:['momentos','albumes','diario','planes'],parajon:['vales','rasca','carta','cartames','abrela','razones','galleta','sorpresas','capsula'],
   zumbido:['buzon'],noches:['noches'],tregua:['tregua'],lista:['lista'],bingo:['bingo'],historia:['historia'],racha:['racha'],abrazo:['abrazo'],cartames:['cartames'],comida:['comida'],
@@ -235,7 +236,7 @@ const MXD=(()=>{let F=null;try{F=new Intl.DateTimeFormat('en-US',{timeZone:'Amer
 const DK=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const UID=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 /* lista compartida y cifrada en el gist (se combina por id) */
-function SHARED(file,field,LK,max,onChange,{readOnly=false,retain=null,encryptedCache=false}={}){
+function SHARED(file,field,LK,max,onChange,{readOnly=false,retain=null,encryptedCache=false,merge=GG.merge,verify=GG.contains}={}){
   readOnly=readOnly||PV_MODE;
   let L=datosLocales(LK);
   let lastCached=encryptedCache?JSON.stringify(L):null;
@@ -271,7 +272,7 @@ function SHARED(file,field,LK,max,onChange,{readOnly=false,retain=null,encrypted
       let remote=[], submitted=[];
       await GG.update(file,r=>{
         remote=(r||{})[field]||[];
-        L=GG.merge(L,remote);keep();
+        L=merge(L,remote);keep();
         if(afterAdd.size){
           const localIds=new Set(L.map(x=>x.id)), remoteIds=new Set(remote.map(x=>x.id));
           submitted=[...afterAdd.keys()];
@@ -283,8 +284,8 @@ function SHARED(file,field,LK,max,onChange,{readOnly=false,retain=null,encrypted
         }
         return {[field]:L};
       },(written,confirmed)=>{
-        if(GG.contains(written[field],confirmed?.[field]))return true;
-        L=GG.merge(L,confirmed?.[field]);keep();
+        if(verify(written[field],confirmed?.[field]))return true;
+        L=merge(L,confirmed?.[field]);keep();
         return false;
       });
       GG.ok('sh:'+file); if(!again)try{localStorage.removeItem(LK+'-pend')}catch(_){}
@@ -297,7 +298,7 @@ function SHARED(file,field,LK,max,onChange,{readOnly=false,retain=null,encrypted
       onChange();
     }catch(e){GG.retry('sh:'+file,()=>sync())}
     busy=false; if(again){again=false;sync()} };
-  async function refresh(force=false){ if(!GG.on)return; try{const r=await GG.pull(file,force)||{}; const b=JSON.stringify(L); L=GG.merge(L,r[field]); keep(); if(JSON.stringify(L)!==b)onChange()}catch(e){} }
+  async function refresh(force=false){ if(!GG.on)return; try{const r=await GG.pull(file,force)||{}; const b=JSON.stringify(L); L=merge(L,r[field]); keep(); if(JSON.stringify(L)!==b)onChange()}catch(e){} }
   setTimeout(refresh,400); document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
   const DK2=LK+'-pend', mark=v=>{try{v?localStorage.setItem(DK2,'1'):localStorage.removeItem(DK2)}catch(e){}};
   const sync0=sync; sync=async function(){if(readOnly)return;mark(1);await sync0();};

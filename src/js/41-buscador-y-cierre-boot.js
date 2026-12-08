@@ -74,7 +74,9 @@
       const q=norm(clean(input.value));
       const matches=t=>norm(t).includes(q);
       const secs=[...document.querySelectorAll('main section[id]')].filter(visible).flatMap(s=>{
-        const name=title(s), sub=clean(s.querySelector(':scope>.sub')?.textContent);
+        const name=title(s);
+        if(s.id==='cuentas')return matches(name)?[{id:s.id,t:name}]:[];
+        const sub=clean(s.querySelector(':scope>.sub')?.textContent);
         if(!name||!matches(name+' '+sub+' '+(aliases[s.id]||'')))return [];
         return [{id:s.id,t:matches(name)?name:matches(sub)?name+' · '+sub:name}];
       });

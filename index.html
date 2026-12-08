@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8f9SiC2kE2ZLwaXlS/MFyqWtGNmnnC1waR1cmCEZ5O8=' 'sha256-THFaUB+eT9Ko4h+ePHjNKaED7hKRa2Hc8iuOagJy8vg='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8f9SiC2kE2ZLwaXlS/MFyqWtGNmnnC1waR1cmCEZ5O8=' 'sha256-m9IAdoYIQ4KxYFlbg9GCBRkfE3P6IqqXkQq5C6lhnbc='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -2053,6 +2053,15 @@
     .libro-entrada p{orphans:3;widows:3}
     .libro-entrada img{break-inside:avoid;max-height:80mm}
   }
+
+  .planes-form label,.planes-filtros label{display:block;color:var(--texto-suave);margin-bottom:4px}
+  .planes-filtros{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+  .planes-filtros[hidden],.planes-form [hidden]{display:none}
+  .cuenta-clave{display:flex;align-items:center;gap:8px}
+  .cuenta-clave input{min-width:0}
+  .cuenta-dato span{min-width:0;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+  .romance-entry small.bebe-propuso{border:1px solid var(--borde);border-radius:12px;padding:2px 8px;color:var(--acento)}
+  .romance-entry small.bebe-propuso[data-de="yo"]{color:var(--texto)}
 </style>
 </head>
 <body class="locked">
@@ -3004,6 +3013,18 @@ const temaMotor=(()=>{
     <div id="liBox"></div>
   </section>
 
+  <section id="cuentas">
+    <h2>Nuestras cuentas</h2>
+    <div class="sub">usuarios y contraseñas de las suscripciones que compartimos</div>
+    <div id="cuentasBox"></div>
+  </section>
+
+  <section id="bebes">
+    <h2>Nombres para bebé</h2>
+    <div class="sub">propongan nombres y marquen sus favoritos</div>
+    <div id="bebesBox"></div>
+  </section>
+
   <!-- BINGO DE CITAS -->
   <section id="bingo">
     <h2>Bingo de citas</h2>
@@ -3122,6 +3143,8 @@ Object.assign(ICO,{
   send:'<path d="m3 4 18 8-18 8 4-8-4-8Zm4 8h14"/>',
   share:'<path d="M12 15V3m-4 4 4-4 4 4M5 12v8h14v-8"/>',
   lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
+  ojo:'<path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/>',
+  ojoOff:'<path d="m3 3 18 18M10 6.2c.6-.1 1.3-.2 2-.2 6.4 0 10 6 10 6a16 16 0 0 1-3 3.5M6 7.9A16 16 0 0 0 2 12s3.6 6 10 6c1.4 0 2.7-.3 3.9-.8"/>',
   clip:'<path d="m20 11.5-8.2 8.2a5 5 0 0 1-7.1-7.1l8.6-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9"/>',
   mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
   stop:'<rect x="7" y="7" width="10" height="10" rx="2"/>',
@@ -3578,7 +3601,8 @@ const JUEGOS=(()=>{
 const AV=C.avisos||{};
 const AV_ROMANTICOS=[
   ['juntos','Carta para abrir juntos'],['promesa','Nuestras promesas'],
-  ['pense','Pensé en ti hoy'],['profunda','Pregunta profunda de la semana']
+  ['pense','Pensé en ti hoy'],['profunda','Pregunta profunda de la semana'],
+  ['cuentas','Nuestras cuentas'],['bebes','Nombres para bebé']
 ];
 const AV_TITULOS_ROMANTICOS=Object.fromEntries(AV_ROMANTICOS);
 const AV_TIPOS=window.AV_TIPOS=[['cancion','Sube una canción'],['chat','Te escribe en el chat'],['vale','Canjea un vale'],['nota','Te deja una notita en el buzón'],['ruleta','Gira la ruleta de citas'],['abrela','Abre una carta «Ábrela cuando…»'],
@@ -3589,7 +3613,7 @@ const AV_OFF_DEF=window.AV_OFF_DEF={};
 const avOn=t=>{const off=Object.assign({},AV_OFF_DEF,(AV.off||{}));if(t==='nota'&&AV.notas===false)return false;return !off[t]};
 /* sección de cada tipo de aviso: si quien recibe no ve ninguna (C.ocultas: 'ella' = oculta para Ale, 'dos' = para los dos), no se le manda notificación */
 const AV_SEC=window.AV_SEC={juntos:['juntos'],promesa:['promesa'],pense:['pense'],profunda:['profunda'],cancion:['cancion'],chat:['chat'],nota:['buzon'],voz:['voz'],like:['buzon','voz'],extrano:['extrano'],pregunta:['pregunta'],animo:['animo'],diario:['diario'],
-  plan:['planes'],aprender:['aprender'],peli:['pelis'],vernos:['contador'],evento:['viene'],deseo:['deseos'],receta:['recetas'],reto:['reto'],insignia:['insignias'],probable:['probable'],botella:['botella'],
+  cuentas:['cuentas'],bebes:['bebes'],plan:['planes'],aprender:['aprender'],peli:['pelis'],vernos:['contador'],evento:['viene'],deseo:['deseos'],receta:['recetas'],reto:['reto'],insignia:['insignias'],probable:['probable'],botella:['botella'],
   debo:['debo'],dibujo:['pizarra'],fotoreto:['fotoreto'],sello:['sello'],fotocom:['momentos','albumes'],detalle:['detalles'],termo:['termo'],
   foto:['momentos','albumes','polaroid'],recuerdo:['momentos','albumes','diario','planes'],parajon:['vales','rasca','carta','cartames','abrela','razones','galleta','sorpresas','capsula'],
   zumbido:['buzon'],noches:['noches'],tregua:['tregua'],lista:['lista'],bingo:['bingo'],historia:['historia'],racha:['racha'],abrazo:['abrazo'],cartames:['cartames'],comida:['comida'],
@@ -3791,7 +3815,7 @@ const MXD=(()=>{let F=null;try{F=new Intl.DateTimeFormat('en-US',{timeZone:'Amer
 const DK=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const UID=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 /* lista compartida y cifrada en el gist (se combina por id) */
-function SHARED(file,field,LK,max,onChange,{readOnly=false,retain=null,encryptedCache=false}={}){
+function SHARED(file,field,LK,max,onChange,{readOnly=false,retain=null,encryptedCache=false,merge=GG.merge,verify=GG.contains}={}){
   readOnly=readOnly||PV_MODE;
   let L=datosLocales(LK);
   let lastCached=encryptedCache?JSON.stringify(L):null;
@@ -3827,7 +3851,7 @@ function SHARED(file,field,LK,max,onChange,{readOnly=false,retain=null,encrypted
       let remote=[], submitted=[];
       await GG.update(file,r=>{
         remote=(r||{})[field]||[];
-        L=GG.merge(L,remote);keep();
+        L=merge(L,remote);keep();
         if(afterAdd.size){
           const localIds=new Set(L.map(x=>x.id)), remoteIds=new Set(remote.map(x=>x.id));
           submitted=[...afterAdd.keys()];
@@ -3839,8 +3863,8 @@ function SHARED(file,field,LK,max,onChange,{readOnly=false,retain=null,encrypted
         }
         return {[field]:L};
       },(written,confirmed)=>{
-        if(GG.contains(written[field],confirmed?.[field]))return true;
-        L=GG.merge(L,confirmed?.[field]);keep();
+        if(verify(written[field],confirmed?.[field]))return true;
+        L=merge(L,confirmed?.[field]);keep();
         return false;
       });
       GG.ok('sh:'+file); if(!again)try{localStorage.removeItem(LK+'-pend')}catch(_){}
@@ -3853,7 +3877,7 @@ function SHARED(file,field,LK,max,onChange,{readOnly=false,retain=null,encrypted
       onChange();
     }catch(e){GG.retry('sh:'+file,()=>sync())}
     busy=false; if(again){again=false;sync()} };
-  async function refresh(force=false){ if(!GG.on)return; try{const r=await GG.pull(file,force)||{}; const b=JSON.stringify(L); L=GG.merge(L,r[field]); keep(); if(JSON.stringify(L)!==b)onChange()}catch(e){} }
+  async function refresh(force=false){ if(!GG.on)return; try{const r=await GG.pull(file,force)||{}; const b=JSON.stringify(L); L=merge(L,r[field]); keep(); if(JSON.stringify(L)!==b)onChange()}catch(e){} }
   setTimeout(refresh,400); document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
   const DK2=LK+'-pend', mark=v=>{try{v?localStorage.setItem(DK2,'1'):localStorage.removeItem(DK2)}catch(e){}};
   const sync0=sync; sync=async function(){if(readOnly)return;mark(1);await sync0();};
@@ -8277,7 +8301,7 @@ if(!PV_MODE&&VIEWER()==='yo'&&typeof window.AndroidApp?.setLocks==='function'){
     return;
   }
   /* solo las opciones de secciones que Ale sí ve */
-  const SEC={juntos:['juntos'],promesa:['promesa'],pense:['pense'],profunda:['profunda'],vernos:['contador'],cancion:['cancion'],chat:['chat'],nota:['buzon'],voz:['voz'],like:['buzon'],extrano:['extrano'],pregunta:['pregunta'],animo:['animo'],diario:['diario'],plan:['planes'],aprender:['aprender'],peli:['pelis'],evento:['viene'],deseo:['deseos'],receta:['recetas'],reto:['reto'],insignia:['insignias'],probable:['probable'],botella:['botella'],debo:['debo'],dibujo:['pizarra'],fotoreto:['fotoreto'],sello:['sello'],fotocom:['momentos','albumes'],detalle:['detalles'],termo:['termo'],foto:['momentos','albumes','polaroid'],recuerdo:['momentos','albumes','diario'],parajon:['vales','rasca','carta','cartames','abrela','razones','galleta','sorpresas','capsula'],zumbido:['buzon'],noches:['noches'],tregua:['tregua'],lista:['lista'],bingo:['bingo'],historia:['historia']};
+  const SEC={cuentas:AV_SEC.cuentas,bebes:AV_SEC.bebes,juntos:['juntos'],promesa:['promesa'],pense:['pense'],profunda:['profunda'],vernos:['contador'],cancion:['cancion'],chat:['chat'],nota:['buzon'],voz:['voz'],like:['buzon'],extrano:['extrano'],pregunta:['pregunta'],animo:['animo'],diario:['diario'],plan:['planes'],aprender:['aprender'],peli:['pelis'],evento:['viene'],deseo:['deseos'],receta:['recetas'],reto:['reto'],insignia:['insignias'],probable:['probable'],botella:['botella'],debo:['debo'],dibujo:['pizarra'],fotoreto:['fotoreto'],sello:['sello'],fotocom:['momentos','albumes'],detalle:['detalles'],termo:['termo'],foto:['momentos','albumes','polaroid'],recuerdo:['momentos','albumes','diario'],parajon:['vales','rasca','carta','cartames','abrela','razones','galleta','sorpresas','capsula'],zumbido:['buzon'],noches:['noches'],tregua:['tregua'],lista:['lista'],bingo:['bingo'],historia:['historia']};
   const O=(C.ocultas&&typeof C.ocultas==='object')?C.ocultas:{};
   const ve=id=>{const e=document.getElementById(id);return !!e&&!e.hidden&&O[id]!=='ella'&&O[id]!=='dos'};
   const visible=k=>!SEC[k]||SEC[k].some(ve);
@@ -8947,7 +8971,7 @@ const pendingSince=new Map();
     ['nosotros','💑','Nosotros',['detalles','cancion','momentos','albumes','polaroid','historia','diario','libro','luna','cielo','constelacion','arbol','sorpresas','capsula']],
     ['cartas','💌','Cartas',['carta','cartames','juntos','abrela','buzon','voz','chat','botella','pizarra','escribir','razones','galleta','medidor','abrazo','tregua']],
     ['juegos','🎮','Juegos',['probable','fotoreto','elige','debo','rasca','vales','memorama','rompecabezas','adivina','ruleta','comida']],
-    ['planes','📝','Planes',['planes','calendario','viene','promesa','lista','bingo','aprender','pelis','recetas','reto','deseos']],
+    ['planes','📝','Planes',['planes','calendario','viene','promesa','lista','bingo','aprender','pelis','recetas','reto','deseos','cuentas','bebes']],
     ['avisos','🔔','Avisos',['misavisos']]];
   const nav=document.querySelector('nav'); nav.innerHTML=''; nav.classList.add('tabbar');
   TABS.forEach(([k,,,ids])=>ids.forEach(id=>{const s=document.getElementById(id);if(s)s.dataset.tab=k}));
@@ -8962,7 +8986,7 @@ const pendingSince=new Map();
     nosotros:[['rec','Recuerdos',['momentos','albumes','polaroid','historia','diario','libro']],['det','Detalles',['detalles','cancion']],['esp','Especiales',['luna','cielo','constelacion','arbol','sorpresas','capsula']]],
     cartas:[['leer','Leer',['carta','cartames','juntos','abrela','escribir','razones','galleta','medidor']],['escr','Escribir',['botella','pizarra']],['msj','Mensajes',['buzon','voz','tregua','abrazo']],['chat','Chat',['chat']]],
     juegos:[['dia','Diarios',['probable','fotoreto','elige']],['jugar','Jugar',['memorama','rompecabezas','adivina','ruleta','comida']],['prem','Premios',['rasca','vales','debo']]],
-    planes:[['pl','Planes',['planes','calendario','viene','promesa','lista','bingo']],['ideas','Ideas',['aprender','pelis','recetas','reto','deseos']]]};
+    planes:[['pl','Planes',['planes','calendario','viene','promesa','lista','bingo']],['ideas','Ideas',['aprender','pelis','recetas','reto','deseos']],['compartido','Compartido',['cuentas','bebes']]]};
   Object.entries(GRP).forEach(([t,gs])=>{const def=gs.find(g=>!g[2])||gs[0];document.querySelectorAll('main section').forEach(s=>{if(s.dataset.tab!==t)return;const g=gs.find(g=>g[2]&&g[2].includes(s.id));s.dataset.grp=(g||def)[0]})});
   const curG={}; try{Object.assign(curG,JSON.parse(sessionStorage.getItem('grp')||'{}'))}catch(e){}
   const saveG=()=>{if(PV_MODE)return;try{sessionStorage.setItem('grp',JSON.stringify(curG))}catch(e){}};
@@ -12276,6 +12300,319 @@ function faseLunar(now=Date.now()){
   window.addEventListener('viewerchange',render);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
 })();
+/* Avisos de las listas de Planes, con una pausa por tipo y remitente. */
+function avisoPlanCompartido(tipo,me,texto,pausa){
+  const destino=me==='yo'?'ella':'yo';
+  if(PV_MODE||VIEWER()!==me||!AV_VE(tipo,destino))return;
+  const key='av-plan:'+tipo+':'+me, now=Date.now();
+  if(now-Number(LS.get(key)||0)<pausa)return;
+  if(LS.set(key,String(now)))avisar(texto,tipo,destino);
+}
+
+function campoPlan(id,label,max,type='text'){
+  const input=h('input',{id,type,class:'pq-in',maxlength:max,autocomplete:'off',spellcheck:'false',required:true});
+  return {input,label:h('label',{for:id},label)};
+}
+
+(function(){
+  const sec=document.getElementById('cuentas'), box=document.getElementById('cuentasBox');
+  /* un borrado siempre gana: una edición atrasada no puede revivir una contraseña borrada */
+  const borradoGana=(local,remote=[])=>{
+    const borrados=new Set([...local,...(remote||[])].filter(x=>x?.x).map(x=>x.id));
+    return GG.merge(local,remote).map(x=>borrados.has(x.id)&&!x.x?{...x,x:1,s:'',us:'',pw:'',n:''}:x);
+  };
+  const S=SHARED('cuentas.bin','c','cuentas-cache',1000,render,{readOnly:PV_MODE,encryptedCache:true,merge:borradoGana});
+  const list=h('div',{class:'romance-list'});
+  const service=campoPlan('cuenta-servicio','Servicio',60);
+  const user=campoPlan('cuenta-usuario','Usuario o correo',120);
+  const password=campoPlan('cuenta-clave','Contraseña',200,'password');
+  const note=h('textarea',{id:'cuenta-nota',class:'pq-in',rows:2,maxlength:300,autocomplete:'off',spellcheck:'false'});
+  const submit=h('button',{type:'submit',class:'btn small'},'Agregar cuenta');
+  const cancel=romance.boton('Cancelar',stopEdit,true);
+  cancel.hidden=true;
+  const mask='••••••';
+  let editing='', hideCard=null, cardTimer=0, formTimer=0;
+  const eye=romance.boton('',()=>showInput(password.input.type==='password'),true);
+  const form=h('form',{class:'card romance-form planes-form',autocomplete:'off',onsubmit:save},
+    h('div',null,service.label,service.input),
+    h('div',null,user.label,user.input),
+    h('div',null,password.label,h('div',{class:'cuenta-clave'},password.input,eye)),
+    h('div',null,h('label',{for:'cuenta-nota'},'Nota (opcional)'),note),
+    h('div',{class:'romance-actions'},submit,cancel));
+  const find=id=>S.all().find(x=>x.id===id&&!x.x);
+  const editable=()=>romance.editable('cuentas')&&sectionActive(sec);
+  const visible=()=>sectionActive(sec)&&!document.hidden&&!document.body.classList.contains('locked');
+
+  function showInput(show){
+    clearTimeout(formTimer);
+    password.input.type=show?'text':'password';
+    buttonIcon(eye,show?'ojoOff':'ojo',show?'Ocultar contraseña':'Mostrar contraseña');
+    eye.setAttribute('aria-pressed',String(show));
+    if(show)formTimer=setTimeout(()=>showInput(false),30e3);
+  }
+
+  function conceal(){
+    clearTimeout(cardTimer);
+    hideCard?.();
+    hideCard=null;
+    showInput(false);
+  }
+
+  function stopEdit(){
+    editing='';
+    form.reset();
+    showInput(false);
+    submit.textContent='Agregar cuenta';
+    cancel.hidden=true;
+    password.input.required=true;password.input.placeholder='';
+  }
+
+  function notice(me){
+    avisoPlanCompartido('cuentas',me,'🔑 '+romance.nombre(me)+' actualizó «Nuestras cuentas»',10*60e3);
+  }
+
+  function save(e){
+    e.preventDefault();
+    if(!editable())return;
+    const s=service.input.value.trim(), us=user.input.value.trim(), n=note.value.trim();
+    const pw=password.input.value||(editing?find(editing)?.pw:'')||'';
+    if(!s||!us||!pw)return;
+    const de=VIEWER(), record={de,s,us,pw,n}, id=editing;
+    stopEdit();
+    if(id){
+      const item=find(id);
+      if(!item)return;
+      Object.assign(item,record,{u:Math.max(Date.now(),item.u+1)});
+      S.save();
+    }else S.add(romance.registro(record));
+    notice(de);
+  }
+
+  async function copy(text,element,reveal=()=>{}){
+    if(PV_MODE||!visible())return;
+    try{
+      await navigator.clipboard.writeText(text);
+      appToast('Copiado');
+    }catch(e){
+      if(!element.isConnected||!visible())return;
+      reveal();
+      const range=document.createRange(), selection=window.getSelection();
+      range.selectNodeContents(element);
+      selection.removeAllRanges();
+      selection.addRange(range);
+      appToast('Texto seleccionado. Puedes copiarlo.');
+    }
+  }
+
+  function card(x){
+    const username=h('span',null,x.us), secret=h('span',null,mask);
+    const toggle=romance.boton('Mostrar',()=>{
+      if(toggle.getAttribute('aria-pressed')==='true'){conceal();return}
+      reveal();
+    },true);
+    toggle.setAttribute('aria-pressed','false');
+    toggle.setAttribute('aria-label','Mostrar contraseña');
+    function reveal(){
+      if(!visible())return;
+      conceal();
+      secret.textContent=x.pw;
+      toggle.textContent='Ocultar';
+      toggle.setAttribute('aria-pressed','true');
+      toggle.setAttribute('aria-label','Ocultar contraseña');
+      hideCard=()=>{
+        const selection=window.getSelection();
+        if(selection?.containsNode(secret,true))selection.removeAllRanges();
+        secret.textContent=mask;
+        toggle.textContent='Mostrar';
+        toggle.setAttribute('aria-pressed','false');
+        toggle.setAttribute('aria-label','Mostrar contraseña');
+      };
+      cardTimer=setTimeout(conceal,30e3);
+    }
+    const row=h('article',{class:'card romance-entry'},
+      h('h3',null,x.s),
+      h('small',null,'Usuario o correo'),
+      h('div',{class:'romance-actions cuenta-dato'},username,
+        PV_MODE?null:romance.boton('Copiar',()=>copy(x.us,username),true)),
+      h('small',null,'Contraseña'),
+      h('div',{class:'romance-actions cuenta-dato'},secret,toggle,
+        PV_MODE?null:romance.boton('Copiar',()=>copy(x.pw,secret,reveal),true)),
+      x.n&&h('p',{class:'romance-text'},x.n),
+      h('small',null,(x.u>x.a?'Editó ':'Agregó ')+romance.nombre(x.de)));
+    if(!PV_MODE&&GG.on){
+      const edit=romance.boton('Editar',()=>{
+        if(!editable())return;
+        conceal();
+        editing=x.id;
+        service.input.value=x.s;user.input.value=x.us;password.input.value='';note.value=x.n||'';
+        password.input.required=false;password.input.placeholder='Déjala vacía para no cambiarla';
+        submit.textContent='Guardar cambios';cancel.hidden=false;
+        service.input.focus();
+      },true);
+      const del=romance.boton('Borrar',()=>confirmAction(del,'Borrar para los dos',()=>{
+        if(!editable())return;
+        const item=find(x.id);
+        if(!item)return;
+        const me=VIEWER();
+        Object.assign(item,{x:1,u:Math.max(Date.now(),item.u+1),pw:'',us:'',s:'',n:''});
+        S.save();
+        notice(me);
+      }),true);
+      row.append(h('div',{class:'romance-actions'},edit,del));
+    }
+    return row;
+  }
+
+  function render(){
+    clearTimeout(cardTimer);
+    hideCard?.();
+    hideCard=null;
+    if(editing&&!find(editing))stopEdit();
+    const rows=S.all().filter(x=>!x.x).sort((a,b)=>a.s.localeCompare(b.s,'es-MX',{sensitivity:'base'}));
+    list.replaceChildren(...(rows.length?rows.map(card):[romance.vacio('Aquí quedarán sus cuentas compartidas.')]));
+  }
+
+  if(!PV_MODE){
+    submit.disabled=!GG.on;
+    box.append(form);
+    if(!GG.on)box.append(romance.vacio('Activa el guardado compartido para agregar cuentas.'));
+  }
+  box.append(list);
+  showInput(false);
+  romanceOnEntry(sec,S);
+  /* al salir no queda ninguna contraseña escrita en el formulario */
+  const limpiar=()=>{conceal();password.input.value=''};
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)limpiar()});
+  window.addEventListener('pagehide',limpiar);
+  new MutationObserver(()=>{
+    if(!visible())conceal();
+    if(document.body.classList.contains('locked')){stopEdit();password.input.value=''}
+  }).observe(document.body,{attributes:true,attributeFilter:['class']});
+  new MutationObserver(()=>{if(!sectionActive(sec))limpiar()})
+    .observe(sec,{attributes:true,attributeFilter:['class','hidden']});
+  window.addEventListener('viewerchange',()=>{
+    sec.classList.toggle('oculta',!romance.visible(sec.id));
+    stopEdit();
+    render();
+  });
+  render();
+})();
+
+(function(){
+  const sec=document.getElementById('bebes'), box=document.getElementById('bebesBox');
+  const people=['yo','ella'];
+  const genders={nina:'Niña',nino:'Niño',ambos:'Cualquiera'};
+  const normalize=name=>name.normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('es-MX').trim().replace(/\s+/g,' ');
+  const likedBy=(item,person)=>item.l?.[person]===1;
+  // Las dos personas pueden marcar el mismo nombre antes de recibir el voto de la otra.
+  function merge(local,remote=[]){
+    const previous=new Map(local.map(x=>[x.id,x]));
+    const incoming=new Map((remote||[]).map(x=>[x.id,x]));
+    return GG.merge(local,remote).map(item=>{
+      const a=previous.get(item.id), b=incoming.get(item.id);
+      if(!a||!b||a===b)return item;
+      const l={};
+      for(const person of people)if(likedBy(a,person)||likedBy(b,person))l[person]=1;
+      const merged={...item,l};
+      if(a.x||b.x)merged.x=1;
+      return merged;
+    });
+  }
+  const verify=(written,remote)=>GG.contains(written,remote,(item,found)=>
+    (!item.x||found.x)&&(found.x||people.every(person=>!likedBy(item,person)||likedBy(found,person))));
+  const S=SHARED('bebes.bin','b','bebes-cache',2000,render,{readOnly:PV_MODE,merge,verify});
+  const list=h('div',{class:'romance-list'}), status=h('small',{role:'status'});
+  const name=campoPlan('bebe-nombre','Nombre',40);
+  const select=(id,opts)=>h('select',{id,class:'pq-in',autocomplete:'off',spellcheck:'false'},
+    opts.map(([value,label])=>h('option',{value},label)));
+  const gender=select('bebe-genero',['ambos','nina','nino'].map(value=>[value,genders[value]]));
+  const ownerFilter=select('bebe-propuestas',[['','Todos'],...people.map(w=>[w,'Los de '+romance.nombre(w)])]);
+  const genderFilter=select('bebe-filtro',[['','Todos'],...Object.entries(genders)]);
+  const controls=h('div',{class:'card planes-filtros'},
+    h('div',null,h('label',{for:ownerFilter.id},'Propuestas'),ownerFilter),
+    h('div',null,h('label',{for:genderFilter.id},'Filtrar por'),genderFilter));
+  const rows=()=>S.all().filter(x=>!x.x);
+  const find=id=>rows().find(x=>x.id===id);
+  const editable=()=>romance.editable('bebes')&&sectionActive(sec);
+  const hasName=(items,nm)=>items.some(x=>!x.x&&normalize(x.nm)===normalize(nm));
+  const form=h('form',{class:'card romance-form planes-form',autocomplete:'off',onsubmit:e=>{
+    e.preventDefault();
+    if(!editable())return;
+    const nm=name.input.value.trim(), g=gender.value, de=VIEWER();
+    if(!normalize(nm))return;
+    if(hasName(rows(),nm)){
+      status.textContent='Ese nombre ya está en la lista.';
+      return;
+    }
+    status.textContent='';
+    S.add(romance.registro({de,nm,g,l:{}}),remote=>{
+      if(!hasName(remote,nm))avisoPlanCompartido('bebes',de,'👶 '+romance.nombre(de)+' propuso un nombre: '+nm,2*60e3);
+    });
+    e.currentTarget.reset();
+  }},h('div',null,name.label,name.input),
+  h('div',null,h('label',{for:gender.id},'Para'),gender),
+  h('div',{class:'romance-actions'},h('button',{type:'submit',class:'btn small',disabled:!GG.on},'Agregar'),status));
+
+  function update(id,change){
+    if(!editable())return;
+    const item=find(id);
+    if(!item||!change(item))return;
+    item.u=Math.max(Date.now(),item.u+1);
+    S.save();
+  }
+
+  function card(x){
+    const me=VIEWER(), liked=likedBy(x,me), both=people.every(person=>likedBy(x,person));
+    const vote=romance.boton(liked?'♥ Me gusta':'♡ Me gusta',()=>update(x.id,item=>{
+      if(likedBy(item,VIEWER()))return false;
+      item.l={...item.l,[VIEWER()]:1};
+      return true;
+    }),true);
+    vote.disabled=PV_MODE||liked||!GG.on;
+    vote.setAttribute('aria-pressed',String(liked));
+    const actions=h('div',{class:'romance-actions'},vote);
+    if(!PV_MODE&&GG.on&&x.de===me){
+      const del=romance.boton('Borrar',()=>confirmAction(del,'Borrar para los dos',()=>update(x.id,item=>{
+        if(item.de!==VIEWER())return false;
+        item.x=1;
+        return true;
+      })),true);
+      actions.append(del);
+    }
+    const likes=people.filter(person=>likedBy(x,person)).map(romance.nombre);
+    return h('article',{class:'card romance-entry'},h('h3',null,x.nm),
+      h('div',{class:'romance-actions'},h('small',{class:'bebe-propuso', 'data-de':x.de},'Propuso '+romance.nombre(x.de)),
+        h('small',null,genders[x.g])),
+      both?h('small',null,'💞 A los dos'):likes.length?h('small',null,'Le gusta a '+likes[0]):null,
+      actions);
+  }
+
+  function render(){
+    const owner=ownerFilter.value, filter=genderFilter.value;
+    const items=rows();
+    const shown=items.filter(x=>(!owner||x.de===owner)&&(!filter||x.g===filter||(filter!=='ambos'&&x.g==='ambos')))
+      .sort((a,b)=>a.nm.localeCompare(b.nm,'es-MX',{sensitivity:'base'}));
+    controls.hidden=!items.length;
+    list.replaceChildren(...(shown.length?shown.map(card):[romance.vacio(items.length?'No hay nombres con estos filtros.':'Aquí quedarán los nombres que propongan.')]));
+  }
+
+  name.input.addEventListener('input',()=>{status.textContent=''});
+  ownerFilter.addEventListener('change',render);
+  genderFilter.addEventListener('change',render);
+  if(!PV_MODE){
+    box.append(form);
+    if(!GG.on)box.append(romance.vacio('Activa el guardado compartido para proponer nombres.'));
+  }
+  box.append(controls,list);
+  romanceOnEntry(sec,S);
+  window.addEventListener('viewerchange',()=>{
+    sec.classList.toggle('oculta',!romance.visible(sec.id));
+    form.reset();
+    status.textContent='';
+    render();
+  });
+  render();
+})();
 /* Libro del año: usa los datos y las imágenes que ya están disponibles en la página. */
 (function(){
   const box=document.getElementById('libroBox');
@@ -12469,7 +12806,9 @@ function faseLunar(now=Date.now()){
       const q=norm(clean(input.value));
       const matches=t=>norm(t).includes(q);
       const secs=[...document.querySelectorAll('main section[id]')].filter(visible).flatMap(s=>{
-        const name=title(s), sub=clean(s.querySelector(':scope>.sub')?.textContent);
+        const name=title(s);
+        if(s.id==='cuentas')return matches(name)?[{id:s.id,t:name}]:[];
+        const sub=clean(s.querySelector(':scope>.sub')?.textContent);
         if(!name||!matches(name+' '+sub+' '+(aliases[s.id]||'')))return [];
         return [{id:s.id,t:matches(name)?name:matches(sub)?name+' · '+sub:name}];
       });
@@ -12640,7 +12979,7 @@ const getKey=()=>KEYP||(KEYP=crypto.subtle.importKey('raw',b64uDec(KEY_B64),{nam
 async function decBuf(buf){const u=new Uint8Array(buf);return crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},await getKey(),u.slice(12))}
 async function encBuf(bytes){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await getKey(),bytes));const o=new Uint8Array(12+ct.length);o.set(iv);o.set(ct,12);return o}
 const contenidoCache='nl-contenido-cifrado-v1', contenidoPath='data.bin';
-const cachePrivada=k=>['parajon-cache','notas-cache','voz-cache','juntos-cache','promesas-cache','pense-cache','profunda-cache','ale-aperturas','ale-arranque-ms'].includes(k)||/^chat-cache-\d{4}-\d{2}$/.test(k);
+const cachePrivada=k=>['parajon-cache','notas-cache','voz-cache','juntos-cache','promesas-cache','pense-cache','profunda-cache','cuentas-cache','ale-aperturas','ale-arranque-ms'].includes(k)||/^chat-cache-\d{4}-\d{2}$/.test(k);
 const cachesMigradas=new Map();
 let cacheCerrada=false, escrituraContenido;
 const cacheVigente=()=>!PV_MODE&&!cacheCerrada&&LS.get('app-key')===KEY_B64;

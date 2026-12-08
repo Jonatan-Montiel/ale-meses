@@ -55,3 +55,12 @@
     .libro-entrada p{orphans:3;widows:3}
     .libro-entrada img{break-inside:avoid;max-height:80mm}
   }
+
+  .planes-form label,.planes-filtros label{display:block;color:var(--texto-suave);margin-bottom:4px}
+  .planes-filtros{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+  .planes-filtros[hidden],.planes-form [hidden]{display:none}
+  .cuenta-clave{display:flex;align-items:center;gap:8px}
+  .cuenta-clave input{min-width:0}
+  .cuenta-dato span{min-width:0;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+  .romance-entry small.bebe-propuso{border:1px solid var(--borde);border-radius:12px;padding:2px 8px;color:var(--acento)}
+  .romance-entry small.bebe-propuso[data-de="yo"]{color:var(--texto)}

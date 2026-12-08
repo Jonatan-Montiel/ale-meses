@@ -27,8 +27,10 @@ const scenarios = [
 const tabs = ['inicio', 'nosotros', 'cartas', 'juegos', 'planes'];
 const romanticSections = {
   juntos: 'cartas', luna: 'nosotros', promesa: 'planes',
-  pense: 'inicio', libro: 'nosotros', profunda: 'inicio',
+  pense: 'inicio', libro: 'nosotros', profunda: 'inicio', cuentas: 'planes', bebes: 'planes',
 };
+const testService = 'Servicio de prueba';
+const testPassword = 'clave-inventada-123';
 const timeZone = 'America/Mexico_City';
 const today = new Intl.DateTimeFormat('sv-SE', {
   timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
@@ -149,6 +151,110 @@ async function encryptFixture(key, data) {
     { name: 'AES-GCM', iv }, cipher, Buffer.from(JSON.stringify(data)),
   );
   return Buffer.concat([iv, Buffer.from(encrypted)]).toString('base64');
+}
+
+async function checkSharedPlans(page, key, gist) {
+  const notices = [];
+  const onRequest = request => {
+    if (request.method() === 'POST' && new URL(request.url()).hostname === 'ntfy.sh') {
+      notices.push(request.fetchPostData());
+    }
+  };
+  const patch = file => page.waitForResponse(async response => response.request().method() === 'PATCH'
+    && response.url().endsWith('/gists/gmain') && response.ok()
+    && Object.hasOwn(JSON.parse(await response.request().fetchPostData()).files, file));
+  const decodeNotice = async body => {
+    const { message } = JSON.parse(body);
+    return message?.startsWith('nl1:') ? JSON.parse(await decrypt(key, message.slice(4))) : null;
+  };
+  const notice = id => page.waitForResponse(async response =>
+    response.url() === 'https://ntfy.sh/' && response.request().method() === 'POST'
+    && (await decodeNotice(await response.request().fetchPostData()))?.ir === id);
+  const submit = id => page.$eval(`#${id} form`, form => form.requestSubmit());
+  page.on('request', onRequest);
+  try {
+    await page.evaluate(() => window.GOTO('cuentas'));
+    await page.type('#cuenta-servicio', testService);
+    await page.type('#cuenta-usuario', 'persona@ejemplo.invalid');
+    await page.type('#cuenta-clave', testPassword);
+    const accountSaved = patch('cuentas.bin');
+    const accountNotice = notice('cuentas');
+    await submit('cuentas');
+    await Promise.all([accountSaved, accountNotice]);
+    const { c: accounts } = JSON.parse(await decrypt(key, gist.get('cuentas.bin')));
+    assert.equal(accounts.length, 1);
+    assert.equal(accounts[0].s, testService);
+    assert.equal(accounts[0].pw, testPassword);
+    assert.equal(accounts[0].de, 'yo');
+    await page.waitForFunction(() => localStorage.getItem('cuentas-cache')?.startsWith('nl1:')
+      && !localStorage.getItem('cuentas-cache-pend'));
+    const { text, cached, plain } = await page.evaluate(secret => ({
+      text: document.querySelector('#cuentas').innerText,
+      cached: localStorage.getItem('cuentas-cache'),
+      plain: [localStorage, sessionStorage].some(store => JSON.stringify(store).includes(secret)),
+    }), testPassword);
+    assert.ok(text.includes('••••••') && !text.includes(testPassword));
+    assert.equal(plain, false);
+    assert.equal(JSON.parse(await decrypt(key, cached.slice(4)))[0].pw, testPassword);
+    await page.$eval('#cuentas article button[aria-pressed]', button => button.click());
+    assert.ok((await page.$eval('#cuentas', section => section.innerText)).includes(testPassword));
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', {configurable: true, value: true});
+      document.dispatchEvent(new Event('visibilitychange'));
+      delete document.hidden;
+    });
+    assert.ok(!(await page.$eval('#cuentas', section => section.innerText)).includes(testPassword));
+    const search = await page.evaluate(queries => {
+      window.IDX_OPEN();
+      const input = document.querySelector('.idx-p input');
+      const results = queries.map(query => {
+        input.value = query;
+        input.dispatchEvent(new Event('input'));
+        return document.querySelector('.idx-l').innerText;
+      });
+      input.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
+      return results;
+    }, [testService, testPassword, 'Nuestras cuentas']);
+    assert.match(search[0], /No encontré/);
+    assert.match(search[1], /No encontré/);
+    assert.match(search[2], /Nuestras cuentas/i);
+
+    await page.evaluate(() => window.GOTO('bebes'));
+    const babyNotice = notice('bebes');
+    for (const [name, gender] of [['Álex', 'ambos'], ['Lía', 'nina']]) {
+      await page.type('#bebe-nombre', name);
+      await page.select('#bebe-genero', gender);
+      const nameSaved = patch('bebes.bin');
+      await submit('bebes');
+      await nameSaved;
+    }
+    await page.type('#bebe-nombre', 'alex');
+    await submit('bebes');
+    assert.match(await page.$eval('#bebes [role="status"]', status => status.textContent), /ya está en la lista/);
+    const likeSaved = patch('bebes.bin');
+    await page.$eval('#bebes article button[aria-pressed="false"]', button => button.click());
+    await Promise.all([likeSaved, babyNotice]);
+    const { b: names } = JSON.parse(await decrypt(key, gist.get('bebes.bin')));
+    assert.deepEqual(names.map(name => [name.nm, name.g, name.de]), [['Álex', 'ambos', 'yo'], ['Lía', 'nina', 'yo']]);
+    assert.deepEqual(names[0].l, {yo: 1});
+
+    const bodies = await Promise.all(notices);
+    const sent = [];
+    for (const body of bodies) {
+      const decoded = await decodeNotice(body);
+      if (['cuentas', 'bebes'].includes(decoded?.ir)) sent.push(decoded);
+      for (const payload of [body, JSON.stringify(decoded)]) {
+        assert.ok(!payload.includes(testPassword));
+        assert.ok(!payload.includes(testService));
+        assert.ok(!payload.includes('persona@ejemplo.invalid'));
+      }
+    }
+    assert.deepEqual(sent.map(notice => notice.m), [
+      '🔑 Jon actualizó «Nuestras cuentas»', '👶 Jon propuso un nombre: Álex',
+    ]);
+  } finally {
+    page.off('request', onRequest);
+  }
 }
 
 async function checkLetterImport(page, key, gist, initial) {
@@ -326,6 +432,15 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs) {
     await page.setBypassServiceWorker(true);
     await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
     const { gists, repo: githubRepo } = await installMocks(page, origin, scenario.preview, errors);
+    if (scenario.preview) {
+      const a = Date.now(), gist = gists.get('gmain');
+      gist.set('cuentas.bin', await encryptFixture(key, { c: [{
+        id: 'cuenta-previa', a, u: a, de: 'yo', s: testService, us: 'persona@ejemplo.invalid', pw: testPassword,
+      }] }));
+      gist.set('bebes.bin', await encryptFixture(key, { b: [{
+        id: 'nombre-previa', a, u: a, de: 'yo', nm: 'Álex', g: 'ambos', l: { yo: 1, ella: 1 },
+      }] }));
+    }
     let originalLetters;
     if (scenario.name === 'editar') {
       const a = Date.now() - 10000;
@@ -346,6 +461,10 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs) {
     await page.evaluateOnNewDocument(({ theme, identifyJon, name }, event) => {
       localStorage.setItem('tema', theme);
       if (identifyJon) localStorage.setItem('yo-soy', 'yo');
+      if (name === 'jon') {
+        const a = Date.now();
+        localStorage.setItem('versiones-cache', JSON.stringify([{id: 'ella', a, u: a, v: '26'}]));
+      }
       if (name === 'ale' || name === 'previa') {
         localStorage.setItem('eventos-cache', JSON.stringify([event]));
       }
@@ -425,6 +544,11 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs) {
       }));
     }, Object.keys(romanticSections));
     assert.deepEqual(sections, romanticSections);
+    if (scenario.name === 'jon') {
+      step = 'cuentas cifradas y nombres compartidos';
+      await checkSharedPlans(page, key, gists.get('gmain'));
+      step = 'secciones nuevas de pareja';
+    }
     if (scenario.name === 'ale' || scenario.name === 'jon') {
       const synced = page.waitForResponse(response => response.request().method() === 'PATCH'
         && response.url().endsWith('/gists/gmain') && response.ok() && gists.get('gmain').has('pense.bin'));
@@ -695,6 +819,18 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs) {
     if (scenario.viewer === 'ella') assert.equal(await page.$('#ed-importar-listas'), null);
     if (scenario.preview) {
       step = 'hojas de solo lectura en vista previa';
+      await page.evaluate(() => window.GOTO('cuentas'));
+      await page.waitForSelector('#cuentas article', {visible: true});
+      const account = await page.$eval('#cuentas article', article => article.innerText);
+      assert.ok(account.includes(testService) && account.includes('••••••') && !account.includes(testPassword));
+      await page.evaluate(() => window.GOTO('bebes'));
+      const vote = await page.waitForSelector('#bebes article button[aria-pressed]', {visible: true});
+      assert.ok(await vote.evaluate(button => button.disabled));
+      await vote.evaluate(button => button.click());
+      assert.match(await page.$eval('#bebes article', article => article.innerText), /A los dos/);
+      assert.equal(await page.$('#cuentas form, #bebes form'), null);
+      assert.deepEqual(await page.evaluate(() => Object.keys(localStorage)
+        .filter(key => /^(cuentas|bebes)-cache|^gg-pend:(cuentas|bebes)\.bin/.test(key))), []);
       assert.equal(await page.$('.pj-import, button::-p-text(Importar cartas)'), null);
       assert.equal(await page.$('.ver-estado, #estado-app, #recuerdo-hoja, .ed-save, .ed-publish'), null);
       assert.equal(await page.$('.th-sheet label::-p-text(Recuerdos de hace un año)'), null);
