@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8f9SiC2kE2ZLwaXlS/MFyqWtGNmnnC1waR1cmCEZ5O8=' 'sha256-kKDrrBgR2m72l/m38uvbej1+faB1TA2Y/SKzWr1skhQ='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8f9SiC2kE2ZLwaXlS/MFyqWtGNmnnC1waR1cmCEZ5O8=' 'sha256-ekSvIhSLDTs3WCt7SMop5QuNONc+e+L1ernVSDhF7Q0='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -2094,13 +2094,16 @@
   .cuenta-lista,.bebe-lista{padding:4px 0;max-height:min(62vh,520px);overflow-y:auto;overscroll-behavior:contain}
   .cuenta-fila,.bebe-fila{border-bottom:1px solid var(--borde)}
   .cuenta-fila:last-child,.bebe-fila:last-child{border-bottom:0}
-  .cuenta-fila summary{display:flex;align-items:baseline;gap:10px;padding:12px 16px;cursor:pointer;list-style:none}
-  .cuenta-fila summary::-webkit-details-marker{display:none}
-  .cuenta-fila summary::after{content:'›';color:var(--texto-suave);transition:transform .2s}
-  .cuenta-fila[open] summary::after{transform:rotate(90deg)}
+  button.cuenta-fila{display:flex;align-items:baseline;gap:10px;width:100%;padding:12px 16px;border:0;border-bottom:1px solid var(--borde);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+  button.cuenta-fila:last-child{border-bottom:0}
+  button.cuenta-fila::after{content:'›';color:var(--texto-suave)}
+  button.cuenta-fila:focus-visible{outline:2px solid var(--acento);outline-offset:-2px}
   .cuenta-s{font-weight:700}
+  .cuenta-valor{display:block;font-weight:600;overflow-wrap:anywhere;user-select:text}
+  #cuenta-ver .cuenta-dato{margin-top:-4px}
+  .cuenta-borrar small{flex-basis:100%;text-align:center}
   .cuenta-us{flex:1;min-width:0;text-align:right;color:var(--texto-suave);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .cuenta-cuerpo{display:grid;gap:8px;padding:0 16px 14px;text-align:center}
+  .cuenta-cuerpo{display:grid;gap:8px;text-align:center}
   .cuenta-cuerpo small{color:var(--texto-suave)}
   .bebe-fila{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:5px 12px}
   .bebe-g{font-size:18px}
@@ -12647,7 +12650,29 @@ function ventanaGenerador(disponible,usar,copiar){
     }
   }
 
-  function card(x){
+  /* ventana con los datos de una cuenta: copiar, mostrar, editar y borrar */
+  const verCuenta=ventanaPlan('cuenta-ver','',()=>{
+    const id=viendo;
+    conceal();verBody.replaceChildren();viendo='';verU=0;
+    // regresa el foco a su fila, salvo que se haya abierto «Editar»
+    setTimeout(()=>{if(!cuenta.dlg.open&&!verCuenta.dlg.open)list.querySelector(`[data-id="${CSS.escape(id)}"]`)?.focus()},0);
+  });
+  const verBody=h('div',{class:'cuenta-cuerpo'});
+  verCuenta.dlg.append(verBody);
+  let viendo='', verU=0;
+
+  function abrirVer(id){
+    const x=find(id);
+    if(!x||!visible()||verCuenta.dlg.open||cuenta.dlg.open)return;
+    llenarVer(x);
+    verCuenta.dlg.showModal();
+    verBody.querySelector('button')?.focus();
+  }
+
+  function llenarVer(x){
+    conceal();
+    viendo=x.id;verU=x.u;
+    verCuenta.title.textContent=x.s;
     const username=h('span',null,x.us), secret=h('span',null,mask);
     const toggle=romance.boton('Mostrar',()=>{
       if(toggle.getAttribute('aria-pressed')==='true'){conceal();return}
@@ -12656,7 +12681,7 @@ function ventanaGenerador(disponible,usar,copiar){
     toggle.setAttribute('aria-pressed','false');
     toggle.setAttribute('aria-label','Mostrar contraseña');
     function reveal(){
-      if(!visible())return;
+      if(!visible()||!verCuenta.dlg.open)return;
       conceal();
       secret.textContent=x.pw;
       toggle.textContent='Ocultar';
@@ -12672,35 +12697,51 @@ function ventanaGenerador(disponible,usar,copiar){
       };
       cardTimer=setTimeout(conceal,30e3);
     }
-    const body=h('div',{class:'cuenta-cuerpo'},
-      h('small',null,'Usuario o correo'),
-      h('div',{class:'romance-actions cuenta-dato'},username,
-        PV_MODE?null:romance.boton('Copiar',()=>copy(x.us,username),true)),
-      h('small',null,'Contraseña'),
-      h('div',{class:'romance-actions cuenta-dato'},secret,toggle,
-        PV_MODE?null:romance.boton('Copiar',()=>copy(x.pw,secret,reveal),true)),
-      x.n&&h('p',{class:'romance-text'},x.n),
-      h('small',null,(x.u>x.a?'Editó ':'Agregó ')+romance.nombre(x.de)));
-    const row=h('details',{class:'cuenta-fila'},
-      h('summary',null,h('span',{class:'cuenta-s'},x.s),h('small',{class:'cuenta-us'},x.us)),body);
-    row.addEventListener('toggle',()=>{
-      if(!row.open){conceal();return}
-      list.querySelectorAll('details.cuenta-fila[open]').forEach(d=>{if(d!==row)d.open=false});
-    });
+    const abierta=()=>visible()&&verCuenta.dlg.open&&viendo===x.id;
+    const acciones=h('div',{class:'romance-actions planes-centro'});
     if(!PV_MODE&&GG.on){
-      const edit=romance.boton('Editar',()=>abrirCuenta(x.id),true);
-      const del=romance.boton('Borrar',()=>confirmAction(del,'Borrar para los dos',()=>{
-        if(!editable())return;
-        const item=find(x.id);
-        if(!item)return;
-        const me=VIEWER();
-        Object.assign(item,{x:1,u:Math.max(Date.now(),item.u+1),pw:'',us:'',s:'',n:''});
-        S.save();
-        notice(me);
-      }),true);
-      body.append(h('div',{class:'romance-actions'},edit,del));
+      const edit=romance.boton('Editar',()=>{
+        if(!abierta())return;
+        verCuenta.cerrar();
+        abrirCuenta(x.id);
+      },true);
+      // la confirmación vive dentro de la ventana: si se cierra, desaparece con ella
+      const del=romance.boton('Borrar',()=>{
+        if(!abierta())return;
+        const pregunta=h('div',{class:'romance-actions planes-centro cuenta-borrar'},
+          h('small',null,'¿Borrar «'+x.s+'» para los dos?'),
+          romance.boton('Sí, borrar',()=>{
+            if(!abierta()||!editable())return;
+            const item=find(x.id);
+            if(!item)return;
+            const me=VIEWER();
+            verCuenta.cerrar();
+            Object.assign(item,{x:1,u:Math.max(Date.now(),item.u+1),pw:'',us:'',s:'',n:''});
+            S.save();
+            notice(me);
+          }),
+          romance.boton('No',()=>{pregunta.replaceWith(acciones);del.focus()},true));
+        acciones.replaceWith(pregunta);
+        pregunta.querySelector('button')?.focus();
+      },true);
+      acciones.append(edit,del);
     }
-    return row;
+    acciones.append(romance.boton('Cerrar',verCuenta.cerrar,true));
+    username.className=secret.className='cuenta-valor';
+    verBody.replaceChildren(
+      h('small',null,'Usuario o correo'),username,
+      ...(PV_MODE?[]:[h('div',{class:'romance-actions planes-centro cuenta-dato'},romance.boton('Copiar',()=>copy(x.us,username,null,abierta),true))]),
+      h('small',null,'Contraseña'),secret,
+      h('div',{class:'romance-actions planes-centro cuenta-dato'},toggle,
+        PV_MODE?null:romance.boton('Copiar',()=>copy(x.pw,secret,reveal,abierta),true)),
+      ...(x.n?[h('p',{class:'romance-text'},x.n)]:[]),
+      h('small',null,(x.u>x.a?'Editó ':'Agregó ')+romance.nombre(x.de)),
+      acciones);
+  }
+
+  function card(x){
+    return h('button',{type:'button',class:'cuenta-fila','data-id':x.id,'aria-label':'Ver '+x.s,onclick:()=>abrirVer(x.id)},
+      h('span',{class:'cuenta-s'},x.s),h('small',{class:'cuenta-us'},x.us));
   }
 
   function render(){
@@ -12708,10 +12749,12 @@ function ventanaGenerador(disponible,usar,copiar){
     hideCard?.();
     hideCard=null;
     if(editing&&!find(editing))cuenta.cerrar();
+    if(viendo){const x=find(viendo);if(!x)verCuenta.cerrar();else if(x.u!==verU)llenarVer(x)}
     const rows=S.all().filter(x=>!x.x).sort((a,b)=>a.s.localeCompare(b.s,'es-MX',{sensitivity:'base'}));
     list.replaceChildren(...(rows.length?[h('div',{class:'card cuenta-lista'},rows.map(card))]:[romance.vacio('Aquí quedarán sus cuentas compartidas.')]));
   }
 
+  document.body.append(verCuenta.dlg);
   if(!PV_MODE){
     box.append(h('div',{class:'romance-actions planes-centro'},nuevaCuenta));
     document.body.append(cuenta.dlg,generador.dlg);
@@ -12746,7 +12789,7 @@ function ventanaGenerador(disponible,usar,copiar){
   showInput(false);
   romanceOnEntry(sec,S);
   /* al salir no queda ninguna contraseña escrita en el formulario */
-  const limpiar=()=>{conceal();cuenta.cerrar()};
+  const limpiar=()=>{conceal();verCuenta.cerrar();cuenta.cerrar()};
   document.addEventListener('visibilitychange',()=>{if(document.hidden)limpiar()});
   window.addEventListener('pagehide',limpiar);
   cerrarPlanesAlSalir(sec,limpiar);

@@ -96,13 +96,16 @@
   .cuenta-lista,.bebe-lista{padding:4px 0;max-height:min(62vh,520px);overflow-y:auto;overscroll-behavior:contain}
   .cuenta-fila,.bebe-fila{border-bottom:1px solid var(--borde)}
   .cuenta-fila:last-child,.bebe-fila:last-child{border-bottom:0}
-  .cuenta-fila summary{display:flex;align-items:baseline;gap:10px;padding:12px 16px;cursor:pointer;list-style:none}
-  .cuenta-fila summary::-webkit-details-marker{display:none}
-  .cuenta-fila summary::after{content:'›';color:var(--texto-suave);transition:transform .2s}
-  .cuenta-fila[open] summary::after{transform:rotate(90deg)}
+  button.cuenta-fila{display:flex;align-items:baseline;gap:10px;width:100%;padding:12px 16px;border:0;border-bottom:1px solid var(--borde);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+  button.cuenta-fila:last-child{border-bottom:0}
+  button.cuenta-fila::after{content:'›';color:var(--texto-suave)}
+  button.cuenta-fila:focus-visible{outline:2px solid var(--acento);outline-offset:-2px}
   .cuenta-s{font-weight:700}
+  .cuenta-valor{display:block;font-weight:600;overflow-wrap:anywhere;user-select:text}
+  #cuenta-ver .cuenta-dato{margin-top:-4px}
+  .cuenta-borrar small{flex-basis:100%;text-align:center}
   .cuenta-us{flex:1;min-width:0;text-align:right;color:var(--texto-suave);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .cuenta-cuerpo{display:grid;gap:8px;padding:0 16px 14px;text-align:center}
+  .cuenta-cuerpo{display:grid;gap:8px;text-align:center}
   .cuenta-cuerpo small{color:var(--texto-suave)}
   .bebe-fila{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:5px 12px}
   .bebe-g{font-size:18px}

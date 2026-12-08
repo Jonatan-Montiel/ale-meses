@@ -192,8 +192,14 @@ async function checkSharedPlans(page, key, gist) {
     const { c: accounts } = JSON.parse(await decrypt(key, gist.get('cuentas.bin')));
     assert.equal(accounts.length, 1);
     assert.equal(accounts[0].s, testService);
-    await page.$eval('#cuentas details.cuenta-fila', row => { row.open = true; });
-    await open('cuentas', 'Editar', 'cuenta-dialogo');
+    const verCuenta = async () => {
+      await page.$eval('#cuentas button.cuenta-fila', row => row.click());
+      await page.waitForSelector('#cuenta-ver[open]', {visible: true});
+    };
+    await verCuenta();
+    assert.equal(await page.$eval('#cuenta-ver-titulo', title => title.textContent), testService);
+    await open('cuenta-ver', 'Editar', 'cuenta-dialogo');
+    assert.equal(await page.$('#cuenta-ver[open]'), null);
     assert.equal(await page.$eval('#cuenta-dialogo-titulo', title => title.textContent), 'Editar cuenta');
     assert.deepEqual(await page.$eval('#cuenta-clave', input => [input.value, input.placeholder]),
       ['', 'Déjala vacía para no cambiarla']);
@@ -274,22 +280,28 @@ async function checkSharedPlans(page, key, gist) {
     await page.waitForFunction(() => localStorage.getItem('cuentas-cache')?.startsWith('nl1:')
       && !localStorage.getItem('cuentas-cache-pend'));
     const { text, cached, plain } = await page.evaluate(secrets => ({
-      text: (document.querySelector('#cuentas details.cuenta-fila').open = true, document.querySelector('#cuentas').innerText),
+      text: document.querySelector('#cuentas').innerText,
       cached: localStorage.getItem('cuentas-cache'),
       plain: [localStorage, sessionStorage].some(store => secrets.some(secret => JSON.stringify(store).includes(secret))),
     }), [testPassword, defaultPassword, lettersAndDigits, generated, reopened]);
-    assert.ok(text.includes('••••••') && !text.includes(testPassword));
+    assert.ok(text.includes(testService) && !text.includes(testPassword));
     assert.equal(plain, false);
     assert.equal(JSON.parse(await decrypt(key, cached.slice(4)))[0].pw, testPassword);
-    await page.$eval('#cuentas details.cuenta-fila', d => { d.open = true; });
-    await page.$eval('#cuentas details.cuenta-fila button[aria-pressed]', button => button.click());
-    assert.ok((await page.$eval('#cuentas', section => section.innerText)).includes(testPassword));
+    await verCuenta();
+    const detalle = await page.$eval('#cuenta-ver', d => d.innerText);
+    assert.ok(detalle.includes('persona@ejemplo.invalid') && detalle.includes('••••••') && !detalle.includes(testPassword));
+    assert.ok(/Editar/.test(detalle) && /Borrar/.test(detalle));
+    await page.$eval('#cuenta-ver button[aria-pressed]', button => button.click());
+    assert.ok((await page.$eval('#cuenta-ver', d => d.innerText)).includes(testPassword));
+    await page.screenshot({path: join(output, 'v-cuenta-ver.png')});
     await page.evaluate(() => {
       Object.defineProperty(document, 'hidden', {configurable: true, value: true});
       document.dispatchEvent(new Event('visibilitychange'));
       delete document.hidden;
     });
     assert.ok(!(await page.$eval('#cuentas', section => section.innerText)).includes(testPassword));
+    assert.equal(await page.$('#cuenta-ver[open]'), null);
+    assert.equal((await page.$eval('#cuenta-ver', d => d.innerText)).includes(testPassword), false);
     const search = await page.evaluate(queries => {
       window.IDX_OPEN();
       const input = document.querySelector('.idx-p input');
@@ -304,6 +316,25 @@ async function checkSharedPlans(page, key, gist) {
     assert.match(search[0], /No encontré/);
     assert.match(search[1], /No encontré/);
     assert.match(search[2], /Nuestras cuentas/i);
+
+    const clickIn = (sel, text) => page.$eval(sel, (root, text) =>
+      [...root.querySelectorAll('button')].find(button => button.textContent === text).click(), text);
+    await page.evaluate(() => window.GOTO('cuentas'));
+    await verCuenta();
+    await clickIn('#cuenta-ver', 'Borrar');
+    assert.match(await page.$eval('#cuenta-ver', d => d.innerText), /para los dos\?/);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#cuenta-ver[open]', {hidden: true});
+    await verCuenta();
+    assert.doesNotMatch(await page.$eval('#cuenta-ver', d => d.innerText), /para los dos\?/);
+    await clickIn('#cuenta-ver', 'Borrar');
+    const deleted = patch('cuentas.bin');
+    await clickIn('#cuenta-ver', 'Sí, borrar');
+    await deleted;
+    assert.equal(await page.$('#cuenta-ver[open]'), null);
+    const { c: afterDelete } = JSON.parse(await decrypt(key, gist.get('cuentas.bin')));
+    assert.deepEqual([afterDelete[0].x, afterDelete[0].pw], [1, '']);
+    assert.equal(await page.$('#cuentas button.cuenta-fila'), null);
 
     await page.evaluate(() => window.GOTO('bebes'));
     const babyNotice = notice('bebes');
@@ -954,16 +985,19 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs) {
     if (scenario.preview) {
       step = 'hojas de solo lectura en vista previa';
       await page.evaluate(() => window.GOTO('cuentas'));
-      await page.waitForSelector('#cuentas details.cuenta-fila', {visible: true});
-      await page.$eval('#cuentas details.cuenta-fila', d => { d.open = true; });
-      const account = await page.$eval('#cuentas details.cuenta-fila', article => article.innerText);
+      await page.waitForSelector('#cuentas button.cuenta-fila', {visible: true});
+      await page.$eval('#cuentas button.cuenta-fila', row => row.click());
+      await page.waitForSelector('#cuenta-ver[open]', {visible: true});
+      const account = await page.$eval('#cuenta-ver', d => d.innerText);
+      assert.ok(!/Editar|Borrar|Copiar/.test(account));
+      await page.keyboard.press('Escape');
       assert.ok(account.includes(testService) && account.includes('••••••') && !account.includes(testPassword));
       await page.evaluate(() => window.GOTO('bebes'));
       const vote = await page.waitForSelector('#bebes .bebe-fila button[aria-pressed]', {visible: true});
       assert.ok(await vote.evaluate(button => button.disabled));
       await vote.evaluate(button => button.click());
       assert.match(await page.$eval('#bebes .bebe-fila', article => article.innerText), /A los dos/);
-      assert.equal(await page.$('#cuentas form, #bebes form, dialog.planes-dialogo'), null);
+      assert.equal(await page.$('#cuentas form, #bebes form, dialog.planes-dialogo:not(#cuenta-ver)'), null);
       assert.equal(await page.$$eval('#cuentas button, #bebes button', buttons => buttons.some(button =>
         /Agregar cuenta|Proponer nombre|Editar/.test(button.textContent))), false);
       assert.deepEqual(await page.evaluate(() => Object.keys(localStorage)

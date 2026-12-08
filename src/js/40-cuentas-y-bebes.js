@@ -290,7 +290,29 @@ function ventanaGenerador(disponible,usar,copiar){
     }
   }
 
-  function card(x){
+  /* ventana con los datos de una cuenta: copiar, mostrar, editar y borrar */
+  const verCuenta=ventanaPlan('cuenta-ver','',()=>{
+    const id=viendo;
+    conceal();verBody.replaceChildren();viendo='';verU=0;
+    // regresa el foco a su fila, salvo que se haya abierto «Editar»
+    setTimeout(()=>{if(!cuenta.dlg.open&&!verCuenta.dlg.open)list.querySelector(`[data-id="${CSS.escape(id)}"]`)?.focus()},0);
+  });
+  const verBody=h('div',{class:'cuenta-cuerpo'});
+  verCuenta.dlg.append(verBody);
+  let viendo='', verU=0;
+
+  function abrirVer(id){
+    const x=find(id);
+    if(!x||!visible()||verCuenta.dlg.open||cuenta.dlg.open)return;
+    llenarVer(x);
+    verCuenta.dlg.showModal();
+    verBody.querySelector('button')?.focus();
+  }
+
+  function llenarVer(x){
+    conceal();
+    viendo=x.id;verU=x.u;
+    verCuenta.title.textContent=x.s;
     const username=h('span',null,x.us), secret=h('span',null,mask);
     const toggle=romance.boton('Mostrar',()=>{
       if(toggle.getAttribute('aria-pressed')==='true'){conceal();return}
@@ -299,7 +321,7 @@ function ventanaGenerador(disponible,usar,copiar){
     toggle.setAttribute('aria-pressed','false');
     toggle.setAttribute('aria-label','Mostrar contraseña');
     function reveal(){
-      if(!visible())return;
+      if(!visible()||!verCuenta.dlg.open)return;
       conceal();
       secret.textContent=x.pw;
       toggle.textContent='Ocultar';
@@ -315,35 +337,51 @@ function ventanaGenerador(disponible,usar,copiar){
       };
       cardTimer=setTimeout(conceal,30e3);
     }
-    const body=h('div',{class:'cuenta-cuerpo'},
-      h('small',null,'Usuario o correo'),
-      h('div',{class:'romance-actions cuenta-dato'},username,
-        PV_MODE?null:romance.boton('Copiar',()=>copy(x.us,username),true)),
-      h('small',null,'Contraseña'),
-      h('div',{class:'romance-actions cuenta-dato'},secret,toggle,
-        PV_MODE?null:romance.boton('Copiar',()=>copy(x.pw,secret,reveal),true)),
-      x.n&&h('p',{class:'romance-text'},x.n),
-      h('small',null,(x.u>x.a?'Editó ':'Agregó ')+romance.nombre(x.de)));
-    const row=h('details',{class:'cuenta-fila'},
-      h('summary',null,h('span',{class:'cuenta-s'},x.s),h('small',{class:'cuenta-us'},x.us)),body);
-    row.addEventListener('toggle',()=>{
-      if(!row.open){conceal();return}
-      list.querySelectorAll('details.cuenta-fila[open]').forEach(d=>{if(d!==row)d.open=false});
-    });
+    const abierta=()=>visible()&&verCuenta.dlg.open&&viendo===x.id;
+    const acciones=h('div',{class:'romance-actions planes-centro'});
     if(!PV_MODE&&GG.on){
-      const edit=romance.boton('Editar',()=>abrirCuenta(x.id),true);
-      const del=romance.boton('Borrar',()=>confirmAction(del,'Borrar para los dos',()=>{
-        if(!editable())return;
-        const item=find(x.id);
-        if(!item)return;
-        const me=VIEWER();
-        Object.assign(item,{x:1,u:Math.max(Date.now(),item.u+1),pw:'',us:'',s:'',n:''});
-        S.save();
-        notice(me);
-      }),true);
-      body.append(h('div',{class:'romance-actions'},edit,del));
+      const edit=romance.boton('Editar',()=>{
+        if(!abierta())return;
+        verCuenta.cerrar();
+        abrirCuenta(x.id);
+      },true);
+      // la confirmación vive dentro de la ventana: si se cierra, desaparece con ella
+      const del=romance.boton('Borrar',()=>{
+        if(!abierta())return;
+        const pregunta=h('div',{class:'romance-actions planes-centro cuenta-borrar'},
+          h('small',null,'¿Borrar «'+x.s+'» para los dos?'),
+          romance.boton('Sí, borrar',()=>{
+            if(!abierta()||!editable())return;
+            const item=find(x.id);
+            if(!item)return;
+            const me=VIEWER();
+            verCuenta.cerrar();
+            Object.assign(item,{x:1,u:Math.max(Date.now(),item.u+1),pw:'',us:'',s:'',n:''});
+            S.save();
+            notice(me);
+          }),
+          romance.boton('No',()=>{pregunta.replaceWith(acciones);del.focus()},true));
+        acciones.replaceWith(pregunta);
+        pregunta.querySelector('button')?.focus();
+      },true);
+      acciones.append(edit,del);
     }
-    return row;
+    acciones.append(romance.boton('Cerrar',verCuenta.cerrar,true));
+    username.className=secret.className='cuenta-valor';
+    verBody.replaceChildren(
+      h('small',null,'Usuario o correo'),username,
+      ...(PV_MODE?[]:[h('div',{class:'romance-actions planes-centro cuenta-dato'},romance.boton('Copiar',()=>copy(x.us,username,null,abierta),true))]),
+      h('small',null,'Contraseña'),secret,
+      h('div',{class:'romance-actions planes-centro cuenta-dato'},toggle,
+        PV_MODE?null:romance.boton('Copiar',()=>copy(x.pw,secret,reveal,abierta),true)),
+      ...(x.n?[h('p',{class:'romance-text'},x.n)]:[]),
+      h('small',null,(x.u>x.a?'Editó ':'Agregó ')+romance.nombre(x.de)),
+      acciones);
+  }
+
+  function card(x){
+    return h('button',{type:'button',class:'cuenta-fila','data-id':x.id,'aria-label':'Ver '+x.s,onclick:()=>abrirVer(x.id)},
+      h('span',{class:'cuenta-s'},x.s),h('small',{class:'cuenta-us'},x.us));
   }
 
   function render(){
@@ -351,10 +389,12 @@ function ventanaGenerador(disponible,usar,copiar){
     hideCard?.();
     hideCard=null;
     if(editing&&!find(editing))cuenta.cerrar();
+    if(viendo){const x=find(viendo);if(!x)verCuenta.cerrar();else if(x.u!==verU)llenarVer(x)}
     const rows=S.all().filter(x=>!x.x).sort((a,b)=>a.s.localeCompare(b.s,'es-MX',{sensitivity:'base'}));
     list.replaceChildren(...(rows.length?[h('div',{class:'card cuenta-lista'},rows.map(card))]:[romance.vacio('Aquí quedarán sus cuentas compartidas.')]));
   }
 
+  document.body.append(verCuenta.dlg);
   if(!PV_MODE){
     box.append(h('div',{class:'romance-actions planes-centro'},nuevaCuenta));
     document.body.append(cuenta.dlg,generador.dlg);
@@ -389,7 +429,7 @@ function ventanaGenerador(disponible,usar,copiar){
   showInput(false);
   romanceOnEntry(sec,S);
   /* al salir no queda ninguna contraseña escrita en el formulario */
-  const limpiar=()=>{conceal();cuenta.cerrar()};
+  const limpiar=()=>{conceal();verCuenta.cerrar();cuenta.cerrar()};
   document.addEventListener('visibilitychange',()=>{if(document.hidden)limpiar()});
   window.addEventListener('pagehide',limpiar);
   cerrarPlanesAlSalir(sec,limpiar);
