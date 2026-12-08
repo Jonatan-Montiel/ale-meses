@@ -64,3 +64,28 @@
   .cuenta-dato span{min-width:0;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
   .romance-entry small.bebe-propuso{border:1px solid var(--borde);border-radius:12px;padding:2px 8px;color:var(--acento)}
   .romance-entry small.bebe-propuso[data-de="yo"]{color:var(--texto)}
+
+  /* Cuentas y nombres para bebé: listas compactas y botones al centro */
+  .planes-centro,#cuentas .romance-actions,#bebes .romance-actions{justify-content:center}
+  .planes-cuenta{display:block;text-align:center;color:var(--texto-suave);margin-top:10px}
+  .cuenta-lista,.bebe-lista{padding:4px 0;max-height:min(62vh,520px);overflow-y:auto;overscroll-behavior:contain}
+  .cuenta-fila,.bebe-fila{border-bottom:1px solid var(--borde)}
+  .cuenta-fila:last-child,.bebe-fila:last-child{border-bottom:0}
+  .cuenta-fila summary{display:flex;align-items:baseline;gap:10px;padding:12px 16px;cursor:pointer;list-style:none}
+  .cuenta-fila summary::-webkit-details-marker{display:none}
+  .cuenta-fila summary::after{content:'›';color:var(--texto-suave);transition:transform .2s}
+  .cuenta-fila[open] summary::after{transform:rotate(90deg)}
+  .cuenta-s{font-weight:700}
+  .cuenta-us{flex:1;min-width:0;text-align:right;color:var(--texto-suave);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cuenta-cuerpo{display:grid;gap:8px;padding:0 16px 14px;text-align:center}
+  .cuenta-cuerpo small{color:var(--texto-suave)}
+  .bebe-fila{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto;align-items:center;gap:8px;padding:5px 12px}
+  .bebe-g{font-size:18px}
+  .bebe-nm{font-weight:600;overflow-wrap:anywhere;text-align:left}
+  .bebe-nm small{font-weight:400;color:var(--texto-suave)}
+  .bebe-fila small.bebe-propuso{border:1px solid var(--borde);border-radius:12px;padding:2px 8px;color:var(--acento)}
+  .bebe-fila small.bebe-propuso[data-de="yo"]{color:var(--texto)}
+  .bebe-ico{min-width:34px;min-height:34px;padding:0 8px;line-height:1}
+  .bebe-ico-vacio{width:34px}
+  .planes-form[hidden],#cuentas .romance-actions[hidden]{display:none}
+  .bebe-fila .btn.small{margin-top:0;padding:0 8px;min-width:34px;min-height:34px}
