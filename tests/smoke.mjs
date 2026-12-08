@@ -170,11 +170,18 @@ async function checkSharedPlans(page, key, gist) {
   const notice = id => page.waitForResponse(async response =>
     response.url() === 'https://ntfy.sh/' && response.request().method() === 'POST'
     && (await decodeNotice(await response.request().fetchPostData()))?.ir === id);
-  const submit = id => page.$eval(`#${id} form`, form => form.requestSubmit());
+  const open = async (section, text, dialog) => {
+    await page.$eval(`#${section}`, (root, text) => {
+      [...root.querySelectorAll('button')].find(button => button.textContent === text).click();
+    }, text);
+    await page.waitForSelector(`#${dialog}[open]`, {visible: true});
+  };
+  const submit = id => page.$eval(`#${{cuentas: 'cuenta', bebes: 'bebe'}[id]}-dialogo[open] form`, form => form.requestSubmit());
   page.on('request', onRequest);
   try {
     await page.evaluate(() => window.GOTO('cuentas'));
-    await page.evaluate(() => [...document.querySelectorAll('#cuentas button')].find(b => b.textContent.includes('Agregar cuenta') && !b.closest('form')).click());
+    await open('cuentas', '＋ Agregar cuenta', 'cuenta-dialogo');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'cuenta-servicio');
     await page.type('#cuenta-servicio', testService);
     await page.type('#cuenta-usuario', 'persona@ejemplo.invalid');
     await page.type('#cuenta-clave', testPassword);
@@ -185,14 +192,62 @@ async function checkSharedPlans(page, key, gist) {
     const { c: accounts } = JSON.parse(await decrypt(key, gist.get('cuentas.bin')));
     assert.equal(accounts.length, 1);
     assert.equal(accounts[0].s, testService);
-    const generated = await page.evaluate(() => {
-      [...document.querySelectorAll('#cuentas form button')].find(b => b.textContent === 'Generar').click();
-      const v = document.querySelector('#cuenta-clave').value;
-      document.querySelector('#cuenta-clave').value = '';
-      return v;
+    await page.$eval('#cuentas details.cuenta-fila', row => { row.open = true; });
+    await open('cuentas', 'Editar', 'cuenta-dialogo');
+    assert.equal(await page.$eval('#cuenta-dialogo-titulo', title => title.textContent), 'Editar cuenta');
+    assert.deepEqual(await page.$eval('#cuenta-clave', input => [input.value, input.placeholder]),
+      ['', 'Déjala vacía para no cambiarla']);
+    const openGenerator = () => page.$eval('#cuenta-dialogo[open]', dialog => {
+      [...dialog.querySelectorAll('button')].find(button => button.textContent === 'Generar').click();
     });
-    assert.equal(generated.length, 16);
-    assert.match(generated, /[a-z]/); assert.match(generated, /[A-Z]/); assert.match(generated, /[2-9]/); assert.match(generated, /[!@#$%&*\-_+=?]/);
+    const generatedPassword = () => page.$eval('#generador-clave[open] #gen-clave', secret => secret.textContent);
+    await openGenerator();
+    const defaultPassword = await generatedPassword();
+    assert.equal(defaultPassword.length, 16);
+    assert.match(defaultPassword, /[a-z]/);
+    assert.match(defaultPassword, /[A-Z]/);
+    assert.match(defaultPassword, /[2-9]/);
+    assert.match(defaultPassword, /[!@#$%^&*\-_+=?]/);
+    assert.doesNotMatch(defaultPassword, /[lI1O0]/);
+    await page.$eval('#gen-longitud', slider => {
+      slider.value = '24';
+      slider.dispatchEvent(new Event('input'));
+    });
+    await page.click('#gen-grupo-3');
+    const lettersAndDigits = await generatedPassword();
+    assert.match(lettersAndDigits, /^[A-Za-z0-9]{24}$/);
+    assert.match(lettersAndDigits, /[0-9]/);
+    for (let i = 0; i < 4; i++) {
+      await page.click('#generador-clave button[aria-label="Aumentar mínimo de números"]');
+    }
+    const generated = await generatedPassword();
+    assert.match(generated, /^[A-Za-z0-9]{24}$/);
+    assert.ok((generated.match(/\d/g) || []).length >= 5);
+    await page.$eval('#generador-clave[open]', dialog => {
+      [...dialog.querySelectorAll('button')].find(button => button.textContent === 'Usar esta contraseña').click();
+    });
+    assert.equal(await page.$('#generador-clave[open]'), null);
+    assert.equal(await page.$eval('#gen-clave', secret => secret.textContent), '');
+    assert.equal(await page.$eval('#cuenta-clave', input => input.value), generated);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#cuenta-dialogo[open]', {hidden: true});
+    assert.equal(await page.$eval('#cuenta-clave', input => input.value), '');
+    await open('cuentas', '＋ Agregar cuenta', 'cuenta-dialogo');
+    await openGenerator();
+    assert.equal(await page.$eval('#gen-longitud', slider => slider.value), '24');
+    assert.equal(await page.$eval('#gen-grupo-3', input => input.checked), false);
+    const reopened = await generatedPassword();
+    assert.match(reopened, /^[A-Za-z0-9]{24}$/);
+    assert.ok((reopened.match(/\d/g) || []).length >= 5);
+    await page.evaluate(() => {
+      document.querySelector('#cuenta-clave').value = 'clave-temporal-de-prueba';
+      Object.defineProperty(document, 'hidden', {configurable: true, value: true});
+      document.dispatchEvent(new Event('visibilitychange'));
+      delete document.hidden;
+    });
+    assert.equal(await page.$('dialog.planes-dialogo[open]'), null);
+    assert.deepEqual(await page.$$eval('#cuenta-clave, #gen-clave', nodes =>
+      nodes.map(node => node.value ?? node.textContent)), ['', '']);
     const tryExport = token => page.evaluate(async token => {
       window.__exp = null;
       if (token) localStorage.setItem('gh-token', 'tok-sintetico');
@@ -218,11 +273,11 @@ async function checkSharedPlans(page, key, gist) {
     assert.equal(accounts[0].de, 'yo');
     await page.waitForFunction(() => localStorage.getItem('cuentas-cache')?.startsWith('nl1:')
       && !localStorage.getItem('cuentas-cache-pend'));
-    const { text, cached, plain } = await page.evaluate(secret => ({
+    const { text, cached, plain } = await page.evaluate(secrets => ({
       text: (document.querySelector('#cuentas details.cuenta-fila').open = true, document.querySelector('#cuentas').innerText),
       cached: localStorage.getItem('cuentas-cache'),
-      plain: [localStorage, sessionStorage].some(store => JSON.stringify(store).includes(secret)),
-    }), testPassword);
+      plain: [localStorage, sessionStorage].some(store => secrets.some(secret => JSON.stringify(store).includes(secret))),
+    }), [testPassword, defaultPassword, lettersAndDigits, generated, reopened]);
     assert.ok(text.includes('••••••') && !text.includes(testPassword));
     assert.equal(plain, false);
     assert.equal(JSON.parse(await decrypt(key, cached.slice(4)))[0].pw, testPassword);
@@ -251,24 +306,47 @@ async function checkSharedPlans(page, key, gist) {
     assert.match(search[2], /Nuestras cuentas/i);
 
     await page.evaluate(() => window.GOTO('bebes'));
-    await page.evaluate(() => [...document.querySelectorAll('#bebes button')].find(b => b.textContent.includes('Proponer nombre')).click());
     const babyNotice = notice('bebes');
     for (const [name, gender] of [['Álex', 'ambos'], ['Lía', 'nina']]) {
+      await open('bebes', '＋ Proponer nombre', 'bebe-dialogo');
       await page.type('#bebe-nombre', name);
       await page.select('#bebe-genero', gender);
       const nameSaved = patch('bebes.bin');
       await submit('bebes');
       await nameSaved;
     }
+    await open('bebes', '＋ Proponer nombre', 'bebe-dialogo');
     await page.type('#bebe-nombre', 'alex');
     await submit('bebes');
-    assert.match(await page.$eval('#bebes [role="status"]', status => status.textContent), /ya está en la lista/);
+    assert.match(await page.$eval('#bebe-dialogo[open] [role="status"]', status => status.textContent), /ya está en la lista/);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#bebe-dialogo[open]', {hidden: true});
     const likeSaved = patch('bebes.bin');
     await page.$eval('#bebes .bebe-fila button[aria-pressed="false"]', button => button.click());
     await Promise.all([likeSaved, babyNotice]);
     const { b: names } = JSON.parse(await decrypt(key, gist.get('bebes.bin')));
     assert.deepEqual(names.map(name => [name.nm, name.g, name.de]), [['Álex', 'ambos', 'yo'], ['Lía', 'nina', 'yo']]);
     assert.deepEqual(names[0].l, {yo: 1});
+    await page.waitForFunction(() => {
+      document.querySelector('#bebes button[aria-label="Editar Álex"]')?.click();
+      return document.querySelector('#bebe-dialogo[open]');
+    }, {polling: 200});
+    assert.equal(await page.$eval('#bebe-dialogo[open] h3', title => title.textContent), 'Editar nombre');
+    assert.equal(await page.$eval('#bebe-nombre', input => input.value), 'Álex');
+    assert.equal(await page.$eval('#bebe-genero', select => select.value), 'ambos');
+    await page.$eval('#bebe-nombre', input => { input.value = 'lia'; });
+    await submit('bebes');
+    assert.match(await page.$eval('#bebe-dialogo[open] [role="status"]', status => status.textContent), /ya está en la lista/);
+    await page.$eval('#bebe-nombre', input => { input.value = 'Alex'; });
+    await page.select('#bebe-genero', 'nino');
+    const editSaved = patch('bebes.bin');
+    await submit('bebes');
+    await editSaved;
+    const { b: editedNames } = JSON.parse(await decrypt(key, gist.get('bebes.bin')));
+    const editedName = editedNames.find(name => name.id === names[0].id);
+    assert.ok(editedName.u > names[0].u);
+    assert.equal(editedName.e, editedName.u);
+    assert.deepEqual(editedName, {...names[0], nm: 'Alex', g: 'nino', u: editedName.u, e: editedName.e});
 
     const bodies = await Promise.all(notices);
     const sent = [];
@@ -277,6 +355,7 @@ async function checkSharedPlans(page, key, gist) {
       if (['cuentas', 'bebes'].includes(decoded?.ir)) sent.push(decoded);
       for (const payload of [body, JSON.stringify(decoded)]) {
         assert.ok(!payload.includes(testPassword));
+        assert.ok(!payload.includes(generated));
         assert.ok(!payload.includes(testService));
         assert.ok(!payload.includes('persona@ejemplo.invalid'));
       }
@@ -862,7 +941,9 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs) {
       assert.ok(await vote.evaluate(button => button.disabled));
       await vote.evaluate(button => button.click());
       assert.match(await page.$eval('#bebes .bebe-fila', article => article.innerText), /A los dos/);
-      assert.equal(await page.$('#cuentas form, #bebes form'), null);
+      assert.equal(await page.$('#cuentas form, #bebes form, dialog.planes-dialogo'), null);
+      assert.equal(await page.$$eval('#cuentas button, #bebes button', buttons => buttons.some(button =>
+        /Agregar cuenta|Proponer nombre|Editar/.test(button.textContent))), false);
       assert.deepEqual(await page.evaluate(() => Object.keys(localStorage)
         .filter(key => /^(cuentas|bebes)-cache|^gg-pend:(cuentas|bebes)\.bin/.test(key))), []);
       assert.equal(await page.$('.pj-import, button::-p-text(Importar cartas)'), null);

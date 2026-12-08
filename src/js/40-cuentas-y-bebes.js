@@ -12,6 +12,170 @@ function campoPlan(id,label,max,type='text'){
   return {input,label:h('label',{for:id},label)};
 }
 
+function ventanaPlan(id,titulo,limpiar){
+  const title=h('h3',{id:id+'-titulo'},titulo);
+  const dlg=h('dialog',{id,class:'confirm-action planes-dialogo','aria-labelledby':title.id},title);
+  const cerrar=()=>{
+    limpiar();
+    if(dlg.open)dlg.close();
+  };
+  dlg.onclose=()=>{if(!dlg.open)limpiar()};
+  dlg.oncancel=e=>{e.preventDefault();cerrar()};
+  const fuera=e=>{
+    if(e.target!==dlg)return false;
+    const {left,right,top,bottom}=dlg.getBoundingClientRect();
+    return e.clientX<left||e.clientX>right||e.clientY<top||e.clientY>bottom;
+  };
+  let desdeFuera=false;
+  dlg.onpointerdown=e=>{desdeFuera=fuera(e)};
+  dlg.onclick=e=>{if(desdeFuera&&fuera(e))cerrar()};
+  return {dlg,title,cerrar};
+}
+
+function cerrarPlanesAlSalir(sec,cerrar){
+  new MutationObserver(()=>{
+    if(document.body.classList.contains('locked'))cerrar();
+  }).observe(document.body,{attributes:true,attributeFilter:['class']});
+  new MutationObserver(()=>{if(!sectionActive(sec))cerrar()})
+    .observe(sec,{attributes:true,attributeFilter:['class','hidden']});
+}
+
+function generarClave(grupos,longitud){
+  const buffer=new Uint32Array(1);
+  const azar=max=>{
+    const limite=Math.floor(2**32/max)*max;
+    do crypto.getRandomValues(buffer);while(buffer[0]>=limite);
+    return buffer[0]%max;
+  };
+  const todo=grupos.map(g=>g.caracteres).join(''), clave=[];
+  if(!todo||grupos.some(g=>g.minimo&&!g.caracteres))return '';
+  for(const {caracteres,minimo} of grupos){
+    for(let i=0;i<minimo;i++)clave.push(caracteres[azar(caracteres.length)]);
+  }
+  while(clave.length<longitud)clave.push(todo[azar(todo.length)]);
+  for(let i=clave.length-1;i>0;i--){
+    const j=azar(i+1);
+    [clave[i],clave[j]]=[clave[j],clave[i]];
+  }
+  return clave.join('');
+}
+
+function ventanaGenerador(disponible,usar,copiar){
+  const clave=h('div',{class:'gen-clave',id:'gen-clave',dir:'ltr'});
+  const {dlg,cerrar}=ventanaPlan('generador-clave','Generador',()=>{
+    const selection=window.getSelection();
+    if(selection?.containsNode(clave,true))selection.removeAllRanges();
+    clave.textContent='';
+  });
+  const longitud=h('input',{id:'gen-longitud',type:'range',min:8,max:64,autofocus:'',oninput:cambiar});
+  const medida=h('output',{for:longitud.id});
+  const fuerza=h('small',{class:'gen-fuerza',role:'status'});
+  const interruptor=(id,label,change)=>{
+    const control=h('input',{id,type:'checkbox',role:'switch',onchange:change});
+    return {control,campo:h('label',null,control,label)};
+  };
+  const grupos=['ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz','0123456789','!@#$%^&*-_+=?']
+    .map((caracteres,i)=>({
+      caracteres,
+      ...interruptor('gen-grupo-'+i,['A-Z','a-z','0-9',caracteres][i],e=>{
+        if(!grupos.some(g=>g.control.checked))e.target.checked=true;
+        cambiar();
+      })
+    }));
+  const ambiguos=interruptor('gen-ambiguos','Evitar caracteres ambiguos',cambiar);
+  const minimo=(idx,label)=>{
+    const valor=h('output');
+    const menos=romance.boton('−',()=>ajustar(-1),true), mas=romance.boton('+',()=>ajustar(1),true);
+    menos.setAttribute('aria-label','Reducir '+label.toLowerCase());
+    mas.setAttribute('aria-label','Aumentar '+label.toLowerCase());
+    const campo=h('div',{class:'gen-minimo'},h('span',null,label),h('div',{class:'romance-actions'},menos,valor,mas));
+    const control={idx,valor,menos,mas,campo,min:1};
+    function ajustar(delta){
+      if((delta<0?menos:mas).disabled)return;
+      control.min+=delta;
+      cambiar();
+    }
+    return control;
+  };
+  const minimos=[minimo(2,'Mínimo de números'),minimo(3,'Mínimo de símbolos')];
+  const activo=m=>grupos[m.idx].control.checked;
+  const requeridos=()=>grupos.filter(g=>g.control.checked).length+
+    minimos.reduce((total,m)=>total+(activo(m)?Math.max(0,m.min-1):0),0);
+  const opciones='gen-clave-opc';
+  function regenerar(){
+    const activos=grupos.flatMap((g,i)=>g.control.checked?[{
+      caracteres:ambiguos.control.checked?g.caracteres.replace(/[lI1O0]/g,''):g.caracteres,
+      minimo:Math.max(1,minimos.find(m=>m.idx===i)?.min||0)
+    }]:[]);
+    const n=Number(longitud.value), total=activos.reduce((t,g)=>t+g.caracteres.length,0);
+    clave.textContent=generarClave(activos,n);
+    const bits=Math.round(n*Math.log2(total||1));
+    fuerza.textContent=bits<60?'⚠️ Débil: súbele la longitud o activa más tipos':bits<90?'Fuerza: buena':'Fuerza: excelente';
+    fuerza.dataset.debil=bits<60?'1':'';
+  }
+  function actualizar(){
+    const n=Number(longitud.value);
+    let exceso=requeridos()-n;
+    // Al acortar, reduce primero los símbolos y reserva un lugar para cada grupo activo.
+    for(const m of minimos.slice().reverse()){
+      if(!activo(m)||exceso<=0)continue;
+      const reducir=Math.min(exceso,Math.max(0,m.min-1));
+      m.min-=reducir;
+      exceso-=reducir;
+    }
+    const lleno=requeridos()>=n;
+    for(const m of minimos){
+      const enabled=activo(m);
+      m.valor.textContent=enabled?m.min:0;
+      m.menos.disabled=!enabled||m.min===0;
+      m.mas.disabled=!enabled||m.min===10||(m.min>=1&&lleno);
+    }
+    medida.textContent=n;
+    regenerar();
+  }
+  function cambiar(){
+    if(!dlg.open||!disponible())return;
+    actualizar();
+    LS.set(opciones,JSON.stringify({
+      longitud:Number(longitud.value),grupos:grupos.map(g=>g.control.checked),
+      ambiguos:ambiguos.control.checked,minimos:minimos.map(m=>m.min)
+    }));
+  }
+  function abrir(){
+    if(dlg.open||!disponible())return;
+    let guardado;
+    try{guardado=JSON.parse(LS.get(opciones))}catch(e){}
+    const entero=(v,min,max,base)=>Number.isInteger(v)?Math.min(max,Math.max(min,v)):base;
+    longitud.value=entero(guardado?.longitud,8,64,16);
+    const flags=Array.isArray(guardado?.grupos)?guardado.grupos.slice(0,grupos.length):[];
+    const algun=flags.some(f=>f===true);
+    grupos.forEach((g,i)=>{g.control.checked=!algun||flags[i]===true});
+    ambiguos.control.checked=guardado?.ambiguos!==false;
+    minimos.forEach((m,i)=>{m.min=entero(guardado?.minimos?.[i],0,10,1)});
+    actualizar();
+    dlg.showModal();
+    longitud.focus();
+  }
+  dlg.append(h('div',{class:'romance-form'},
+    clave,fuerza,
+    h('div',{class:'romance-actions planes-centro'},
+      romance.boton('Copiar',()=>{
+        const texto=clave.textContent;
+        copiar(texto,clave,null,()=>dlg.open&&disponible()&&clave.textContent===texto);
+      },true),
+      romance.boton('↻ Otra',()=>{if(dlg.open&&disponible())regenerar()},true)),
+    h('div',{class:'gen-longitud'},h('label',{for:longitud.id},'Longitud'),medida,longitud),
+    h('div',{class:'gen-grupos'},grupos.map(g=>g.campo),ambiguos.campo),
+    minimos.map(m=>m.campo),
+    h('div',{class:'romance-actions planes-centro'},
+      romance.boton('Usar esta contraseña',()=>{
+        if(!dlg.open||!disponible())return;
+        usar(clave.textContent);
+        cerrar();
+      }),romance.boton('Cancelar',cerrar,true))));
+  return {dlg,abrir,cerrar};
+}
+
 (function(){
   const sec=document.getElementById('cuentas'), box=document.getElementById('cuentasBox');
   /* un borrado siempre gana: una edición atrasada no puede revivir una contraseña borrada */
@@ -24,31 +188,27 @@ function campoPlan(id,label,max,type='text'){
   const service=campoPlan('cuenta-servicio','Servicio',60);
   const user=campoPlan('cuenta-usuario','Usuario o correo',120);
   const password=campoPlan('cuenta-clave','Contraseña',200,'password');
+  service.input.autofocus=true;
   const note=h('textarea',{id:'cuenta-nota',class:'pq-in',rows:2,maxlength:300,autocomplete:'off',spellcheck:'false'});
-  const submit=h('button',{type:'submit',class:'btn small'},'Agregar cuenta');
-  const cancel=romance.boton('Cancelar',stopEdit,true);
-  const nuevaCuenta=romance.boton('＋ Agregar cuenta',()=>{abrirForm(true);service.input.focus()});
-  function abrirForm(si){form.hidden=!si;nuevaCuenta.hidden=si}
+  const submit=h('button',{type:'submit',class:'btn small'},'Guardar');
+  const cuenta=ventanaPlan('cuenta-dialogo','Nueva cuenta',reiniciarForm);
+  const cancel=romance.boton('Cancelar',cuenta.cerrar,true);
+  const nuevaCuenta=romance.boton('＋ Agregar cuenta',()=>abrirCuenta());
+  nuevaCuenta.disabled=!GG.on;
   const mask='••••••';
   let editing='', hideCard=null, cardTimer=0, formTimer=0;
   const eye=romance.boton('',()=>showInput(password.input.type==='password'),true);
-  /* contraseña al azar con crypto (sin letras que se confunden: l, I, O, 0) */
-  function generarClave(n=16){
-    const grupos=['abcdefghijkmnopqrstuvwxyz','ABCDEFGHJKLMNPQRSTUVWXYZ','23456789','!@#$%&*-_+=?'];
-    const todo=grupos.join(''), azar=max=>{const lim=Math.floor(2**32/max)*max,u=new Uint32Array(1);do crypto.getRandomValues(u);while(u[0]>=lim);return u[0]%max};
-    const out=grupos.map(g=>g[azar(g.length)]);
-    while(out.length<n)out.push(todo[azar(todo.length)]);
-    for(let i=out.length-1;i>0;i--){const j=azar(i+1);[out[i],out[j]]=[out[j],out[i]]}
-    return out.join('');
-  }
-  const gen=romance.boton('Generar',()=>{password.input.value=generarClave();showInput(true);password.input.focus()},true);
+  const generador=ventanaGenerador(()=>cuenta.dlg.open&&editable()&&visible(),
+    clave=>{password.input.value=clave;showInput(false)},copy);
+  const gen=romance.boton('Generar',generador.abrir,true);
   gen.setAttribute('aria-label','Generar una contraseña segura');
-  const form=h('form',{class:'card romance-form planes-form',autocomplete:'off',onsubmit:save},
+  const form=h('form',{class:'romance-form planes-form',autocomplete:'off',onsubmit:save},
     h('div',null,service.label,service.input),
     h('div',null,user.label,user.input),
     h('div',null,password.label,h('div',{class:'cuenta-clave'},password.input,eye,gen)),
     h('div',null,h('label',{for:'cuenta-nota'},'Nota (opcional)'),note),
-    h('div',{class:'romance-actions'},submit,cancel));
+    h('div',{class:'romance-actions planes-centro'},submit,cancel));
+  cuenta.dlg.append(form);
   const find=id=>S.all().find(x=>x.id===id&&!x.x);
   const editable=()=>romance.editable('cuentas')&&sectionActive(sec);
   const visible=()=>sectionActive(sec)&&!document.hidden&&!document.body.classList.contains('locked');
@@ -68,14 +228,29 @@ function campoPlan(id,label,max,type='text'){
     showInput(false);
   }
 
-  function stopEdit(){
+  function reiniciarForm(){
+    generador.cerrar();
     editing='';
     form.reset();
+    password.input.value='';
     showInput(false);
-    submit.textContent='Agregar cuenta';
-    cancel.hidden=false;
-    abrirForm(false);
     password.input.required=true;password.input.placeholder='';
+  }
+
+  function abrirCuenta(id=''){
+    if(!editable()||!visible()||cuenta.dlg.open)return;
+    const item=id?find(id):null;
+    if(id&&!item)return;
+    conceal();
+    reiniciarForm();
+    cuenta.title.textContent=item?'Editar cuenta':'Nueva cuenta';
+    if(item){
+      editing=id;
+      service.input.value=item.s;user.input.value=item.us;note.value=item.n||'';
+      password.input.required=false;password.input.placeholder='Déjala vacía para no cambiarla';
+    }
+    cuenta.dlg.showModal();
+    service.input.focus();
   }
 
   function notice(me){
@@ -84,12 +259,12 @@ function campoPlan(id,label,max,type='text'){
 
   function save(e){
     e.preventDefault();
-    if(!editable())return;
+    if(!cuenta.dlg.open||!editable()||!visible())return;
     const s=service.input.value.trim(), us=user.input.value.trim(), n=note.value.trim();
     const pw=password.input.value||(editing?find(editing)?.pw:'')||'';
     if(!s||!us||!pw)return;
     const de=VIEWER(), record={de,s,us,pw,n}, id=editing;
-    stopEdit();
+    cuenta.cerrar();
     if(id){
       const item=find(id);
       if(!item)return;
@@ -99,14 +274,14 @@ function campoPlan(id,label,max,type='text'){
     notice(de);
   }
 
-  async function copy(text,element,reveal=()=>{}){
-    if(PV_MODE||!visible())return;
+  async function copy(text,element,reveal,disponible=visible){
+    if(PV_MODE||!disponible())return;
     try{
       await navigator.clipboard.writeText(text);
-      appToast('Copiado');
+      if(disponible())appToast('Copiado');
     }catch(e){
-      if(!element.isConnected||!visible())return;
-      reveal();
+      if(!element.isConnected||!disponible())return;
+      reveal?.();
       const range=document.createRange(), selection=window.getSelection();
       range.selectNodeContents(element);
       selection.removeAllRanges();
@@ -156,16 +331,7 @@ function campoPlan(id,label,max,type='text'){
       list.querySelectorAll('details.cuenta-fila[open]').forEach(d=>{if(d!==row)d.open=false});
     });
     if(!PV_MODE&&GG.on){
-      const edit=romance.boton('Editar',()=>{
-        if(!editable())return;
-        conceal();
-        editing=x.id;
-        service.input.value=x.s;user.input.value=x.us;password.input.value='';note.value=x.n||'';
-        password.input.required=false;password.input.placeholder='Déjala vacía para no cambiarla';
-        submit.textContent='Guardar cambios';cancel.hidden=false;
-        abrirForm(true);
-        service.input.focus();
-      },true);
+      const edit=romance.boton('Editar',()=>abrirCuenta(x.id),true);
       const del=romance.boton('Borrar',()=>confirmAction(del,'Borrar para los dos',()=>{
         if(!editable())return;
         const item=find(x.id);
@@ -184,15 +350,14 @@ function campoPlan(id,label,max,type='text'){
     clearTimeout(cardTimer);
     hideCard?.();
     hideCard=null;
-    if(editing&&!find(editing))stopEdit();
+    if(editing&&!find(editing))cuenta.cerrar();
     const rows=S.all().filter(x=>!x.x).sort((a,b)=>a.s.localeCompare(b.s,'es-MX',{sensitivity:'base'}));
     list.replaceChildren(...(rows.length?[h('div',{class:'card cuenta-lista'},rows.map(card))]:[romance.vacio('Aquí quedarán sus cuentas compartidas.')]));
   }
 
   if(!PV_MODE){
-    submit.disabled=!GG.on;
-    abrirForm(false);
-    box.append(h('div',{class:'romance-actions planes-centro'},nuevaCuenta),form);
+    box.append(h('div',{class:'romance-actions planes-centro'},nuevaCuenta));
+    document.body.append(cuenta.dlg,generador.dlg);
     if(!GG.on)box.append(romance.vacio('Activa el guardado compartido para agregar cuentas.'));
   }
   /* solo Jon puede exportar: un archivo en claro para guardar en su gestor de contraseñas */
@@ -224,19 +389,14 @@ function campoPlan(id,label,max,type='text'){
   showInput(false);
   romanceOnEntry(sec,S);
   /* al salir no queda ninguna contraseña escrita en el formulario */
-  const limpiar=()=>{conceal();password.input.value=''};
+  const limpiar=()=>{conceal();cuenta.cerrar()};
   document.addEventListener('visibilitychange',()=>{if(document.hidden)limpiar()});
   window.addEventListener('pagehide',limpiar);
-  new MutationObserver(()=>{
-    if(!visible())conceal();
-    if(document.body.classList.contains('locked')){stopEdit();password.input.value=''}
-  }).observe(document.body,{attributes:true,attributeFilter:['class']});
-  new MutationObserver(()=>{if(!sectionActive(sec))limpiar()})
-    .observe(sec,{attributes:true,attributeFilter:['class','hidden']});
+  cerrarPlanesAlSalir(sec,limpiar);
   window.addEventListener('viewerchange',()=>{
     sec.classList.toggle('oculta',!romance.visible(sec.id));
     verExport();
-    stopEdit();
+    limpiar();
     render();
   });
   render();
@@ -258,15 +418,20 @@ function campoPlan(id,label,max,type='text'){
       const l={};
       for(const person of people)if(likedBy(a,person)||likedBy(b,person))l[person]=1;
       const merged={...item,l};
+      // nombre y género los decide la edición más reciente (e), no el último voto
+      const ed=(b.e||0)>(a.e||0)?b:(a.e||0)>(b.e||0)?a:item;
+      Object.assign(merged,{nm:ed.nm,g:ed.g});
+      if(ed.e)merged.e=ed.e;
       if(a.x||b.x)merged.x=1;
       return merged;
     });
   }
   const verify=(written,remote)=>GG.contains(written,remote,(item,found)=>
-    (!item.x||found.x)&&(found.x||people.every(person=>!likedBy(item,person)||likedBy(found,person))));
+    (!item.x||found.x)&&(found.x||(found.e||0)>=(item.e||0))&&(found.x||people.every(person=>!likedBy(item,person)||likedBy(found,person))));
   const S=SHARED('bebes.bin','b','bebes-cache',2000,render,{readOnly:PV_MODE,merge,verify});
   const list=h('div',{class:'romance-list'}), status=h('small',{role:'status'}), count=h('small',{class:'planes-cuenta'});
   const name=campoPlan('bebe-nombre','Nombre',40);
+  name.input.autofocus=true;
   const select=(id,opts)=>h('select',{id,class:'pq-in',autocomplete:'off',spellcheck:'false'},
     opts.map(([value,label])=>h('option',{value},label)));
   const gender=select('bebe-genero',['ambos','nina','nino'].map(value=>[value,genders[value]]));
@@ -278,26 +443,55 @@ function campoPlan(id,label,max,type='text'){
   const rows=()=>S.all().filter(x=>!x.x);
   const find=id=>rows().find(x=>x.id===id);
   const editable=()=>romance.editable('bebes')&&sectionActive(sec);
-  const hasName=(items,nm)=>items.some(x=>!x.x&&normalize(x.nm)===normalize(nm));
-  const form=h('form',{class:'card romance-form planes-form',autocomplete:'off',onsubmit:e=>{
+  const hasName=(items,nm,id)=>items.some(x=>!x.x&&x.id!==id&&normalize(x.nm)===normalize(nm));
+  let editing='';
+  const bebe=ventanaPlan('bebe-dialogo','Proponer nombre',reiniciarForm);
+  const form=h('form',{class:'romance-form planes-form',autocomplete:'off',onsubmit:e=>{
     e.preventDefault();
-    if(!editable())return;
-    const nm=name.input.value.trim(), g=gender.value, de=VIEWER();
+    if(!bebe.dlg.open||!editable())return;
+    const nm=name.input.value.trim(), g=gender.value, de=VIEWER(), id=editing;
+    const item=id?find(id):null;
+    if(id&&item?.de!==de)return;
     if(!normalize(nm))return;
-    if(hasName(rows(),nm)){
+    if(hasName(rows(),nm,id)){
       status.textContent='Ese nombre ya está en la lista.';
       return;
     }
-    status.textContent='';
-    S.add(romance.registro({de,nm,g,l:{}}),remote=>{
+    bebe.cerrar();
+    if(item){
+      const t=Math.max(Date.now(),item.u+1);
+      Object.assign(item,{nm,g,u:t,e:t});
+      S.save();
+    }else S.add(romance.registro({de,nm,g,l:{}}),remote=>{
       if(!hasName(remote,nm))avisoPlanCompartido('bebes',de,'👶 '+romance.nombre(de)+' propuso un nombre: '+nm,2*60e3);
     });
-    e.currentTarget.reset();
   }},h('div',null,name.label,name.input),
   h('div',null,h('label',{for:gender.id},'Para'),gender),
-  h('div',{class:'romance-actions'},h('button',{type:'submit',class:'btn small',disabled:!GG.on},'Agregar'),romance.boton('Cerrar',()=>abrirBebe(false),true)),status);
-  const nuevoBebe=romance.boton('＋ Proponer nombre',()=>{abrirBebe(true);name.input.focus()});
-  function abrirBebe(si){form.hidden=!si;nuevoBebe.hidden=si}
+  status,h('div',{class:'romance-actions planes-centro'},h('button',{type:'submit',class:'btn small'},'Guardar'),romance.boton('Cancelar',bebe.cerrar,true)));
+  bebe.dlg.append(form);
+  const nuevoBebe=romance.boton('＋ Proponer nombre',()=>abrirBebe());
+  nuevoBebe.disabled=!GG.on;
+
+  function reiniciarForm(){
+    editing='';
+    form.reset();
+    status.textContent='';
+  }
+
+  function abrirBebe(id=''){
+    if(!editable()||bebe.dlg.open)return;
+    const item=id?find(id):null;
+    if(id&&item?.de!==VIEWER())return;
+    reiniciarForm();
+    bebe.title.textContent=item?'Editar nombre':'Proponer nombre';
+    if(item){
+      editing=id;
+      name.input.value=item.nm;
+      gender.value=item.g;
+    }
+    bebe.dlg.showModal();
+    name.input.focus();
+  }
 
   function update(id,change){
     if(!editable())return;
@@ -322,22 +516,26 @@ function campoPlan(id,label,max,type='text'){
     const row=h('div',{class:'bebe-fila'},
       h('span',{class:'bebe-g',title:genders[x.g],'aria-label':genders[x.g]},GICO[x.g]||'✨'),
       h('span',{class:'bebe-nm'},x.nm,both?h('small',null,' 💞 A los dos'):likes.length?h('small',null,' ♥ '+likes[0]):null),
-      h('small',{class:'bebe-propuso','data-de':x.de},romance.nombre(x.de)),
-      vote);
+      h('small',{class:'bebe-propuso','data-de':x.de},romance.nombre(x.de)));
+    const actions=h('div',{class:'romance-actions bebe-acciones'},vote);
     if(!PV_MODE&&GG.on&&x.de===me){
+      const edit=romance.boton('✏️ Editar',()=>abrirBebe(x.id),true);
+      edit.setAttribute('aria-label','Editar '+x.nm);
       const del=h('button',{type:'button',class:'btn small alt bebe-ico','aria-label':'Borrar '+x.nm,onclick:()=>confirmAction(del,'Borrar para los dos',()=>update(x.id,item=>{
         if(item.de!==VIEWER())return false;
         item.x=1;
         return true;
       }))},'✕');
-      row.append(del);
-    }else row.append(h('span',{class:'bebe-ico-vacio'}));
+      actions.append(edit,del);
+    }
+    row.append(actions);
     return row;
   }
 
   function render(){
     const owner=ownerFilter.value, filter=genderFilter.value;
     const items=rows();
+    if(editing&&find(editing)?.de!==VIEWER())bebe.cerrar();
     const shown=items.filter(x=>(!owner||x.de===owner)&&(!filter||x.g===filter||(filter!=='ambos'&&x.g==='ambos')))
       .sort((a,b)=>a.nm.localeCompare(b.nm,'es-MX',{sensitivity:'base'}));
     controls.hidden=!items.length;
@@ -349,16 +547,16 @@ function campoPlan(id,label,max,type='text'){
   ownerFilter.addEventListener('change',render);
   genderFilter.addEventListener('change',render);
   if(!PV_MODE){
-    abrirBebe(false);
-    box.append(h('div',{class:'romance-actions planes-centro'},nuevoBebe),form);
+    box.append(h('div',{class:'romance-actions planes-centro'},nuevoBebe));
+    document.body.append(bebe.dlg);
+    cerrarPlanesAlSalir(sec,bebe.cerrar);
     if(!GG.on)box.append(romance.vacio('Activa el guardado compartido para proponer nombres.'));
   }
   box.append(controls,count,list);
   romanceOnEntry(sec,S);
   window.addEventListener('viewerchange',()=>{
     sec.classList.toggle('oculta',!romance.visible(sec.id));
-    form.reset();
-    status.textContent='';
+    bebe.cerrar();
     render();
   });
   render();
