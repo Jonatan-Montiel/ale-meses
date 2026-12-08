@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8f9SiC2kE2ZLwaXlS/MFyqWtGNmnnC1waR1cmCEZ5O8=' 'sha256-xnvPP0qrnJaFINq9BwcU30xy6WbnYxslOLTna6tyY0M='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8f9SiC2kE2ZLwaXlS/MFyqWtGNmnnC1waR1cmCEZ5O8=' 'sha256-cp+KPuZNwnhVW2z5BHpBTnl3PyV+d0E+3OQLLWuogaM='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -3038,16 +3038,16 @@ const temaMotor=(()=>{
     <div id="liBox"></div>
   </section>
 
-  <section id="cuentas">
-    <h2>Nuestras cuentas</h2>
-    <div class="sub">usuarios y contraseñas de las suscripciones que compartimos</div>
-    <div id="cuentasBox"></div>
-  </section>
-
   <section id="bebes">
     <h2>Nombres para bebé</h2>
     <div class="sub">propongan nombres y marquen sus favoritos</div>
     <div id="bebesBox"></div>
+  </section>
+
+  <section id="cuentas">
+    <h2>Nuestras cuentas</h2>
+    <div class="sub">usuarios y contraseñas de las suscripciones que compartimos</div>
+    <div id="cuentasBox"></div>
   </section>
 
   <!-- BINGO DE CITAS -->
@@ -8996,7 +8996,7 @@ const pendingSince=new Map();
     ['nosotros','💑','Nosotros',['detalles','cancion','momentos','albumes','polaroid','historia','diario','libro','luna','cielo','constelacion','arbol','sorpresas','capsula']],
     ['cartas','💌','Cartas',['carta','cartames','juntos','abrela','buzon','voz','chat','botella','pizarra','escribir','razones','galleta','medidor','abrazo','tregua']],
     ['juegos','🎮','Juegos',['probable','fotoreto','elige','debo','rasca','vales','memorama','rompecabezas','adivina','ruleta','comida']],
-    ['planes','📝','Planes',['planes','calendario','viene','promesa','lista','bingo','aprender','pelis','recetas','reto','deseos','cuentas','bebes']],
+    ['planes','📝','Planes',['planes','calendario','viene','promesa','lista','bingo','aprender','pelis','recetas','reto','deseos','bebes','cuentas']],
     ['avisos','🔔','Avisos',['misavisos']]];
   const nav=document.querySelector('nav'); nav.innerHTML=''; nav.classList.add('tabbar');
   TABS.forEach(([k,,,ids])=>ids.forEach(id=>{const s=document.getElementById(id);if(s)s.dataset.tab=k}));
@@ -9011,7 +9011,7 @@ const pendingSince=new Map();
     nosotros:[['rec','Recuerdos',['momentos','albumes','polaroid','historia','diario','libro']],['det','Detalles',['detalles','cancion']],['esp','Especiales',['luna','cielo','constelacion','arbol','sorpresas','capsula']]],
     cartas:[['leer','Leer',['carta','cartames','juntos','abrela','escribir','razones','galleta','medidor']],['escr','Escribir',['botella','pizarra']],['msj','Mensajes',['buzon','voz','tregua','abrazo']],['chat','Chat',['chat']]],
     juegos:[['dia','Diarios',['probable','fotoreto','elige']],['jugar','Jugar',['memorama','rompecabezas','adivina','ruleta','comida']],['prem','Premios',['rasca','vales','debo']]],
-    planes:[['pl','Planes',['planes','calendario','viene','promesa','lista','bingo']],['ideas','Ideas',['aprender','pelis','recetas','reto','deseos']],['compartido','Compartido',['cuentas','bebes']]]};
+    planes:[['pl','Planes',['planes','calendario','viene','promesa','lista','bingo']],['ideas','Ideas',['aprender','pelis','recetas','reto','deseos']],['compartido','Compartido',['bebes','cuentas']]]};
   Object.entries(GRP).forEach(([t,gs])=>{const def=gs.find(g=>!g[2])||gs[0];document.querySelectorAll('main section').forEach(s=>{if(s.dataset.tab!==t)return;const g=gs.find(g=>g[2]&&g[2].includes(s.id));s.dataset.grp=(g||def)[0]})});
   const curG={}; try{Object.assign(curG,JSON.parse(sessionStorage.getItem('grp')||'{}'))}catch(e){}
   const saveG=()=>{if(PV_MODE)return;try{sessionStorage.setItem('grp',JSON.stringify(curG))}catch(e){}};
