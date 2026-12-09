@@ -182,28 +182,9 @@ public class MainActivity extends Activity {
         try {
             ShortcutManager sm = getSystemService(ShortcutManager.class);
             if (sm == null) return;
-            // Los atajos viejos (buzón, te extraño, voz) se quitan, también si quedaron fijados en la pantalla.
-            sm.disableShortcuts(java.util.Arrays.asList("buzon", "extrano", "voz"));
-            // {id del atajo, sección de la página, etiqueta corta, etiqueta larga}; el orden es el que se muestra.
-            String[][] S = {
-                {"cuentas", "cuentas", "🔑 Cuentas", "Nuestras cuentas"},
-                {"bebes", "bebes", "👶 Bebés", "Nombres para bebé"},
-                {"foto", "subir-foto", "📸 Subir foto", "Subir una foto"},
-                {"planes", "planes", "📝 Planes", "Nuestros planes"},
-                {"calendario", "calendario", "📅 Calendario", "Nuestro calendario"},
-                {"promesas", "promesa", "🤞 Promesas", "Nuestras promesas"},
-                {"aprender", "aprender", "📚 Aprender", "Cosas que aprender juntos"},
-                {"pelis", "pelis", "🎬 Pelis y series", "Pelis y series"},
-                {"chat", "chat", "💬 Chat", "Mandar un mensaje en el chat"}};
-            int max = Math.max(1, sm.getMaxShortcutCountPerActivity());
-            ArrayList<ShortcutInfo> L = new ArrayList<>();
-            for (int n = 0; n < S.length && n < max; n++) {
-                String[] x = S[n];
-                Intent i = new Intent(Intent.ACTION_VIEW).setClass(this, MainActivity.class).putExtra("ir", x[1]);
-                L.add(new ShortcutInfo.Builder(this, x[0]).setShortLabel(x[2]).setLongLabel(x[3]).setRank(n)
-                    .setIcon(Icon.createWithResource(this, R.mipmap.ic_launcher)).setIntent(i).build());
-            }
-            sm.setDynamicShortcuts(L);
+            // Ya no hay accesos directos: se quitan los que dejó una versión anterior (también los fijados).
+            sm.removeAllDynamicShortcuts();
+            sm.disableShortcuts(java.util.Arrays.asList("buzon", "extrano", "voz", "cuentas", "bebes", "foto", "planes", "calendario", "promesas", "aprender", "pelis", "chat"));
         } catch (Exception ignored) { }
     }
 
