@@ -53,8 +53,9 @@ const pendingSince=new Map();
 
   function menu(id, opciones){
     const dialog=document.getElementById(id);
-    dialog.querySelector('.nav-menu-list').replaceChildren(...opciones.map(([label,action])=>
-      h('button',{type:'button',onclick:()=>{NAV_HISTORY.close(id,true);dialog.close();action()}},label)),
+    dialog.querySelector('.nav-menu-list').replaceChildren(...opciones.map(([label,action,icon])=>
+      h('button',{type:'button',onclick:()=>{NAV_HISTORY.close(id,true);dialog.close();action()}},
+        icon?h('span',{class:'nav-menu-icon',html:icoSVG(icon,26)}):null,h('span',null,label))),
       h('button',{type:'button',class:'nav-menu-cerrar',onclick:()=>dialog.close()},'Cerrar'));
     dialog.showModal();
   }
@@ -69,15 +70,15 @@ const pendingSince=new Map();
   const enfocar=control=>control.focus({preventScroll:true});
   const opcionesAgregar=[
     // Las fotos del perfil se pueden subir aunque «Nuestros momentos» esté oculta.
-    ['Subir foto o video','momentos','#carAdd',null,()=>!PV_MODE&&!document.getElementById('carAdd')?.hidden],
-    ['Plan','planes','#kbIn',enfocar],
+    ['Subir foto o video','momentos','#carAdd',null,()=>!PV_MODE&&!document.getElementById('carAdd')?.hidden,'cuadricula'],
+    ['Plan','planes','#kbIn',enfocar,null,'check'],
     ['Evento al calendario','calendario','#calAgenda[aria-pressed="false"],.cal-agenda-add',control=>{
       control.click();
       if(control.id==='calAgenda')controlAgregar('calendario','.cal-agenda-add')?.click();
-    }],
-    ['Mensaje en el chat','chat','.ch-compose textarea',enfocar],
-    ['Cuenta','cuentas','#cuentaAgregar'],
-    ['Nombre de bebé','bebes','#bebeAgregar']
+    },null,'planes'],
+    ['Mensaje en el chat','chat','.ch-compose textarea',enfocar,null,'mensajes'],
+    ['Cuenta','cuentas','#cuentaAgregar',null,null,'plus'],
+    ['Nombre de bebé','bebes','#bebeAgregar',null,null,'nosotros']
   ];
   function controlAgregar(id,selector){
     const sec=document.getElementById(id), control=sec?.querySelector(selector);
@@ -98,7 +99,7 @@ const pendingSince=new Map();
   agregar.onclick=()=>{
     if(PV_MODE)return;
     const disponibles=opcionesAgregar.filter(([,id,selector,,always])=>always?always():controlAgregar(id,selector));
-    menu('menuAgregar',disponibles.map(([label,id,selector,action,always])=>[label,()=>{
+    menu('menuAgregar',disponibles.map(([label,id,selector,action,always,icon])=>[label,()=>{
       if(always){
         if(!always())return;
         if(isOff(document.getElementById(id)))showProfile('fotos');else GOTO(id);
@@ -109,7 +110,7 @@ const pendingSince=new Map();
       GOTO(id);
       const control=controlAgregar(id,selector);
       if(control){if(action)action(control);else control.click()}
-    }]));
+    },icon]));
   };
   let perfilReady=false;
   function paintProfile(){

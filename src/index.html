@@ -74,7 +74,7 @@
   <div class="top-right"><button type="button" id="navAvisos" class="bell" aria-label="Avisos"><b aria-hidden="true"></b></button></div>
 </header>
 <dialog class="nav-menu" id="menuAgregar" aria-labelledby="tituloAgregar">
-  <h2 id="tituloAgregar">Agregar</h2>
+  <h2 id="tituloAgregar">Crear</h2>
   <div class="nav-menu-list"></div>
 </dialog>
 
@@ -988,17 +988,23 @@
     </div>
     <div id="configFoto" class="config-detalle" hidden>
       <div class="perfil-avatar" id="configAvatar" aria-hidden="true"></div>
-      <p id="configNombre"></p>
-      <button class="btn small" type="button" id="configCambiarFoto">Cambiar foto</button>
+      <button class="config-enlace" type="button" id="configCambiarFoto">Editar foto</button>
       <input type="file" id="perfilArchivo" accept="image/*" hidden>
       <p id="perfilEstado" role="status"></p>
       <button class="btn small alt" type="button" id="perfilReintentar" hidden>Reintentar</button>
+      <div class="config-campos">
+        <button type="button" class="config-campo" id="configCampoNombre"><span>Nombre</span><strong id="configNombre"></strong></button>
+        <button type="button" class="config-campo" id="configCampoJuntos"><span>Juntos desde</span><strong id="configJuntos"></strong></button>
+      </div>
     </div>
     <div id="configDuo" class="config-detalle" hidden></div>
     <div id="misavisos" class="config-detalle" hidden>
       <p class="sub">Elige cómo te llegan las notificaciones.</p>
       <div class="ma" id="maBox"></div>
       <div id="configPausa"></div>
+    </div>
+    <div id="configAcerca" class="config-detalle" hidden>
+      <div class="acerca-app"><strong>Nuestro lugar</strong><p id="configAcercaWeb" hidden>Estás usando la página web: se actualiza sola.</p></div>
     </div>
   </section>
 

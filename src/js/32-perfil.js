@@ -144,7 +144,7 @@
   // Solo secciones que los dos ven: «ella» la esconde a Ale (no la vería quien la recibe o escribe) y «dos» a ambos.
   const duoVisible=id=>!['ella','dos'].includes(C.ocultas?.[id]);
   const duoRows=()=>DUO.filter(([id])=>$(id)&&duoVisible(id)).map(([id])=>[duoTitle(id),()=>CONFIG_GO('duo:'+id),'cartas']);
-  const configTitles={config:'Configuración y actividad',foto:'Foto y nombre',notificaciones:'Notificaciones'};
+  const configTitles={config:'Configuración y actividad',foto:'Editar perfil',notificaciones:'Notificaciones',acerca:'Acerca de'};
   const norm=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('es-MX');
   function row(label,action,icon){
     return h('button',{type:'button',onclick:action},h('span',{class:'config-icon',html:icoSVG(icon,20)}),h('span',null,label),h('span',{class:'config-chevron','aria-hidden':'true'},'›'));
@@ -198,7 +198,8 @@
         ['Cómo vamos',()=>window.PR_OPEN?.(),'vamos'],['Buscar secciones',()=>window.IDX_OPEN?.(),'buscar'],
         ...(jon?[['Respaldo y tokens',()=>editor('Respaldo y tokens'),'planes']]:[]),
         ['Novedades',()=>window.NOVEDADES_OPEN?.(),'avisos']
-      ]]
+      ]],
+      ...($('configAcerca').contains($('verBox'))?[['Acerca de',[['Versión de la app',()=>CONFIG_GO('acerca'),'ajustes']]]]:[])
     );
     return pairs;
   }
@@ -220,6 +221,8 @@
     $('configFoto').hidden=view!=='foto';
     $('configDuo').hidden=!edit;
     $('misavisos').hidden=view!=='notificaciones';
+    $('configAcerca').hidden=view!=='acerca';
+    if(view==='acerca')$('configAcercaWeb').hidden=!!$('verBox')?.innerHTML.trim();
     $('perfilRecibidos').hidden=view!=='recibidos';
     $('perfilVerRecibidos').setAttribute('aria-pressed',String(view==='recibidos'));
     $('perfilVerFotos').setAttribute('aria-pressed',String(view==='fotos'));
@@ -242,11 +245,12 @@
     if(otherAvatar&&view==='recibidos')avatar(otherAvatar,VIEWER()==='yo'?'ella':'yo');
     if(view==='foto'){
       avatar($('configAvatar'),VIEWER());$('configNombre').textContent=name(VIEWER());
-      if(!PV_MODE&&VIEWER()==='yo'&&!$('configEditarNombre')){
-        $('configFoto').append(h('button',{type:'button',class:'btn small alt',id:'configEditarNombre',onclick:()=>editor('Nombre visible')},'Editar nombre'));
+      // Como Instagram: los datos van en recuadros; solo Jon (fuera de la vista previa) los puede tocar para editarlos.
+      const jon=!PV_MODE&&VIEWER()==='yo';
+      $('configJuntos').textContent=CAL.valid(C.inicio)?fdate(C.inicio):'—';
+      for(const [id,title] of [['configCampoNombre','Nombre visible'],['configCampoJuntos','Nombres, fecha y candado']]){
+        $(id).disabled=!jon;$(id).onclick=jon?()=>editor(title):null;
       }
-      const editName=$('configEditarNombre');
-      if(editName)editName.hidden=PV_MODE||VIEWER()!=='yo';
     }
     paintUpload();
     renderedView=view;

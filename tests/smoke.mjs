@@ -1757,7 +1757,15 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
     for (const label of ['Modo ligero', 'Tamaño de letra', 'Entrar a la app', 'Listo']) {
       assert.ok(settingsText.includes(label), `Falta «${label}» en Ajustes`);
     }
+    assert.equal(await settings.$('#verBox'), null, 'Las versiones ya no van en Ajustes');
     if (scenario.name === 'jon') {
+      step = 'acerca de';
+      await page.click('.th-sheet.open .th-listo button');
+      await page.waitForSelector('.th-sheet.open', { hidden: true });
+      await page.$eval('#configGrupos button::-p-text(Versión de la app)', button => button.click());
+      await page.waitForSelector('#configAcerca:not([hidden]) #verBox .ver-h', { visible: true });
+      assert.equal(await page.$eval('#configTitulo', title => title.textContent), 'Acerca de');
+      await page.screenshot({ path: join(output, `${scenario.name}-acerca.png`) });
       step = 'hoja Estado';
       const button = await page.waitForSelector('#verBox .ver-estado', { visible: true });
       assert.equal(await button.evaluate(element => element.textContent), 'Estado');

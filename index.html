@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-cK90Z1uPYKpJ9Bh313pEIPZqGLk3YvBh5+WoCu3vmGc='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-8CBd5d3XK2L5P5HnwBeE+80II3inuHUY6w/jeUZX8EU='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1611,10 +1611,21 @@
   .config-icon{display:grid;place-items:center;flex:none;width:24px}
   .config-chevron{margin-left:auto;color:var(--texto-suave)}
   .config-detalle{padding-top:16px}
+  .acerca-app{padding:0 16px 8px}.acerca-app strong{font:800 17px var(--f-body)}.acerca-app p{margin:6px 0 0;font-size:14px;opacity:.75}
+  #configAcerca .ver{padding-inline:16px}
   #configFoto{text-align:center}
   #configFoto [hidden]{display:none}
-  #configAvatar{margin:0 auto 12px}
+  #configAvatar{margin:8px auto 10px;width:96px;height:96px;font-size:2rem}
+  .config-enlace{border:0;background:none;padding:6px 10px;color:var(--acento);font:700 .95rem var(--f-body);cursor:pointer}
+  .config-enlace[hidden]{display:none}
+  .config-enlace:focus-visible,.config-campo:focus-visible{outline:2px solid var(--acento);outline-offset:2px}
+  .config-campos{display:grid;gap:12px;margin-top:8px;text-align:left}
+  .config-campo{display:grid;gap:2px;width:100%;padding:10px 16px;border:1px solid var(--borde);border-radius:14px;background:transparent;color:var(--texto);text-align:left;font:inherit;cursor:pointer}
+  .config-campo:disabled{cursor:default;opacity:1;color:var(--texto)}
+  .config-campo span{font-size:.8rem;color:var(--texto-suave)}
+  .config-campo strong{font:500 1rem var(--f-body);min-height:1.3em}
   #perfilEstado{min-height:1.4em;margin:12px 0;color:var(--texto-suave)}
+  #perfilEstado:empty{min-height:0;margin:4px 0}
   .th-sheet[data-ajuste="apariencia"] .th-entrar,
   .th-sheet[data-ajuste="candado"] :is(.th-lite:not(.th-entrar),#verBox,.th-out){display:none}
   .ed-panel.open{width:min(520px,100%)}
@@ -1629,6 +1640,18 @@
   .nav-menu::backdrop{background:var(--velo)}
   .nav-menu h2{text-align:left;padding:0 12px}
   .nav-menu-list .nav-menu-cerrar{border:0;color:var(--texto-suave)}
+  /* «Crear» (el + de arriba): hoja desde abajo, como Instagram */
+  #menuAgregar{inset:auto 0 0;margin:0 auto;width:min(520px,100%);max-width:100%;max-height:85dvh;overflow:auto;
+    padding:10px 0 calc(12px + env(safe-area-inset-bottom));border:0;border-radius:22px 22px 0 0}
+  #menuAgregar::before{content:"";display:block;width:40px;height:4px;margin:0 auto 14px;border-radius:2px;background:var(--texto-suave);opacity:.6}
+  #menuAgregar h2{text-align:center;padding:0 0 14px;margin:0;font:800 1.1rem var(--f-body);border-bottom:1px solid var(--borde)}
+  #menuAgregar .nav-menu-list button{gap:18px;min-height:60px;padding:0 20px;font:500 1.02rem var(--f-body);border-radius:0}
+  #menuAgregar .nav-menu-list button:not(.nav-menu-cerrar)>span:last-child{align-self:stretch;display:flex;align-items:center;flex:1;border-bottom:1px solid var(--borde)}
+  #menuAgregar .nav-menu-icon{display:grid;place-items:center;flex:none;width:30px}
+  #menuAgregar .nav-menu-cerrar{justify-content:center;min-height:52px}
+  #menuAgregar .nav-menu-list button:focus-visible{outline:2px solid var(--acento);outline-offset:-2px}
+  @media (prefers-reduced-motion:no-preference){#menuAgregar[open]{animation:crear-sube .22s ease-out}}
+  @keyframes crear-sube{from{transform:translateY(40px);opacity:0}}
 
   .subtabs{
     position:sticky;top:var(--cabecera-contenido);z-index:40;display:flex;gap:5px;align-items:center;overflow-x:auto;
@@ -2198,7 +2221,7 @@ document.body.dataset.t='negro';
   <div class="top-right"><button type="button" id="navAvisos" class="bell" aria-label="Avisos"><b aria-hidden="true"></b></button></div>
 </header>
 <dialog class="nav-menu" id="menuAgregar" aria-labelledby="tituloAgregar">
-  <h2 id="tituloAgregar">Agregar</h2>
+  <h2 id="tituloAgregar">Crear</h2>
   <div class="nav-menu-list"></div>
 </dialog>
 
@@ -3112,17 +3135,23 @@ document.body.dataset.t='negro';
     </div>
     <div id="configFoto" class="config-detalle" hidden>
       <div class="perfil-avatar" id="configAvatar" aria-hidden="true"></div>
-      <p id="configNombre"></p>
-      <button class="btn small" type="button" id="configCambiarFoto">Cambiar foto</button>
+      <button class="config-enlace" type="button" id="configCambiarFoto">Editar foto</button>
       <input type="file" id="perfilArchivo" accept="image/*" hidden>
       <p id="perfilEstado" role="status"></p>
       <button class="btn small alt" type="button" id="perfilReintentar" hidden>Reintentar</button>
+      <div class="config-campos">
+        <button type="button" class="config-campo" id="configCampoNombre"><span>Nombre</span><strong id="configNombre"></strong></button>
+        <button type="button" class="config-campo" id="configCampoJuntos"><span>Juntos desde</span><strong id="configJuntos"></strong></button>
+      </div>
     </div>
     <div id="configDuo" class="config-detalle" hidden></div>
     <div id="misavisos" class="config-detalle" hidden>
       <p class="sub">Elige cómo te llegan las notificaciones.</p>
       <div class="ma" id="maBox"></div>
       <div id="configPausa"></div>
+    </div>
+    <div id="configAcerca" class="config-detalle" hidden>
+      <div class="acerca-app"><strong>Nuestro lugar</strong><p id="configAcercaWeb" hidden>Estás usando la página web: se actualiza sola.</p></div>
     </div>
   </section>
 
@@ -7050,12 +7079,12 @@ let corazonesGaleria=()=>[];
     try{await NTFY({topic:tp,title:'Actualiza nuestra app',message:C.yo+' te pide que actualices la app. Toca aquí y se descarga la versión nueva',tags:['love_letter'],priority:5,claro:true,click:location.origin+location.pathname+'?ir=actualizar'});askMsg='Aviso enviado a '+nm(oth)}
     catch(e){askUntil=0;askMsg='No se pudo enviar el aviso. Revisa tu internet e intenta otra vez.'}
     askTick()}
-  // deep link «actualizar»: abre Ajustes, baja a la tarjeta de versiones y busca la actualización sola
+  // deep link «actualizar»: abre Configuración → Acerca de, baja a la tarjeta de versiones y busca la actualización sola
   let goAt=0;
   function verGo(){
     if(document.body.classList.contains('locked')){window.addEventListener('unlocked',()=>setTimeout(verGo,900),{once:true});return}
     if(Date.now()-goAt<3000)return; goAt=Date.now();
-    try{window.AJUSTES_OPEN?.()}catch(e){}
+    try{window.CONFIG_GO?.('acerca')}catch(e){}
     setTimeout(()=>{try{box.scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}
       if(A&&me==='ella'){chk()}},500)}
   window.VER_GO=verGo; window.VER_CHK=()=>{if(A)return chk()};
@@ -7223,7 +7252,7 @@ let corazonesGaleria=()=>[];
     <div class="th-out"></div>
     <div class="th-listo"><button class="btn small" type="button">Listo</button></div>
   </div>`;
-  {const vb=document.getElementById('verBox'),w=sh.querySelector('.th-out');if(vb&&w&&!vb.classList.contains('oculta'))w.before(vb)}
+  {const vb=document.getElementById('verBox'),w=document.getElementById('configAcerca');if(vb&&w&&!vb.classList.contains('oculta'))w.append(vb)}
   {const lb=document.getElementById('logoutBtn'),w=sh.querySelector('.th-out');if(lb&&w){const p=lb.parentNode;w.append(lb);if(p&&!p.children.length)p.remove()}}
   {const lc=sh.querySelector('.th-ligero');const sync=()=>{lc.checked=document.documentElement.classList.contains('lite')};sync();window.addEventListener('lite',sync);
    lc.disabled=PV_MODE;lc.onchange=()=>{if(PV_MODE)return;try{localStorage.setItem('modo-ligero',lc.checked?'1':'0')}catch(e){}window.LITE=lc.checked;document.documentElement.classList.toggle('lite',lc.checked)}}
@@ -9069,8 +9098,9 @@ const pendingSince=new Map();
 
   function menu(id, opciones){
     const dialog=document.getElementById(id);
-    dialog.querySelector('.nav-menu-list').replaceChildren(...opciones.map(([label,action])=>
-      h('button',{type:'button',onclick:()=>{NAV_HISTORY.close(id,true);dialog.close();action()}},label)),
+    dialog.querySelector('.nav-menu-list').replaceChildren(...opciones.map(([label,action,icon])=>
+      h('button',{type:'button',onclick:()=>{NAV_HISTORY.close(id,true);dialog.close();action()}},
+        icon?h('span',{class:'nav-menu-icon',html:icoSVG(icon,26)}):null,h('span',null,label))),
       h('button',{type:'button',class:'nav-menu-cerrar',onclick:()=>dialog.close()},'Cerrar'));
     dialog.showModal();
   }
@@ -9085,15 +9115,15 @@ const pendingSince=new Map();
   const enfocar=control=>control.focus({preventScroll:true});
   const opcionesAgregar=[
     // Las fotos del perfil se pueden subir aunque «Nuestros momentos» esté oculta.
-    ['Subir foto o video','momentos','#carAdd',null,()=>!PV_MODE&&!document.getElementById('carAdd')?.hidden],
-    ['Plan','planes','#kbIn',enfocar],
+    ['Subir foto o video','momentos','#carAdd',null,()=>!PV_MODE&&!document.getElementById('carAdd')?.hidden,'cuadricula'],
+    ['Plan','planes','#kbIn',enfocar,null,'check'],
     ['Evento al calendario','calendario','#calAgenda[aria-pressed="false"],.cal-agenda-add',control=>{
       control.click();
       if(control.id==='calAgenda')controlAgregar('calendario','.cal-agenda-add')?.click();
-    }],
-    ['Mensaje en el chat','chat','.ch-compose textarea',enfocar],
-    ['Cuenta','cuentas','#cuentaAgregar'],
-    ['Nombre de bebé','bebes','#bebeAgregar']
+    },null,'planes'],
+    ['Mensaje en el chat','chat','.ch-compose textarea',enfocar,null,'mensajes'],
+    ['Cuenta','cuentas','#cuentaAgregar',null,null,'plus'],
+    ['Nombre de bebé','bebes','#bebeAgregar',null,null,'nosotros']
   ];
   function controlAgregar(id,selector){
     const sec=document.getElementById(id), control=sec?.querySelector(selector);
@@ -9114,7 +9144,7 @@ const pendingSince=new Map();
   agregar.onclick=()=>{
     if(PV_MODE)return;
     const disponibles=opcionesAgregar.filter(([,id,selector,,always])=>always?always():controlAgregar(id,selector));
-    menu('menuAgregar',disponibles.map(([label,id,selector,action,always])=>[label,()=>{
+    menu('menuAgregar',disponibles.map(([label,id,selector,action,always,icon])=>[label,()=>{
       if(always){
         if(!always())return;
         if(isOff(document.getElementById(id)))showProfile('fotos');else GOTO(id);
@@ -9125,7 +9155,7 @@ const pendingSince=new Map();
       GOTO(id);
       const control=controlAgregar(id,selector);
       if(control){if(action)action(control);else control.click()}
-    }]));
+    },icon]));
   };
   let perfilReady=false;
   function paintProfile(){
@@ -9877,7 +9907,7 @@ const pendingSince=new Map();
   // Solo secciones que los dos ven: «ella» la esconde a Ale (no la vería quien la recibe o escribe) y «dos» a ambos.
   const duoVisible=id=>!['ella','dos'].includes(C.ocultas?.[id]);
   const duoRows=()=>DUO.filter(([id])=>$(id)&&duoVisible(id)).map(([id])=>[duoTitle(id),()=>CONFIG_GO('duo:'+id),'cartas']);
-  const configTitles={config:'Configuración y actividad',foto:'Foto y nombre',notificaciones:'Notificaciones'};
+  const configTitles={config:'Configuración y actividad',foto:'Editar perfil',notificaciones:'Notificaciones',acerca:'Acerca de'};
   const norm=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('es-MX');
   function row(label,action,icon){
     return h('button',{type:'button',onclick:action},h('span',{class:'config-icon',html:icoSVG(icon,20)}),h('span',null,label),h('span',{class:'config-chevron','aria-hidden':'true'},'›'));
@@ -9931,7 +9961,8 @@ const pendingSince=new Map();
         ['Cómo vamos',()=>window.PR_OPEN?.(),'vamos'],['Buscar secciones',()=>window.IDX_OPEN?.(),'buscar'],
         ...(jon?[['Respaldo y tokens',()=>editor('Respaldo y tokens'),'planes']]:[]),
         ['Novedades',()=>window.NOVEDADES_OPEN?.(),'avisos']
-      ]]
+      ]],
+      ...($('configAcerca').contains($('verBox'))?[['Acerca de',[['Versión de la app',()=>CONFIG_GO('acerca'),'ajustes']]]]:[])
     );
     return pairs;
   }
@@ -9953,6 +9984,8 @@ const pendingSince=new Map();
     $('configFoto').hidden=view!=='foto';
     $('configDuo').hidden=!edit;
     $('misavisos').hidden=view!=='notificaciones';
+    $('configAcerca').hidden=view!=='acerca';
+    if(view==='acerca')$('configAcercaWeb').hidden=!!$('verBox')?.innerHTML.trim();
     $('perfilRecibidos').hidden=view!=='recibidos';
     $('perfilVerRecibidos').setAttribute('aria-pressed',String(view==='recibidos'));
     $('perfilVerFotos').setAttribute('aria-pressed',String(view==='fotos'));
@@ -9975,11 +10008,12 @@ const pendingSince=new Map();
     if(otherAvatar&&view==='recibidos')avatar(otherAvatar,VIEWER()==='yo'?'ella':'yo');
     if(view==='foto'){
       avatar($('configAvatar'),VIEWER());$('configNombre').textContent=name(VIEWER());
-      if(!PV_MODE&&VIEWER()==='yo'&&!$('configEditarNombre')){
-        $('configFoto').append(h('button',{type:'button',class:'btn small alt',id:'configEditarNombre',onclick:()=>editor('Nombre visible')},'Editar nombre'));
+      // Como Instagram: los datos van en recuadros; solo Jon (fuera de la vista previa) los puede tocar para editarlos.
+      const jon=!PV_MODE&&VIEWER()==='yo';
+      $('configJuntos').textContent=CAL.valid(C.inicio)?fdate(C.inicio):'—';
+      for(const [id,title] of [['configCampoNombre','Nombre visible'],['configCampoJuntos','Nombres, fecha y candado']]){
+        $(id).disabled=!jon;$(id).onclick=jon?()=>editor(title):null;
       }
-      const editName=$('configEditarNombre');
-      if(editName)editName.hidden=PV_MODE||VIEWER()!=='yo';
     }
     paintUpload();
     renderedView=view;
