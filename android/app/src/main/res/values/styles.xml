@@ -6,5 +6,5 @@
     <item name="android:navigationBarColor">@color/vino</item>
     <item name="android:colorAccent">#e85d84</item>
   </style>
-  <color name="vino">#3b0d1c</color>
+  <color name="vino">#000000</color>
 </resources>

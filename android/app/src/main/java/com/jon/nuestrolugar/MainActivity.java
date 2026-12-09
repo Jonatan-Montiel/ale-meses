@@ -182,13 +182,9 @@ public class MainActivity extends Activity {
         try {
             ShortcutManager sm = getSystemService(ShortcutManager.class);
             if (sm == null) return;
-            String[][] S = {{"buzon", "💌 Buzón", "Dejar una notita"}, {"extrano", "🥺 Te extraño", "Decir que lo extrañas"}, {"voz", "🎙️ Mensaje de voz", "Grabar un mensaje"}};
-            ArrayList<ShortcutInfo> L = new ArrayList<>();
-            for (String[] x : S) {
-                Intent i = new Intent(Intent.ACTION_VIEW).setClass(this, MainActivity.class).putExtra("ir", x[0]);
-                L.add(new ShortcutInfo.Builder(this, x[0]).setShortLabel(x[1]).setLongLabel(x[2]).setIcon(Icon.createWithResource(this, R.mipmap.ic_launcher)).setIntent(i).build());
-            }
-            sm.setDynamicShortcuts(L);
+            // Ya no hay accesos directos: se quitan los que dejó una versión anterior (también los fijados).
+            sm.removeAllDynamicShortcuts();
+            sm.disableShortcuts(java.util.Arrays.asList("buzon", "extrano", "voz"));
         } catch (Exception ignored) { }
     }
 
@@ -303,7 +299,7 @@ public class MainActivity extends Activity {
         if (!fromCache && !triedOther) { triedOther = true; wv.stopLoading(); curHost = BASE.equals(curHost) ? MIRROR : BASE; dl("probando el otro servidor"); loadHome(null, false); return; }
         if (!fromCache) { wv.stopLoading(); curHost = base(); loadHome(null, true); return; }
         wv.stopLoading(); loadId++;
-        String h = "<html><head><meta name='viewport' content='width=device-width,initial-scale=1'></head><body style='margin:0;background:#3b0d1c;color:#fff7f0;font-family:sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;text-align:center'>"
+        String h = "<html><head><meta name='viewport' content='width=device-width,initial-scale=1'></head><body style='margin:0;background:#000000;color:#fff7f0;font-family:sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;text-align:center'>"
             + "<div style='padding:28px;max-width:340px'><div style='font-size:54px'>💌</div><h2 style='margin:10px 0 6px'>No pude conectarme</h2>"
             + "<p style='opacity:.85;line-height:1.45'>Revisa tu internet. Si estás con datos, revisa que <b>Nuestro lugar</b> tenga permiso de usar datos móviles:<br><small>Ajustes → Aplicaciones → Nuestro lugar → Datos móviles</small></p>"
             + "<button onclick='AndroidApp.retry()' style='margin-top:14px;border:0;border-radius:999px;padding:14px 28px;background:#e85d84;color:#fff;font-size:16px;font-weight:700'>Reintentar ♥</button></div></body></html>";
@@ -343,7 +339,7 @@ public class MainActivity extends Activity {
         l.setOrientation(LinearLayout.VERTICAL);
         l.setGravity(Gravity.CENTER);
         l.setPadding(70, 70, 70, 70);
-        l.setBackgroundColor(Color.parseColor("#3b0d1c"));
+        l.setBackgroundColor(Color.parseColor("#000000"));
         TextView ico = new TextView(this);
         ico.setText("💌");
         ico.setTextSize(54);
@@ -395,7 +391,7 @@ public class MainActivity extends Activity {
         if (badLink) err.setText("Ese link no funcionó. Pídele a Jon el link especial y pégalo otra vez 💗");
         ScrollView sv = new ScrollView(this);
         sv.setFillViewport(true);
-        sv.setBackgroundColor(Color.parseColor("#3b0d1c"));
+        sv.setBackgroundColor(Color.parseColor("#000000"));
         sv.addView(l, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(sv);
     }
@@ -408,7 +404,7 @@ public class MainActivity extends Activity {
         s.setDatabaseEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowFileAccess(false);
-        { String bg = sp.getString("barBot", ""); wv.setBackgroundColor(Color.parseColor(bg != null && bg.matches("#[0-9a-fA-F]{6}") ? bg : "#3b0d1c")); } // fondo del último tema mientras carga
+        { String bg = sp.getString("barBot", ""); wv.setBackgroundColor(Color.parseColor(bg != null && bg.matches("#[0-9a-fA-F]{6}") ? bg : "#000000")); } // fondo del último tema mientras carga
         wv.addJavascriptInterface(new Bridge(), "AndroidApp");
         wv.setWebViewClient(new WebViewClient() {
             @Override

@@ -14,7 +14,7 @@ const SCHEMA=[
   {t:'Horóscopo del amor',sec:'horoscopo',f:[['horoscopo','Predicciones (salen dos distintas cada día; puedes usar {ella} y {yo})','list']]},
   {t:'Reto de fotos (uno por semana)',sec:'fotoreto',f:[['retosFoto','Temas (cambia cada lunes)','list']]},
   {t:'¿Quién es más probable que…?',sec:'probable',f:[['probable','Preguntas (una distinta cada día; escribe solo el final, ej. «se quede dormido viendo una peli»)','list']]},
-  {t:'Modo noche (11 pm – 5 am)',f:[['modoNoche.on','Activar modo noche (aviso y tema nocturno de 11 pm a 5 am)','switch'],['buenasNoches','Mensajes de «Buenas noches» para Ale (uno distinto cada noche)','list']]},
+  {t:'Buenas noches (11 pm – 5 am)',f:[['modoNoche.on','Mostrar el mensaje de buenas noches','switch'],['buenasNoches','Mensajes de «Buenas noches» para Ale (uno distinto cada noche)','list']]},
   {t:'Cumpleaños de Ale',sec:'cumple',f:[['cumple','Fecha de su cumpleaños (el año no importa)','date'],['cartaCumple','Carta de cumpleaños (se abre solo ese día). Deja una línea vacía entre párrafos','textarea',8]]},
   {t:'Cumpleaños de Jon',sec:'cumpleyo',f:[['cumpleYo','Tu fecha de cumpleaños (el año no importa)','date']]},
   {t:'Fechas especiales',label:'San Valentín',sec:'sanvalentin',f:[['cartaSanValentin','Carta de San Valentín para Ale (se abre el 14 de febrero)','textarea',6]]},

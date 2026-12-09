@@ -30,7 +30,7 @@ const pendingSince=new Map();
   const gOf=t=>{const gs=GRP[t];if(!gs)return null;if(gs.some(g=>g[0]===curG[t])&&gVis(t,curG[t]))return curG[t];const v=gs.find(g=>gVis(t,g[0]));return (v||gs[0])[0]};
   const subBar=document.createElement('div'); subBar.className='subtabs'; document.querySelector('main').prepend(subBar);
   const topActions=document.createElement('div');topActions.className='top-actions';
-  [['buscar','Todas las secciones',()=>window.IDX_OPEN?.()],['vamos','Cómo vamos',()=>window.PR_OPEN?.()],['tema','Cambiar tema',()=>window.TEMA_OPEN?.()]].forEach(([ic,label,action])=>{
+  [['buscar','Todas las secciones',()=>window.IDX_OPEN?.()],['vamos','Cómo vamos',()=>window.PR_OPEN?.()],['tema','Ajustes',()=>window.AJUSTES_OPEN?.()]].forEach(([ic,label,action])=>{
     const b=document.createElement('button');b.type='button';b.className='bell'+(ic==='vamos'?' pr-b':'');
     b.innerHTML=icoSVG(ic,18);iconLabel(b,label);b.onclick=action;topActions.append(b);
   });

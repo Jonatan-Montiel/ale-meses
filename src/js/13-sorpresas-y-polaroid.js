@@ -59,16 +59,6 @@
     f.onsubmit=e=>{e.preventDefault();const t=f.querySelector('input').value.trim();if(!t)return;const a=document.createElement('a');a.href=link(N,t);a.target='_blank';a.rel='noopener';document.body.append(a);a.click();a.remove();f.reset()};w.append(f)}
 })();
 
-/* ====== Tema según la hora ====== */
-(function(){
-  const h=new Date().getHours(); let cls;
-  if(h>=5&&h<12)cls='morning';
-  else if(h>=12&&h<19)cls='';
-  else cls='night';
-  if(cls)document.body.classList.add(cls);
-  if(cls==='night'&&!document.body.dataset.t&&temaActivo!=='auto')try{applyTema()}catch(e){}
-})();
-
 /* ====== Polaroid que se revela (foto al azar de la galería) ====== */
 (function(){
   const p=document.getElementById('pola'), img=document.getElementById('polaImg'), cap=document.getElementById('polaCap'), sub=document.getElementById('polaSub');

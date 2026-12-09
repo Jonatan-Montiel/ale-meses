@@ -69,25 +69,22 @@
   pollVisible(check,30000); document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(check,3000)});
 })();
 
-/* ====== Modo noche (11 pm – 5 am) ====== */
+/* ====== Mensaje de buenas noches (11 pm – 5 am) ====== */
 (function(){
   const box=document.getElementById('nite'), ella=VIEWER()==='ella';
-  const enabled=()=>!(C.modoNoche&&C.modoNoche.on===false); /* interruptor del editor «Activar modo noche»: apagado = nunca aviso ni tema nocturno */
-  const night=()=>{if(!enabled())return false;const h=MXD().getHours();return h>=23||h<5};
-  const key=()=>{const d=MXD();if(d.getHours()<5)d.setDate(d.getDate()-1);return 'noche-off-'+DK(d)};
-  const off=()=>{try{return localStorage.getItem(key())==='1'}catch(e){return false}};
-  let on=null;
-  function apply(){
-    const n=night()&&!off(); box.hidden=!night();
-    if(night()){const d=MXD();if(d.getHours()<5)d.setDate(d.getDate()-1);const doy=Math.floor((d-new Date(d.getFullYear(),0,0))/864e5);
-      const L=(C.buenasNoches||[]).filter(Boolean);
-      document.getElementById('niteT').textContent=`🌙 Buenas noches, ${ella?C.ella:C.yo}`;
-      document.getElementById('niteM').textContent=ella?(L.length?FILL(L[doy%L.length]):'Descansa mucho, mi amor 💤'):`Descansa mucho, ${C.yo}. Mañana es otro día bonito 💙`;
-      document.getElementById('niteOff').textContent=off()?'Volver al modo noche':'Ver con mi tema';}
-    if(n===on)return; on=n; temaNoche=n; applyTema();
+  if(C.modoNoche?.on===false)return;
+  function mostrar(){
+    const d=MXD(), hora=d.getHours();
+    box.hidden=hora>=5&&hora<23;
+    if(box.hidden)return;
+    if(hora<5)d.setDate(d.getDate()-1);
+    const doy=Math.floor((d-new Date(d.getFullYear(),0,0))/864e5);
+    const L=(C.buenasNoches||[]).filter(Boolean);
+    document.getElementById('niteT').textContent=`🌙 Buenas noches, ${ella?C.ella:C.yo}`;
+    document.getElementById('niteM').textContent=ella?(L.length?FILL(L[doy%L.length]):'Descansa mucho, mi amor 💤'):`Descansa mucho, ${C.yo}. Mañana es otro día bonito 💙`;
   }
-  document.getElementById('niteOff').onclick=()=>{try{off()?localStorage.removeItem(key()):localStorage.setItem(key(),'1')}catch(e){}on=null;apply()};
-  apply(); setInterval(()=>{if(!document.hidden)apply()},60000); document.addEventListener('visibilitychange',()=>{if(!document.hidden)apply()});
+  mostrar(); pollVisible(mostrar,60000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)mostrar()});
 })();
 
 /* ====== Termómetro: ¿cuánto me extrañas hoy? ====== */

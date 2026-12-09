@@ -136,7 +136,6 @@
   .wa-chg{background:none;border:0;color:inherit;opacity:.55;font:600 12px var(--f-body);text-decoration:underline;cursor:pointer;margin:2px auto 0}
   .wa a{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--superficie);color:var(--acento);text-decoration:none;border-radius:var(--radio-chip);padding:14px;font:800 15px var(--f-body);box-shadow:none}
   /* Día / noche */
-  body.morning:not([data-t]){--fondo-imagen:var(--img-vino-manana)}
   /* Polaroid */
   .pola{width:270px;margin:0 auto;background:var(--papel);padding:12px 12px 52px;border-radius:4px;box-shadow:0 2px 4px var(--sombra);transform:rotate(-3deg);cursor:pointer;position:relative}
   .pola-img{aspect-ratio:1;background-size:cover;background-position:center 30%;filter:brightness(2.6) contrast(.3) sepia(.3) blur(3px);opacity:.25;transition:filter 7s ease, opacity 5s ease}

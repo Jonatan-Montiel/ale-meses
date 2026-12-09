@@ -106,12 +106,12 @@
     try{await NTFY({topic:tp,title:'Actualiza nuestra app',message:C.yo+' te pide que actualices la app. Toca aquí y se descarga la versión nueva',tags:['love_letter'],priority:5,claro:true,click:location.origin+location.pathname+'?ir=actualizar'});askMsg='Aviso enviado a '+nm(oth)}
     catch(e){askUntil=0;askMsg='No se pudo enviar el aviso. Revisa tu internet e intenta otra vez.'}
     askTick()}
-  // deep link «actualizar»: abre la hoja 🎨, baja a la tarjeta de versiones y busca la actualización sola
+  // deep link «actualizar»: abre Ajustes, baja a la tarjeta de versiones y busca la actualización sola
   let goAt=0;
   function verGo(){
     if(document.body.classList.contains('locked')){window.addEventListener('unlocked',()=>setTimeout(verGo,900),{once:true});return}
     if(Date.now()-goAt<3000)return; goAt=Date.now();
-    try{window.TEMA_OPEN&&TEMA_OPEN()}catch(e){}
+    try{window.AJUSTES_OPEN?.()}catch(e){}
     setTimeout(()=>{try{box.scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}
       if(A&&me==='ella'){chk()}},500)}
   window.VER_GO=verGo; window.VER_CHK=()=>{if(A)return chk()};

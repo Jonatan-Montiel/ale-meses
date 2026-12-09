@@ -25,7 +25,6 @@
   .nite{margin:0 auto 14px;max-width:340px;background:var(--superficie);border:1px solid var(--borde);border-radius:var(--radio-tarjeta);padding:12px 16px}
   .nite b{font-family:var(--f-display);font-size:18px;display:block}
   .nite p{font-size:14px;opacity:.9;margin-top:4px}
-  .nite button{margin-top:8px;background:none;border:1px solid var(--borde);color:inherit;border-radius:var(--radio-chip);padding:5px 12px;font:700 11.5px var(--f-body);cursor:pointer}
   .tm{text-align:center;padding:18px 18px 14px;border:1px solid var(--borde)!important}
   .tm-h,.tm-o .tm-h{font:800 11.5px var(--f-body);opacity:.85;margin-bottom:8px}
   .tm-h i,.dt-tag i{font-style:normal;opacity:.75;font-weight:600}

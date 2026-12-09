@@ -1,6 +1,6 @@
 /* ---- Accesibilidad sin cambiar el aspecto: nombres para campos/botones de solo ícono, diálogos y avisos de estado ---- */
 (function(){
-  const ICON={'📳':'Mandar un zumbido','👀':'Cómo vamos','🎨':'Cambiar tema','✏️':'Editar','✕':'Cerrar','×':'Cerrar','‹':'Anterior','›':'Siguiente','＋':'Agregar','+':'Agregar','✓':'Listo','↩':'Regresar','🔔':'Pendientes'};
+  const ICON={'📳':'Mandar un zumbido','👀':'Cómo vamos','🎨':'Ajustes','✏️':'Editar','✕':'Cerrar','×':'Cerrar','‹':'Anterior','›':'Siguiente','＋':'Agregar','+':'Agregar','✓':'Listo','↩':'Regresar','🔔':'Pendientes'};
   const DEFT={date:'Fecha',time:'Hora','datetime-local':'Fecha y hora',file:'Elegir archivo',range:'Valor',number:'Cantidad',search:'Buscar',checkbox:'Opción'};
   const LIVE='.kb-st,.memo-st,.tm-st,.sl-st,.ed-status';
   function lab(el){

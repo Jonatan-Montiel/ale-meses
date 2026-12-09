@@ -1,27 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { runInNewContext } from 'node:vm';
-
-const fuente = ruta => readFileSync(new URL(ruta, import.meta.url), 'utf8');
-const motor = runInNewContext(fuente('../src/js/00-tema-inicial.js') + '\ntemaMotor', {
-  matchMedia: () => ({ matches: false }),
-  localStorage: { getItem: () => null },
-  document: { body: { dataset: {}, toggleAttribute() {}, classList: { toggle() {} } } },
-});
-const css = fuente('../src/css/01-base-temas.css');
+const css = readFileSync(new URL('../src/css/01-base-temas.css', import.meta.url), 'utf8');
+const bloque = css.split(':root {')[1].split('}')[0];
+const vars = Object.fromEntries([...bloque.matchAll(/--([\w-]+):\s*([^;]+);/g)].map(m => m.slice(1)));
 
 function rgb(color) {
-  if (color.startsWith('#')) {
-    return color.slice(1).match(/../g).map(v => parseInt(v, 16) / 255);
-  }
-  const hsl = color.match(/^hsl\((\S+) (\S+)% (\S+)%\)$/);
-  assert.ok(hsl, `Color inválido: ${color}`);
-  const [h, s, l] = hsl.slice(1).map(Number);
-  const a = s / 100 * Math.min(l / 100, 1 - l / 100);
-  return [0, 8, 4].map(n => {
-    const k = (n + h / 30) % 12;
-    return l / 100 - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
-  });
+  assert.match(color, /^#[0-9a-f]{6}$/i);
+  return color.slice(1).match(/../g).map(v => parseInt(v, 16) / 255);
 }
 
 function luminancia(color) {
@@ -33,31 +18,25 @@ function contraste(a, b) {
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 }
 
-const filas = [];
-function revisar(tema, vars) {
-  const pares = [
-    ['Texto/fondo', 'texto', 'fondo', 4.5],
-    ['Texto/superficie', 'texto', 'superficie', 4.5],
-    ['Texto suave/mín.', 'texto-suave', ['fondo', 'superficie', 'superficie-2'], 4.5],
-    ['Acento/botón', 'acento-texto', 'acento-fondo', 4.5],
-    ['Superficie/fondo', 'superficie', 'fondo', 1.13],
-  ];
-  const fila = { Tema: tema };
-  for (const [nombre, a, fondos, minimo] of pares) {
-    const valor = Math.min(...[fondos].flat().map(b => contraste(vars['--' + a], vars['--' + b])));
-    assert.ok(valor >= minimo, `${tema}, ${nombre}: ${valor.toFixed(2)} < ${minimo}`);
-    fila[nombre] = valor.toFixed(2);
-  }
-  filas.push(fila);
-}
+assert.equal(vars.fondo, '#000000');
+assert.equal(vars['fondo-imagen'], 'none');
 
-for (const t of ['oceano-claro', 'bosque-claro']) {
-  const bloque = css.split(`[data-t=${t}] {`)[1].split('}')[0];
-  revisar(t, Object.fromEntries([...bloque.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map(m => m.slice(1))));
+const superficies = ['fondo', 'superficie', 'superficie-2'];
+const pares = [
+  ['texto', superficies],
+  ['texto-suave', superficies],
+  ['acento', superficies],
+  ['dorado', superficies],
+  ['exito-texto', superficies],
+  ['peligro-texto', superficies],
+  ['acento-texto', ['acento-fondo']],
+  ['texto', ['acento-fondo']],
+];
+const fila = { Tema: 'negro' };
+for (const [texto, fondos] of pares) {
+  const valor = Math.min(...fondos.map(fondo => contraste(vars[texto], vars[fondo])));
+  const nombre = `${texto} / ${fondos.length === 1 ? fondos[0] : 'superficies'}`;
+  assert.ok(valor >= 4.5, `Negro, ${nombre}: ${valor.toFixed(2)} < 4.5`);
+  fila[nombre] = valor.toFixed(2);
 }
-for (const c of ['#e85d84', '#1e88e5', '#2e7d32', '#ffeb3b', '#000000', '#ffffff']) {
-  for (const claro of [false, true]) {
-    revisar(`${c} ${claro ? 'claro' : 'oscuro'}`, motor.paleta(c, claro).vars);
-  }
-}
-console.table(filas);
+console.table([fila]);

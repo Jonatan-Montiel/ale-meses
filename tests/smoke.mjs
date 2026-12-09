@@ -19,10 +19,10 @@ const chrome = process.env.CHROME || [
 ].find(existsSync);
 
 const scenarios = [
-  { name: 'editar', viewer: 'yo', theme: 'noche', query: '?editar' },
-  { name: 'ale', viewer: 'ella', theme: 'vino', query: '' },
-  { name: 'jon', viewer: 'yo', theme: 'noche', query: '', identifyJon: true },
-  { name: 'previa', viewer: 'ella', theme: 'vino', query: '?ver=ella&pv=1', identifyJon: true, preview: true },
+  { name: 'editar', viewer: 'yo', savedTheme: 'noche', query: '?editar' },
+  { name: 'ale', viewer: 'ella', savedTheme: 'pastel', query: '' },
+  { name: 'jon', viewer: 'yo', savedTheme: 'propio', query: '', identifyJon: true },
+  { name: 'previa', viewer: 'ella', savedTheme: 'vino', query: '?ver=ella&pv=1', identifyJon: true, preview: true },
 ];
 const tabs = ['inicio', 'nosotros', 'cartas', 'juegos', 'planes'];
 const romanticSections = {
@@ -570,6 +570,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs) {
   const errors = new Set();
   const githubWrites = [];
   const editorRequests = [];
+  const gistWrites = [];
   let idleSlack = 0;
   let page;
   let step = 'arranque';
@@ -583,6 +584,9 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs) {
       const method = request.method() === 'OPTIONS'
         ? request.headers()['access-control-request-method'] : request.method();
       if (['PUT', 'PATCH'].includes(method)) githubWrites.push(method + ' ' + url.pathname);
+      if (request.method() === 'PATCH' && url.pathname === '/gists/gmain') {
+        gistWrites.push(request.fetchPostData());
+      }
       if (url.pathname.startsWith('/repos/mock/humo/')) editorRequests.push(method + ' ' + url.pathname);
     });
     page.on('pageerror', error => errors.add(`pageerror: ${error.message}`));
@@ -596,8 +600,13 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs) {
     await page.setBypassServiceWorker(true);
     await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
     const { gists, repo: githubRepo } = await installMocks(page, origin, scenario.preview, errors);
+    const a = Date.now();
+    const oldSharedTheme = await encryptFixture(key, { t: [{
+      id: 'tema', a, u: a, on: true, t: 'lavanda', par: true, w: scenario.viewer === 'yo' ? 'ella' : 'yo',
+    }] });
+    gists.get('gmain').set('tema.bin', oldSharedTheme);
     if (scenario.preview) {
-      const a = Date.now(), gist = gists.get('gmain');
+      const gist = gists.get('gmain');
       gist.set('cuentas.bin', await encryptFixture(key, { c: [{
         id: 'cuenta-previa', a, u: a, de: 'yo', s: testService, us: 'persona@ejemplo.invalid', pw: testPassword,
       }] }));
@@ -622,8 +631,11 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs) {
     if (scenario.name === 'ale' && sharedPrefs.ciphertext) {
       gists.get('gmain').set('prefs.bin', sharedPrefs.ciphertext);
     }
-    await page.evaluateOnNewDocument(({ theme, identifyJon, name }, event) => {
-      localStorage.setItem('tema', theme);
+    await page.evaluateOnNewDocument(({ savedTheme, identifyJon, name }, event) => {
+      localStorage.setItem('tema', savedTheme);
+      localStorage.setItem('tema-hora', '1');
+      localStorage.setItem('tema-par', '1');
+      localStorage.setItem('tema-color', '#ff0000');
       if (identifyJon) localStorage.setItem('yo-soy', 'yo');
       if (name === 'jon') {
         const a = Date.now();
@@ -636,6 +648,8 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs) {
         window.AndroidApp = {
           appVersion: () => 26,
           setTopic() {},
+          setEdge(...args) { window.testEdge = args; },
+          statusInset: () => 0,
         };
       }
       if (name === 'editar') {
@@ -664,8 +678,16 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs) {
 
     step = 'desbloqueo';
     await unlock(page, scenario.preview);
-    const state = await page.evaluate(() => ({ theme: document.body.dataset.t || 'vino' }));
-    assert.deepEqual(state, { theme: scenario.theme });
+    const state = await page.evaluate(() => ({
+      theme: document.body.dataset.t,
+      background: getComputedStyle(document.body).backgroundColor,
+      image: getComputedStyle(document.body).backgroundImage,
+      meta: document.querySelector('meta[name="theme-color"]').content,
+    }));
+    assert.deepEqual(state, { theme: 'negro', background: 'rgb(0, 0, 0)', image: 'none', meta: '#000000' });
+    if (scenario.name === 'ale') {
+      assert.deepEqual(await page.evaluate(() => window.testEdge), ['#000000', false, false]);
+    }
 
     step = 'bienvenida';
     await page.waitForSelector('#hoyOv.open #hoyBtn', { visible: true });
@@ -884,12 +906,17 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs) {
       }
     }
 
-    step = 'temas';
-    const temaAnterior = await page.evaluate(() => ({
-      guardado: localStorage.getItem('tema'), efectivo: document.body.dataset.t,
-    }));
-    await page.evaluate(() => TEMA_OPEN());
-    await page.waitForSelector('.th-sheet.open', { visible: true });
+    step = 'ajustes';
+    const openSettings = '.top-actions button[aria-label="Ajustes"]';
+    await page.$eval(openSettings, button => button.click());
+    const settings = await page.waitForSelector('.th-sheet.open [role="dialog"][aria-label="Ajustes"]', { visible: true });
+    assert.equal(await settings.$eval('h3', heading => heading.textContent), 'Ajustes');
+    assert.equal(await settings.$('.th-grid, .th-op, .th-color, .th-par, .th-hora, .th-compartir, input[type=color]'), null);
+    const settingsText = await settings.evaluate(panel => panel.textContent);
+    assert.doesNotMatch(settingsText, /Elige un tema|Automático|Tu color|Según la hora|Usar el mismo tema/);
+    for (const label of ['Modo ligero', 'Tamaño de letra', 'Entrar a la app', 'Listo']) {
+      assert.ok(settingsText.includes(label), `Falta «${label}» en Ajustes`);
+    }
     if (scenario.name === 'jon') {
       step = 'hoja Estado';
       const button = await page.waitForSelector('#verBox .ver-estado', { visible: true });
@@ -903,28 +930,22 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs) {
       }
       await sheet.$eval('button::-p-text(Cerrar)', close => close.click());
       await page.waitForFunction(() => !document.querySelector('#estado-app') && !history.state?.hojaLocal);
-      step = 'temas';
+      step = 'ajustes';
     }
-    await page.click('.th-op[aria-label="Océano claro"]');
-    assert.equal(await page.$eval('body', body => body.dataset.t), 'oceano-claro');
     await page.goBack();
     await page.waitForSelector('.th-sheet.open', { hidden: true });
-    assert.equal(await page.$eval('body', body => body.dataset.t), temaAnterior.efectivo);
-    assert.equal(await page.evaluate(() => localStorage.getItem('tema')), temaAnterior.guardado);
-    await page.evaluate(() => TEMA_OPEN());
+    await page.$eval(openSettings, button => button.click());
     await page.waitForSelector('.th-sheet.open', { visible: true });
-    for (const [theme, label] of [['bosque', 'Bosque'], ['galaxia', 'Galaxia']]) {
-      await page.$$eval('.th-grid button', (buttons, name) => {
-        buttons.find(button => button.getAttribute('aria-label') === name).click();
-      }, label);
-      assert.equal(await page.$eval('body', body => body.dataset.t), theme);
-      await checkStructure(page, label);
-    }
-    await page.screenshot({ path: join(output, `${scenario.name}-temas.png`) });
-    assert.equal(await page.evaluate(() => localStorage.getItem('tema')), temaAnterior.guardado);
+    await page.screenshot({ path: join(output, `${scenario.name}-ajustes.png`) });
     await page.click('.th-sheet.open .th-listo button');
-    assert.equal(await page.evaluate(() => localStorage.getItem('tema')),
-      scenario.preview ? temaAnterior.guardado : 'galaxia');
+    await page.waitForSelector('.th-sheet.open', { hidden: true });
+    assert.equal(await page.$eval('body', body => body.dataset.t), 'negro');
+    assert.deepEqual(await page.evaluate(() =>
+      ['tema', 'tema-hora', 'tema-par', 'tema-color'].map(key => localStorage.getItem(key))),
+    [scenario.savedTheme, '1', '1', '#ff0000']);
+    assert.equal(gists.get('gmain').get('tema.bin'), oldSharedTheme);
+    const patches = await Promise.all(gistWrites);
+    assert.ok(patches.every(payload => !Object.hasOwn(JSON.parse(payload).files, 'tema.bin')));
     await page.$eval('nav.tabbar button[data-k="inicio"]', button => button.click());
     await page.waitForNetworkIdle({ idleTime: 300, timeout: 8000, concurrency: idleSlack });
     await page.screenshot({ path: join(output, `${scenario.name}-inicio.png`) });
