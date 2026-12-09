@@ -64,7 +64,7 @@ async function borrarContenidoLocal(){
   try{
     Object.keys(localStorage).filter(k=>k==='data-cache'||k==='data-cache-t'||cachePrivada(k)).forEach(k=>localStorage.removeItem(k));
   }catch(e){}
-  await escrituraContenido;
+  await Promise.allSettled([escrituraContenido]);
   try{await window.caches?.delete(contenidoCache)}catch(e){}
 }
 function leerCacheLocal(k){
@@ -359,6 +359,7 @@ async function confirmarLlave(){
   }else fotosSinRed.limpiarAnterior();
   if(nuevaLlave){
     LS.set('app-key',KEY_B64);
+    if(cambioLlave)await WhatsAppLocal.rotate(llaveGuardada).catch(()=>{});
     try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
   }
   try{window.AndroidApp?.saveKey?.(KEY_B64)}catch(e){}

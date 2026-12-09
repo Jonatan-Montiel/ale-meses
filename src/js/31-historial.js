@@ -8,6 +8,7 @@ const NAV_HISTORY=window.NAV_HISTORY=(()=>{
     if(same(next,previous?.route)){current=next;return}
     const depth=previous?.depth||0;
     replace=replace||replacing;
+    replacing=false;
     history[replace?'replaceState':'pushState']({...state,nuestroLugar:{route:next,depth:replace?depth:depth+1}},'');
     current=next;
   }
@@ -51,7 +52,7 @@ const NAV_HISTORY=window.NAV_HISTORY=(()=>{
     restoring=true;
     try{
       if(prev?.overlay!==next.overlay)overlays.get(prev?.overlay)?.hide();
-      if(!prev||prev.tab!==next.tab||prev.group!==next.group||prev.profile!==next.profile)restorePage(next);
+      if(!prev||prev.tab!==next.tab||prev.group!==next.group||prev.profile!==next.profile||prev.chat!==next.chat)restorePage(next);
       if(prev?.overlay!==next.overlay)overlays.get(next.overlay)?.show();
     }finally{restoring=false}
   });

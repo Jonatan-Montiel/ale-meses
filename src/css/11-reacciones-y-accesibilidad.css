@@ -46,11 +46,6 @@
   .final-actions #loveMsg{min-height:0;margin:0}
   .final-actions #loveMsg:not(:empty){padding:4px 0 8px}
   .final-actions #waS{font-size:13px;color:var(--texto-suave)}
-  #chat .ch-compose .zb-b{display:grid;place-items:center;padding:5px 7px;border:0;color:var(--texto)}
-  #chat .ch-compose>button[aria-label="Adjuntar"],#chat .ch-compose>button[aria-label="Grabar nota de voz"],#chat .ch-compose>button[aria-label="Detener grabación"]{display:grid;place-items:center;padding:5px 8px;color:var(--texto-suave)}
-  #chat .ch-compose>button[aria-label="Detener grabación"]{color:var(--texto)}
-  #chat .ch-row:has(+.ch-row.join):not(.show-t):not(:focus-within) .ch-tm{display:none}
-  #chat .ch-row:has(+.ch-row.join):not(.show-t):not(:focus-within) .ch-meta:not(:has(.ch-check)){display:none}
   .dp-chips button.cur,.nb-who button.cur{background:var(--texto);color:var(--fondo);border-color:transparent}
   .btn,.ed-btn,.hoy-new,.nb-pill{border-radius:var(--radio-tarjeta)}
   .btn.alt,.hoy-new{background:var(--superficie-2);color:var(--texto);border:1px solid var(--borde)}

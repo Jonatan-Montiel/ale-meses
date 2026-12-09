@@ -206,6 +206,13 @@ let ultimaPresenciaAle=()=>0, comparteVistoAle=()=>false, presenciaEnLinea=()=>f
   const enLinea=()=>!!(pr&&pr.on&&Date.now()-pr.t<3*60e3);
   presenciaEnLinea=()=>!PV_MODE&&me===VIEWER()&&veo('online')&&enLinea();
   const ago=t=>{const m=Math.max(0,Math.round((Date.now()-t)/6e4));return m<2?'hace un momento':m<60?'hace '+m+' min':m<1440?'hace '+Math.round(m/60)+' h':(()=>{const d=Math.floor(m/1440);return d===1?'ayer':'hace '+d+' días'})()};
+  window.CHAT_PRESENCE=()=>{
+    if(PV_MODE||VIEWER()!==me)return '';
+    if(veo('online')&&enLinea())return 'En línea';
+    // «Activo(a) hace…» es presencia: solo con el permiso de en línea, nunca con el de Visto.
+    const time=veo('online')?visto():0;
+    return time?(oth==='ella'?'Activa ':'Activo ')+ago(time):'';
+  };
   /* ---------- visto (para las notitas y lo que le dejas) ---------- */
   const lvOf=id=>{let t=0;recs(oth).forEach(x=>{const v=(x.lv||{})[id]||0;if(v>t)t=v});return t};
   window.USO_VISTO=(id,t)=>{if(!veo('visto'))return null;const v=lvOf(id);return v&&v>=t?v:0};

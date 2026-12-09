@@ -9,7 +9,7 @@
   html[data-letra-grande] body.perfil-on main{--cabecera-contenido:calc(var(--cabecera-top) / var(--escala-letra))}
   html[data-letra-grande] .subtabs{margin-inline:calc(50% - 50vw / var(--escala-letra))}
   html[data-letra-grande] .hero{min-height:calc(100svh / var(--escala-letra) - 196px - var(--sat,0px))}
-  html[data-letra-grande] #chat .ch-shell{height:calc(100dvh / var(--escala-letra) - 215px - var(--sat,0px) - env(safe-area-inset-bottom,0px))}
+  html[data-letra-grande] body.chat-area main{--cabecera-contenido:calc(var(--cabecera-top) / var(--escala-letra))}
   html[data-letra-grande] :is(.th-box,.pr-sbox){max-height:calc(88dvh / var(--escala-letra))}
   html[data-letra-grande] .idx-p{max-height:calc(82dvh / var(--escala-letra))}
   html[data-letra-grande] :is(.pend-box,#calEditor,#songEditor,.modal .paper,.secret .paper,.hoy-card){

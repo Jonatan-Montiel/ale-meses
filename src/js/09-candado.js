@@ -7,7 +7,7 @@ const overlaysCandado='.lb.open,.modal.open,.secret.open,.credits.open';
   let v='', open=false, cd=null;
   function cerrarOverlays(){
     document.querySelectorAll(overlaysCandado).forEach(e=>e.classList.remove('open'));
-    document.querySelectorAll('dialog.nav-menu[open],#calEditor[open]').forEach(dialog=>dialog.close());
+    document.querySelectorAll('dialog.nav-menu[open],#calEditor[open],#waDialog[open]').forEach(dialog=>dialog.close());
   }
   ['1','2','3','4','5','6','7','8','9','','0','⌫'].forEach(k=>{
     if(!k){const sp=document.createElement('span');sp.setAttribute('aria-hidden','true');pad.appendChild(sp);return}
@@ -266,6 +266,7 @@ const overlaysCandado='.lb.open,.modal.open,.secret.open,.credits.open';
   b.onclick=()=>{
     confirmAction(b,'Cerrar sesión',async()=>{
       cacheCerrada=true;
+      window.dispatchEvent(new Event('cerrar-chats-locales'));
       const borrarCaches=Promise.all([fotosSinRed.borrar(),borrarContenidoLocal()]);
       try{Object.keys(localStorage).filter(k=>/^(app-key|respaldo-manual-t|planes-cache|aprender-cache|notas-cache|notas-visto|racha-|animo-cache|preguntas-cache|deseos-cache|data-cache|rs-visto|versiones-cache|ver-latest|botella-cache|debo-cache|elige-cache|corazones-cache|dibujos-cache|dw-visto|sellos-cache|fotoreto-cache|probable-cache|fotocom-cache|fc-visto|dt-visto-|detalles-cache|pend-quitados|actividad-cache|act-visto|act-desde|insignias-cache|insig-init|hoy-visto|especiales-cache|sv-av-|an-av-|prefs-cache|tema-cache|tema-compartido-u|voz-visto|like-visto|tip-|parajon-cache|cumpleyo-av-|extrano-cache|recetas-cache|cumple-av-|diario-cache|retos-cache|voz-cache|pelis-cache|cm-av-|eventos-cache|canciones-cache|juegos-cache|yo-soy|av-last-|fotos-ale-cache|fotos-pend:|gh-token|gh-repo|pin-fails|pin-until|vales-ale-|abrela-ale-|lista-ale-)/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}
       await borrarCaches;

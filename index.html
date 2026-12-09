@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-VawQfE3VuPJQ6CIEFjf1y2enVKuwWEEn1if6xpDJqCY='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-WKmr+bZguPdkeunEEFQMnz1jAmoHTcf3gPKihyzpEgM='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1228,47 +1228,158 @@
   main section{padding:30px 0 16px}
   main section>h2{line-height:1.15}
   main section>h2::before{display:none!important;place-items:center;width:46px;height:46px;margin:0 auto 12px;border-radius:50%;font-size:22px;background:var(--superficie);border:1px solid var(--borde);box-shadow:none}
-  #chat{padding-top:10px;padding-bottom:0}
-  /* el chat ocupa la pantalla: sin título, solo el cuadro (así solo se hace scroll dentro del chat) */
-  #chat>h2,#chat>.sub{display:none}
-  #chat .ch-shell{scroll-margin-bottom:calc(96px + env(safe-area-inset-bottom,0px));border-radius:var(--radio-tarjeta)}
-  #chat .ch-shell{height:calc(100dvh - 215px - var(--sat,0px) - env(safe-area-inset-bottom,0px));min-height:280px;display:flex;flex-direction:column;background:var(--superficie);border:1px solid var(--borde);border-radius:var(--radio-tarjeta);overflow:hidden;color:var(--texto);font-family:var(--f-body)}
-  #chat [hidden]{display:none!important}
-  #chat .ch-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;overflow-anchor:none;padding:10px}
-  #chat .ch-day,#chat .ch-empty,#chat .ch-status{text-align:center;color:var(--texto-suave);font-size:.84rem;padding:6px}
-  #chat .ch-history{text-align:center}
-  #chat .ch-row{display:flex;margin-top:9px}
-  #chat .ch-row.join{margin-top:3px}
-  #chat .ch-row.mine{justify-content:flex-end}
-  #chat .ch-bubble{min-width:0;max-width:88%;padding:7px 9px;background:var(--superficie-2);border-radius:var(--radio-tarjeta);overflow-wrap:anywhere;touch-action:pan-y;position:relative}
-  #chat .mine .ch-bubble{background:var(--superficie);color:var(--texto);border:1px solid var(--borde)}
-  #chat .ch-text{white-space:pre-wrap}
-  #chat .ch-meta{display:flex;justify-content:flex-end;align-items:center;gap:5px;font-size:.71rem;color:var(--texto-suave)}
-  #chat .ch-check.sending{opacity:.58}
-  #chat .ch-check.seen{color:var(--texto);background:var(--superficie);border-radius:8px;padding-inline:3px}
-  #chat .ch-re{font-size:.85rem}
-  #chat button{font:inherit;color:var(--texto);background:var(--superficie-2);border:1px solid var(--borde);border-radius:var(--radio-tarjeta);padding:5px 9px;cursor:pointer}
-  #chat :is(.ch-compose button[type="submit"],.ch-voice-preview button:last-child){
-    background:var(--acento-fondo);color:var(--acento-texto);border-color:transparent
+  /* Mensajes como Instagram: bandeja, conversación y chats importados. */
+  #chat{
+    padding:0 0 16px;
+    --burbuja-mia:#5b51f0;--burbuja-mia-texto:#fff;--burbuja-otro:var(--superficie-2);
+    --chat-gris:var(--superficie-2);--chat-suave:var(--texto-suave)
   }
-  #chat button:disabled{opacity:.6;cursor:default}
+  #chat>h2{display:none}
+  body.chat-area .top-actions,body.chat-detalle nav.tabbar{display:none}
+  body.chat-area main{--cabecera-contenido:var(--cabecera-top)}
+  #chat [hidden]{display:none!important}
+  #chat button{font:inherit;color:var(--texto);background:none;border:0;border-radius:var(--radio-chip);padding:5px 9px;cursor:pointer}
+  #chat button:disabled{opacity:.5;cursor:default}
   #chat :focus-visible{outline:2px solid var(--texto);outline-offset:2px}
-  #chat .ch-tools{padding:5px 8px;border-top:1px solid var(--borde)}
-  #chat .ch-compose,#chat .ch-reply,#chat .ch-menu,#chat .ch-voice,#chat .ch-file{display:flex;align-items:center;gap:6px}
-  #chat .ch-menu{flex-wrap:wrap;margin:4px 0}
-  #chat .ch-compose{align-items:flex-end}
-  #chat .ch-compose button{min-height:38px}
-  #chat textarea{flex:1;min-width:0;resize:none;font:inherit;line-height:1.25rem;max-height:calc(6.25rem + 16px);box-sizing:border-box;padding:7px 9px;border:1px solid var(--borde);border-radius:var(--radio-tarjeta);color:var(--texto);background:var(--superficie)}
-  #chat .ch-quote{display:block;max-width:100%;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-inline-start:3px solid var(--texto);margin-bottom:4px}
+
+  /* Bandeja */
+  .chat-inbox-head{display:flex;align-items:center;gap:8px;min-height:56px;margin:0 0 6px}
+  .chat-inbox-head strong{flex:1;min-width:0;font-size:1.35rem;font-weight:700;overflow-wrap:anywhere}
+  #chat .chat-inbox-head button{width:44px;height:44px;padding:0;display:grid;place-items:center}
+  .chat-search-wrap{display:flex;align-items:center;gap:8px;padding:0 14px;min-height:40px;border-radius:12px;
+    background:var(--chat-gris);color:var(--chat-suave)}
+  .chat-search-wrap svg{flex:none}
+  #chat .chat-search{flex:1;min-width:0;min-height:40px;padding:0;border:0;background:none;color:var(--texto);font:inherit;font-size:1rem}
+  #chat .chat-search:focus-visible{outline:0}
+  .chat-search-wrap:focus-within{outline:2px solid var(--texto);outline-offset:1px}
+  .chat-search::placeholder{color:var(--chat-suave)}
+  .chat-notes{display:flex;gap:18px;overflow-x:auto;padding:16px 2px 4px;scrollbar-width:none}
+  .chat-note{display:grid;justify-items:center;gap:6px;flex:none;width:76px}
+  .chat-note-pic{position:relative;display:block}
+  #chat .chat-note .chat-avatar{width:72px;height:72px;font-size:26px}
+  .chat-note small{font-size:.8rem;color:var(--chat-suave);max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #chat .chat-note-pic>button{position:absolute;right:-2px;bottom:-2px;width:26px;height:26px;padding:0;display:grid;place-items:center;
+    border-radius:50%;background:var(--texto);color:var(--fondo);border:3px solid var(--fondo)}
+  #chat .chat-note-pic>button svg{width:14px;height:14px}
+  .chat-inbox h3{font-size:1.05rem;font-weight:700;text-align:left;margin:18px 0 6px}
+  .chat-entry{min-width:0;display:flex;align-items:center}
+  #chat .chat-entry .chat-entry-main{display:flex;flex:1;min-width:0;align-items:center;gap:14px;padding:8px 0;text-align:left;border-radius:0}
+  #chat .chat-entry>button:not(.chat-entry-main){width:44px;height:44px;padding:0;display:grid;place-items:center;color:var(--chat-suave)}
+  #chat .chat-avatar{width:56px;height:56px;font-size:20px;flex:none;border:0;background:var(--chat-gris);color:var(--texto)}
+  .chat-entry-info{display:grid;min-width:0;gap:2px}
+  .chat-entry-info strong{font-size:1rem;font-weight:600}
+  .chat-entry-info :is(strong,small){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .chat-entry-info small,.chat-inbox [role="status"],#chatResultados p{color:var(--chat-suave);font-size:.88rem}
+  .chat-inbox [role="status"]{margin-top:8px}
+  #chatResultados h3{margin-top:22px}
+  #chat .wa-result{display:grid;width:100%;gap:2px;text-align:left;min-height:44px;padding:10px 0;border-radius:0}
+  .wa-result small{color:var(--chat-suave)}
+  .wa-snippet{overflow-wrap:anywhere;color:var(--chat-suave)}
+
+  /* Conversación */
+  #chat .chat-conversation{
+    position:fixed;inset:var(--cabecera-top) 0 0;z-index:4;display:flex;flex-direction:column;
+    width:min(520px,100%);margin-inline:auto;background:var(--fondo);color:var(--texto);
+    padding-bottom:env(safe-area-inset-bottom,0px)
+  }
+  #chat .ch-shell{min-height:0;flex:1;display:flex;flex-direction:column;overflow:hidden;color:var(--texto)}
+  .chat-detail-head{display:flex;align-items:center;gap:10px;min-height:60px;flex:none;padding:6px 8px}
+  #chat .chat-detail-head>button,#chat .chat-detail-actions button{width:44px;height:44px;padding:0;display:grid;place-items:center}
+  .chat-detail-actions{display:flex;margin-left:auto}
+  #chat .chat-detail-head .chat-avatar{width:40px;height:40px;font-size:15px}
+  .chat-detail-name{min-width:0;display:grid;flex:1;line-height:1.2}
+  .chat-detail-name strong{font-size:1.1rem;font-weight:700}
+  .chat-detail-name :is(strong,small){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chat-detail-name small{color:var(--chat-suave);font-size:.82rem}
+  .chat-detail-name small:empty{display:none}
+  #chat .ch-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;overflow-anchor:none;padding:8px 12px 12px}
+  #chat .ch-day,#chat .ch-empty,#chat .ch-status{text-align:center;color:var(--chat-suave);font-size:.78rem;font-weight:600;padding:18px 6px 8px}
+  #chat .ch-history{text-align:center}
+  #chat .ch-row{display:flex;align-items:flex-end;gap:8px;margin-top:10px}
+  #chat .ch-row.join{margin-top:2px}
+  #chat .ch-row.mine{justify-content:flex-end}
+  #chat .ch-row.theirs:not(.tail){padding-left:36px}
+  #chat :is(.ch-av,.wa-message .chat-avatar){width:28px;height:28px;font-size:11px;flex:none;border-radius:50%;overflow:hidden;
+    display:grid;place-items:center;background:var(--chat-gris);color:var(--texto)}
+  #chat .ch-av img{width:100%;height:100%;object-fit:cover}
+  #chatVisor .ch-row:not(.mine):not(.wa-system):not(:has(.chat-avatar)){padding-left:36px}
+  #chat .ch-bubble{min-width:0;max-width:75%;padding:9px 14px;background:var(--burbuja-otro);color:var(--texto);border-radius:22px;
+    overflow-wrap:anywhere;touch-action:pan-y;position:relative;font-size:1.02rem;line-height:1.32}
+  #chat .mine .ch-bubble{background:var(--burbuja-mia);color:var(--burbuja-mia-texto)}
+  #chat .ch-text{white-space:pre-wrap}
+  #chatConversacion .ch-meta{display:none}
+  #chatConversacion :is(.show-t,:focus-within)>.ch-bubble>.ch-meta,
+  #chatConversacion .ch-bubble:has(.ch-check.sending)>.ch-meta{display:flex}
+  #chat .ch-meta{justify-content:flex-end;align-items:center;gap:5px;font-size:.7rem;opacity:.8;margin-top:2px}
+  #chat .ch-check.sending{opacity:.6}
+  #chat .ch-visto{text-align:right;color:var(--chat-suave);font-size:.76rem;padding:4px 4px 0}
+  #chat .ch-re{font-size:.85rem;position:absolute;bottom:-14px;right:8px;background:var(--superficie);border:2px solid var(--fondo);border-radius:12px;padding:0 5px}
+  #chat .ch-row:has(.ch-re){margin-bottom:12px}
+  #chat .ch-row .ch-more{opacity:0}
+  #chat .ch-row:is(.show-t,:focus-within) .ch-more{opacity:.72}
+  #chat .ch-quote{display:block;max-width:100%;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    border-inline-start:3px solid currentColor;padding-inline-start:8px;margin-bottom:4px;opacity:.8}
   #chat .ch-reply .ch-quote{flex:1;min-width:0}
-  #chat .ch-bubble .ch-media{display:block;padding:0;overflow:hidden}
-  #chat .ch-media img{display:block;width:auto;max-width:min(240px,100%);max-height:220px;object-fit:contain}
+  #chat .ch-bubble .ch-media{display:block;padding:0;overflow:hidden;border-radius:16px}
+  #chat .ch-bubble:has(.ch-media){padding:3px;background:none}
+  #chat .ch-media img{display:block;width:auto;max-width:min(240px,100%);max-height:300px;object-fit:cover;border-radius:16px}
   #chat .ch-media img:not([src]){min-width:120px;min-height:76px}
-  #chat .ch-voice progress{width:clamp(32px,19vw,120px);accent-color:var(--texto)}
+  #chat .ch-voice progress{width:clamp(32px,19vw,120px);accent-color:currentColor}
+  #chat .ch-voice button{color:inherit}
   #chat .ch-file{flex-wrap:wrap}
+  #chat :is(.ch-reply,.ch-menu,.ch-voice,.ch-file){display:flex;align-items:center;gap:6px}
+  #chat .ch-menu{flex-wrap:wrap;margin:0 0 6px;padding:6px;border-radius:18px;background:var(--chat-gris)}
+  #chat .ch-menu button{min-height:40px;padding:6px 14px;border-radius:14px;background:var(--fondo);display:grid;place-items:center}
+
+  /* Barra de escribir: píldora */
+  #chat .ch-tools{padding:6px 10px 10px}
+  #chat .ch-compose{display:flex;align-items:flex-end;gap:2px;min-height:48px;padding:4px 6px;border-radius:26px;background:var(--chat-gris)}
+  #chat .ch-compose>button{width:40px;height:40px;padding:0;display:grid;place-items:center;flex:none;color:var(--texto)}
+  #chat .ch-compose .ch-cam{background:var(--burbuja-mia);color:var(--burbuja-mia-texto);border-radius:50%;width:36px;height:36px;margin:2px 4px 2px 0}
+  #chat .ch-compose .ch-send{width:auto;padding:0 10px;color:var(--burbuja-mia);font-weight:700;background:none}
+  #chat .ch-compose>button[aria-label="Detener grabación"]{color:#e0245e}
+  #chat textarea{flex:1;min-width:0;resize:none;font:inherit;font-size:1rem;line-height:1.3rem;max-height:calc(6.5rem + 16px);
+    box-sizing:border-box;padding:9px 6px;border:0;border-radius:0;color:var(--texto);background:none}
+  #chat textarea::placeholder{color:var(--chat-suave)}
+  #chat textarea:focus-visible{outline:0}
+  #chat .ch-compose:focus-within{outline:1px solid var(--borde)}
+  #chat .ch-voice-preview button:last-child{background:var(--burbuja-mia);color:var(--burbuja-mia-texto)}
+  #chat .ch-voice-preview button{background:var(--chat-gris)}
   #chat dialog{width:max-content;max-width:calc(100vw - 28px);padding:10px;border:1px solid var(--borde);border-radius:var(--radio-tarjeta);background:var(--superficie);color:var(--texto)}
   #chat dialog::backdrop{background:var(--superficie);opacity:.88}
   #chat dialog img{display:block;max-width:100%;max-height:75vh;object-fit:contain;margin-top:8px}
+
+  /* Chat importado */
+  .wa-tools{display:grid;grid-template-columns:minmax(0,1fr) auto 40px 40px;gap:4px;align-items:center;padding:0 10px 6px}
+  #chat .wa-tools .chat-search{min-height:38px;padding:0 14px;border-radius:12px;background:var(--chat-gris)}
+  #chat .wa-tools button{width:40px;height:40px;padding:0;display:grid;place-items:center}
+  #chat .wa-tools .chat-search:focus-visible{outline:1px solid var(--borde)}
+  .wa-tools output{font-size:.78rem;color:var(--chat-suave);white-space:nowrap}
+  .wa-body{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
+  #chat #waScroll>button{display:block;margin:4px auto;min-height:40px;color:var(--chat-suave)}
+  .wa-fast{position:absolute;top:8px;bottom:8px;right:2px;width:28px;display:flex;align-items:center;justify-content:center;
+    opacity:0;pointer-events:none;transition:opacity .2s}
+  .wa-fast.show,.wa-fast:focus-within{opacity:1;pointer-events:auto}
+  .wa-fast input{writing-mode:vertical-lr;margin:0;width:20px;height:100%;accent-color:var(--chat-suave)}
+  .wa-fast output{position:absolute;right:32px;top:50%;transform:translateY(-50%);white-space:nowrap;font-size:.78rem;font-weight:600;
+    padding:5px 10px;border-radius:14px;background:var(--superficie);border:1px solid var(--borde)}
+  .wa-fast output:empty{display:none}
+  #chat #waFinal{position:absolute;right:16px;bottom:12px;width:40px;height:40px;padding:0;display:grid;place-items:center;
+    border-radius:50%;background:var(--superficie);border:1px solid var(--borde)}
+  #chat .wa-system{justify-content:center}
+  #chat .wa-system .ch-bubble{background:transparent;color:var(--chat-suave);text-align:center;font-size:.82rem}
+  .wa-sender{display:block;font-size:.76rem;color:var(--chat-suave)}
+  #chatVisor .ch-meta{display:block;font-size:.7rem;opacity:.75}
+  #chat mark{background:#ffd84d;color:#111;border-radius:3px}
+  #chat .wa-match-current{background:#ff9f1c;outline:2px solid var(--texto);outline-offset:1px}
+  .wa-lectura,#waEstado{padding:8px 12px 10px;text-align:center;color:var(--chat-suave);font-size:.76rem}
+  #chat #waDialog{width:min(405px,calc(100vw - 24px));max-height:85dvh;padding:16px}
+  #waOpciones{display:grid;gap:8px;margin-top:8px}
+  #chat #waOpciones button{min-height:44px;margin:0;background:var(--chat-gris)}
+  #chat #waOpciones .btn{background:var(--acento-fondo);color:var(--acento-texto)}
+  #waOpciones form{display:grid;gap:8px}
+  #waOpciones input{color:var(--texto);background:var(--superficie-2);border:1px solid var(--borde);padding:6px;border-radius:var(--radio-tarjeta)}
+  @media (prefers-reduced-motion:reduce){.wa-fast{transition:none}}
   .capsule,.card{border-radius:var(--radio-seccion)}
   /* Ajustes */
   .th-sheet{position:fixed;inset:0;z-index:40;background:var(--velo);display:none;align-items:flex-end;justify-content:center}
@@ -1684,11 +1795,6 @@
   .final-actions #loveMsg{min-height:0;margin:0}
   .final-actions #loveMsg:not(:empty){padding:4px 0 8px}
   .final-actions #waS{font-size:13px;color:var(--texto-suave)}
-  #chat .ch-compose .zb-b{display:grid;place-items:center;padding:5px 7px;border:0;color:var(--texto)}
-  #chat .ch-compose>button[aria-label="Adjuntar"],#chat .ch-compose>button[aria-label="Grabar nota de voz"],#chat .ch-compose>button[aria-label="Detener grabación"]{display:grid;place-items:center;padding:5px 8px;color:var(--texto-suave)}
-  #chat .ch-compose>button[aria-label="Detener grabación"]{color:var(--texto)}
-  #chat .ch-row:has(+.ch-row.join):not(.show-t):not(:focus-within) .ch-tm{display:none}
-  #chat .ch-row:has(+.ch-row.join):not(.show-t):not(:focus-within) .ch-meta:not(:has(.ch-check)){display:none}
   .dp-chips button.cur,.nb-who button.cur{background:var(--texto);color:var(--fondo);border-color:transparent}
   .btn,.ed-btn,.hoy-new,.nb-pill{border-radius:var(--radio-tarjeta)}
   .btn.alt,.hoy-new{background:var(--superficie-2);color:var(--texto);border:1px solid var(--borde)}
@@ -1784,7 +1890,7 @@
   html[data-letra-grande] body.perfil-on main{--cabecera-contenido:calc(var(--cabecera-top) / var(--escala-letra))}
   html[data-letra-grande] .subtabs{margin-inline:calc(50% - 50vw / var(--escala-letra))}
   html[data-letra-grande] .hero{min-height:calc(100svh / var(--escala-letra) - 196px - var(--sat,0px))}
-  html[data-letra-grande] #chat .ch-shell{height:calc(100dvh / var(--escala-letra) - 215px - var(--sat,0px) - env(safe-area-inset-bottom,0px))}
+  html[data-letra-grande] body.chat-area main{--cabecera-contenido:calc(var(--cabecera-top) / var(--escala-letra))}
   html[data-letra-grande] :is(.th-box,.pr-sbox){max-height:calc(88dvh / var(--escala-letra))}
   html[data-letra-grande] .idx-p{max-height:calc(82dvh / var(--escala-letra))}
   html[data-letra-grande] :is(.pend-box,#calEditor,#songEditor,.modal .paper,.secret .paper,.hoy-card){
@@ -2297,7 +2403,21 @@ document.body.dataset.t='negro';
 
   <section id="chat">
     <h2>Nuestro chat</h2>
-    <div class="sub">un espacio para platicar entre los dos</div>
+    <div id="chatBandeja" class="chat-inbox">
+      <header class="chat-inbox-head"><strong id="chatUsuario"></strong>
+        <button type="button" id="chatImportar" aria-label="Importar chat de WhatsApp" hidden></button>
+      </header>
+      <input type="file" id="chatArchivo" accept=".txt,.zip,text/plain,application/zip" hidden>
+      <label class="chat-search-wrap"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+        <input type="search" id="chatBuscar" class="chat-search" aria-label="Buscar chats y mensajes" placeholder="Buscar" autocomplete="off" spellcheck="false"></label>
+      <div id="chatNotas" class="chat-notes"></div>
+      <p id="chatImportarEstado" role="status" hidden></p>
+      <h3>Mensajes</h3>
+      <div id="chatNuestro"></div><div id="chatImportados"></div>
+      <div id="chatResultados" hidden></div>
+    </div>
+    <div id="chatConversacion" class="chat-conversation" hidden>
+      <header id="chatCabecera" class="chat-detail-head"></header>
     <div class="ch-shell" hidden>
       <div class="ch-scroll" tabindex="0" aria-label="Historial del chat">
         <div class="ch-history"><button type="button" hidden>Ver mensajes anteriores</button></div>
@@ -2311,16 +2431,17 @@ document.body.dataset.t='negro';
           <button class="btn small alt" type="button">Descartar</button>
           <button class="btn small" type="button">Enviar</button>
         </div>
-        <div class="ch-menu ch-attach" hidden></div>
+        <div class="ch-menu ch-attach" hidden><button type="button" class="zb-b" id="zbChat" aria-label="Mandar un zumbido"></button></div>
         <form class="ch-compose" autocomplete="off">
-          <button type="button" aria-label="Adjuntar" aria-expanded="false"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m20 11.5-8.2 8.2a5 5 0 0 1-7.1-7.1l8.6-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6"/></svg></button>
-          <button type="button" class="zb-b" id="zbChat" aria-label="Mandar un zumbido"></button>
-          <textarea rows="1" maxlength="4000" placeholder="Escribe un mensaje…" aria-label="Mensaje"></textarea>
-          <button type="submit" aria-label="Enviar" hidden><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 4 18 8-18 8 4-8-4-8Zm4 8h14"/></svg></button>
-          <button type="button" aria-label="Grabar nota de voz"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button>
+          <button type="button" class="ch-cam" aria-label="Mandar una foto"></button>
+          <textarea rows="1" maxlength="4000" placeholder="Enviar mensaje…" aria-label="Mensaje"></textarea>
+          <button type="submit" class="ch-send" hidden>Enviar</button>
+          <button type="button" class="ch-mic" aria-label="Grabar nota de voz"></button>
+          <button type="button" class="ch-gal" aria-label="Elegir foto de la galería"></button>
+          <button type="button" class="ch-plus" aria-label="Adjuntar" aria-expanded="false"></button>
         </form>
-        <input type="file" accept="image/*" hidden>
-        <input type="file" hidden>
+        <input type="file" class="ch-photo-in" accept="image/*" hidden>
+        <input type="file" class="ch-file-in" hidden>
       </div>
     </div>
     <p class="ch-unavailable kb-st" hidden>El chat necesita el guardado compartido activado</p>
@@ -2328,6 +2449,30 @@ document.body.dataset.t='negro';
       <button type="button" aria-label="Cerrar foto"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
       <img loading="lazy" decoding="async" alt="Foto del chat">
     </dialog>
+    </div>
+    <div id="chatVisor" class="chat-conversation" hidden>
+      <header id="waCabecera" class="chat-detail-head"></header>
+      <div id="waHerramientas" class="wa-tools" hidden>
+        <input type="search" id="waBuscar" class="chat-search" aria-label="Buscar en este chat" placeholder="Buscar en este chat" autocomplete="off" spellcheck="false">
+        <output id="waCoincidencias" aria-live="polite"></output>
+        <button type="button" id="waAnterior" aria-label="Coincidencia anterior"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg></button>
+        <button type="button" id="waSiguiente" aria-label="Coincidencia siguiente"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+      </div>
+      <div class="wa-body">
+        <div id="waScroll" class="ch-scroll" tabindex="0" aria-label="Historial importado">
+          <button type="button" id="waPrevPagina">Ver anteriores</button>
+          <div id="waMensajes"></div>
+          <button type="button" id="waSigPagina">Ver siguientes</button>
+        </div>
+        <div id="waRapido" class="wa-fast"><output id="waFechaActual"></output>
+          <input type="range" id="waDesplazar" min="0" value="0" aria-label="Desplazamiento rápido por fecha">
+        </div>
+        <button type="button" id="waFinal" aria-label="Ir al final" hidden><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
+      </div>
+      <p class="wa-lectura">Chat importado de WhatsApp · solo lectura</p>
+      <p id="waEstado" role="status" hidden></p>
+    </div>
+    <dialog id="waDialog" aria-labelledby="waTitulo"><h3 id="waTitulo"></h3><div id="waOpciones"></div></dialog>
   </section>
 
   <!-- DIARIO -->
@@ -2981,6 +3126,11 @@ Object.assign(ICO,{
   agregar:'<path d="M12 5v14M5 12h14"/>',
   recuerdos:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9" r="1.5"/><path d="m4 16 4-3 3 2 4-4 5 5"/>',
   mensajes:'<path d="m3 4 18 8-18 8 4-8ZM7 12h14"/>',
+  redactarChat:'<path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="M18.4 2.6a2 2 0 0 1 2.9 2.9L12 14.8l-3.6.9.9-3.6Z"/>',
+  fechaChat:'<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01"/>',
+  camara:'<path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5Z"/><circle cx="12" cy="12.5" r="3.5"/>',
+  galeria:'<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="1.6"/><path d="m21 15-4.5-4.5L6 21"/>',
+  masCirculo:'<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
   juntos:'<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v2M16 5a3 3 0 0 1 0 6m5 9v-2a5 5 0 0 0-3-4.6"/>'
 });
 const icoSVG=(k,sz=22)=>'<svg aria-hidden="true" width="'+sz+'" height="'+sz+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+(ICO[k]||'')+'</svg>';
@@ -3731,6 +3881,7 @@ const NAV_HISTORY=window.NAV_HISTORY=(()=>{
     if(same(next,previous?.route)){current=next;return}
     const depth=previous?.depth||0;
     replace=replace||replacing;
+    replacing=false;
     history[replace?'replaceState':'pushState']({...state,nuestroLugar:{route:next,depth:replace?depth:depth+1}},'');
     current=next;
   }
@@ -3774,7 +3925,7 @@ const NAV_HISTORY=window.NAV_HISTORY=(()=>{
     restoring=true;
     try{
       if(prev?.overlay!==next.overlay)overlays.get(prev?.overlay)?.hide();
-      if(!prev||prev.tab!==next.tab||prev.group!==next.group||prev.profile!==next.profile)restorePage(next);
+      if(!prev||prev.tab!==next.tab||prev.group!==next.group||prev.profile!==next.profile||prev.chat!==next.chat)restorePage(next);
       if(prev?.overlay!==next.overlay)overlays.get(next.overlay)?.show();
     }finally{restoring=false}
   });
@@ -4283,7 +4434,7 @@ const overlaysCandado='.lb.open,.modal.open,.secret.open,.credits.open';
   let v='', open=false, cd=null;
   function cerrarOverlays(){
     document.querySelectorAll(overlaysCandado).forEach(e=>e.classList.remove('open'));
-    document.querySelectorAll('dialog.nav-menu[open],#calEditor[open]').forEach(dialog=>dialog.close());
+    document.querySelectorAll('dialog.nav-menu[open],#calEditor[open],#waDialog[open]').forEach(dialog=>dialog.close());
   }
   ['1','2','3','4','5','6','7','8','9','','0','⌫'].forEach(k=>{
     if(!k){const sp=document.createElement('span');sp.setAttribute('aria-hidden','true');pad.appendChild(sp);return}
@@ -4542,6 +4693,7 @@ const overlaysCandado='.lb.open,.modal.open,.secret.open,.credits.open';
   b.onclick=()=>{
     confirmAction(b,'Cerrar sesión',async()=>{
       cacheCerrada=true;
+      window.dispatchEvent(new Event('cerrar-chats-locales'));
       const borrarCaches=Promise.all([fotosSinRed.borrar(),borrarContenidoLocal()]);
       try{Object.keys(localStorage).filter(k=>/^(app-key|respaldo-manual-t|planes-cache|aprender-cache|notas-cache|notas-visto|racha-|animo-cache|preguntas-cache|deseos-cache|data-cache|rs-visto|versiones-cache|ver-latest|botella-cache|debo-cache|elige-cache|corazones-cache|dibujos-cache|dw-visto|sellos-cache|fotoreto-cache|probable-cache|fotocom-cache|fc-visto|dt-visto-|detalles-cache|pend-quitados|actividad-cache|act-visto|act-desde|insignias-cache|insig-init|hoy-visto|especiales-cache|sv-av-|an-av-|prefs-cache|tema-cache|tema-compartido-u|voz-visto|like-visto|tip-|parajon-cache|cumpleyo-av-|extrano-cache|recetas-cache|cumple-av-|diario-cache|retos-cache|voz-cache|pelis-cache|cm-av-|eventos-cache|canciones-cache|juegos-cache|yo-soy|av-last-|fotos-ale-cache|fotos-pend:|gh-token|gh-repo|pin-fails|pin-until|vales-ale-|abrela-ale-|lista-ale-)/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}
       await borrarCaches;
@@ -8223,6 +8375,13 @@ let ultimaPresenciaAle=()=>0, comparteVistoAle=()=>false, presenciaEnLinea=()=>f
   const enLinea=()=>!!(pr&&pr.on&&Date.now()-pr.t<3*60e3);
   presenciaEnLinea=()=>!PV_MODE&&me===VIEWER()&&veo('online')&&enLinea();
   const ago=t=>{const m=Math.max(0,Math.round((Date.now()-t)/6e4));return m<2?'hace un momento':m<60?'hace '+m+' min':m<1440?'hace '+Math.round(m/60)+' h':(()=>{const d=Math.floor(m/1440);return d===1?'ayer':'hace '+d+' días'})()};
+  window.CHAT_PRESENCE=()=>{
+    if(PV_MODE||VIEWER()!==me)return '';
+    if(veo('online')&&enLinea())return 'En línea';
+    // «Activo(a) hace…» es presencia: solo con el permiso de en línea, nunca con el de Visto.
+    const time=veo('online')?visto():0;
+    return time?(oth==='ella'?'Activa ':'Activo ')+ago(time):'';
+  };
   /* ---------- visto (para las notitas y lo que le dejas) ---------- */
   const lvOf=id=>{let t=0;recs(oth).forEach(x=>{const v=(x.lv||{})[id]||0;if(v>t)t=v});return t};
   window.USO_VISTO=(id,t)=>{if(!veo('visto'))return null;const v=lvOf(id);return v&&v>=t?v:0};
@@ -8318,7 +8477,7 @@ let ultimaPresenciaAle=()=>0, comparteVistoAle=()=>false, presenciaEnLinea=()=>f
   window.addEventListener('viewerchange',()=>show());
   // lo que ya tiene su propio pendiente en la campana no se repite
   const DUP=x=>x.k==='probable'||x.k==='dibujo'||x.k==='fotoreto'||(x.k==='fotocom'&&/comentó/.test(x.t||''))||(x.k==='detalle'&&/te dejó un reto|te propone/.test(x.t||''))||x.k==='nota'||x.k==='voz'||x.k==='pregunta'||(x.k==='parajon'&&/te dejó una carta: «Ábrela|te escribió una carta$|te regaló un vale|te regaló un rasca/.test(x.t||''))||(x.k==='like'&&/notita/.test(x.t||'')&&/like/.test(x.t||''));
-  const SEC={juntos:'juntos',promesa:'promesa',pense:'pense',profunda:'profunda',vernos:'contador',cancion:'cancion',noches:'noches',tregua:'tregua',lista:'lista',bingo:'bingo',historia:'historia',plan:'planes',aprender:'aprender',peli:'pelis',evento:'viene',foto:'momentos',recuerdo:'planes',deseo:'deseos',diario:'diario',reto:'reto',extrano:'extrano',receta:'recetas',animo:'animo',insignia:'insignias',abrazo:'abrazo',racha:'racha',cartames:'cartames',comida:'comida',adivina:'adivina',cumple:ELLA?'cumpleyo':'cumple',especial:'sanvalentin',parajon:'parajon',vale:'vales',ruleta:'ruleta',abrela:'abrela',rasca:'rasca',sorpresa:'sorpresas',capsula:'capsula',like:'voz',secreto:'final',entrada:'inicio',voz:'voz',pregunta:'pregunta',detalle:'detalles',termo:'termo',probable:'probable',fotocom:'momentos',fotoreto:'fotoreto',sello:'sello',dibujo:'pizarra',botella:'botella',debo:'debo'};
+  const SEC={chat:'chat',juntos:'juntos',promesa:'promesa',pense:'pense',profunda:'profunda',vernos:'contador',cancion:'cancion',noches:'noches',tregua:'tregua',lista:'lista',bingo:'bingo',historia:'historia',plan:'planes',aprender:'aprender',peli:'pelis',evento:'viene',foto:'momentos',recuerdo:'planes',deseo:'deseos',diario:'diario',reto:'reto',extrano:'extrano',receta:'recetas',animo:'animo',insignia:'insignias',abrazo:'abrazo',racha:'racha',cartames:'cartames',comida:'comida',adivina:'adivina',cumple:ELLA?'cumpleyo':'cumple',especial:'sanvalentin',parajon:'parajon',vale:'vales',ruleta:'ruleta',abrela:'abrela',rasca:'rasca',sorpresa:'sorpresas',capsula:'capsula',like:'voz',secreto:'final',entrada:'inicio',voz:'voz',pregunta:'pregunta',detalle:'detalles',termo:'termo',probable:'probable',fotocom:'momentos',fotoreto:'fotoreto',sello:'sello',dibujo:'pizarra',botella:'botella',debo:'debo'};
   let seen=new Set(); try{seen=new Set(JSON.parse(localStorage.getItem('act-visto')||'[]'))}catch(e){}
   let since=+(localStorage.getItem('act-desde')||0); if(!since){since=PV_MODE?0:Date.now();if(!PV_MODE)try{localStorage.setItem('act-desde',String(since))}catch(e){}}
   const save=()=>{if(PV_MODE)return;try{localStorage.setItem('act-visto',JSON.stringify([...seen].slice(-300)))}catch(e){}};
@@ -8823,10 +8982,12 @@ const pendingSince=new Map();
   function controlAgregar(id,selector){
     const sec=document.getElementById(id), control=sec?.querySelector(selector);
     if(!control||isOff(sec)||control.matches(':disabled,[readonly],[aria-disabled="true"]')||
-      control.closest('[hidden],[inert],.oculta,.fuera'))return null;
+      control.closest('[hidden]:not(.chat-conversation),[inert],.oculta,.fuera'))return null;
     // La subpestaña inactiva oculta la sección, aunque sus controles estén disponibles al navegar.
-    const offTab=sec.classList.contains('tab-off');
+    const hiddenChat=control.closest('.chat-conversation[hidden]');
+    const offTab=sec.classList.contains('tab-off')||hiddenChat;
     for(let el=control;el;el=el.parentElement){
+      if(el===hiddenChat)continue;
       const style=getComputedStyle(el);
       if(style.display==='none'||el.style.visibility==='hidden'||el.style.visibility==='collapse'||
         (!offTab&&style.visibility!=='visible'))return null;
@@ -9003,6 +9164,7 @@ const pendingSince=new Map();
     watchEmpty.observe(view.closest('section'),{attributes:true,attributeFilter:['hidden','data-pane','class']});
   });
   function apply(){
+    paintChatRoute();
     document.body.classList.toggle('perfil-on',cur==='perfil');
     document.body.classList.toggle('config-on',cur==='perfil'&&profilePage==='configuracion');
     const g=gOf(cur), sections=document.querySelectorAll('main section');
@@ -9047,7 +9209,28 @@ const pendingSince=new Map();
     });
   }
   let cur=null, profilePage='perfil', profileView='fotos', navStarted=false;
-  const route=()=>({tab:cur,group:gOf(cur),profile:cur==='perfil'?profileView:null});
+  let chatView=null;
+  const chatSection=document.getElementById('chat');
+  const route=()=>({tab:cur,group:gOf(cur),profile:cur==='perfil'?profileView:null,chat:cur==='mensajes'?chatView:null});
+  function paintChatRoute(){
+    const view=cur==='mensajes'?chatView:null;
+    chatSection.dataset.chatView=view==='propio'?'propio':view?'importado':'bandeja';
+    document.body.classList.toggle('chat-area',cur==='mensajes');
+    document.body.classList.toggle('chat-detalle',!!view);
+    if(cur==='mensajes')window.CHAT_PAINT?.(view);
+    else window.CHAT_SUSPEND?.();
+  }
+  function showChat(view,replace=false){
+    if(!tabVisible('mensajes'))return setTab('inicio');
+    if(cur!=='mensajes'){chatView=null;setTab('mensajes',true)}
+    if(!replace&&chatView&&view&&chatView!==view){chatView=null;recordPage()}
+    chatView=view||null;
+    paintChatRoute();
+    if(navStarted)NAV_HISTORY.page(route(),replace);
+    window.scrollTo(0,0);
+  }
+  window.CHAT_GO=showChat;
+  window.CHAT_VIEW=()=>cur==='mensajes'?chatView:null;
   function recordPage(){if(navStarted)NAV_HISTORY.page(route())}
   function showProfile(view){
     profileView=view||'fotos';
@@ -9077,7 +9260,9 @@ const pendingSince=new Map();
     if(k!=='perfil'&&!tabVisible(k))k='inicio';
     const volverAlPerfil=k==='perfil'&&!keep&&profileView!=='fotos';
     if(volverAlPerfil){profilePage='perfil';profileView='fotos'}
+    if(k==='mensajes'&&!keep)chatView=null;
     if(k===cur){
+      if(k==='mensajes'){paintChatRoute();recordPage()}
       if(volverAlPerfil){apply();recordPage()}
       if(!keep)window.scrollTo(0,0);
       return;
@@ -9090,7 +9275,7 @@ const pendingSince=new Map();
     dots();
   }
   const gestureMain=document.querySelector('main');
-  const gestureControls='#momentos, .lb-frame, #calendario, .pend-i, .pend-ov, .subtabs, .ed-panel, .ch-bubble, .ch-compose, .voice-note-editor, #voz, input, textarea, select, canvas, [contenteditable], [role="slider"]';
+  const gestureControls='#momentos, .lb-frame, #calendario, .pend-i, .pend-ov, .subtabs, .ed-panel, #chat .chat-conversation, .ch-bubble, .ch-compose, .voice-note-editor, #voz, input, textarea, select, canvas, [contenteditable], [role="slider"]';
   const gestureOverlays=overlaysCandado+', dialog[open], [aria-modal="true"], [role="dialog"].open, #hoyOv.open, .th-sheet.open, .pr-sheet.open, .pend-ov.open, .ed-panel.open, .idx-ov, .an-ov, .al-ov, .al-big, .celebrate.open, .sh-ask';
   const gestureBlocked=()=>document.body.classList.contains('locked')||Boolean(window.getSelection()?.toString())||
     [...document.querySelectorAll(gestureOverlays)].some(el=>el.getClientRects().length&&getComputedStyle(el).visibility==='visible');
@@ -9160,6 +9345,7 @@ const pendingSince=new Map();
   window.GOTO=id=>{
     if(id==='avisos'||id==='misavisos')return CONFIG_GO('notificaciones');
     if(id==='configuracion')return CONFIG_GO();
+    if(id==='chat')return showChat('propio');
     if(id==='perfil')return showProfile('fotos');
     if(id==='parajon'){
       const p=(window.PEND_VIS?PEND_VIS():[]).find(x=>/^pj-/.test(x.k)&&x.n>0);
@@ -9222,6 +9408,7 @@ const pendingSince=new Map();
     if(next.tab==='mensajes'&&next.group&&legacyCartas.has(next.group))next={...next,tab:'recuerdos',group:legacyCartas.get(next.group)};
     if(next.group)curG[next.tab]=next.group;
     if(next.tab==='perfil')showProfile(next.profile);
+    else if(next.tab==='mensajes'){chatView=next.chat||null;if(cur!==next.tab)setTab(next.tab,true);else paintChatRoute()}
     else if(cur===next.tab){apply();window.scrollTo(0,0)}
     else setTab(next.tab);
   });
@@ -9768,11 +9955,13 @@ function voiceNoteEditor(note,change){
 /* ====== Nuestro chat ====== */
 let indexChat=()=>[];
 (function(){
-  const sec=document.getElementById('chat'), $=s=>sec.querySelector(s);
+  const sec=document.getElementById('chat'), conversation=document.getElementById('chatConversacion'), $=s=>conversation.querySelector(s);
   const shell=$('.ch-shell'), scroll=$('.ch-scroll'), list=$('.ch-messages'), status=$('.ch-status');
   const history=$('.ch-history button'), compose=$('.ch-compose'), input=$('textarea');
-  const [attach,send,mic]=compose.querySelectorAll('button:not(.zb-b)'), [photoInput,fileInput]=sec.querySelectorAll('input');
-  attach.innerHTML=icoSVG('clip',20);mic.innerHTML=icoSVG('mic',20);
+  const attach=$('.ch-plus'), send=$('.ch-send'), mic=$('.ch-mic'), camera=$('.ch-cam'), gallery=$('.ch-gal');
+  const photoInput=$('.ch-photo-in'), fileInput=$('.ch-file-in');
+  attach.innerHTML=icoSVG('masCirculo',24);mic.innerHTML=icoSVG('mic',24);
+  camera.innerHTML=icoSVG('camara',20);gallery.innerHTML=icoSVG('galeria',24);
   const picker=$('.ch-attach'), replyBox=$('.ch-reply'), viewer=$('dialog'), photoView=$('dialog img');
   $('.ch-unavailable').hidden=GG.on;
   if(!GG.on)return;
@@ -9783,7 +9972,7 @@ let indexChat=()=>[];
   const uploads=new Map(), visibleUnread=new Map(), dirtyMonths=new Set(), reactionNames={'😂':'Risa','❤️':'Me encanta','😮':'Sorpresa','😢':'Tristeza','🙏':'Gracias','👍':'Me gusta'};
   const reactions=Object.keys(reactionNames);
   const limit=8*1024*1024, pendingKey=m=>'chat:'+file(m);
-  const timeFormat=new Intl.DateTimeFormat('es-MX',{timeZone:'America/Mexico_City',hour:'numeric',minute:'2-digit'});
+  const timeFormat=new Intl.DateTimeFormat('es-MX',{timeZone:'America/Mexico_City',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
   const dayFormat=new Intl.DateTimeFormat('es-MX',{weekday:'long',day:'numeric',month:'long'});
   const duration=value=>{
     const seconds=Math.max(0,Math.min(60,Math.round(Number(value)||0)));
@@ -9800,7 +9989,7 @@ let indexChat=()=>[];
     }
   },{root:scroll,rootMargin:'120px'});
   let audioId=null, audioRequest=0, rows=new Map(), messages=new Map();
-  attach.disabled=input.disabled=send.disabled=mic.disabled=!editable;
+  attach.disabled=input.disabled=send.disabled=mic.disabled=camera.disabled=gallery.disabled=!editable;
   viewer.querySelector('button').onclick=()=>viewer.close();
   viewer.onclick=e=>{if(e.target===viewer)viewer.close()};
   viewer.onclose=()=>photoView.removeAttribute('src');
@@ -10005,9 +10194,14 @@ let indexChat=()=>[];
       if(e.target===bubble&&(e.key==='Enter'||e.key===' '||e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10'))){e.preventDefault();menu(x)}
     };
   }
-  function renderRow(x,joined){
+  function renderRow(x,joined,tail){
     const me=VIEWER(), mine=x.w===me, waiting=uploads.has(x.id)||state(month(x.a)).pending.has(x.id);
-    const row=element('div','ch-row'+(mine?' mine':'')+(joined?' join':''));
+    const row=element('div','ch-row'+(mine?' mine':' theirs')+(joined?' join':'')+(tail?' tail':''));
+    if(!mine&&tail){
+      // Como Instagram: la foto chiquita va junto al último mensaje de cada grupo.
+      const av=element('span','chat-avatar ch-av');av.setAttribute('aria-hidden','true');
+      window.PERFIL_AVATAR?.(av,x.w);row.append(av);
+    }
     row.dataset.id=x.id;
     const b=element('div','ch-bubble');
     b.tabIndex=0;
@@ -10078,10 +10272,32 @@ let indexChat=()=>[];
       const a=element('a');a.href=url;a.download=n;sec.append(a);a.click();a.remove();
     }catch(e){info='No se pudo descargar el archivo';statusLine()}
   }
+  let lastPreview=null;
+  window.CHAT_PREVIEW=()=>lastPreview;
+  function lastMessage(){
+    let last=null;
+    for(const {items} of months.values())for(const x of items){
+      if(!x.x&&(!last||x.a>=last.a))last=x;
+    }
+    return last;
+  }
+  function updatePreview(){
+    const last=lastMessage();
+    const next=last?{a:last.a,w:last.w,text:summary(last)}:null;
+    if(JSON.stringify(next)===JSON.stringify(lastPreview))return;
+    lastPreview=next;
+    window.dispatchEvent(new Event('chat-preview'));
+  }
+  function seenAgo(t){
+    const m=Math.max(0,Math.round((Date.now()-t)/6e4));
+    return m<1?'ahora':m<60?'hace '+m+' min':m<1440?'hace '+Math.round(m/60)+' h':
+      Math.floor(m/1440)===1?'ayer':'hace '+Math.floor(m/1440)+' días';
+  }
+  window.CHAT_PAINT_ROWS=()=>{lastView='';for(const row of rows.values())row._chatSignature='';paint()};
   function dayLabel(day){
     const today=MXD(), prev=new Date(today);prev.setDate(prev.getDate()-1);
-    if(day===DK(today))return 'Hoy';
-    if(day===DK(prev))return 'Ayer';
+    if(day===DK(today))return 'HOY';
+    if(day===DK(prev))return 'AYER';
     const [y,m,d]=day.split('-').map(Number);
     return dayFormat.format(new Date(y,m-1,d));
   }
@@ -10098,14 +10314,21 @@ let indexChat=()=>[];
       const oldTop=scroll.scrollTop, oldHeight=scroll.scrollHeight, oldRows=rows;
       lastView=sig;rows=new Map();const nodes=[];
       let day='', previous=null;
-      for(const x of all){
+      const groupEnd=(x,after)=>!after||after.w!==x.w||after.a-x.a>5*60e3||DK(MXD(after.a))!==DK(MXD(x.a));
+      const me=VIEWER(), other=me==='yo'?'ella':'yo';
+      let lastMine=null;
+      for(const x of all)if(x.w===me&&!x.x)lastMine=x;
+      const seenAt=lastMine&&!uploads.has(lastMine.id)&&lastMine.vi?.[other]>=lastMine.a?lastMine.vi[other]:0;
+      for(const [i,x] of all.entries()){
+        const tail=groupEnd(x,all[i+1]);
         const next=DK(MXD(x.a));
-        if(next!==day){day=next;previous=null;nodes.push(element('div','ch-day',dayLabel(day)))}
+        if(next!==day||(previous&&x.a-previous.a>=60*60e3)){day=next;previous=null;nodes.push(element('div','ch-day',dayLabel(day)+' '+timeFormat.format(x.a)))}
         const joined=!!previous&&previous.w===x.w&&x.a-previous.a<=5*60e3;
-        const signature=JSON.stringify([x,joined,VIEWER(),uploads.has(x.id),state(month(x.a)).pending.has(x.id),x.rp?messages.get(x.rp):null]);
-        const old=oldRows.get(x.id), row=old?._chatSignature===signature?old:renderRow(x,joined);
+        const signature=JSON.stringify([x,joined,tail,VIEWER(),uploads.has(x.id),state(month(x.a)).pending.has(x.id),x.rp?messages.get(x.rp):null]);
+        const old=oldRows.get(x.id), row=old?._chatSignature===signature?old:renderRow(x,joined,tail);
         row._chatSignature=signature;
         rows.set(x.id,row);nodes.push(row);previous=x;
+        if(x===lastMine&&seenAt)nodes.push(element('div','ch-visto','Visto '+seenAgo(seenAt)));
       }
       if(!nodes.length&&!loading&&!pullError)nodes.push(element('div','ch-empty','Escríbele algo bonito'));
       // Reutiliza burbujas intactas para conservar foco, imágenes y controles.
@@ -10125,7 +10348,7 @@ let indexChat=()=>[];
       paintAudio();
       if(reply)renderReply();
     }
-    badge();statusLine();look();
+    updatePreview();badge();statusLine();look();
   }
 
   function change(m,x,notice){
@@ -10260,6 +10483,12 @@ let indexChat=()=>[];
         ...wanted.map(fetchMonth)
       ]);
       pullError=results.some(r=>r.status==='rejected');
+      // Una conversación inactiva puede tener su último mensaje fuera de los meses visibles.
+      for(const m of [...available].sort().reverse()){
+        const last=lastMessage();
+        if(last&&m<=month(last.a))break;
+        if(!state(m).pulled)try{await fetchMonth(m)}catch(e){break}
+      }
     }finally{fetching=false;loading=false;paint()}
   }
   async function older(){
@@ -10358,7 +10587,8 @@ let indexChat=()=>[];
   function inputState(){
     input.style.height='auto';input.style.height=input.scrollHeight+2+'px';
     send.hidden=!input.value.trim()||!!recording;
-    mic.hidden=!send.hidden;
+    // Como Instagram: al escribir, los íconos de la derecha dejan lugar a «Enviar».
+    mic.hidden=gallery.hidden=attach.hidden=!send.hidden;
   }
   input.oninput=inputState;
   compose.onsubmit=e=>{
@@ -10372,6 +10602,7 @@ let indexChat=()=>[];
     attach.setAttribute('aria-expanded',String(open));
   }
   attach.onclick=()=>{if(editable)togglePicker(picker.hidden)};
+  camera.onclick=gallery.onclick=()=>{if(editable){togglePicker(false);photoInput.click()}};
   picker.append(button('Foto',null,()=>{togglePicker(false);photoInput.click()}),
     button('Archivo',null,()=>{togglePicker(false);fileInput.click()}));
   for(const [kind,pickerInput] of [['img',photoInput],['file',fileInput]]){
@@ -10426,7 +10657,7 @@ let indexChat=()=>[];
       const rec=new MediaRecorder(stream,mt?{mimeType:mt}:undefined), chunks=[], start=Date.now();
       const cleanup=()=>{
         clearTimeout(recording?.limit);stream.getTracks().forEach(track=>track.stop());
-        recording=null;mic.innerHTML=icoSVG('mic',20);mic.setAttribute('aria-label','Grabar nota de voz');inputState();
+        recording=null;mic.innerHTML=icoSVG('mic',24);mic.setAttribute('aria-label','Grabar nota de voz');inputState();
       };
       let failed=false;
       rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
@@ -10471,9 +10702,9 @@ let indexChat=()=>[];
   mic.oncontextmenu=e=>e.preventDefault();
 
   function isActive(){
-    return !document.hidden&&!document.body.classList.contains('locked')&&
+    return sec.dataset.chatView==='propio'&&!document.hidden&&!document.body.classList.contains('locked')&&
       !['tab-off','oculta','fuera'].some(k=>sec.classList.contains(k))&&
-      !document.getElementById('hoyOv')?.classList.contains('open')&&sec.getClientRects().length>0;
+      !document.getElementById('hoyOv')?.classList.contains('open')&&conversation.getClientRects().length>0;
   }
   function checkActive(){
     const next=isActive();
@@ -10486,7 +10717,7 @@ let indexChat=()=>[];
       setTimeout(()=>{if(active)try{window.scrollTo({top:0,behavior:'instant'})}catch(e){}},350);
       poll=setInterval(()=>{
         if(!isActive())return;
-        const rect=sec.getBoundingClientRect();
+        const rect=conversation.getBoundingClientRect();
         if(rect.bottom>0&&rect.top<innerHeight)refresh();
       },8000);
     }else{
@@ -10511,7 +10742,7 @@ let indexChat=()=>[];
   }catch(e){}
   paint();checkActive();
   const visibility=new MutationObserver(checkActive);
-  for(const el of [sec,document.body,document.getElementById('hoyOv')])if(el)visibility.observe(el,{attributes:true,attributeFilter:['class','hidden','style']});
+  for(const el of [sec,document.body,document.getElementById('hoyOv')])if(el)visibility.observe(el,{attributes:true,attributeFilter:['class','hidden','style','data-chat-view']});
   document.addEventListener('visibilitychange',checkActive);
   // Una lectura inicial alimenta la campana aunque el chat siga cerrado.
   if(editable)window.addEventListener('unlocked',()=>{if(!refreshed&&!document.hidden)refresh(true)},{once:true});
@@ -10521,6 +10752,7 @@ let indexChat=()=>[];
     for(const task of uploads.values())if(task.failed)upload(task);
     if(active)refresh(true);statusLine();
   });
+  if(PV_MODE)window.addEventListener('unlocked',()=>refresh(true),{once:true});
   window.addEventListener('offline',statusLine);
   window.addEventListener('resize',()=>{checkActive();look()});
   window.addEventListener('scroll',look,{passive:true});
@@ -10528,6 +10760,639 @@ let indexChat=()=>[];
   list.addEventListener('load',()=>{if(active&&scroll.scrollHeight-scroll.scrollTop-scroll.clientHeight<260)scroll.scrollTop=scroll.scrollHeight;look()},true);
 })();
 
+/* Bandeja y visor de WhatsApp. Los importados nunca entran al chat compartido. */
+(function(){
+  const $=id=>document.getElementById(id);
+  const parser=window.ChatParser, inbox=$('chatBandeja'), conversation=$('chatConversacion'), viewer=$('chatVisor');
+  const upload=$('chatImportar'), fileInput=$('chatArchivo'), globalQuery=$('chatBuscar'), resultBox=$('chatResultados');
+  const dialog=$('waDialog'), choices=$('waOpciones'), scroll=$('waScroll'), messages=$('waMensajes');
+  const localQuery=$('waBuscar'), slider=$('waDesplazar');
+  const dayFormat=new Intl.DateTimeFormat('es-MX',{day:'numeric',month:'short'});
+  const dateFormat=new Intl.DateTimeFormat('es-MX',{dateStyle:'medium'});
+  const timeFormat=new Intl.DateTimeFormat('es-MX',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+  const number=new Intl.NumberFormat('es-MX');
+  const wait=()=>new Promise(resolve=>setTimeout(resolve,0));
+  const canUse=()=>!PV_MODE&&cacheVigente()&&!document.body.classList.contains('locked');
+  let chats=[], listJob, listReady=PV_MODE, active=null;
+  let shownView, visible=false, viewToken=0, searchToken=0, insideToken=0, pendingImport=null, importing=false;
+  let timer, insideTimer, sliderTimer, fastTimer, scrollFrame=0, start=0, end=0, seeking=false, windowJob=0, extending=false;
+  let matches=[], rank=-1, total=0;
+  const PAGE=48, WINDOW=120, GLOBAL_LIMIT=50;
+  const other=()=>VIEWER()==='yo'?'ella':'yo';
+  const name=w=>w==='yo'?C.yo:C.ella;
+  const initial=s=>Array.from(s.trim())[0]?.toLocaleUpperCase('es-MX')||'';
+  const icon=(id,sz=22)=>icoSVG(id,sz);
+  const iconButton=(key,label,action)=>h('button',{type:'button','aria-label':label,html:icon(key),onclick:action});
+  const localSummary=x=>!x?'':x.kind==='attachment'?'📎 '+x.text:x.kind==='media'?'📎 Multimedia omitido':x.text;
+  const short=(s,n=118)=>String(s||'').replace(/\s+/g,' ').trim().slice(0,n);
+  const locked=()=>document.body.classList.contains('locked');
+  const dateKey=d=>d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();
+
+  function when(time){
+    if(!time)return '';
+    const hours=Math.floor((Date.now()-time)/3600000);
+    if(hours>=1&&hours<24)return hours+' h';
+    if(hours===0)return Math.max(1,Math.floor((Date.now()-time)/60000))+' min';
+    const d=new Date(time), now=new Date(), prev=new Date();
+    prev.setDate(now.getDate()-1);
+    if(dateKey(d)===dateKey(now))return timeFormat.format(time);
+    if(dateKey(d)===dateKey(prev))return 'Ayer';
+    return dateFormat.format(time);
+  }
+  function dayText(msg){
+    const today=new Date(), prev=new Date();
+    prev.setDate(today.getDate()-1);
+    const label=msg.dayKey===dateKey(today)?'HOY':msg.dayKey===dateKey(prev)?'AYER':dayFormat.format(msg.timestamp).replaceAll('.','').toLocaleUpperCase('es-MX');
+    return label+' '+timeFormat.format(msg.timestamp);
+  }
+  function avatar(label,actor){
+    const el=h('span',{class:'chat-avatar tab-avatar','aria-hidden':'true'},initial(label));
+    if(actor)window.PERFIL_AVATAR?.(el,actor);
+    return el;
+  }
+  function goBack(){
+    if(!NAV_HISTORY.back())CHAT_GO(null,true);
+  }
+  function sectionNotice(id,text){
+    const el=$(id);
+    el.textContent=text||'';
+    el.hidden=!text;
+  }
+  function heading(host,title,subtitle,actor,extra){
+    // replaceChildren(null) pinta el texto «null»: el botón extra solo va cuando existe.
+    host.replaceChildren(...[iconButton('atras','Volver a Mensajes',goBack),avatar(title,actor),
+      h('div',{class:'chat-detail-name'},h('strong',null,title),h('small',null,subtitle)),extra].filter(Boolean));
+  }
+  function ourHeading(){
+    heading($('chatCabecera'),name(other()),window.CHAT_PRESENCE?.()||'',other());
+  }
+  function ourPresence(){
+    const node=$('chatCabecera').querySelector('.chat-detail-name small');
+    if(node)node.textContent=window.CHAT_PRESENCE?.()||'';
+  }
+  function toggleSearch(open){
+    $('waHerramientas').hidden=!open;
+    $('waLupa')?.setAttribute('aria-expanded',String(open));
+    if(open)localQuery.focus();
+    else if(localQuery.value){localQuery.value='';void findInside()}
+  }
+  function importedHeading(chat,data){
+    const count=number.format(data.count)+' mensajes';
+    const extra=[
+      data.unassignedLines?number.format(data.unassignedLines)+(data.unassignedLines===1?' línea sin asignar':' líneas sin asignar'):'',
+      data.truncated?'Algunos mensajes se recortaron a 4,000 caracteres':''
+    ];
+    const search=iconButton('buscar','Buscar en la conversación',()=>toggleSearch($('waHerramientas').hidden));
+    search.id='waLupa';
+    search.setAttribute('aria-expanded',String(!$('waHerramientas').hidden));
+    search.setAttribute('aria-controls','waHerramientas');
+    const date=iconButton('fechaChat','Ir a fecha',chooseDate);
+    date.id='waFecha';
+    heading($('waCabecera'),chat.title,[count,...extra].filter(Boolean).join(' · '),null,
+      h('div',{class:'chat-detail-actions'},search,date,iconButton('mas','Cambiar quién eres en este chat',changeAuthor)));
+  }
+  function drawNotes(){
+    $('chatNotas').replaceChildren(...[VIEWER(),other()].map(actor=>{
+      const mine=actor===VIEWER();
+      // La foto se pinta después y reemplaza el contenido del avatar: el «+» va al lado, no adentro.
+      const pic=h('span',{class:'chat-note-pic'},avatar(name(actor),actor));
+      if(mine&&!PV_MODE)pic.append(iconButton('plus','Cambiar mi foto de perfil',()=>$('perfilCambiarFoto')?.click()));
+      return h('div',{class:'chat-note'},pic,h('small',null,mine?'Tú':name(actor)));
+    }));
+  }
+  function row({title,person,preview,time,actor,open,menu}){
+    const line=h('div',{class:'chat-entry'});
+    const button=h('button',{type:'button',class:'chat-entry-main',onclick:open},
+      avatar(person||title,actor),h('span',{class:'chat-entry-info'},
+        h('strong',null,title),
+        h('small',null,[person&&person!==title?person:'',short(preview),when(time)].filter(Boolean).join(' · '))));
+    line.append(button);
+    if(menu)line.append(iconButton('mas','Opciones de '+title,menu));
+    return line;
+  }
+  function drawOurRow(){
+    const latest=window.CHAT_PREVIEW?.();
+    $('chatNuestro').replaceChildren(row({title:'Nuestro chat',person:name(other()),actor:other(),
+      preview:latest?.text||'Abre la conversación',time:latest?.a,open:()=>CHAT_GO('propio')}));
+  }
+  function drawList(){
+    drawOurRow();
+    if(!canUse()){$('chatImportados').replaceChildren();return}
+    const q=parser.normalize(globalQuery.value.trim());
+    $('chatImportados').replaceChildren(...chats.filter(chat=>!q||parser.normalize(chat.title).includes(q))
+      .map(chat=>row({title:chat.title,preview:chat.locked?'No se pudo abrir con la llave actual':chat.preview,time:chat.last,
+        open:()=>chat.locked?removeDialog(chat):openChat(chat.id),
+        menu:()=>removeDialog(chat)})));
+  }
+
+  function readIndex(){
+    if(listReady||!canUse())return Promise.resolve();
+    if(!listJob)listJob=WhatsAppLocal.all().then(entries=>{
+      if(!canUse())return;
+      chats=entries.sort((a,b)=>b.last-a.last||b.created-a.created);
+      listReady=true;
+      if(visible&&shownView===null){drawList();scheduleGlobal()}
+    }).catch(()=>{if(canUse())sectionNotice('chatImportarEstado','No se pudieron leer los chats locales.')})
+      .finally(()=>{listJob=null});
+    return listJob;
+  }
+  async function upgrade(chat){
+    const next=await WhatsAppLocal.upgrade(chat);
+    if(!canUse())throw new Error('Sesión cerrada');
+    if(next!==chat)chats=chats.map(item=>item.key===chat.key?next:item);
+    return next;
+  }
+  function showDialog(title,...nodes){
+    $('waTitulo').textContent=title;
+    choices.replaceChildren(...nodes,h('button',{type:'button',class:'btn small alt',onclick:()=>dialog.close()},'Cancelar'));
+    if(!dialog.open)dialog.showModal();
+  }
+  NAV_HISTORY.watchDialog(dialog);
+  function leaveDialog(){
+    NAV_HISTORY.close(dialog.id,true);
+    if(dialog.open)dialog.close();
+  }
+  function authorDialog(data,title,onSelect){
+    const options=data.participants.map(({name})=>
+      h('button',{type:'button',class:'wa-author',onclick:()=>onSelect(name)},name));
+    if(!options.length)options.push(h('button',{type:'button',class:'wa-author',onclick:()=>onSelect('')},'Ver sin alinear'));
+    showDialog('¿Quién eres tú en este chat?',h('p',null,title),...options);
+  }
+  function chatTitle(fileName,data,me){
+    const partner=data.participants.filter(p=>p.name!==me);
+    return partner.length===1?partner[0].name:
+      fileName.replace(/\.(txt|zip)$/i,'').replace(/^Chat de WhatsApp con\s*/i,'').trim()||'Chat importado';
+  }
+
+  upload.hidden=PV_MODE;
+  upload.innerHTML=icon('redactarChat',26);
+  upload.onclick=()=>{if(canUse()&&!importing)fileInput.click()};
+  fileInput.onchange=async()=>{
+    const file=fileInput.files[0];fileInput.value='';
+    if(!file||!canUse()||importing)return;
+    importing=true;upload.disabled=true;
+    sectionNotice('chatImportarEstado','Leyendo el chat…');
+    try{
+      const {bytes,name:filename}=await leerWhatsApp(file);
+      if(!canUse()||!visible||shownView!==null)return;
+      const prepared=await WhatsAppLocal.prepare(bytes,()=>canUse()&&visible&&shownView===null);
+      if(!canUse()||!visible||shownView!==null)return;
+      const data=prepared.info;
+      const size=bytes.byteLength;
+      const approx=size>=1024*1024?number.format(Math.round(size/104857.6)/10)+' MB':Math.max(1,Math.round(size/1024))+' KB';
+      pendingImport=prepared;
+      sectionNotice('chatImportarEstado','');
+      authorDialog(data,approx+' aproximadamente · solo en este celular'+(data.truncated?' · Algunos mensajes se recortaron a 4,000 caracteres':''),async me=>{
+        if(!pendingImport||!canUse()||importing)return;
+        importing=true;upload.disabled=true;
+        const current=pendingImport;
+        pendingImport=null;
+        leaveDialog();
+        const last=current.last;
+        let chat={id:crypto.randomUUID(),title:chatTitle(filename,data,me),
+          me,filename,info:data,bytes:size,created:Date.now(),last:last.timestamp,preview:short(localSummary(last))};
+        sectionNotice('chatImportarEstado','Guardando el chat en este celular…');
+        try{
+          chat=await WhatsAppLocal.save(chat,current.pages);
+          await readIndex();
+          if(!canUse())return;
+          chats=[chat,...chats.filter(other=>other.id!==chat.id)].sort((a,b)=>b.last-a.last||b.created-a.created);
+          globalQuery.value='';
+          sectionNotice('chatImportarEstado','');
+          if(visible&&shownView===null)openChat(chat.id);
+        }catch(e){if(canUse())sectionNotice('chatImportarEstado','No se pudo guardar el chat. Revisa el espacio disponible y vuelve a intentar.')}
+        finally{importing=false;upload.disabled=false}
+      });
+    }catch(e){if(canUse()&&visible&&shownView===null)sectionNotice('chatImportarEstado',e.message||'No se pudo abrir el archivo.')}
+    finally{importing=false;upload.disabled=false}
+  };
+  dialog.addEventListener('close',()=>{pendingImport=null});
+  function removeDialog(chat){
+    if(!canUse())return;
+    showDialog('¿Eliminar este chat importado?',h('p',null,chat.title),
+      h('button',{type:'button',class:'btn small',onclick:async e=>{
+        if(!canUse())return;
+        e.currentTarget.disabled=true;
+        try{
+          await WhatsAppLocal.remove(chat);
+          if(!canUse())return;
+          leaveDialog();
+          chats=chats.filter(item=>item.key!==chat.key);
+          if(shownView===chat.id)CHAT_GO(null,true);
+          else if(visible){drawList();scheduleGlobal()}
+        }catch(err){leaveDialog();if(canUse())sectionNotice('chatImportarEstado','No se pudo eliminar el chat.')}
+      }},'Eliminar chat'));
+  }
+
+  function snippet(text,range){
+    const value=h('span',{class:'wa-snippet'});
+    if(!range){value.textContent=short(text);return value}
+    const left=Math.max(0,range.start-42), right=Math.min(text.length,range.end+70);
+    value.append((left?'…':'')+text.slice(left,range.start),h('mark',null,text.slice(range.start,range.end)),
+      text.slice(range.end,right)+(right<text.length?'…':''));
+    return value;
+  }
+  function scheduleGlobal(){
+    const token=++searchToken;
+    clearTimeout(timer);
+    resultBox.replaceChildren();
+    resultBox.hidden=true;
+    const q=parser.normalize(globalQuery.value.trim());
+    if(!visible||shownView!==null||!canUse()||q.length<2)return;
+    timer=setTimeout(()=>void globalResults(q,token),220);
+  }
+  async function globalResults(q,token){
+    const list=[];
+    const current=()=>token===searchToken&&canUse();
+    for(const entry of chats){
+      if(!current())return;
+      if(entry.locked)continue;
+      try{
+        const chat=await upgrade(entry);
+        for(let n=Math.ceil(chat.info.count/WA_PAGE)-1;n>=0&&current();n--){
+          const page=await WhatsAppLocal.read(chat,n);
+          if(!current())return;
+          for(let i=page.length-1;i>=0;i--){
+            const message=page[i];
+            if(list.length===GLOBAL_LIMIT&&message.timestamp<=list.at(-1).time)continue;
+            const text=localSummary(message), folded=parser.normalize(text);
+            if(!folded.includes(q))continue;
+            const hit={chat,i:n*WA_PAGE+i,text,time:message.timestamp,range:parser.findMatches(text,q,folded,1)[0]};
+            let at=list.findIndex(x=>x.time<hit.time);
+            if(at<0)at=list.length;
+            list.splice(at,0,hit);
+            if(list.length>GLOBAL_LIMIT)list.pop();
+          }
+          await wait();
+        }
+      }catch(e){}
+    }
+    if(!current())return;
+    resultBox.replaceChildren(h('h3',null,'En chats importados'),...(list.length?list.map(hit=>
+      h('button',{type:'button',class:'wa-result',onclick:()=>openChat(hit.chat.id,hit.i,q)},h('strong',null,hit.chat.title),
+        snippet(hit.text,hit.range),h('small',null,when(hit.time)))):[h('p',null,'No se encontraron mensajes.')]));
+    resultBox.hidden=false;
+  }
+  globalQuery.oninput=()=>{drawList();scheduleGlobal()};
+
+  let target=null;
+  function openChat(id,index=null,query=''){
+    if(!canUse())return;
+    target={id,index,query};
+    CHAT_GO(id);
+  }
+  function stopViewer(){
+    ++viewToken;
+    ++windowJob;
+    extending=false;
+    ++insideToken;
+    clearTimeout(insideTimer);clearTimeout(sliderTimer);clearTimeout(fastTimer);
+    active=null;
+    seeking=false;
+    messages.replaceChildren();
+    localQuery.value='';
+    $('waHerramientas').hidden=true;
+    $('waRapido').classList.remove('show');
+    $('waFechaActual').textContent='';
+    $('waFinal').hidden=true;
+    matches=[];rank=-1;total=0;start=end=0;
+  }
+  async function showImported(id,request){
+    const token=++viewToken;
+    sectionNotice('waEstado','Abriendo el chat…');
+    await readIndex();
+    if(token!==viewToken||!canUse())return;
+    let chat=chats.find(x=>x.id===id);
+    try{
+      if(!chat)throw new Error('No se encontró el chat importado.');
+      if(chat.locked)throw new Error('No se pudo abrir con la llave actual');
+      chat=await upgrade(chat);
+      if(token!==viewToken||!canUse())return;
+      const data=chat.info;
+      active={chat,data,rows:new Map()};
+      importedHeading(chat,data);
+      slider.max=String(data.count-1);
+      updateMatch();
+      sectionNotice('waEstado','');
+      $('waFinal').hidden=false;
+      await jump(request?.index??data.count-1,request?.index==null?'end':'center');
+      if(request?.query&&token===viewToken&&canUse()){
+        toggleSearch(true);
+        localQuery.value=request.query;
+        void findInside(request.index);
+      }
+    }catch(e){
+      if(token===viewToken&&canUse()){
+        if(listReady&&!chat){CHAT_GO(null,true);return}
+        sectionNotice('waEstado',e.message||'No se pudo abrir el chat importado.');
+      }
+    }
+  }
+  window.CHAT_PAINT=view=>{
+    if(view===shownView&&visible)return;
+    visible=true;
+    shownView=view;
+    const request=target?.id===view?target:null;
+    target=null;
+    ++searchToken;
+    stopViewer();
+    inbox.hidden=!!view;conversation.hidden=view!=='propio';viewer.hidden=!view||view==='propio';
+    if(!view){
+      $('chatUsuario').textContent=name(VIEWER());
+      drawNotes();drawList();void readIndex();scheduleGlobal();
+    }else if(view==='propio')ourHeading();
+    else if(!PV_MODE&&canUse()){
+      heading($('waCabecera'),'Chat importado','',null);
+      void showImported(view,request);
+    }else if(PV_MODE)CHAT_GO(null,true);
+  };
+  window.CHAT_SUSPEND=()=>{
+    if(!visible)return;
+    visible=false;
+    ++searchToken;
+    stopViewer();
+  };
+  window.addEventListener('unlocked',()=>{
+    if(TABNAV.cur()==='mensajes'){
+      shownView=undefined;
+      CHAT_PAINT(CHAT_VIEW());
+    }
+  });
+  window.addEventListener('chat-preview',()=>{if(visible&&shownView===null)drawOurRow()});
+  for(const event of ['viewerchange','foto-perfil'])window.addEventListener(event,()=>{
+    if(!visible)return;
+    if(shownView==='propio'){ourHeading();window.CHAT_PAINT_ROWS?.()}
+    else if(shownView===null){$('chatUsuario').textContent=name(VIEWER());drawNotes();drawOurRow()}
+  });
+  for(const event of ['uso','presencia-en-linea'])window.addEventListener(event,ourPresence);
+  pollVisible(()=>{if(visible&&shownView==='propio')ourPresence()},60000);
+  function clearPrivate(){
+    pendingImport=target=null;
+    chats=[];listReady=PV_MODE;
+    ++searchToken;
+    stopViewer();
+    if(dialog.open)dialog.close();
+    choices.replaceChildren();
+    $('waTitulo').textContent='';
+    $('chatImportados').replaceChildren();resultBox.replaceChildren();
+    globalQuery.value='';
+    sectionNotice('chatImportarEstado','');
+    sectionNotice('waEstado','');
+    $('waCabecera').replaceChildren();
+    if(visible&&shownView&&shownView!=='propio'&&!cacheVigente()){
+      heading($('waCabecera'),'Chat importado','',null);
+      sectionNotice('waEstado','Vuelve a abrir la app para usar la llave actual.');
+    }
+  }
+  window.addEventListener('chats-locales-invalidados',clearPrivate);
+  new MutationObserver(()=>{
+    if(locked())clearPrivate();
+  }).observe(document.body,{attributes:true,attributeFilter:['class']});
+
+  function changeAuthor(){
+    if(!active||!canUse())return;
+    const {chat,data}=active;
+    authorDialog(data,chat.title,async me=>{
+      leaveDialog();
+      const edited={...chat,me,title:chatTitle(chat.filename,data,me)};
+      try{
+        await WhatsAppLocal.save(edited);
+        if(!canUse())return;
+        chats=chats.map(item=>item.id===chat.id?edited:item);
+        if(active?.chat.id===chat.id){
+          active.chat=edited;
+          importedHeading(edited,data);
+          repaint();
+        }
+      }catch(e){if(canUse())sectionNotice('waEstado','No se pudo guardar quién eres en este chat.')}
+    });
+  }
+
+  function dateRow(msg){return h('div',{class:'ch-day'},dayText(msg))}
+  function selected(){
+    let low=0, high=matches.length;
+    while(low<high){
+      const mid=Math.floor((low+high)/2);
+      if(matches[mid].rank<=rank)low=mid+1;
+      else high=mid;
+    }
+    return matches[low-1];
+  }
+  function messageRow(index,first){
+    const message=active.rows.get(index), text=localSummary(message);
+    const previous=active.rows.get(index-1), next=active.rows.get(index+1);
+    const group=selected();
+    const hits=localQuery.value.trim()?parser.findMatches(text,localQuery.value.trim(),undefined,64):[];
+    const contents=h('div',{class:'ch-text'});
+    let offset=0;
+    for(const [ordinal,hit] of hits.entries()){
+      contents.append(text.slice(offset,hit.start),h('mark',{
+        class:group?.index===index&&group.rank+ordinal===rank?'wa-match-current':''
+      },text.slice(hit.start,hit.end)));
+      offset=hit.end;
+    }
+    contents.append(text.slice(offset));
+    const mine=message.sender&&message.sender===active.chat.me;
+    const title=message.sender&&!mine&&active.data.participants.length>2?h('strong',{class:'wa-sender'},message.sender):null;
+    const gap=(left,right)=>!left||!right||left.dayKey!==right.dayKey||right.timestamp-left.timestamp>=3600000;
+    const mineClass=mine?' mine':'', systemClass=message.sender?'':' wa-system';
+    const joined=message.sender&&previous?.sender===message.sender&&!gap(previous,message);
+    const photo=!mine&&message.sender&&(next?.sender!==message.sender||gap(message,next))?avatar(message.sender):null;
+    const row=h('div',{class:'wa-message','data-wa-index':index},
+      h('div',{class:'ch-row'+mineClass+systemClass+(joined?' join':'')},photo,
+        h('div',{class:'ch-bubble'},title,contents,message.edited?h('small',{class:'ch-meta'},'Editado'):null)));
+    if(first||gap(previous,message))row.prepend(dateRow(message));
+    return row;
+  }
+  function fragment(from,to,first=false){
+    const part=document.createDocumentFragment();
+    for(let i=from;i<to;i++)part.append(messageRow(i,first&&i===from));
+    return part;
+  }
+  function controls(){
+    $('waPrevPagina').hidden=start===0;
+    $('waSigPagina').hidden=!active||end>=active.data.count;
+  }
+  async function drawWindow(from,to){
+    const token=++windowJob, view=active;
+    if(!view||!canUse())return false;
+    const left=Math.max(0,from-1), right=Math.min(view.data.count,to+1);
+    const rows=new Map();
+    try{
+      for(let n=Math.floor(left/WA_PAGE);n<=Math.floor((right-1)/WA_PAGE);n++){
+        const prev=view.rows;
+        const first=Math.max(left,n*WA_PAGE), last=Math.min(right,(n+1)*WA_PAGE);
+        const page=prev.has(first)&&prev.has(last-1)?null:await WhatsAppLocal.read(view.chat,n);
+        if(token!==windowJob||view!==active||!canUse())return false;
+        for(let i=first;i<last;i++)rows.set(i,page?page[i%WA_PAGE]:prev.get(i));
+      }
+      const point=anchor();
+      view.rows=rows;
+      start=from;end=to;
+      messages.replaceChildren(fragment(from,to,true));
+      controls();restoreAnchor(point);
+      return true;
+    }catch(e){
+      if(token===windowJob&&canUse())sectionNotice('waEstado','No se pudo leer esta parte del chat.');
+      return false;
+    }
+  }
+  const rowAt=index=>index>=start&&index<end?messages.children[index-start]:null;
+  function anchor(){
+    const top=scroll.getBoundingClientRect().top;
+    const row=[...messages.children].find(row=>row.lastElementChild.getBoundingClientRect().bottom>top);
+    return row?{i:Number(row.dataset.waIndex),top:row.lastElementChild.getBoundingClientRect().top}:null;
+  }
+  function restoreAnchor(point){
+    const row=point&&rowAt(point.i);
+    if(row)scroll.scrollTop+=row.lastElementChild.getBoundingClientRect().top-point.top;
+  }
+  async function repaint(){
+    if(end>start)await drawWindow(start,end);
+  }
+  function seekIndex(index){
+    if(!active||!canUse())return;
+    slider.value=String(index);
+    const message=active.rows.get(index);
+    let day=message?.dayKey;
+    if(!day){
+      let low=0, high=active.data.dateIndex.length;
+      while(low<high){
+        const mid=Math.floor((low+high)/2);
+        if(active.data.dateIndex[mid].index<=index)low=mid+1;
+        else high=mid;
+      }
+      day=active.data.dateIndex[low-1]?.dayKey;
+    }
+    if(!day)return;
+    const key=String(day).padStart(8,'0');
+    $('waFechaActual').textContent=message?dayText(message):dateFormat.format(
+      new Date(Number(key.slice(0,4)),Number(key.slice(4,6))-1,Number(key.slice(6))));
+  }
+  async function jump(index,align='center'){
+    if(!active||!canUse())return;
+    const size=active.data.count;
+    index=Math.max(0,Math.min(index,size-1));
+    if(!rowAt(index)){
+      const from=Math.max(0,Math.min(index-Math.floor(PAGE/2),size-PAGE));
+      if(!await drawWindow(from,Math.min(from+PAGE,size)))return;
+    }
+    if(!canUse()||!rowAt(index))return;
+    const row=rowAt(index).lastElementChild.getBoundingClientRect();
+    if(align==='end')scroll.scrollTop=scroll.scrollHeight;
+    else scroll.scrollTop+=row.top-scroll.getBoundingClientRect().top-(scroll.clientHeight-row.height)/2;
+    seekIndex(index);
+  }
+  async function extend(direction){
+    if(!active||extending||!canUse())return;
+    const view=active;
+    const from=direction<0?Math.max(0,start-PAGE):Math.max(start,Math.min(active.data.count,end+PAGE)-WINDOW);
+    const to=direction<0?Math.min(end,from+WINDOW):Math.min(active.data.count,end+PAGE);
+    if(from===start&&to===end)return;
+    extending=true;
+    try{await drawWindow(from,to)}finally{if(active===view)extending=false}
+  }
+  function showFast(){
+    $('waRapido').classList.add('show');
+    clearTimeout(fastTimer);
+    fastTimer=setTimeout(()=>$('waRapido').classList.remove('show'),1300);
+  }
+  scroll.addEventListener('scroll',()=>{
+    if(scrollFrame||seeking)return;
+    scrollFrame=requestAnimationFrame(()=>{
+      scrollFrame=0;
+      if(!active||seeking||!canUse())return;
+      showFast();
+      if(scroll.scrollTop<150&&start>0)void extend(-1);
+      else if(scroll.scrollHeight-scroll.scrollTop-scroll.clientHeight<150)void extend(1);
+      const bottom=end===active.data.count&&scroll.scrollHeight-scroll.scrollTop-scroll.clientHeight<2;
+      seekIndex(bottom?end-1:anchor()?.i??start);
+    });
+  },{passive:true});
+  $('waPrevPagina').onclick=()=>extend(-1);
+  $('waSigPagina').onclick=()=>extend(1);
+  $('waFinal').onclick=()=>{if(active)jump(active.data.count-1,'end')};
+  slider.oninput=()=>{
+    if(!active)return;
+    const index=Number(slider.value);
+    seeking=true;showFast();seekIndex(index);
+    clearTimeout(sliderTimer);
+    sliderTimer=setTimeout(async()=>{await jump(index);seeking=false},75);
+  };
+  slider.onchange=async()=>{
+    clearTimeout(sliderTimer);
+    await jump(Number(slider.value));seeking=false;
+  };
+  function chooseDate(){
+    if(!active||!canUse())return;
+    const current=active.rows.get(Number(slider.value))||active.rows.values().next().value;
+    if(!current)return;
+    const key=String(current.dayKey).padStart(8,'0');
+    const date=h('input',{type:'date',required:true,value:key.slice(0,4)+'-'+key.slice(4,6)+'-'+key.slice(6)});
+    const error=h('small',{role:'status'});
+    const form=h('form',{onsubmit:e=>{
+      e.preventDefault();
+      const target=Number(date.value.replaceAll('-',''));
+      let closest;
+      for(const day of active.data.dateIndex)if(day.dayKey>=target&&(!closest||day.dayKey<closest.dayKey))closest=day;
+      if(!closest){error.textContent='No hay mensajes en esa fecha ni después.';return}
+      dialog.close();jump(closest.index);
+    }},h('label',null,'Fecha ',date),h('button',{type:'submit',class:'btn small'},'Ir a la fecha'),error);
+    showDialog('Ir a fecha',form);
+  };
+  function updateMatch(){
+    $('waAnterior').disabled=$('waSiguiente').disabled=!total;
+    $('waCoincidencias').textContent=total?number.format(rank+1)+' de '+number.format(total):
+      localQuery.value.trim()?'Sin coincidencias':'';
+  }
+  async function goMatch(next){
+    if(!total||!canUse())return;
+    rank=(next+total)%total;
+    const hit=selected();
+    updateMatch();
+    if(rowAt(hit.index))await repaint();
+    await jump(hit.index);
+    if(!canUse())return;
+    const mark=rowAt(hit.index)?.querySelector('.wa-match-current');
+    if(mark)scroll.scrollTop+=mark.getBoundingClientRect().top-scroll.getBoundingClientRect().top-scroll.clientHeight/2;
+    updateMatch();
+  }
+  async function findInside(preferred=null){
+    const token=++insideToken, q=parser.normalize(localQuery.value.trim());
+    const view=active;
+    if(!view||!canUse())return;
+    const current=()=>token===insideToken&&active===view&&canUse();
+    const found=[];
+    let count=0;
+    try{
+      if(q)for(let n=0;n<Math.ceil(view.data.count/WA_PAGE)&&current();n++){
+        const page=await WhatsAppLocal.read(view.chat,n);
+        if(!current())return;
+        for(const [i,msg] of page.entries()){
+          const text=parser.normalize(localSummary(msg));
+          let hits=0,offset=0;
+          while((offset=text.indexOf(q,offset))!==-1){hits++;offset+=q.length}
+          if(hits){found.push({index:n*WA_PAGE+i,rank:count});count+=hits}
+        }
+        await wait();
+      }
+    }catch(e){return}
+    if(!current())return;
+    matches=found;total=count;
+    if(total){goMatch(found.find(x=>x.index===preferred)?.rank??total-1)}
+    else{rank=-1;repaint();updateMatch()}
+  }
+  localQuery.oninput=()=>{
+    ++insideToken;clearTimeout(insideTimer);
+    insideTimer=setTimeout(()=>void findInside(),150);
+  };
+  localQuery.onkeydown=e=>{
+    if(e.key==='Enter'){e.preventDefault();goMatch(rank+(e.shiftKey?-1:1))}
+  };
+  $('waAnterior').onclick=()=>goMatch(rank-1);
+  $('waSiguiente').onclick=()=>goMatch(rank+1);
+  if(TABNAV.cur()==='mensajes')CHAT_PAINT(CHAT_VIEW());
+})();
 /* ====== Rueda de la comida ====== */
 (function(){
   const P=((C.comida||[]).length?C.comida:['🌮 Tacos']).slice(0,12).map(FILL);
@@ -13876,6 +14741,481 @@ function ventanaGenerador(disponible,usar,copiar){
    CARGA DEL CONTENIDO (content.json en tu repo de GitHub)
    ===================================================================== */
 const DEFAULTS = {"inactivaDesinstalar": false, "ella": "", "yo": "", "apellidos": {"yo": "", "ella": ""}, "inicio": "2026-01-01", "pin": "0000", "pistas": [], "saludos": {"manana": "", "tarde": "", "noche": ""}, "mensajesDia": [], "programados": [], "horoscopo": ["Hoy {ella} tendrá un antojo repentino de tacos y {yo} no podrá decir que no 🌮", "Los astros dicen que hoy un abrazo de {yo} curará cualquier cosa 🤗", "Hoy {ella} va a sonreír por algo que {yo} diga sin querer 😄", "Venus recomienda una siesta juntos lo antes posible 😴", "Se aproxima un mensaje inesperado que les alegrará el día 💌", "Hoy {yo} tendrá una idea romántica… y probablemente la olvide antes de la noche 🙈", "Mercurio retrógrado provoca discusiones sobre qué comer. Solución: pizza 🍕", "Hoy es buen día para decir «te extraño» aunque se hayan visto ayer 🥺", "Las estrellas indican que {ella} ganará cualquier discusión hoy. No lo intentes, {yo} 😅", "Hoy la luna favorece las fotos juntos. Tómense al menos una 📸", "Un beso sorpresa hoy tiene 100% de probabilidad de éxito 😘", "Hoy {ella} merece un detallito. El universo ya avisó a {yo} 🎁", "Cuidado: hoy hay alto riesgo de ver «solo un capítulo más» 📺", "Los astros ven una cita en el futuro cercano. Vayan planeándola 🗓️", "Hoy es día de cantar una canción juntos, aunque desafinen 🎤", "Júpiter dice que hoy se van a reír de algo muy tonto 😂", "Hoy {yo} debería contar un chiste malo. Es parte del destino 🤡", "Se avecina un antojo dulce a medianoche 🍫", "Hoy el amor está en el aire… y también el olor a comida rica 😋", "Los astros recomiendan decirse algo bonito antes de dormir 🌙", "Hoy {ella} estará más bonita que de costumbre (y eso ya es mucho) ✨", "Hoy {yo} va a pensar en {ella} más veces de las que admite 💭", "Saturno sugiere cero celulares durante la cena de hoy 📵", "Hoy es buen día para planear un viaje, aunque sea a la tienda de la esquina ✈️", "Las estrellas confirman: siguen siendo la mejor pareja del universo 💞"], "retosFoto": ["Algo rojo ❤️", "Tu lugar favorito de la casa", "Una selfie haciendo cara chistosa 🤪", "Lo que estás comiendo ahorita", "El cielo de hoy ☁️", "Algo que te recuerde a mí", "Tu vista desde la ventana", "Algo con forma de corazón", "Tu bebida favorita ☕", "Una sombra divertida", "Algo amarillo 💛", "Tus zapatos de hoy 👟", "Algo que te hizo sonreír", "Un perrito o gatito 🐶", "Algo viejito o antiguo", "Una flor o planta 🌸", "Tu outfit de hoy", "Algo que quieras regalarme", "Un atardecer o amanecer 🌅", "Tu rincón para relajarte"], "probable": ["se quede dormido viendo una peli", "llegue tarde a una cita", "coma lo que el otro dejó en el plato", "llore con una película", "se pierda aunque use el GPS", "se ría en el momento menos indicado", "diga «te lo dije»", "pida postre aunque ya esté lleno", "se le olvide dónde dejó las llaves", "se tarde más en arreglarse", "cante en la regadera", "haga un berrinche por hambre", "se enoje jugando un juego de mesa", "planee una sorpresa", "gaste de más en una tienda", "se duerma primero", "se despierte de malas", "adopte una mascota sin avisar", "pida perdón primero", "organice un viaje espontáneo", "tome más fotos en una salida", "se coma la última papa", "mande un mensaje y luego lo borre", "cuente un chiste malo", "se ponga celoso por algo pequeño", "diga «te amo» primero en el día", "se emocione más en Navidad", "se asuste con una película de terror", "se le antoje algo dulce a medianoche", "deje la ropa tirada", "se tarde en contestar un mensaje", "baile en público", "se enferme por no abrigarse", "pida comida a domicilio en lugar de cocinar", "olvide una fecha importante", "se ría de su propio chiste", "haga una lista para todo", "quiera ver «solo un capítulo más»", "hable dormido", "se quede callado cuando está enojado"], "buenasNoches": ["Descansa mucho, mi amor. Sueña bonito 🌙", "Ya es tarde, preciosa. A dormir, que mañana te sigo queriendo igual 💤", "Cierra los ojos y piensa en mí. Buenas noches, {ella} 💗", "Gracias por un día más a tu lado. Que descanses 🌙✨", "Te mando un beso de buenas noches 😘"], "cancion": {"titulo": "", "artista": "", "link": ""}, "carta": "", "abrela": [], "cartaSola": "", "fotos": [], "fotoPolaroid": 1, "polaroidTexto": "", "fotoRompecabezas": 1, "razones": [], "fortunas": [], "rasca": {"emoji": "", "titulo": "", "texto": ""}, "vales": [], "ruleta": [], "lista": [], "horaCielo": "21:00", "sorpresas": [], "sorpresasExtra": [], "capsula": {"fecha": "2030-01-01", "texto": ""}, "secreto": "", "fraseFinal": "", "mensajitos": [], "creditos": [], "whatsapp": {"numero": "", "mensajes": []}, "reinicio": "1", "kanban": {}, "racha": [{"dias": "15", "emoji": "🎟️", "titulo": "Cita sorpresa", "texto": "Por 15 días seguidos: una cita que yo planeo completita, tú solo llegas."}, {"dias": "45", "emoji": "🍰", "titulo": "Tu postre favorito", "texto": "Por 45 días seguidos: te llevo tu postre favorito a donde estés."}, {"dias": "100", "emoji": "👑", "titulo": "Un día de reina", "texto": "Por 100 días seguidos: un día entero dedicado a ti y tú pones todas las reglas."}], "animo": [{"emoji": "😊", "nombre": "Feliz", "respuesta": "¡Me encanta verte feliz! Que nada te quite esa sonrisa hoy 💗"}, {"emoji": "🥰", "nombre": "Enamorada", "respuesta": "Yo también, mi amor. Cada día más 🥰"}, {"emoji": "😴", "nombre": "Cansada", "respuesta": "Descansa tantito, preciosa. Hoy te mereces una siesta y muchos apapachos 💤"}, {"emoji": "😔", "nombre": "Triste", "respuesta": "Aquí estoy para ti, siempre. Te mando un abrazo enorme 🤗 y si quieres, háblame."}, {"emoji": "😣", "nombre": "Estresada", "respuesta": "Respira hondo… tú puedes con todo. Y si no, aquí estoy para ayudarte 💪💗"}, {"emoji": "😤", "nombre": "Enojada", "respuesta": "Ay, mi amor… cuéntame qué pasó, te escucho. (Y si fui yo, perdóname 🙈)"}], "cartasMes": [{"mes": "8", "titulo": "Ocho meses contigo", "texto": "Mi amor:\n\nHoy cumplimos ocho meses y todavía me sorprende lo bonito que se siente estar contigo. Gracias por cada risa, cada abrazo y por hacer que los días normales se sientan especiales.\n\nNo sé qué nos traiga el siguiente mes, pero sé que lo quiero vivir contigo.\n\nTe amo mucho, {ella}."}, {"mes": "9", "titulo": "Nueve meses de nosotros", "texto": "Mi vida:\n\nNueve meses ya. Cada mes que pasa te conozco un poquito más y te quiero un poquito más también.\n\nGracias por elegirme todos los días. Yo te elijo a ti, hoy y siempre.\n\nCon todo mi amor."}], "comida": ["🌮 Tacos", "🍕 Pizza", "🍣 Sushi", "🍔 Hamburguesas", "🍜 Ramen", "🍝 Pasta", "🥗 Algo sanito", "🌯 Burritos", "🍗 Alitas", "🥘 Comida casera"], "preguntas": ["¿Qué fue lo primero que pensaste de mí cuando me conociste?", "¿Cuál ha sido tu momento favorito conmigo hasta ahora?", "Si pudiéramos irnos de viaje mañana, ¿a dónde iríamos?", "¿Qué canción te recuerda a mí?", "¿Qué es lo que más te gusta de nosotros?", "¿Cuál sería nuestra cita perfecta?", "¿Qué es algo que nunca me has contado?", "¿Qué comida te gustaría que cocináramos juntos?", "¿En qué momento supiste que te gustaba?", "¿Qué sueño te gustaría que cumpliéramos juntos?", "¿Qué es lo más bonito que he hecho por ti?", "Si fuéramos una película, ¿cómo se llamaría?", "¿Qué te hace sentir más querida?", "¿Cómo te imaginas que estaremos en un año?", "¿Qué es algo pequeño que hago y que te encanta?", "¿Cuál es tu recuerdo favorito de nuestra primera cita?", "Si pudieras revivir un día conmigo, ¿cuál sería?", "¿Qué apodo te gustaría que te dijera?", "¿Qué es algo nuevo que quieras que aprendamos juntos?", "¿Qué te da más risa de mí?", "¿Qué es lo que más extrañas de mí cuando no estamos juntos?", "¿Qué lugar te gustaría que conociéramos en la ciudad?", "¿Qué tres palabras nos describen como pareja?", "¿Cuál es tu plan ideal para un domingo conmigo?", "¿Qué te gustaría que hiciéramos en nuestro aniversario?", "¿Qué es algo que admiras de mí?", "¿Qué te gustaría que hiciera más seguido?", "¿Cuál es la foto nuestra que más te gusta y por qué?", "Si tuviéramos una mascota, ¿cómo se llamaría?", "¿Qué quieres decirme hoy que no me hayas dicho?"], "retos": ["Cocinar juntos una receta que nunca hayamos hecho 🍳", "Tomarnos una foto juntos en un lugar nuevo 📸", "Tener una cita sin celulares 📵", "Escribirnos una carta a mano y dárnosla en persona ✉️", "Ver el atardecer juntos 🌅", "Probar un postre que nunca hayamos probado 🍰", "Hacer una noche de juegos de mesa 🎲", "Caminar por un lugar de la ciudad que no conozcamos 🚶", "Bailar juntos una canción en casa 💃", "Hacer un picnic 🧺", "Ver una película que elija el otro, sin quejarnos 🎬", "Darnos un masaje 💆", "Ir a desayunar a un lugar nuevo 🥞", "Decirnos 3 cosas que admiramos del otro 💗", "Hacer una manualidad juntos ✂️", "Visitar un museo 🏛️", "Prepararle el desayuno sorpresa al otro ☕", "Planear juntos nuestro próximo viaje ✈️", "Recrear nuestra primera cita 💕", "Hacer juntos algo que nos dé un poquito de miedo 🎢"], "cumple": "", "cartaCumple": "Feliz cumpleaños, mi amor 🎂\n\nHoy celebro que existes y que la vida me regaló la suerte de encontrarte. Gracias por tu risa, por tu forma de ver el mundo y por hacerme tan feliz todos los días.\n\nQue este año te traiga todo lo que sueñas, y que me dejes estar a tu lado para verte cumplirlo.\n\nTe amo muchísimo, {ella}. Hoy y siempre.", "cumpleYo": "", "cartaSanValentin": "Mi amor:\n\nFeliz San Valentín. Gracias por llenar mis días de risas, de abrazos y de cosas bonitas. Contigo todo se siente fácil y todo vale la pena.\n\nHoy, y todos los días, te elijo a ti.\n\nTe amo, {ella}."};
+(function (root, factory) {
+    'use strict';
+
+    if (typeof module === 'object' && module.exports) {
+        module.exports = factory();
+    } else {
+        root.ChatParser = factory();
+    }
+}(typeof window === 'undefined' ? this : window, function () {
+    'use strict';
+
+    const HEADER = /^[\uFEFF\u200E\u200F]*(\[)?(\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2}),?[\t \u00A0\u202F]+(\d{1,2}):(\d{2})(?::(\d{2}))?([\t \u00A0\u202F]*([ap])\.?[\t \u00A0\u202F]*m\.?)?(\][\t \u00A0\u202F]*|[\t \u00A0\u202F]+[-–][\t \u00A0\u202F]*)/i;
+    const EDITED = '<Se editó este mensaje.>';
+    const ATTACHMENT = ' (archivo adjunto)';
+    let combiningMark;
+    try {
+        combiningMark = new RegExp('\\p{M}', 'gu');
+    } catch (error) {
+        combiningMark = /[\u0300-\u036f\u1ab0-\u1aff\u1dc0-\u1dff\u20d0-\u20ff\ufe20-\ufe2f]/g;
+    }
+
+    function cleanPrefix(text) {
+        let offset = 0;
+        while (text[offset] === '\u200e' || text[offset] === '\u200f' || text[offset] === '\ufeff') {
+            offset++;
+        }
+        return text.slice(offset);
+    }
+
+    function matchHeader(line) {
+        const match = HEADER.exec(line);
+        return match && Boolean(match[1]) === (match[10][0] === ']') ? match : null;
+    }
+
+    function* linesOf(text) {
+        let from = 0;
+        while (from < text.length) {
+            const end = text.indexOf('\n', from);
+            yield text.slice(from, end === -1 ? text.length : end);
+            if (end === -1) break;
+            from = end + 1;
+        }
+    }
+
+    // Produce un mensaje a la vez. Los valores nulos permiten ceder el hilo
+    // aunque el archivo tenga muchas líneas sin encabezado.
+    function* stream(text, limit = Infinity, maxLength = Infinity) {
+        let monthFirst = false;
+        let lineCount = 0;
+        for (const line of linesOf(text)) {
+            if (++lineCount % 512 === 0) yield null;
+            const match = matchHeader(line);
+            if (!match) continue;
+            if (Number(match[2]) > 12) { monthFirst = false; break; }
+            if (Number(match[3]) > 12) monthFirst = true;
+        }
+        const counts = new Map();
+        let unassignedLines = 0, count = 0, truncated = false;
+        let current = null;
+        lineCount = 0;
+
+        function finishMessage() {
+            if (!current) return;
+            const trimmed = current.text.trimEnd ? current.text.trimEnd() : current.text.trimRight();
+            if (trimmed.endsWith(EDITED)) {
+                current.edited = true;
+                current.text = trimmed.slice(0, -EDITED.length).trimRight();
+            }
+
+            const body = current.text.trim();
+            if (body === '<Multimedia omitido>') {
+                current.kind = 'media';
+                current.text = 'Multimedia omitido';
+            } else if (body === 'Se eliminó este mensaje.' || body === 'Eliminaste este mensaje.') {
+                current.kind = 'deleted';
+                current.text = body;
+            } else if (body.endsWith(ATTACHMENT)) {
+                current.kind = 'attachment';
+                current.text = body.slice(0, -ATTACHMENT.length);
+            }
+            if (current.text.length > maxLength) {
+                current.text = current.text.slice(0, maxLength) + '…';
+                truncated = true;
+            }
+            if (++count > limit) throw new Error('El chat supera el límite de ' +
+                limit.toLocaleString('es-MX') + ' mensajes.');
+            return current;
+        }
+
+        for (let line of linesOf(text)) {
+            if (++lineCount % 512 === 0) yield null;
+            if (line.endsWith('\r')) line = line.slice(0, -1);
+            const match = matchHeader(line);
+            if (match) {
+                const day = Number(match[monthFirst ? 3 : 2]);
+                const month = Number(match[monthFirst ? 2 : 3]);
+                const year = Number(match[4]) + (match[4].length === 2 ? 2000 : 0);
+                const originalHour = Number(match[5]);
+                const minute = Number(match[6]);
+                const second = Number(match[7] || 0);
+                const period = match[9] && match[9].toLowerCase();
+                const hour = period ? originalHour % 12 + (period === 'p' ? 12 : 0) : originalHour;
+                const date = new Date(year < 100 ? 2000 : year, month - 1, day, hour, minute, second);
+                if (year < 100) date.setFullYear(year);
+
+                if (date.getDate() === day && date.getMonth() === month - 1 && date.getFullYear() === year &&
+                        minute < 60 && second < 60 &&
+                        (period ? originalHour >= 1 && originalHour <= 12 : originalHour < 24)) {
+                    if (current) yield finishMessage();
+                    const body = cleanPrefix(line.slice(match[0].length));
+                    const colon = body.indexOf(':');
+                    let sender = null;
+                    let messageText = body;
+                    const separator = body[colon + 1];
+                    if (colon > 0 && (separator === ' ' || separator === '\t' ||
+                            separator === '\u00a0' || separator === '\u202f' || separator === undefined)) {
+                        sender = body.slice(0, colon).trim() || null;
+                        if (sender) {
+                            messageText = cleanPrefix(body.slice(colon + (separator ? 2 : 1)));
+                            counts.set(sender, (counts.get(sender) || 0) + 1);
+                        }
+                    }
+
+                    const dayKey = year * 10000 + month * 100 + day;
+                    current = {
+                        timestamp: date.getTime(),
+                        dayKey: dayKey,
+                        time: match[5] + ':' + match[6] + (match[7] ? ':' + match[7] : '') + (match[8] || ''),
+                        sender: sender,
+                        text: messageText,
+                        kind: 'text',
+                        edited: false
+                    };
+                    continue;
+                }
+            }
+
+            if (!current) unassignedLines++;
+            else if (current.text.length <= maxLength) {
+                const rest = maxLength + 1 - current.text.length;
+                const extra = cleanPrefix(line);
+                current.text += '\n' + extra.slice(0, rest);
+            } else truncated = true;
+        }
+        if (current) yield finishMessage();
+        const participants = Array.from(counts, pair => ({ name: pair[0], count: pair[1] }));
+        return { participants, unassignedLines, count, truncated };
+    }
+
+    function parse(text) {
+        const messages = [], days = new Map();
+        const source = stream(text);
+        for (let step = source.next(); ; step = source.next()) {
+            if (step.done) return { messages, participants: step.value.participants,
+                unassignedLines: step.value.unassignedLines,
+                dateIndex: Array.from(days, ([dayKey, index]) => ({ dayKey, index })) };
+            if (!step.value) continue;
+            if (!days.has(step.value.dayKey)) days.set(step.value.dayKey, messages.length);
+            messages.push(step.value);
+        }
+    }
+
+    function foldCharacter(character) {
+        return character.toLowerCase().normalize('NFD').replace(combiningMark, '');
+    }
+
+    function normalize(text) {
+        if (/^[\x00-\x7f]*$/.test(text)) return text.toLowerCase();
+        let folded = '';
+        for (const character of text) folded += foldCharacter(character);
+        return folded;
+    }
+
+    function normalizeWithMap(text) {
+        const starts = [];
+        const ends = [];
+        let folded = '';
+        let offset = 0;
+        for (const character of text) {
+            const piece = foldCharacter(character);
+            const end = offset + character.length;
+            for (let i = 0; i < piece.length; i++) {
+                starts.push(offset);
+                ends.push(end);
+            }
+            if (!piece && ends.length) {
+                // Include a combining mark already present in the original text.
+                const start = starts[starts.length - 1];
+                for (let i = ends.length - 1; i >= 0 && starts[i] === start; i--) ends[i] = end;
+            }
+            folded += piece;
+            offset = end;
+        }
+        return { text: folded, starts: starts, ends: ends };
+    }
+
+    function findMatches(text, query, normalizedText, limit) {
+        const needle = normalize(query);
+        if (!needle) return [];
+        const haystack = normalizedText === undefined ? normalize(text) : normalizedText;
+        if (haystack.indexOf(needle) < 0) return [];
+        const mapped = normalizeWithMap(text);
+        const ranges = [];
+        let position = 0;
+        while ((limit === undefined || ranges.length < limit) &&
+                (position = mapped.text.indexOf(needle, position)) !== -1) {
+            ranges.push({
+                start: mapped.starts[position],
+                end: mapped.ends[position + needle.length - 1]
+            });
+            position += needle.length;
+        }
+        return ranges;
+    }
+
+    return { parse: parse, stream, normalize: normalize, normalizeWithMap: normalizeWithMap, findMatches: findMatches };
+}));
+/* Importaciones privadas. El índice y cada página se cifran por separado. */
+const WA_LIMIT=30*1024*1024, WA_TEXT_LIMIT=8*1024*1024, WA_PAGE=128;
+const waSizeError=()=>new Error('El texto del chat supera el límite de 8 MB.');
+const waYield=()=>new Promise(resolve=>setTimeout(resolve,0));
+const WA_CRC=Uint32Array.from({length:256},(_,n)=>{
+  for(let i=0;i<8;i++)n=(n>>>1)^(0xedb88320&-(n&1));
+  return n;
+});
+function waCRC(crc,bytes){
+  for(const byte of bytes)crc=(crc>>>8)^WA_CRC[(crc^byte)&255];
+  return crc;
+}
+async function leerWhatsApp(file){
+  if(!file.size||file.size>WA_LIMIT)throw new Error('El archivo debe pesar entre 1 byte y 30 MB.');
+  const raw=await file.arrayBuffer();
+  const view=new DataView(raw);
+  if(!/\.zip$/i.test(file.name)&&!/zip/i.test(file.type)&&
+     !(view.byteLength>=4&&view.getUint32(0,true)===0x04034b50)){
+    if(raw.byteLength>WA_TEXT_LIMIT)throw waSizeError();
+    return {bytes:raw,name:file.name};
+  }
+
+  // EOCD y directorio central. El tamaño central también funciona con descriptores de datos.
+  const zipError=()=>new Error('El ZIP está dañado o usa un formato incompatible.');
+  let end=view.byteLength-22;
+  const limit=Math.max(0,end-65535);
+  while(end>=limit&&(view.getUint32(end,true)!==0x06054b50||end+22+view.getUint16(end+20,true)!==view.byteLength))end--;
+  if(end<limit||view.getUint16(end+4,true)||view.getUint16(end+6,true))throw zipError();
+  const entries=view.getUint16(end+10,true), size=view.getUint32(end+12,true), offset=view.getUint32(end+16,true);
+  if(entries===65535||entries!==view.getUint16(end+8,true)||offset+size>end)throw zipError();
+  let cursor=offset, selected=null;
+  const decoder=new TextDecoder();
+  for(let i=0;i<entries;i++){
+    if(cursor+46>offset+size||view.getUint32(cursor,true)!==0x02014b50)throw zipError();
+    const length=view.getUint16(cursor+28,true);
+    const next=cursor+46+length+view.getUint16(cursor+30,true)+view.getUint16(cursor+32,true);
+    if(next>offset+size)throw zipError();
+    const path=decoder.decode(new Uint8Array(raw,cursor+46,length));
+    const name=path.split(/[\\/]/).pop();
+    if(/\.txt$/i.test(name)&&!path.startsWith('__MACOSX/')&&!name.startsWith('._')){
+      const rank=/^_chat\.txt$/i.test(name)?2:/whatsapp|chat/i.test(name)?1:0;
+      const plain=view.getUint32(cursor+24,true);
+      if(!selected||rank>selected.rank||(rank===selected.rank&&plain>selected.plain)){
+        selected={name,rank,plain,flags:view.getUint16(cursor+8,true),method:view.getUint16(cursor+10,true),
+          crc:view.getUint32(cursor+16,true),packed:view.getUint32(cursor+20,true),start:view.getUint32(cursor+42,true),disk:view.getUint16(cursor+34,true)};
+      }
+    }
+    cursor=next;
+  }
+  if(!selected)throw new Error('El ZIP no contiene un chat .txt.');
+  const {name,plain,packed,start,flags,method,disk,crc}=selected;
+  if(plain>WA_TEXT_LIMIT)throw waSizeError();
+  if(disk||flags&1||start+30>offset||view.getUint32(start,true)!==0x04034b50||
+    view.getUint16(start+8,true)!==method||(view.getUint16(start+6,true)&1))throw zipError();
+  const data=start+30+view.getUint16(start+26,true)+view.getUint16(start+28,true);
+  if(data+packed>offset)throw zipError();
+  if(!(flags&8)&&(view.getUint32(start+14,true)!==crc||
+    view.getUint32(start+18,true)!==packed||view.getUint32(start+22,true)!==plain))throw zipError();
+  if(method===0){
+    if(plain!==packed||((waCRC(-1,new Uint8Array(raw,data,packed))^-1)>>>0)!==crc)throw zipError();
+    return {bytes:raw.slice(data,data+packed),name:name.toLowerCase()==='_chat.txt'?file.name:name};
+  }
+  if(method!==8)throw zipError();
+  let inflater;
+  try{inflater=new DecompressionStream('deflate-raw')}
+  catch(e){throw new Error('No se puede descomprimir este ZIP en este navegador. Extrae el .txt e impórtalo directamente.')}
+  const reader=new Blob([new Uint8Array(raw,data,packed)]).stream().pipeThrough(inflater).getReader();
+  const bytes=new Uint8Array(plain);
+  let written=0, checksum=-1;
+  try{
+    for(;;){
+      const {value,done}=await reader.read();
+      if(done)break;
+      if(written+value.length>plain)throw zipError();
+      checksum=waCRC(checksum,value);
+      bytes.set(value,written);
+      written+=value.length;
+    }
+    if(written!==plain||((checksum^-1)>>>0)!==crc)throw zipError();
+  }catch(e){await reader.cancel().catch(()=>{});throw zipError()}
+  return {bytes:bytes.buffer,name:name.toLowerCase()==='_chat.txt'?file.name:name};
+}
+
+const WhatsAppLocal=(()=>{
+  const DB='nl-whatsapp-cifrado-v1';
+  let opening, connection, namespace;
+  const decoder=new TextDecoder(), encoder=new TextEncoder();
+  const valid=()=>!PV_MODE&&cacheVigente();
+  const usable=()=>valid()&&!document.body.classList.contains('locked');
+  const requireSession=(check=usable)=>{if(!check())throw new Error('Sesión cerrada')};
+  const prefixFor=key=>crypto.subtle.digest('SHA-256',encoder.encode('whatsapp:'+key))
+    .then(bytes=>b64(new Uint8Array(bytes))+':');
+  const prefix=()=>namespace||(namespace=prefixFor(KEY_B64));
+  const range=base=>IDBKeyRange.bound(base,base+'\uffff');
+  const encrypt=async value=>(await encBuf(encoder.encode(JSON.stringify(value)))).buffer;
+  const unpack=async (bytes,decrypt=decBuf)=>JSON.parse(decoder.decode(await decrypt(bytes)));
+  function close(){
+    connection?.close();
+    opening=connection=null;
+  }
+  function open(check){
+    requireSession(check);
+    if(!opening)opening=new Promise((resolve,reject)=>{
+      const request=indexedDB.open(DB,2);
+      request.onupgradeneeded=()=>{
+        for(const store of ['indice','textos','paginas'])
+          if(!request.result.objectStoreNames.contains(store))request.result.createObjectStore(store);
+      };
+      request.onsuccess=()=>{
+        if(!check()){request.result.close();opening=null;reject(new Error('Sesión cerrada'));return}
+        connection=request.result;
+        connection.onversionchange=close;
+        resolve(connection);
+      };
+      request.onerror=()=>{opening=null;reject(request.error)};
+    });
+    return opening;
+  }
+  async function transact(stores,mode,run,check=usable){
+    const db=await open(check);
+    requireSession(check);
+    const result=await new Promise((resolve,reject)=>{
+      const tx=db.transaction(stores,mode);
+      tx.onabort=()=>reject(tx.error);
+      const request=run(tx);
+      tx.oncomplete=()=>resolve(request?.result);
+    });
+    requireSession(check);
+    return result;
+  }
+  const get=(store,key,check)=>transact([store],'readonly',tx=>tx.objectStore(store).get(key),check);
+  const pageKey=(key,n)=>key+':'+n;
+  async function prepare(bytes,check=usable){
+    requireSession(check);
+    if(bytes.byteLength>WA_TEXT_LIMIT)throw waSizeError();
+    const head=new Uint8Array(bytes,0,Math.min(2,bytes.byteLength));
+    const encoding=head[0]===255&&head[1]===254?'utf-16le':head[0]===254&&head[1]===255?'utf-16be':'utf-8';
+    const source=window.ChatParser.stream(new TextDecoder(encoding).decode(bytes),200000,4000);
+    const pages=[], days=new Map();
+    let batch=[], index=0, last=null;
+    for(let step=source.next();;step=source.next()){
+      if(step.done){
+        if(batch.length)pages.push(await encrypt(batch));
+        requireSession(check);
+        if(!index)throw new Error('No se encontraron mensajes con formato de WhatsApp.');
+        return {info:{...step.value,dateIndex:Array.from(days,([dayKey,index])=>({dayKey,index}))},
+          pages,last};
+      }
+      const msg=step.value;
+      if(!msg){await waYield();requireSession(check);continue}
+      if(!days.has(msg.dayKey))days.set(msg.dayKey,index);
+      index++;last=msg;
+      batch.push(msg);
+      if(batch.length===WA_PAGE){
+        pages.push(await encrypt(batch));
+        requireSession(check);
+        batch=[];
+      }
+    }
+  }
+  async function commit(key,meta,pages,previous,check=usable){
+    const bytes=await encrypt(meta);
+    return transact(['indice','textos','paginas'],'readwrite',tx=>{
+      const index=tx.objectStore('indice'), texts=tx.objectStore('textos'), data=tx.objectStore('paginas');
+      if(previous){
+        texts.delete(previous);
+        if(previous!==key){
+          index.delete(previous);
+          data.delete(range(previous+':'));
+        }
+      }
+      index.put(bytes,key);
+      pages?.forEach((page,n)=>data.put(page,pageKey(key,n)));
+    },check);
+  }
+  function invalidate(){
+    close();
+    window.dispatchEvent(new Event('chats-locales-invalidados'));
+  }
+  window.addEventListener('cerrar-chats-locales',invalidate);
+  window.addEventListener('storage',e=>{
+    if((e.key===null||e.key==='app-key')&&!valid())invalidate();
+  });
+  return {
+    prepare,
+    async all(){
+      const current=await prefix();
+      const keys=await transact(['indice'],'readonly',tx=>tx.objectStore('indice').getAllKeys());
+      const entries=[];
+      for(const key of keys){
+        const id=key.slice(key.indexOf(':')+1);
+        const opaque={id,key,title:'Chat importado',locked:true,last:0,created:0};
+        let meta;
+        if(key.startsWith(current))try{meta=await unpack(await get('indice',key))}catch(e){}
+        requireSession();
+        entries.push(meta?{...meta,key}:opaque);
+      }
+      return entries;
+    },
+    async upgrade(chat){
+      if(chat.locked||chat.info)return chat;
+      const bytes=await get('textos',chat.key);
+      const {info,pages}=await prepare(await decBuf(bytes));
+      const updated={...chat,info};
+      await commit(chat.key,updated,pages,chat.key);
+      return updated;
+    },
+    async read(chat,n){
+      requireSession();
+      const page=await unpack(await get('paginas',pageKey(chat.key,n)));
+      requireSession();
+      return page;
+    },
+    async save(meta,pages){
+      const key=await prefix()+meta.id;
+      await commit(key,meta,pages);
+      return {...meta,key};
+    },
+    remove(chat){
+      return transact(['indice','textos','paginas'],'readwrite',tx=>{
+        tx.objectStore('indice').delete(chat.key);
+        tx.objectStore('textos').delete(chat.key);
+        tx.objectStore('paginas').delete(range(chat.key+':'));
+      });
+    },
+    async rotate(previousKey){
+      if(!previousKey||!valid()||!window.indexedDB)return;
+      const [before,after]=await Promise.all([prefixFor(previousKey),prefix()]);
+      if(before===after)return;
+      if(indexedDB.databases&&!(await indexedDB.databases()).some(db=>db.name===DB))return;
+      const oldKey=await crypto.subtle.importKey('raw',b64uDec(previousKey),'AES-GCM',false,['decrypt']);
+      const decrypt=buf=>{
+        const bytes=new Uint8Array(buf);
+        return crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.subarray(0,12)},oldKey,bytes.subarray(12));
+      };
+      const keys=await transact(['indice'],'readonly',tx=>tx.objectStore('indice').getAllKeys(range(before)),valid);
+      for(const key of keys){
+        try{
+          const meta=await unpack(await get('indice',key,valid),decrypt);
+          const next=after+meta.id;
+          let pages=[];
+          if(meta.info){
+            for(let n=0;n<Math.ceil(meta.info.count/WA_PAGE);n++){
+              const rows=await unpack(await get('paginas',pageKey(key,n),valid),decrypt);
+              pages.push(await encrypt(rows));
+            }
+          }else{
+            const parsed=await prepare(await decrypt(await get('textos',key,valid)),valid);
+            pages=parsed.pages;
+            meta.info=parsed.info;
+          }
+          delete meta.key;
+          await commit(next,meta,pages,key,valid);
+        }catch(e){if(!valid())break} // Conserva el original si falla la migración.
+      }
+    }
+  };
+})();
 const EDIT = !PV_MODE && (/[?&]editar\b/.test(location.search) || location.hash==='#editar');
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}}};
 function ghRepo(){
@@ -13942,7 +15282,7 @@ async function borrarContenidoLocal(){
   try{
     Object.keys(localStorage).filter(k=>k==='data-cache'||k==='data-cache-t'||cachePrivada(k)).forEach(k=>localStorage.removeItem(k));
   }catch(e){}
-  await escrituraContenido;
+  await Promise.allSettled([escrituraContenido]);
   try{await window.caches?.delete(contenidoCache)}catch(e){}
 }
 function leerCacheLocal(k){
@@ -14237,6 +15577,7 @@ async function confirmarLlave(){
   }else fotosSinRed.limpiarAnterior();
   if(nuevaLlave){
     LS.set('app-key',KEY_B64);
+    if(cambioLlave)await WhatsAppLocal.rotate(llaveGuardada).catch(()=>{});
     try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
   }
   try{window.AndroidApp?.saveKey?.(KEY_B64)}catch(e){}

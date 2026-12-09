@@ -81,10 +81,12 @@ const pendingSince=new Map();
   function controlAgregar(id,selector){
     const sec=document.getElementById(id), control=sec?.querySelector(selector);
     if(!control||isOff(sec)||control.matches(':disabled,[readonly],[aria-disabled="true"]')||
-      control.closest('[hidden],[inert],.oculta,.fuera'))return null;
+      control.closest('[hidden]:not(.chat-conversation),[inert],.oculta,.fuera'))return null;
     // La subpestaña inactiva oculta la sección, aunque sus controles estén disponibles al navegar.
-    const offTab=sec.classList.contains('tab-off');
+    const hiddenChat=control.closest('.chat-conversation[hidden]');
+    const offTab=sec.classList.contains('tab-off')||hiddenChat;
     for(let el=control;el;el=el.parentElement){
+      if(el===hiddenChat)continue;
       const style=getComputedStyle(el);
       if(style.display==='none'||el.style.visibility==='hidden'||el.style.visibility==='collapse'||
         (!offTab&&style.visibility!=='visible'))return null;
@@ -261,6 +263,7 @@ const pendingSince=new Map();
     watchEmpty.observe(view.closest('section'),{attributes:true,attributeFilter:['hidden','data-pane','class']});
   });
   function apply(){
+    paintChatRoute();
     document.body.classList.toggle('perfil-on',cur==='perfil');
     document.body.classList.toggle('config-on',cur==='perfil'&&profilePage==='configuracion');
     const g=gOf(cur), sections=document.querySelectorAll('main section');
@@ -305,7 +308,28 @@ const pendingSince=new Map();
     });
   }
   let cur=null, profilePage='perfil', profileView='fotos', navStarted=false;
-  const route=()=>({tab:cur,group:gOf(cur),profile:cur==='perfil'?profileView:null});
+  let chatView=null;
+  const chatSection=document.getElementById('chat');
+  const route=()=>({tab:cur,group:gOf(cur),profile:cur==='perfil'?profileView:null,chat:cur==='mensajes'?chatView:null});
+  function paintChatRoute(){
+    const view=cur==='mensajes'?chatView:null;
+    chatSection.dataset.chatView=view==='propio'?'propio':view?'importado':'bandeja';
+    document.body.classList.toggle('chat-area',cur==='mensajes');
+    document.body.classList.toggle('chat-detalle',!!view);
+    if(cur==='mensajes')window.CHAT_PAINT?.(view);
+    else window.CHAT_SUSPEND?.();
+  }
+  function showChat(view,replace=false){
+    if(!tabVisible('mensajes'))return setTab('inicio');
+    if(cur!=='mensajes'){chatView=null;setTab('mensajes',true)}
+    if(!replace&&chatView&&view&&chatView!==view){chatView=null;recordPage()}
+    chatView=view||null;
+    paintChatRoute();
+    if(navStarted)NAV_HISTORY.page(route(),replace);
+    window.scrollTo(0,0);
+  }
+  window.CHAT_GO=showChat;
+  window.CHAT_VIEW=()=>cur==='mensajes'?chatView:null;
   function recordPage(){if(navStarted)NAV_HISTORY.page(route())}
   function showProfile(view){
     profileView=view||'fotos';
@@ -335,7 +359,9 @@ const pendingSince=new Map();
     if(k!=='perfil'&&!tabVisible(k))k='inicio';
     const volverAlPerfil=k==='perfil'&&!keep&&profileView!=='fotos';
     if(volverAlPerfil){profilePage='perfil';profileView='fotos'}
+    if(k==='mensajes'&&!keep)chatView=null;
     if(k===cur){
+      if(k==='mensajes'){paintChatRoute();recordPage()}
       if(volverAlPerfil){apply();recordPage()}
       if(!keep)window.scrollTo(0,0);
       return;
@@ -348,7 +374,7 @@ const pendingSince=new Map();
     dots();
   }
   const gestureMain=document.querySelector('main');
-  const gestureControls='#momentos, .lb-frame, #calendario, .pend-i, .pend-ov, .subtabs, .ed-panel, .ch-bubble, .ch-compose, .voice-note-editor, #voz, input, textarea, select, canvas, [contenteditable], [role="slider"]';
+  const gestureControls='#momentos, .lb-frame, #calendario, .pend-i, .pend-ov, .subtabs, .ed-panel, #chat .chat-conversation, .ch-bubble, .ch-compose, .voice-note-editor, #voz, input, textarea, select, canvas, [contenteditable], [role="slider"]';
   const gestureOverlays=overlaysCandado+', dialog[open], [aria-modal="true"], [role="dialog"].open, #hoyOv.open, .th-sheet.open, .pr-sheet.open, .pend-ov.open, .ed-panel.open, .idx-ov, .an-ov, .al-ov, .al-big, .celebrate.open, .sh-ask';
   const gestureBlocked=()=>document.body.classList.contains('locked')||Boolean(window.getSelection()?.toString())||
     [...document.querySelectorAll(gestureOverlays)].some(el=>el.getClientRects().length&&getComputedStyle(el).visibility==='visible');
@@ -418,6 +444,7 @@ const pendingSince=new Map();
   window.GOTO=id=>{
     if(id==='avisos'||id==='misavisos')return CONFIG_GO('notificaciones');
     if(id==='configuracion')return CONFIG_GO();
+    if(id==='chat')return showChat('propio');
     if(id==='perfil')return showProfile('fotos');
     if(id==='parajon'){
       const p=(window.PEND_VIS?PEND_VIS():[]).find(x=>/^pj-/.test(x.k)&&x.n>0);
@@ -480,6 +507,7 @@ const pendingSince=new Map();
     if(next.tab==='mensajes'&&next.group&&legacyCartas.has(next.group))next={...next,tab:'recuerdos',group:legacyCartas.get(next.group)};
     if(next.group)curG[next.tab]=next.group;
     if(next.tab==='perfil')showProfile(next.profile);
+    else if(next.tab==='mensajes'){chatView=next.chat||null;if(cur!==next.tab)setTab(next.tab,true);else paintChatRoute()}
     else if(cur===next.tab){apply();window.scrollTo(0,0)}
     else setTab(next.tab);
   });

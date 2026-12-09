@@ -1,11 +1,13 @@
 /* ====== Nuestro chat ====== */
 let indexChat=()=>[];
 (function(){
-  const sec=document.getElementById('chat'), $=s=>sec.querySelector(s);
+  const sec=document.getElementById('chat'), conversation=document.getElementById('chatConversacion'), $=s=>conversation.querySelector(s);
   const shell=$('.ch-shell'), scroll=$('.ch-scroll'), list=$('.ch-messages'), status=$('.ch-status');
   const history=$('.ch-history button'), compose=$('.ch-compose'), input=$('textarea');
-  const [attach,send,mic]=compose.querySelectorAll('button:not(.zb-b)'), [photoInput,fileInput]=sec.querySelectorAll('input');
-  attach.innerHTML=icoSVG('clip',20);mic.innerHTML=icoSVG('mic',20);
+  const attach=$('.ch-plus'), send=$('.ch-send'), mic=$('.ch-mic'), camera=$('.ch-cam'), gallery=$('.ch-gal');
+  const photoInput=$('.ch-photo-in'), fileInput=$('.ch-file-in');
+  attach.innerHTML=icoSVG('masCirculo',24);mic.innerHTML=icoSVG('mic',24);
+  camera.innerHTML=icoSVG('camara',20);gallery.innerHTML=icoSVG('galeria',24);
   const picker=$('.ch-attach'), replyBox=$('.ch-reply'), viewer=$('dialog'), photoView=$('dialog img');
   $('.ch-unavailable').hidden=GG.on;
   if(!GG.on)return;
@@ -16,7 +18,7 @@ let indexChat=()=>[];
   const uploads=new Map(), visibleUnread=new Map(), dirtyMonths=new Set(), reactionNames={'😂':'Risa','❤️':'Me encanta','😮':'Sorpresa','😢':'Tristeza','🙏':'Gracias','👍':'Me gusta'};
   const reactions=Object.keys(reactionNames);
   const limit=8*1024*1024, pendingKey=m=>'chat:'+file(m);
-  const timeFormat=new Intl.DateTimeFormat('es-MX',{timeZone:'America/Mexico_City',hour:'numeric',minute:'2-digit'});
+  const timeFormat=new Intl.DateTimeFormat('es-MX',{timeZone:'America/Mexico_City',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
   const dayFormat=new Intl.DateTimeFormat('es-MX',{weekday:'long',day:'numeric',month:'long'});
   const duration=value=>{
     const seconds=Math.max(0,Math.min(60,Math.round(Number(value)||0)));
@@ -33,7 +35,7 @@ let indexChat=()=>[];
     }
   },{root:scroll,rootMargin:'120px'});
   let audioId=null, audioRequest=0, rows=new Map(), messages=new Map();
-  attach.disabled=input.disabled=send.disabled=mic.disabled=!editable;
+  attach.disabled=input.disabled=send.disabled=mic.disabled=camera.disabled=gallery.disabled=!editable;
   viewer.querySelector('button').onclick=()=>viewer.close();
   viewer.onclick=e=>{if(e.target===viewer)viewer.close()};
   viewer.onclose=()=>photoView.removeAttribute('src');
@@ -238,9 +240,14 @@ let indexChat=()=>[];
       if(e.target===bubble&&(e.key==='Enter'||e.key===' '||e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10'))){e.preventDefault();menu(x)}
     };
   }
-  function renderRow(x,joined){
+  function renderRow(x,joined,tail){
     const me=VIEWER(), mine=x.w===me, waiting=uploads.has(x.id)||state(month(x.a)).pending.has(x.id);
-    const row=element('div','ch-row'+(mine?' mine':'')+(joined?' join':''));
+    const row=element('div','ch-row'+(mine?' mine':' theirs')+(joined?' join':'')+(tail?' tail':''));
+    if(!mine&&tail){
+      // Como Instagram: la foto chiquita va junto al último mensaje de cada grupo.
+      const av=element('span','chat-avatar ch-av');av.setAttribute('aria-hidden','true');
+      window.PERFIL_AVATAR?.(av,x.w);row.append(av);
+    }
     row.dataset.id=x.id;
     const b=element('div','ch-bubble');
     b.tabIndex=0;
@@ -311,10 +318,32 @@ let indexChat=()=>[];
       const a=element('a');a.href=url;a.download=n;sec.append(a);a.click();a.remove();
     }catch(e){info='No se pudo descargar el archivo';statusLine()}
   }
+  let lastPreview=null;
+  window.CHAT_PREVIEW=()=>lastPreview;
+  function lastMessage(){
+    let last=null;
+    for(const {items} of months.values())for(const x of items){
+      if(!x.x&&(!last||x.a>=last.a))last=x;
+    }
+    return last;
+  }
+  function updatePreview(){
+    const last=lastMessage();
+    const next=last?{a:last.a,w:last.w,text:summary(last)}:null;
+    if(JSON.stringify(next)===JSON.stringify(lastPreview))return;
+    lastPreview=next;
+    window.dispatchEvent(new Event('chat-preview'));
+  }
+  function seenAgo(t){
+    const m=Math.max(0,Math.round((Date.now()-t)/6e4));
+    return m<1?'ahora':m<60?'hace '+m+' min':m<1440?'hace '+Math.round(m/60)+' h':
+      Math.floor(m/1440)===1?'ayer':'hace '+Math.floor(m/1440)+' días';
+  }
+  window.CHAT_PAINT_ROWS=()=>{lastView='';for(const row of rows.values())row._chatSignature='';paint()};
   function dayLabel(day){
     const today=MXD(), prev=new Date(today);prev.setDate(prev.getDate()-1);
-    if(day===DK(today))return 'Hoy';
-    if(day===DK(prev))return 'Ayer';
+    if(day===DK(today))return 'HOY';
+    if(day===DK(prev))return 'AYER';
     const [y,m,d]=day.split('-').map(Number);
     return dayFormat.format(new Date(y,m-1,d));
   }
@@ -331,14 +360,21 @@ let indexChat=()=>[];
       const oldTop=scroll.scrollTop, oldHeight=scroll.scrollHeight, oldRows=rows;
       lastView=sig;rows=new Map();const nodes=[];
       let day='', previous=null;
-      for(const x of all){
+      const groupEnd=(x,after)=>!after||after.w!==x.w||after.a-x.a>5*60e3||DK(MXD(after.a))!==DK(MXD(x.a));
+      const me=VIEWER(), other=me==='yo'?'ella':'yo';
+      let lastMine=null;
+      for(const x of all)if(x.w===me&&!x.x)lastMine=x;
+      const seenAt=lastMine&&!uploads.has(lastMine.id)&&lastMine.vi?.[other]>=lastMine.a?lastMine.vi[other]:0;
+      for(const [i,x] of all.entries()){
+        const tail=groupEnd(x,all[i+1]);
         const next=DK(MXD(x.a));
-        if(next!==day){day=next;previous=null;nodes.push(element('div','ch-day',dayLabel(day)))}
+        if(next!==day||(previous&&x.a-previous.a>=60*60e3)){day=next;previous=null;nodes.push(element('div','ch-day',dayLabel(day)+' '+timeFormat.format(x.a)))}
         const joined=!!previous&&previous.w===x.w&&x.a-previous.a<=5*60e3;
-        const signature=JSON.stringify([x,joined,VIEWER(),uploads.has(x.id),state(month(x.a)).pending.has(x.id),x.rp?messages.get(x.rp):null]);
-        const old=oldRows.get(x.id), row=old?._chatSignature===signature?old:renderRow(x,joined);
+        const signature=JSON.stringify([x,joined,tail,VIEWER(),uploads.has(x.id),state(month(x.a)).pending.has(x.id),x.rp?messages.get(x.rp):null]);
+        const old=oldRows.get(x.id), row=old?._chatSignature===signature?old:renderRow(x,joined,tail);
         row._chatSignature=signature;
         rows.set(x.id,row);nodes.push(row);previous=x;
+        if(x===lastMine&&seenAt)nodes.push(element('div','ch-visto','Visto '+seenAgo(seenAt)));
       }
       if(!nodes.length&&!loading&&!pullError)nodes.push(element('div','ch-empty','Escríbele algo bonito'));
       // Reutiliza burbujas intactas para conservar foco, imágenes y controles.
@@ -358,7 +394,7 @@ let indexChat=()=>[];
       paintAudio();
       if(reply)renderReply();
     }
-    badge();statusLine();look();
+    updatePreview();badge();statusLine();look();
   }
 
   function change(m,x,notice){
@@ -493,6 +529,12 @@ let indexChat=()=>[];
         ...wanted.map(fetchMonth)
       ]);
       pullError=results.some(r=>r.status==='rejected');
+      // Una conversación inactiva puede tener su último mensaje fuera de los meses visibles.
+      for(const m of [...available].sort().reverse()){
+        const last=lastMessage();
+        if(last&&m<=month(last.a))break;
+        if(!state(m).pulled)try{await fetchMonth(m)}catch(e){break}
+      }
     }finally{fetching=false;loading=false;paint()}
   }
   async function older(){
@@ -591,7 +633,8 @@ let indexChat=()=>[];
   function inputState(){
     input.style.height='auto';input.style.height=input.scrollHeight+2+'px';
     send.hidden=!input.value.trim()||!!recording;
-    mic.hidden=!send.hidden;
+    // Como Instagram: al escribir, los íconos de la derecha dejan lugar a «Enviar».
+    mic.hidden=gallery.hidden=attach.hidden=!send.hidden;
   }
   input.oninput=inputState;
   compose.onsubmit=e=>{
@@ -605,6 +648,7 @@ let indexChat=()=>[];
     attach.setAttribute('aria-expanded',String(open));
   }
   attach.onclick=()=>{if(editable)togglePicker(picker.hidden)};
+  camera.onclick=gallery.onclick=()=>{if(editable){togglePicker(false);photoInput.click()}};
   picker.append(button('Foto',null,()=>{togglePicker(false);photoInput.click()}),
     button('Archivo',null,()=>{togglePicker(false);fileInput.click()}));
   for(const [kind,pickerInput] of [['img',photoInput],['file',fileInput]]){
@@ -659,7 +703,7 @@ let indexChat=()=>[];
       const rec=new MediaRecorder(stream,mt?{mimeType:mt}:undefined), chunks=[], start=Date.now();
       const cleanup=()=>{
         clearTimeout(recording?.limit);stream.getTracks().forEach(track=>track.stop());
-        recording=null;mic.innerHTML=icoSVG('mic',20);mic.setAttribute('aria-label','Grabar nota de voz');inputState();
+        recording=null;mic.innerHTML=icoSVG('mic',24);mic.setAttribute('aria-label','Grabar nota de voz');inputState();
       };
       let failed=false;
       rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
@@ -704,9 +748,9 @@ let indexChat=()=>[];
   mic.oncontextmenu=e=>e.preventDefault();
 
   function isActive(){
-    return !document.hidden&&!document.body.classList.contains('locked')&&
+    return sec.dataset.chatView==='propio'&&!document.hidden&&!document.body.classList.contains('locked')&&
       !['tab-off','oculta','fuera'].some(k=>sec.classList.contains(k))&&
-      !document.getElementById('hoyOv')?.classList.contains('open')&&sec.getClientRects().length>0;
+      !document.getElementById('hoyOv')?.classList.contains('open')&&conversation.getClientRects().length>0;
   }
   function checkActive(){
     const next=isActive();
@@ -719,7 +763,7 @@ let indexChat=()=>[];
       setTimeout(()=>{if(active)try{window.scrollTo({top:0,behavior:'instant'})}catch(e){}},350);
       poll=setInterval(()=>{
         if(!isActive())return;
-        const rect=sec.getBoundingClientRect();
+        const rect=conversation.getBoundingClientRect();
         if(rect.bottom>0&&rect.top<innerHeight)refresh();
       },8000);
     }else{
@@ -744,7 +788,7 @@ let indexChat=()=>[];
   }catch(e){}
   paint();checkActive();
   const visibility=new MutationObserver(checkActive);
-  for(const el of [sec,document.body,document.getElementById('hoyOv')])if(el)visibility.observe(el,{attributes:true,attributeFilter:['class','hidden','style']});
+  for(const el of [sec,document.body,document.getElementById('hoyOv')])if(el)visibility.observe(el,{attributes:true,attributeFilter:['class','hidden','style','data-chat-view']});
   document.addEventListener('visibilitychange',checkActive);
   // Una lectura inicial alimenta la campana aunque el chat siga cerrado.
   if(editable)window.addEventListener('unlocked',()=>{if(!refreshed&&!document.hidden)refresh(true)},{once:true});
@@ -754,6 +798,7 @@ let indexChat=()=>[];
     for(const task of uploads.values())if(task.failed)upload(task);
     if(active)refresh(true);statusLine();
   });
+  if(PV_MODE)window.addEventListener('unlocked',()=>refresh(true),{once:true});
   window.addEventListener('offline',statusLine);
   window.addEventListener('resize',()=>{checkActive();look()});
   window.addEventListener('scroll',look,{passive:true});
