@@ -43,6 +43,12 @@
   window.GO_ANY=g=>{
     g=String(g||'');
     if(/^(n:)?actualizar(\n|$)/.test(g)&&window.VER_GO)return window.VER_GO();
+    if(g==='subir-foto'){ // atajo «Subir foto» de la app: va a la galería y abre el selector (o deja el botón listo)
+      GOTO('momentos');
+      const add=document.getElementById('carAdd');
+      if(add&&!add.hidden)setTimeout(()=>{add.focus({preventScroll:true});add.classList.add('atajo-listo');setTimeout(()=>add.classList.remove('atajo-listo'),2400);try{add.click()}catch(e){}},600);
+      return;
+    }
     if(!g.startsWith('n:'))return GOTO(g==='vernos'?'contador':g);
     const i=g.indexOf('\n'), k=g.slice(2,i<0?undefined:i);
     let t=i<0?'':g.slice(i+1);

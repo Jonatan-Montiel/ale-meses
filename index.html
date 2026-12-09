@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-ncRpuppiSy+5rbQq0gyWI2RLFYMggo80HtIHT/SLlVM='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-bBW0Zu5wBARHFpe4eTRhviVhO+dV6s8lTO58+0j0QIE='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1860,6 +1860,8 @@
     .bebe-fila{grid-template-columns:auto minmax(0,1fr) auto}
     #bebes .bebe-fila .bebe-acciones{grid-column:2/-1;justify-content:flex-end}
   }
+
+  .atajo-listo{outline:2px solid var(--acento);outline-offset:3px}
 </style>
 </head>
 <body class="locked">
@@ -8120,6 +8122,12 @@ let ultimaPresenciaAle=()=>0, comparteVistoAle=()=>false, presenciaEnLinea=()=>f
   window.GO_ANY=g=>{
     g=String(g||'');
     if(/^(n:)?actualizar(\n|$)/.test(g)&&window.VER_GO)return window.VER_GO();
+    if(g==='subir-foto'){ // atajo «Subir foto» de la app: va a la galería y abre el selector (o deja el botón listo)
+      GOTO('momentos');
+      const add=document.getElementById('carAdd');
+      if(add&&!add.hidden)setTimeout(()=>{add.focus({preventScroll:true});add.classList.add('atajo-listo');setTimeout(()=>add.classList.remove('atajo-listo'),2400);try{add.click()}catch(e){}},600);
+      return;
+    }
     if(!g.startsWith('n:'))return GOTO(g==='vernos'?'contador':g);
     const i=g.indexOf('\n'), k=g.slice(2,i<0?undefined:i);
     let t=i<0?'':g.slice(i+1);
