@@ -68,7 +68,8 @@ const pendingSince=new Map();
   queueMicrotask(()=>['calEditor','cuenta-dialogo','bebe-dialogo'].forEach(id=>NAV_HISTORY.watchDialog(document.getElementById(id))));
   const enfocar=control=>control.focus({preventScroll:true});
   const opcionesAgregar=[
-    ['Subir foto','momentos','#carAdd'],
+    // Las fotos del perfil se pueden subir aunque «Nuestros momentos» esté oculta.
+    ['Subir foto o video','momentos','#carAdd',null,()=>!PV_MODE&&!document.getElementById('carAdd')?.hidden],
     ['Plan','planes','#kbIn',enfocar],
     ['Evento al calendario','calendario','#calAgenda[aria-pressed="false"],.cal-agenda-add',control=>{
       control.click();
@@ -96,8 +97,14 @@ const pendingSince=new Map();
   }
   agregar.onclick=()=>{
     if(PV_MODE)return;
-    const disponibles=opcionesAgregar.filter(([,id,selector])=>controlAgregar(id,selector));
-    menu('menuAgregar',disponibles.map(([label,id,selector,action])=>[label,()=>{
+    const disponibles=opcionesAgregar.filter(([,id,selector,,always])=>always?always():controlAgregar(id,selector));
+    menu('menuAgregar',disponibles.map(([label,id,selector,action,always])=>[label,()=>{
+      if(always){
+        if(!always())return;
+        if(isOff(document.getElementById(id)))showProfile('fotos');else GOTO(id);
+        document.getElementById('carFile')?.click();
+        return;
+      }
       if(!controlAgregar(id,selector))return;
       GOTO(id);
       const control=controlAgregar(id,selector);
@@ -114,11 +121,11 @@ const pendingSince=new Map();
       PERFIL_AVATAR(perfilAvatar,VIEWER());PERFIL_AVATAR(avatar,VIEWER());
     }else{perfilAvatar.textContent=inicial();avatar.textContent=inicial()}
     window.PERFIL_PAINT?.(profileView);
-    const momentos=document.getElementById('momentos');
-    const photos=momentos&&!isOff(momentos)?GAL.items.filter(it=>!esVideoMomento(it)):[];
+    // Las fotos siguen en el perfil aunque la sección «Nuestros momentos» esté oculta.
+    const photos=GAL.items.filter(it=>!esVideoMomento(it));
     const counts=[];
     if(CAL.valid(C.inicio))counts.push(['Meses juntos',Math.max(0,monthsAt(MXD()))]);
-    if(momentos&&!isOff(momentos))counts.push(['Fotos',photos.length]);
+    if(photos.length)counts.push(['Fotos',photos.length]);
     // El conteo se limita a las cartas compartidas cuya apertura quedó registrada.
     const abiertas=[...openedDuoLetters(),...cartasJuntos.abiertas()].filter(({id})=>{
       const sec=document.getElementById(id);return sec&&!isOff(sec);

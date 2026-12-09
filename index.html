@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-ZVGT9LryMfCnjnsd54a+hf5I9Xubr/CYeVCLmwmU9ns='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-lib78bw4P6g/h9NqmjWPU/cwH1UU+ZL/2dVxCDfGIy8='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -6542,10 +6542,12 @@ let corazonesGaleria=()=>[];
   const stamp=x=>Math.max(Date.now(),(+x?.u||0)+1);
   let lastF=null;
   // Lo usa el visor de «Publicaciones» del perfil: mismos datos y mismas reglas que el visor de Momentos.
+  // Desde el perfil se puede comentar aunque «Nuestros momentos» esté oculta.
+  const canWriteProfile=()=>!PV_MODE&&GG.on;
   window.FOTOCOM={
-    of,visible,canWrite,name:nm,
+    of,visible,canWrite:canWriteProfile,name:nm,
     like(f){
-      if(!canWrite())return;
+      if(!canWriteProfile())return;
       const me=VIEWER(), id='lk:'+f+':'+me, old=S.all().find(x=>x.id===id), on=!(old&&!old.x&&old.on), u=stamp(old);
       if(old){Object.assign(old,{on,x:0,u});S.save()}
       else S.add({id,k:'lk',f,w:me,on,a:u,u});
@@ -6554,7 +6556,7 @@ let corazonesGaleria=()=>[];
     },
     comment(f,t){
       t=String(t||'').trim();
-      if(!canWrite()||!t||t.length>140)return false;
+      if(!canWriteProfile()||!t||t.length>140)return false;
       const me=VIEWER(), items=of(f).filter(x=>x.k==='c');
       const own=items.find(x=>x.id==='c:'+f+':'+me)||items.filter(x=>x.w===me).at(-1);
       if(t===own?.t)return false;
@@ -9040,7 +9042,8 @@ const pendingSince=new Map();
   queueMicrotask(()=>['calEditor','cuenta-dialogo','bebe-dialogo'].forEach(id=>NAV_HISTORY.watchDialog(document.getElementById(id))));
   const enfocar=control=>control.focus({preventScroll:true});
   const opcionesAgregar=[
-    ['Subir foto','momentos','#carAdd'],
+    // Las fotos del perfil se pueden subir aunque «Nuestros momentos» esté oculta.
+    ['Subir foto o video','momentos','#carAdd',null,()=>!PV_MODE&&!document.getElementById('carAdd')?.hidden],
     ['Plan','planes','#kbIn',enfocar],
     ['Evento al calendario','calendario','#calAgenda[aria-pressed="false"],.cal-agenda-add',control=>{
       control.click();
@@ -9068,8 +9071,14 @@ const pendingSince=new Map();
   }
   agregar.onclick=()=>{
     if(PV_MODE)return;
-    const disponibles=opcionesAgregar.filter(([,id,selector])=>controlAgregar(id,selector));
-    menu('menuAgregar',disponibles.map(([label,id,selector,action])=>[label,()=>{
+    const disponibles=opcionesAgregar.filter(([,id,selector,,always])=>always?always():controlAgregar(id,selector));
+    menu('menuAgregar',disponibles.map(([label,id,selector,action,always])=>[label,()=>{
+      if(always){
+        if(!always())return;
+        if(isOff(document.getElementById(id)))showProfile('fotos');else GOTO(id);
+        document.getElementById('carFile')?.click();
+        return;
+      }
       if(!controlAgregar(id,selector))return;
       GOTO(id);
       const control=controlAgregar(id,selector);
@@ -9086,11 +9095,11 @@ const pendingSince=new Map();
       PERFIL_AVATAR(perfilAvatar,VIEWER());PERFIL_AVATAR(avatar,VIEWER());
     }else{perfilAvatar.textContent=inicial();avatar.textContent=inicial()}
     window.PERFIL_PAINT?.(profileView);
-    const momentos=document.getElementById('momentos');
-    const photos=momentos&&!isOff(momentos)?GAL.items.filter(it=>!esVideoMomento(it)):[];
+    // Las fotos siguen en el perfil aunque la sección «Nuestros momentos» esté oculta.
+    const photos=GAL.items.filter(it=>!esVideoMomento(it));
     const counts=[];
     if(CAL.valid(C.inicio))counts.push(['Meses juntos',Math.max(0,monthsAt(MXD()))]);
-    if(momentos&&!isOff(momentos))counts.push(['Fotos',photos.length]);
+    if(photos.length)counts.push(['Fotos',photos.length]);
     // El conteo se limita a las cartas compartidas cuya apertura quedó registrada.
     const abiertas=[...openedDuoLetters(),...cartasJuntos.abiertas()].filter(({id})=>{
       const sec=document.getElementById(id);return sec&&!isOff(sec);
@@ -9520,9 +9529,7 @@ const pendingSince=new Map();
     return new Date(t).toLocaleDateString('es-MX',{day:'numeric',month:'long',year:new Date(t).getFullYear()===new Date().getFullYear()?undefined:'numeric'});
   };
   const photos=()=>{
-    const momentos=document.getElementById('momentos');
-    const off=!momentos||momentos.hidden||momentos.classList.contains('oculta')||momentos.classList.contains('fuera');
-    return off?[]:GAL.items.filter(it=>!esVideoMomento(it));
+    return GAL.items.filter(it=>!esVideoMomento(it));
   };
   async function source(it){
     if(repoPhotoStates.has(it.src))return loadRepoPhoto(it.src);
@@ -9531,7 +9538,7 @@ const pendingSince=new Map();
   }
   function paintActions(post){
     const {id,actions}=post, F=window.FOTOCOM;
-    if(!F||!F.visible(VIEWER())){actions.replaceChildren();return}
+    if(!F){actions.replaceChildren();return}
     const items=F.of(id), me=VIEWER(), writable=F.canWrite();
     const likes=items.filter(x=>x.k==='lk'&&x.on), mine=likes.some(x=>x.w===me);
     const comments=items.filter(x=>x.k==='c').sort((a,b)=>a.a-b.a);

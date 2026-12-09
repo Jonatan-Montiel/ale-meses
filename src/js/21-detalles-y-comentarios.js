@@ -142,10 +142,12 @@ let corazonesGaleria=()=>[];
   const stamp=x=>Math.max(Date.now(),(+x?.u||0)+1);
   let lastF=null;
   // Lo usa el visor de «Publicaciones» del perfil: mismos datos y mismas reglas que el visor de Momentos.
+  // Desde el perfil se puede comentar aunque «Nuestros momentos» esté oculta.
+  const canWriteProfile=()=>!PV_MODE&&GG.on;
   window.FOTOCOM={
-    of,visible,canWrite,name:nm,
+    of,visible,canWrite:canWriteProfile,name:nm,
     like(f){
-      if(!canWrite())return;
+      if(!canWriteProfile())return;
       const me=VIEWER(), id='lk:'+f+':'+me, old=S.all().find(x=>x.id===id), on=!(old&&!old.x&&old.on), u=stamp(old);
       if(old){Object.assign(old,{on,x:0,u});S.save()}
       else S.add({id,k:'lk',f,w:me,on,a:u,u});
@@ -154,7 +156,7 @@ let corazonesGaleria=()=>[];
     },
     comment(f,t){
       t=String(t||'').trim();
-      if(!canWrite()||!t||t.length>140)return false;
+      if(!canWriteProfile()||!t||t.length>140)return false;
       const me=VIEWER(), items=of(f).filter(x=>x.k==='c');
       const own=items.find(x=>x.id==='c:'+f+':'+me)||items.filter(x=>x.w===me).at(-1);
       if(t===own?.t)return false;

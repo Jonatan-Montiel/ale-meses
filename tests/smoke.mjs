@@ -1445,7 +1445,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await page.click('#navAgregar');
       assert.deepEqual(await page.$$eval('#menuAgregar[open] .nav-menu-list button',
         buttons => buttons.map(button => button.textContent)), [
-        'Subir foto', 'Plan', 'Evento al calendario', 'Mensaje en el chat', 'Cuenta', 'Nombre de bebé', 'Cerrar',
+        'Subir foto o video', 'Plan', 'Evento al calendario', 'Mensaje en el chat', 'Cuenta', 'Nombre de bebé', 'Cerrar',
       ]);
       await page.click('#menuAgregar button::-p-text(Evento al calendario)');
       await page.waitForSelector('#calEditor[open]');

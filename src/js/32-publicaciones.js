@@ -30,9 +30,7 @@
     return new Date(t).toLocaleDateString('es-MX',{day:'numeric',month:'long',year:new Date(t).getFullYear()===new Date().getFullYear()?undefined:'numeric'});
   };
   const photos=()=>{
-    const momentos=document.getElementById('momentos');
-    const off=!momentos||momentos.hidden||momentos.classList.contains('oculta')||momentos.classList.contains('fuera');
-    return off?[]:GAL.items.filter(it=>!esVideoMomento(it));
+    return GAL.items.filter(it=>!esVideoMomento(it));
   };
   async function source(it){
     if(repoPhotoStates.has(it.src))return loadRepoPhoto(it.src);
@@ -41,7 +39,7 @@
   }
   function paintActions(post){
     const {id,actions}=post, F=window.FOTOCOM;
-    if(!F||!F.visible(VIEWER())){actions.replaceChildren();return}
+    if(!F){actions.replaceChildren();return}
     const items=F.of(id), me=VIEWER(), writable=F.canWrite();
     const likes=items.filter(x=>x.k==='lk'&&x.on), mine=likes.some(x=>x.w===me);
     const comments=items.filter(x=>x.k==='c').sort((a,b)=>a.a-b.a);
