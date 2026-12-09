@@ -659,7 +659,7 @@ let CUR=null;
     document.body.append(h('div',{class:'pv-pill'},'Vista previa. Así lo ve '+(CUR.ella||'Ale')));
     const ir=(new URLSearchParams(location.search).get('ir')||'').trim(), ps=(new URLSearchParams(location.search).get('pvshow')||'').trim();
     if(ps){const el=document.getElementById(ps);if(el){const fix=()=>{if(el.hidden||el.classList.contains('oculta')){el.hidden=false;el.classList.remove('oculta');try{window.TABNAV&&TABNAV.rebuild&&TABNAV.rebuild()}catch(e){}}};fix();try{new MutationObserver(fix).observe(el,{attributes:true,attributeFilter:['hidden','class']})}catch(e){}}}
-    if(ir)window.addEventListener('unlocked',()=>setTimeout(()=>{try{const sc=document.getElementById(ir);if(!sc)return;if(window.DUO_GO&&sc.querySelector(':scope>.dp-chips'))DUO_GO(ir,'a');else(window.GO_ANY||window.GOTO||(()=>sc.scrollIntoView({behavior:'smooth'})))(ir)}catch(e){}},800),{once:true});
+    if(ir)window.addEventListener('unlocked',()=>setTimeout(()=>{try{const sc=document.getElementById(ir);if(window.DUO_GO&&sc?.querySelector(':scope>.dp-chips'))DUO_GO(ir,'a');else(window.GO_ANY||window.GOTO||(()=>sc?.scrollIntoView({behavior:'smooth'})))(ir)}catch(e){}},800),{once:true});
   }
 })();
 

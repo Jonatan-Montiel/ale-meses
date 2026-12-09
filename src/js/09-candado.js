@@ -5,6 +5,10 @@ const overlaysCandado='.lb.open,.modal.open,.secret.open,.credits.open';
   const MAX=5, WAIT=5*60*1000, IDLE=5*60*1000, AWAY=2*60*1000;
   const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}}, set=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
   let v='', open=false, cd=null;
+  function cerrarOverlays(){
+    document.querySelectorAll(overlaysCandado).forEach(e=>e.classList.remove('open'));
+    document.querySelectorAll('dialog.nav-menu[open],#calEditor[open]').forEach(dialog=>dialog.close());
+  }
   ['1','2','3','4','5','6','7','8','9','','0','⌫'].forEach(k=>{
     if(!k){const sp=document.createElement('span');sp.setAttribute('aria-hidden','true');pad.appendChild(sp);return}
     const b=document.createElement('button'); b.textContent=k; if(k==='♥'||k==='⌫')b.className='ghost';
@@ -166,7 +170,7 @@ const overlaysCandado='.lb.open,.modal.open,.secret.open,.credits.open';
   }
   function puerta(vc){
     meta=vc; gated=true;
-    if(open){open=false;document.querySelectorAll(overlaysCandado).forEach(e=>e.classList.remove('open'));lock.style.display='';lock.classList.remove('out');document.body.classList.add('locked')}
+    if(open){open=false;cerrarOverlays();lock.style.display='';lock.classList.remove('out');document.body.classList.add('locked')}
     lock.classList.add('upd');
     if(!gate){
       gate=document.createElement('div');gate.className='upd-gate';
@@ -242,7 +246,7 @@ const overlaysCandado='.lb.open,.modal.open,.secret.open,.credits.open';
   /* ---- Volver a bloquear si se deja sin usar o al regresar de otra app ---- */
   function relock(){
     if(PV_MODE||!open||modo()==='directo'||!document.getElementById('lock'))return; open=false; v=''; paint();
-    document.querySelectorAll(overlaysCandado).forEach(e=>e.classList.remove('open'));
+    cerrarOverlays();
     msg.textContent='';
     pintaModo(); revisar(); lock.style.display=''; void lock.offsetWidth; lock.classList.remove('out'); document.body.classList.add('locked'); checkWait(); setTimeout(askBio,400);
   }

@@ -27,7 +27,7 @@ if(!PV_MODE&&VIEWER()==='yo'&&typeof window.AndroidApp?.setLocks==='function'){
   const O=(C.ocultas&&typeof C.ocultas==='object')?C.ocultas:{};
   const ve=id=>{const e=document.getElementById(id);return !!e&&!e.hidden&&O[id]!=='ella'&&O[id]!=='dos'};
   const visible=k=>!SEC[k]||SEC[k].some(ve);
-  if(!juntos&&!silencio&&!TIPOS_AVISO.some(([k])=>visible(k))){sec.remove();return}
+  if(!juntos&&!silencio&&!TIPOS_AVISO.some(([k])=>visible(k))){box.hidden=true;return}
   function render(){
     const off=ELLA_PREF.off(), lock=ELLA_PREF.lock(); box.innerHTML='';
     if(silencio)box.append(silencio);

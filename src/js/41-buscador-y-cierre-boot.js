@@ -2,7 +2,7 @@
 (function(){
   const aliases={chat:'mensajes chat platicar',vales:'vales cupones',cancion:'música canciones canción',
     momentos:'fotos galería',juntos:'cartas abrir juntos',luna:'luna fase noche',promesa:'promesas compromisos',
-    pense:'pensé corazón hoy',libro:'libro año imprimir pdf',profunda:'pregunta respuestas semana',carta:'cartas',cartames:'cartas',abrela:'cartas',avisos:'avisos campana'};
+    pense:'pensé corazón hoy',libro:'libro año imprimir pdf',profunda:'pregunta respuestas semana',carta:'cartas',cartames:'cartas',abrela:'cartas',misavisos:'avisos campana'};
   const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   const clean=s=>String(s??'').replace(/\s+/g,' ').trim();
   const title=s=>s?.querySelector(':scope>h2')?.textContent.trim()||'';
@@ -50,7 +50,6 @@
     function select(item){
       close();
       if(locked())return;
-      if(item.id==='avisos'){document.querySelector('body>.bell')?.click();return}
       setTimeout(()=>{
         if(locked())return;
         if(item.label)document.getElementById(item.id)?.querySelector(':scope>.dp-chips button[data-p=a]')?.click();
@@ -80,7 +79,6 @@
         if(!name||!matches(name+' '+sub+' '+(aliases[s.id]||'')))return [];
         return [{id:s.id,t:matches(name)?name:matches(sub)?name+' · '+sub:name}];
       });
-      if(document.querySelector('body>.bell')&&matches(aliases.avisos))secs.push({id:'avisos',t:'Avisos'});
       group('Secciones',secs,q);
       if(q.length>=2){
         if(visible(document.getElementById('chat'))){

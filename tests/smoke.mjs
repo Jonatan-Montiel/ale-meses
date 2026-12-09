@@ -24,10 +24,10 @@ const scenarios = [
   { name: 'jon', viewer: 'yo', savedTheme: 'propio', query: '', identifyJon: true },
   { name: 'previa', viewer: 'ella', savedTheme: 'vino', query: '?ver=ella&pv=1', identifyJon: true, preview: true },
 ];
-const tabs = ['inicio', 'nosotros', 'cartas', 'juegos', 'planes'];
+const tabs = ['inicio', 'recuerdos', 'mensajes', 'juntos', 'perfil'];
 const romanticSections = {
-  juntos: 'cartas', luna: 'nosotros', promesa: 'planes',
-  pense: 'inicio', libro: 'nosotros', profunda: 'inicio', cuentas: 'planes', bebes: 'planes',
+  juntos: 'mensajes', luna: 'recuerdos', promesa: 'juntos',
+  pense: 'inicio', libro: 'recuerdos', profunda: 'inicio', cuentas: 'juntos', bebes: 'juntos',
 };
 const testService = 'Servicio de prueba';
 const testPassword = 'clave-inventada-123';
@@ -875,8 +875,10 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
     page = await context.newPage();
     page.setDefaultTimeout(8000);
     await page.emulateTimezone(timeZone);
+    const previewNotices = [];
     page.on('request', request => {
       const url = new URL(request.url());
+      if (scenario.preview && url.hostname === 'ntfy.sh' && request.method() === 'POST') previewNotices.push(request);
       if (url.hostname !== 'api.github.com') return;
       const method = request.method() === 'OPTIONS'
         ? request.headers()['access-control-request-method'] : request.method();
@@ -938,6 +940,10 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       localStorage.setItem('tema-par', '1');
       localStorage.setItem('tema-color', '#ff0000');
       if (identifyJon) localStorage.setItem('yo-soy', 'yo');
+      if (name === 'previa') {
+        sessionStorage.setItem('tab', 'cartas');
+        sessionStorage.setItem('grp', JSON.stringify({ cartas: 'msj' }));
+      }
       if (name === 'jon') {
         const a = Date.now();
         localStorage.setItem('versiones-cache', JSON.stringify([{id: 'ella', a, u: a, v: '26'}]));
@@ -1014,6 +1020,93 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
     if (arranques.length) {
       const [{ t, carga, boot, listo, lite }] = arranques;
       assert.ok(t > 0 && carga >= 0 && boot >= carga && listo >= 0 && typeof lite === 'boolean');
+    }
+
+    if (scenario.preview) {
+      assert.equal(await page.$eval('nav.tabbar [aria-current="page"]', button => button.dataset.k), 'mensajes');
+      assert.equal(await page.$eval('.subtabs .cur', button => button.textContent), 'Mensajes');
+    }
+    step = 'cinco pestañas y destinos anteriores';
+    assert.deepEqual(await page.$$eval('nav.tabbar button', buttons => buttons.map(button => button.dataset.k)), tabs);
+    assert.equal(await page.$$eval('nav.tabbar button[aria-current="page"]', buttons => buttons.length), 1);
+    assert.equal(await page.$('.tab-ed'), null);
+    assert.deepEqual(await page.evaluate(() => ['juegos', 'avisos', 'cartas', 'nosotros', 'planes'].map(key => {
+      GO_ANY(key);
+      return document.querySelector('nav.tabbar [aria-current="page"]').dataset.k;
+    })), ['juntos', 'perfil', 'mensajes', 'recuerdos', 'juntos']);
+    await page.evaluate(() => GO_ANY('n:juegos\nAviso de prueba'));
+    assert.equal(await page.$eval('.subtabs .cur', button => button.textContent), 'Juegos');
+    await page.evaluate(() => GO_ANY('avisos'));
+    await page.waitForSelector('#misavisos:not(.tab-off)', { visible: true });
+    await page.evaluate(() => GOTO('perfil'));
+    await page.waitForSelector('#perfilEditar', { visible: true });
+    assert.equal(await page.$eval('#perfilEditar', button => button.textContent), 'Editar perfil');
+    assert.equal(await page.$eval('#perfilNombre', heading => heading.textContent), pareja[scenario.viewer]);
+    assert.equal(await page.$eval('#navAgregar', button => button.hidden), !!scenario.preview);
+    assert.equal(await page.evaluate(() => {
+      PEND.set('smoke-punto', { n: 1, sid: 'planes', t: 'Aviso sintético' });
+      const dot = document.querySelector('nav.tabbar button[data-k="juntos"]').classList.contains('dot');
+      PEND.set('smoke-punto', null);
+      return dot;
+    }), true);
+    if (scenario.name === 'editar') {
+      step = 'menú Agregar';
+      await page.click('#navAgregar');
+      assert.deepEqual(await page.$$eval('#menuAgregar[open] .nav-menu-list button',
+        buttons => buttons.map(button => button.textContent)), [
+        'Subir foto', 'Plan', 'Evento al calendario', 'Mensaje en el chat', 'Cuenta', 'Nombre de bebé', 'Cerrar',
+      ]);
+      await page.click('#menuAgregar button::-p-text(Evento al calendario)');
+      await page.waitForSelector('#calEditor[open]');
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('#calEditor[open]', { hidden: true });
+
+      step = 'una sección oculta aparece en su subpestaña al volverse visible';
+      await page.evaluate(() => GOTO('cuentas'));
+      const compartido = 'document.querySelector(\'.subtabs button[data-grp="compartido"]\')';
+      await page.waitForFunction(compartido + '?.disabled === false');
+      await page.evaluate(() => ['bebes', 'cuentas'].forEach(id => document.getElementById(id).classList.add('oculta')));
+      await page.waitForFunction('!' + compartido);
+      await page.evaluate(() => document.getElementById('cuentas').classList.remove('oculta'));
+      await page.waitForFunction(compartido + '?.disabled === false');
+      await page.evaluate(() => GOTO('cuentas'));
+      assert.equal(await page.evaluate(() => document.querySelector('nav.tabbar button.cur')?.dataset.k), 'juntos');
+      await page.evaluate(() => document.getElementById('bebes').classList.remove('oculta'));
+      step = 'Agregar omite controles indisponibles en otras pestañas';
+      await page.evaluate(() => {
+        GOTO('perfil');
+        document.getElementById('carAdd').hidden = true;
+        document.getElementById('kbIn').disabled = true;
+        document.querySelector('#chat .ch-shell').style.display = 'none';
+      });
+      await page.click('#navAgregar');
+      assert.deepEqual(await page.$$eval('#menuAgregar[open] .nav-menu-list button',
+        buttons => buttons.map(button => button.textContent)), [
+        'Evento al calendario', 'Cuenta', 'Nombre de bebé', 'Cerrar',
+      ]);
+      await page.evaluate(() => {
+        document.getElementById('carAdd').hidden = false;
+        document.getElementById('kbIn').disabled = false;
+        document.querySelector('#chat .ch-shell').style.removeProperty('display');
+      });
+
+      step = 'el candado cierra el menú Agregar';
+      await page.evaluate(() => {
+        const now = Date.now;
+        try {
+          Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+          document.dispatchEvent(new Event('visibilitychange'));
+          Object.defineProperty(document, 'hidden', { configurable: true, value: false });
+          Date.now = () => now() + 121000;
+          document.dispatchEvent(new Event('visibilitychange'));
+        } finally {
+          Date.now = now;
+          delete document.hidden;
+        }
+      });
+      await page.waitForSelector('body.locked #lock', { visible: true });
+      assert.equal(await page.$('dialog.nav-menu[open]'), null);
+      await unlock(page, scenario.preview);
     }
 
     step = 'secciones nuevas de pareja';
@@ -1123,7 +1216,8 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       ), { name: 'TimeoutError' }, 'Volvió a abrir el recuerdo el mismo día');
 
       step = 'buscador de cartas';
-      await page.click('button[aria-label="Todas las secciones"]');
+      await page.evaluate(() => GOTO('perfil'));
+      await page.click('#perfilBuscar');
       await page.type('.idx-ov input[type="search"]', 'záfiro');
       await page.waitForFunction(() => document.querySelector('.idx-l button mark')?.textContent === 'zafiro');
       await page.keyboard.press('Escape');
@@ -1139,7 +1233,9 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await checkLetterImport(page, key, gists.get('gmain'), originalLetters);
 
       step = 'candado de avisos desde la campana';
-      await page.$eval('button.bell', button => button.click());
+      await page.$eval('#navAvisos', button => button.click());
+      await page.waitForSelector('#misavisos:not(.tab-off)');
+      await page.$eval('#avisosPendientes', button => button.click());
       await page.$eval('.mute-e button::-p-text(uno por uno)', button => button.click());
       const selector = '.uxa[open] select[aria-label="Entra a la app"]';
       await page.waitForSelector(selector, { visible: true });
@@ -1157,7 +1253,8 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       const writeCount = githubWrites.length;
       const requestCount = editorRequests.length;
       const save = '.ed-panel.open .ed-save';
-      await page.$eval('nav.tabbar .tab-ed', button => button.click());
+      await page.evaluate(() => GOTO('perfil'));
+      await page.$eval('#perfilEditar', button => button.click());
       await page.waitForSelector(save, { visible: true });
       await page.$eval(save, button => button.click()); // el panel todavía se desliza
       await page.waitForFunction(() => document.querySelector('.ed-panel .ed-status')?.textContent
@@ -1170,12 +1267,14 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await page.$eval('.ed-panel.open .ed-x', button => button.click());
 
       step = 'cancelar publicación de un mensaje';
+      await page.evaluate(() => GOTO('hoy'));
       await page.$eval('#hoy .sec-ed-h', button => button.click());
       await page.$eval('#hoy .sec-ed .ed-list textarea', input => {
         input.value += ' Editado en la prueba de humo.';
         input.dispatchEvent(new Event('input', { bubbles: true }));
       });
-      await page.$eval('nav.tabbar .tab-ed', button => button.click());
+      await page.evaluate(() => GOTO('perfil'));
+      await page.$eval('#perfilEditar', button => button.click());
       await page.waitForSelector(save, { visible: true });
       await page.$eval(save, button => button.click()); // el panel todavía se desliza
       const dialog = await page.waitForSelector('.ed-publish[open]', { visible: true });
@@ -1193,10 +1292,15 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       step = tab;
       const selector = `nav.tabbar button[data-k="${tab}"]`;
       await page.$eval(selector, button => button.click());
-      assert.equal(await page.$eval('nav.tabbar button.cur', button => button.dataset.k), tab);
+      assert.equal(await page.$eval('nav.tabbar button[aria-current="page"]', button => button.dataset.k), tab);
       const subtabs = await page.$$eval('.subtabs > button', buttons => buttons.map(b => b.textContent));
-      assert.ok(subtabs.length, `Faltan subpestañas en ${tab}`);
-      for (const subtab of subtabs) {
+      if (tab === 'perfil') {
+        assert.deepEqual(subtabs, []);
+        await checkStructure(page, step);
+      } else assert.ok(subtabs.length, `Faltan subpestañas en ${tab}`);
+      if (tab === 'juntos') assert.deepEqual(subtabs, ['Planes', 'Ideas', 'Compartido', 'Juegos', 'Premios']);
+      const availableSubtabs = await page.$$eval('.subtabs > button:not(:disabled)', buttons => buttons.map(b => b.textContent));
+      for (const subtab of availableSubtabs) {
         step = `${tab} / ${subtab}`;
         await page.$$eval('.subtabs > button', (buttons, name) => {
           buttons.find(button => button.textContent === name).click();
@@ -1208,12 +1312,9 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
     }
 
     step = 'ajustes';
-    const openSettings = '.top-actions button[aria-label="Ajustes"]';
-    assert.equal(await page.$eval(openSettings, button => {
-      const expected = document.createElement('template');
-      expected.innerHTML = icoSVG('ajustes', 18);
-      return button.firstElementChild.isEqualNode(expected.content.firstElementChild);
-    }), true);
+    const openSettings = '#perfilAjustes';
+    await page.evaluate(() => GOTO('perfil'));
+    assert.match(await page.$eval(openSettings, button => button.textContent), /Ajustes/);
     await page.$eval(openSettings, button => button.click());
     const settings = await page.waitForSelector('.th-sheet.open [role="dialog"][aria-label="Ajustes"]', { visible: true });
     assert.equal(await settings.$eval('h3', heading => heading.textContent), 'Ajustes');
@@ -1258,7 +1359,8 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
     if (scenario.name === 'editar') {
       step = 'importar listas en el borrador';
       const save = '.ed-panel.open .ed-save';
-      await page.$eval('nav.tabbar .tab-ed', button => button.click());
+      await page.evaluate(() => GOTO('perfil'));
+      await page.$eval('#perfilEditar', button => button.click());
       const imported = await checkListImport(page);
       assert.equal(githubRepo.published, null);
       const etiquetasApellidos = await page.$$eval('#bebes .sec-ed .ed-lab', (labels, apellidos) => {
@@ -1320,6 +1422,22 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
     if (scenario.viewer === 'ella') assert.equal(await page.$('#ed-importar-listas'), null);
     if (scenario.viewer === 'ella') assert.equal(await page.$$eval('#cuentas button', bs => bs.some(b => b.textContent === 'Exportar contraseñas' && !b.closest('[hidden]'))), false);
     if (scenario.preview) {
+      step = 'Editar perfil en vista previa';
+      const before = await page.evaluate(() => [JSON.stringify(localStorage), JSON.stringify(sessionStorage)]);
+      await page.evaluate(() => GOTO('perfil'));
+      await page.click('#perfilEditar');
+      await page.waitForSelector('#menuPerfil[open]');
+      await page.evaluate(() => {
+        const title = document.querySelector('#hoy .daily-l').textContent.trim();
+        [...document.querySelectorAll('#menuPerfil button')].find(button => button.textContent === title).click();
+      });
+      await page.waitForSelector('#hoy[data-pane="b"]:not(.tab-off)');
+      await page.$eval('#hoy .dp-b form', form => {
+        form.querySelector('textarea').value = 'Esto no se guarda en vista previa';
+        form.requestSubmit();
+      });
+      assert.deepEqual(await page.evaluate(() => [JSON.stringify(localStorage), JSON.stringify(sessionStorage)]), before);
+      assert.deepEqual(previewNotices, [], 'Vista previa intentó mandar un aviso');
       step = 'hojas de solo lectura en vista previa';
       assert.equal(await page.$$eval('button', buttons => buttons.some(button =>
         /Descargar respaldo cifrado|Al calendario/.test(button.textContent))), false);

@@ -4,7 +4,8 @@
     .th-sheet,.pr-sheet,.pend-ov,.idx-ov,.an-ov,.al-ov,.al-big,.sh-ask,.ed-panel,
     dialog:not(main dialog,.ed-panel dialog)){zoom:var(--escala-letra)}
 
-  /* Las unidades de ventana se miden antes del zoom. */
+  /* Las unidades de ventana y la cabecera fija se miden antes del zoom. */
+  html[data-letra-grande] main{--cabecera-contenido:calc(var(--cabecera-fin) / var(--escala-letra))}
   html[data-letra-grande] .subtabs{margin-inline:calc(50% - 50vw / var(--escala-letra))}
   html[data-letra-grande] .hero{min-height:calc(100svh / var(--escala-letra) - 196px - var(--sat,0px))}
   html[data-letra-grande] #chat .ch-shell{height:calc(100dvh / var(--escala-letra) - 215px - var(--sat,0px) - env(safe-area-inset-bottom,0px))}

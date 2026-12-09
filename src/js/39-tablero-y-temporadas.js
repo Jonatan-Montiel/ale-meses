@@ -69,7 +69,7 @@ let eventosHistoria=()=>[];
         const b=mk('button','tb-t'+(r[1]?' '+r[1]:''));b.type='button';const icon=mk('span','tb-i');icon.innerHTML=icoSVG(ic,18);b.append(icon,mk('b',null,tt),mk('small',null,r[0]));b.onclick=()=>DASH_OPEN(id);g.append(b)});
       const it=P.filter(p=>p[0]==='entrar'||vis(p[0]==='buzon'?noteTarget():p[0])).map(p=>{let ok=false;try{ok=p[3]()}catch(e){}return [p,ok]}), done=it.filter(x=>x[1]).length, pct=Math.round(done/it.length*100);
       const pr=$('tbProg'); pr.innerHTML='';
-      const ring=mk('div','tb-ring'); ring.style.background=`conic-gradient(var(--acento) ${pct}%, var(--borde) 0)`; ring.append(mk('b',null,done+'/'+it.length));
+      const ring=mk('div','tb-ring'); ring.style.background=`conic-gradient(var(--texto) ${pct}%, var(--borde) 0)`; ring.append(mk('b',null,done+'/'+it.length));
       const left=it.length-done, r=mk('div','tb-r');
       r.append(mk('div','tb-h',left===0?'¡Todo listo por hoy!':left===1?'Te falta 1 por hoy':`Te faltan ${left} por hoy`));
       pr.append(ring,r);
@@ -191,7 +191,7 @@ let eventosHistoria=()=>[];
         if(d.getDay()===1&&d>today)break;
       }
       w.append(ms,g); card.append(w);
-      const lg=mk('div','yr-lg'); lg.append(mk('span',null,'menos'));[0,1,2,3,4].forEach(i=>{const x=mk('i');x.className='';x.style.background=['rgba(255,255,255,.1)','rgba(232,93,132,.35)','rgba(232,93,132,.6)','rgba(232,93,132,.85)','#ff6f97'][i];lg.append(x)});lg.append(mk('span',null,'más'));card.append(lg);
+      const lg=mk('div','yr-lg'); lg.append(mk('span',null,'menos'));[0,1,2,3,4].forEach(i=>{const x=mk('i');x.className='';x.style.background=`var(--actividad-${i})`;lg.append(x)});lg.append(mk('span',null,'más'));card.append(lg);
       const info=mk('div','yr-d');
       if(sel&&c[sel]){const o=c[sel];info.textContent=new Date(sel+'T12:00:00').toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'})+': '+o.n+(o.n===1?' actividad':' actividades')}
       else if(sel)info.textContent=new Date(sel+'T12:00:00').toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'})+': un día tranquilo';

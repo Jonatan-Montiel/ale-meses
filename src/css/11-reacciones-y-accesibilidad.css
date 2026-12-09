@@ -2,39 +2,37 @@
   .re-pk{display:inline-flex;flex-wrap:wrap;gap:4px;margin-left:4px}
   .re-pk button{background:var(--superficie);border:0;border-radius:var(--radio-chip);padding:3px 7px;font-size:13px;color:inherit;cursor:pointer}
   /* foco visible con el teclado (donde antes se quitaba el contorno): sutil, acorde al diseño */
-  .ed-in:focus-visible,.kb-add input:focus-visible,.kb-t:focus-visible,.pq-in:focus-visible,.ds-add input:focus-visible,.ev-add input:focus-visible{outline:2px solid var(--acento);outline-offset:1px}
-  .ed-in:focus-visible{outline-color:var(--acento)}
-  button:focus-visible,a:focus-visible,summary:focus-visible,[role=button]:focus-visible{outline:2px solid var(--acento);outline-offset:2px}
+  .ed-in:focus-visible,.kb-add input:focus-visible,.kb-t:focus-visible,.pq-in:focus-visible,.ds-add input:focus-visible,.ev-add input:focus-visible{outline:2px solid var(--texto);outline-offset:1px}
+  .ed-in:focus-visible{outline-color:var(--texto)}
+  button:focus-visible,a:focus-visible,summary:focus-visible,[role=button]:focus-visible{outline:2px solid var(--texto);outline-offset:2px}
 
   /* Cartas, contadores y accesos */
-  .cap-grid div,.cu:not(.today){background:transparent;border-color:transparent}
-  .cel-n{color:var(--acento)}
+  .cu:not(.today){background:transparent;border-color:transparent}
   .cap-grid span,.since,.scrollhint,.daily-l,.hoy-date{
     color:var(--texto-suave);opacity:1;font-family:var(--f-body)
   }
   .tb-t.new::after,.subtabs button.dot::after,nav.tabbar button.dot::after{
-    background:var(--acento);border:1px solid var(--fondo)
+    background:var(--acento-fondo);border:1px solid var(--fondo)
   }
-  .song{background:var(--superficie-2);border-radius:var(--radio-tarjeta)}
+  .song{border-radius:var(--radio-tarjeta)}
   .paper,.note,.fortune{background:var(--papel);border:1px solid var(--papel-borde);border-radius:var(--radio-papel)}
-  .nb-m,.pq-a,.vz-m{background:var(--papel);color:var(--papel-tinta);border-color:var(--papel-borde)}
+  .pq-a,.vz-m{background:var(--papel);color:var(--papel-tinta);border-color:var(--papel-borde)}
   .vz-m .vz-bar{background:var(--papel-borde)}
-  .vz-m .vz-bar i{background:var(--acento-fondo)}
+  .vz-m .vz-bar i{background:var(--papel-tinta)}
   .coupon,.when,.month:not(.locked){border:1px solid var(--papel-borde)}
-  .rc-c,.rc-d,.rc-i .pq-ed{color:var(--papel-rosa)}
   .al-c div{color:var(--blanco)}
   .lb-bar button,.cr-x{color:var(--texto)}
   .pin-warn{color:var(--acento-texto)}
   .ma-r i::after{background:var(--texto)}
   .paper{padding:24px;box-shadow:none}
-  .nb-m.me,.pq-a.me,.vz-m.me{background:var(--papel-tinte);color:var(--papel-tinta)}
+  .pq-a.me,.vz-m.me{background:var(--papel-tinte);color:var(--papel-tinta)}
   .letter.show{max-height:none}
   .c-txt .c-when{color:var(--exito)}
   main section>h2::before{background:none;border:0;box-shadow:none}
   main section.is-empty:not(.empty-open){display:none}
   .empty-card{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;margin:18px 0 calc(96px + env(safe-area-inset-bottom,0px));color:var(--texto-suave);font-size:13px;text-align:left;padding:8px 14px}
   .empty-card button,.final-actions>div>button,.final-actions summary,#contador .sh-btn{
-    border:0;background:none;color:var(--acento);font:700 13px/1.4 var(--f-body);
+    border:0;background:none;color:var(--texto);font:700 13px/1.4 var(--f-body);
     padding:8px 4px;min-height:36px;cursor:pointer
   }
   .empty-card[hidden]{display:none}
@@ -48,20 +46,17 @@
   .final-actions #loveMsg{min-height:0;margin:0}
   .final-actions #loveMsg:not(:empty){padding:4px 0 8px}
   .final-actions #waS{font-size:13px;color:var(--texto-suave)}
-  #chat .ch-compose .zb-b{display:grid;place-items:center;padding:5px 7px;border:0;color:var(--acento)}
+  #chat .ch-compose .zb-b{display:grid;place-items:center;padding:5px 7px;border:0;color:var(--texto)}
   #chat .ch-compose>button[aria-label="Adjuntar"],#chat .ch-compose>button[aria-label="Grabar nota de voz"],#chat .ch-compose>button[aria-label="Detener grabación"]{display:grid;place-items:center;padding:5px 8px;color:var(--texto-suave)}
-  #chat .ch-compose>button[aria-label="Detener grabación"]{color:var(--acento)}
+  #chat .ch-compose>button[aria-label="Detener grabación"]{color:var(--texto)}
   #chat .ch-row:has(+.ch-row.join):not(.show-t):not(:focus-within) .ch-tm{display:none}
   #chat .ch-row:has(+.ch-row.join):not(.show-t):not(:focus-within) .ch-meta:not(:has(.ch-check)){display:none}
-  .an-b.sel,.dp-chips button.cur,.cm-chips button.cur,.nb-who button.cur,
-  .dt-seg button.cur,.sh-b .si{background:var(--acento-fondo);color:var(--acento-texto)}
-  .btn,.ed-btn,.ed-fab,.hoy-new,.nb-pill{border-radius:var(--radio-tarjeta)}
+  .dp-chips button.cur,.nb-who button.cur{background:var(--texto);color:var(--fondo);border-color:transparent}
+  .btn,.ed-btn,.hoy-new,.nb-pill{border-radius:var(--radio-tarjeta)}
   .btn.alt,.hoy-new{background:var(--superficie-2);color:var(--texto);border:1px solid var(--borde)}
-  nav,.subtabs.sc{background:var(--superficie);border-radius:var(--radio-seccion)}
-  .subtabs.sc{border-radius:0;border-bottom:1px solid var(--borde)}
   :is(button,a,input,select,textarea,summary,[tabindex],[contenteditable],[role="button"],[onclick]):focus-visible,
   .ds-sw input:focus-visible+i,.ma-r input:focus-visible+i{
-    outline:2px solid var(--acento)!important;outline-offset:2px;
+    outline:2px solid var(--texto)!important;outline-offset:2px;
     box-shadow:0 0 0 2px var(--fondo)!important
   }
   :is(.paper,.coupon,.note) :focus-visible{outline-color:var(--papel-rosa)!important}
@@ -88,15 +83,14 @@
   .confirm-action::backdrop{background:#0008}
   .confirm-action p{margin:0 0 8px;text-align:center}
   .ch-voice-preview[hidden]{display:none}
-  .gift-unopened{display:block;font-size:.8rem;font-weight:800;color:var(--acento)}
+  .gift-unopened{display:block;font-size:.8rem;font-weight:800;color:var(--texto)}
   .duo-empty-action{display:block;margin:8px auto 0}
 
   #lock.booting > :not(#slowMsg){display:none}
   #slowMsg{max-width:300px;text-align:center;font-size:13px}
-  .boot-dot{display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:var(--acento)}
+  .boot-dot{display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:var(--texto-suave)}
   #inicio{min-height:calc(100svh - 110px - var(--sat,0px));padding-bottom:90px;box-sizing:border-box}
   #inicio .since{font-size:12.5px;opacity:.6;margin-top:6px}
-  .subtabs.solo>button{display:none}
   /* 3. editor en la portada: enlace discreto mientras está cerrado */
   #inicio .sec-ed:not(.open){border:0;background:none;width:auto;margin:14px auto 0}
   #inicio .sec-ed:not(.open) .sec-ed-h{font:600 12.5px var(--f-body);color:var(--texto-suave);text-align:center;padding:6px 10px;text-decoration:underline;text-underline-offset:3px}
@@ -109,11 +103,7 @@
   body.scrolled #inicio .scrollhint{opacity:0}
   #inicio .beat{font-size:26px;margin-top:20px}
   #inicio .cu-banner{font-size:12px;background:none;padding:0;color:var(--texto);opacity:.8}
-  .subtabs,.subtabs.tight{padding:calc(67px + var(--sat,0px)) 8px 10px;min-height:calc(110px + var(--sat,0px))}
-  body.chat-on .subtabs,body.chat-on .subtabs.tight{padding:calc(20px + var(--sat,0px)) 8px 8px 64px;min-height:0}
-  .top-actions{position:fixed;top:calc(17px + var(--sat,0px));right:12px;z-index:44;display:flex;gap:5px}
-  .top-actions .bell{position:relative;inset:auto!important;width:44px;height:44px}
-  body.chat-on .top-actions,body:has(:is(.th-sheet.open,.pr-sheet.open,.idx-ov,.lb.open,.al-ov,.al-big,#memoM.open,dialog[open])) :is(.top-actions,.sync-pill,.bell){display:none}
+  body:has(:is(.th-sheet.open,.pr-sheet.open,.idx-ov,.lb.open,.al-ov,.al-big,#memoM.open,dialog[open])) .sync-pill{display:none}
   .offline{top:auto;bottom:calc(var(--navH,64px) + env(safe-area-inset-bottom,0px) + 10px);white-space:normal;width:max-content;max-width:calc(100vw - 24px);text-align:center}
   body:has(.sync-pill:not([hidden])) .offline{display:none}
   .sync-pill{position:fixed;z-index:43;top:calc(21px + var(--sat,0px));left:62px;max-width:calc(100vw - 230px);padding:3px 7px;border:1px solid var(--borde);border-radius:var(--radio-chip);background:var(--superficie);color:var(--texto);font-size:11px;text-align:center}
@@ -145,4 +135,3 @@
   .voice-note-editor > span:not(:empty){display:block;margin-top:6px}
   .voice-note-editor button[hidden]{display:none}
   /* Página inactiva para Ale: un ícono en el menú de arriba en lugar de la barra */
-  .top-actions .ina-b{color:var(--acento-texto);background:var(--acento-fondo);border-color:transparent}

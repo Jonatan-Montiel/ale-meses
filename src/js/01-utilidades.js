@@ -56,6 +56,12 @@ Object.assign(ICO,{
   musica:'<path d="M9 17V5l11-2v12M9 7l11-2"/><ellipse cx="6" cy="17" rx="3" ry="2"/><ellipse cx="17" cy="15" rx="3" ry="2"/>',
   serie:'<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 21h8"/>'
 });
+Object.assign(ICO,{
+  agregar:'<path d="M12 5v14M5 12h14"/>',
+  recuerdos:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9" r="1.5"/><path d="m4 16 4-3 3 2 4-4 5 5"/>',
+  mensajes:'<path d="m3 4 18 8-18 8 4-8ZM7 12h14"/>',
+  juntos:'<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v2M16 5a3 3 0 0 1 0 6m5 9v-2a5 5 0 0 0-3-4.6"/>'
+});
 const icoSVG=(k,sz=22)=>'<svg aria-hidden="true" width="'+sz+'" height="'+sz+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+(ICO[k]||'')+'</svg>';
 function buttonIcon(btn,key,label,size=16){
   btn.innerHTML=icoSVG(key,size);

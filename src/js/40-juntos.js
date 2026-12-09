@@ -160,6 +160,7 @@ const cartasJuntos=(()=>{
       return row;
     }));
     waitTimers(cards);
+    window.dispatchEvent(new Event('cartas-abiertas'));
   }
 
   if(!PV_MODE&&GG.on){

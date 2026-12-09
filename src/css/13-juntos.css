@@ -5,13 +5,13 @@
   .romance-form textarea{width:100%;resize:vertical}
   .romance-entry{display:grid;gap:8px}
   .romance-entry small,.pense-card small,.luna-card small{color:var(--texto-suave)}
-  .romance-entry summary{cursor:pointer;color:var(--acento)}
+  .romance-entry summary{cursor:pointer;color:var(--texto)}
   .romance-text{white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
   .romance-entry details .romance-text,.romance-answer + .romance-answer{margin-top:8px}
   .pense-card{display:grid;justify-items:center;gap:6px;text-align:center}
   .pense-card p,.luna-card p{margin:0}
   .pense-corazon{width:48px;height:48px;padding:0;border:1px solid var(--borde);border-radius:50%;
-    color:var(--acento);background:var(--superficie);font:1.7rem/1 var(--f-body)}
+    color:var(--texto);background:var(--superficie-2);font:1.7rem/1 var(--f-body)}
   .pense-corazon:disabled{opacity:.55}
   .pense-corazon span{display:inline-block}
   @keyframes pense-latido{35%{transform:scale(1.35)}65%{transform:scale(.95)}}
@@ -23,7 +23,7 @@
   .luna-disco{flex:0 0 72px}
   .luna-disco svg{display:block;width:100%}
   .luna-disco circle{fill:var(--fondo);stroke:var(--borde)}
-  .luna-disco path{fill:var(--dorado)}
+  .luna-disco path{fill:var(--texto-suave)}
   .libro-abierto:not(.locked)>:not(.libro-vista),.locked>.libro-vista{display:none!important}
   .libro-vista{max-width:760px;margin:auto;padding:16px}
   .libro-controles{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
@@ -67,11 +67,11 @@
   .cuenta-suscripcion[hidden]{display:none}
   .cuenta-campo-ancho{grid-column:1/-1}
   .cuenta-suscripcion .cuenta-casilla{display:flex;align-items:center;gap:8px;margin:0}
-  .cuenta-casilla input{accent-color:var(--acento)}
+  .cuenta-casilla input{accent-color:var(--texto)}
   .cuenta-resumen{display:grid;gap:4px;text-align:center}
   .cuenta-resumen small,.cuenta-sub small{color:var(--texto-suave)}
   .cuenta-sub{display:flex;flex:1;align-items:baseline;justify-content:flex-end;flex-wrap:wrap;gap:4px 8px;text-align:right}
-  .cuenta-sub .cuenta-pronto{border:1px solid var(--borde);border-radius:var(--radio-chip);padding:1px 7px;color:var(--acento)}
+  .cuenta-sub .cuenta-pronto{border:1px solid var(--borde);border-radius:var(--radio-chip);padding:1px 7px;color:var(--texto)}
   .cuenta-sub .cuenta-pago{flex-basis:100%}
   body.locked>.cuenta-aviso{display:none}
   .bebe-filtros[hidden],.planes-filtros[hidden],.planes-form [role="status"]:empty{display:none}
@@ -87,24 +87,24 @@
   .cuenta-clave .btn{flex:none}
   .cuenta-dato span{min-width:0;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
   .gen-clave{padding:12px;border:1px solid var(--borde);border-radius:var(--radio-tarjeta);
-    text-align:center;background:var(--superficie-2);font:700 clamp(1.1rem,4vw,1.45rem)/1.5 monospace;
+    text-align:center;background:var(--superficie-2);font:700 clamp(1.1rem,4vw,1.45rem)/1.5 var(--f-body);
     overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
   .gen-fuerza{text-align:center;color:var(--texto-suave)}
-  .gen-fuerza[data-debil="1"]{color:var(--acento)}
+  .gen-fuerza[data-debil="1"]{color:var(--peligro-texto)}
   .gen-longitud,.gen-minimo{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
-  .gen-longitud input{width:100%;margin:0;accent-color:var(--acento)}
+  .gen-longitud input{width:100%;margin:0;accent-color:var(--texto)}
   .gen-grupos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px}
   .gen-grupos label{display:flex;align-items:center;gap:8px;min-height:34px;cursor:pointer;overflow-wrap:anywhere}
   .gen-grupos label:last-child{grid-column:1/-1}
   .gen-grupos input{appearance:none;flex:none;width:34px;height:20px;margin:0;padding:2px;box-sizing:border-box;
     border:1px solid var(--texto-suave);border-radius:var(--radio-chip);background:var(--superficie-2);cursor:pointer}
   .gen-grupos input::before{content:'';display:block;width:14px;height:14px;border-radius:50%;background:var(--texto-suave)}
-  .gen-grupos input:checked{background:var(--acento-fondo);border-color:var(--acento-fondo)}
-  .gen-grupos input:checked::before{transform:translateX(14px);background:var(--acento-texto)}
+  .gen-grupos input:checked{background:var(--texto);border-color:var(--texto)}
+  .gen-grupos input:checked::before{transform:translateX(14px);background:var(--fondo)}
   .gen-minimo output{min-width:2ch;text-align:center;font-variant-numeric:tabular-nums}
-  .gen-minimo .btn{min-width:34px;min-height:34px;padding:0 8px}
+  .gen-minimo .btn{min-width:34px;min-height:34px;padding:0 8px;background:var(--superficie-2);color:var(--texto)}
   .planes-dialogo .btn:disabled{opacity:.5;cursor:default}
-  .romance-entry small.bebe-propuso{border:1px solid var(--borde);border-radius:12px;padding:2px 8px;color:var(--acento)}
+  .romance-entry small.bebe-propuso{border:1px solid var(--borde);border-radius:12px;padding:2px 8px;color:var(--texto)}
   .romance-entry small.bebe-propuso[data-de="yo"]{color:var(--texto)}
 
   /* Cuentas y nombres para bebé: listas compactas y botones al centro */
@@ -116,7 +116,7 @@
   button.cuenta-fila{display:flex;align-items:baseline;gap:10px;width:100%;padding:12px 16px;border:0;border-bottom:1px solid var(--borde);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
   button.cuenta-fila:last-child{border-bottom:0}
   button.cuenta-fila::after{content:'›';color:var(--texto-suave)}
-  button.cuenta-fila:focus-visible{outline:2px solid var(--acento);outline-offset:-2px}
+  button.cuenta-fila:focus-visible{outline:2px solid var(--texto);outline-offset:-2px}
   .cuenta-s{font-weight:700;min-width:0;overflow-wrap:anywhere}
   .cuenta-valor{display:block;font-weight:600;overflow-wrap:anywhere;user-select:text}
   #cuenta-ver .cuenta-dato{margin-top:-4px}
@@ -128,9 +128,9 @@
   .bebe-g{font-size:18px}
   .bebe-nm{font-weight:600;overflow-wrap:anywhere;text-align:left}
   .bebe-nm-btn{border:0;background:none;color:inherit;font:inherit;font-weight:600;padding:6px 0;cursor:pointer;text-decoration:underline dotted var(--texto-suave);text-underline-offset:3px}
-  .bebe-nm-btn:focus-visible{outline:2px solid var(--acento);outline-offset:2px;border-radius:4px}
+  .bebe-nm-btn:focus-visible{outline:2px solid var(--texto);outline-offset:2px;border-radius:4px}
   .bebe-nm small{font-weight:400;color:var(--texto-suave)}
-  .bebe-fila small.bebe-propuso{border:1px solid var(--borde);border-radius:12px;padding:2px 8px;color:var(--acento)}
+  .bebe-fila small.bebe-propuso{border:1px solid var(--borde);border-radius:12px;padding:2px 8px;color:var(--texto)}
   .bebe-fila small.bebe-propuso[data-de="yo"]{color:var(--texto)}
   .bebe-ico{min-width:34px;min-height:34px;padding:0 8px;line-height:1}
   #cuentas .romance-actions[hidden]{display:none}

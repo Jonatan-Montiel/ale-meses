@@ -230,7 +230,6 @@ function initEditor(){
   document.body.append(h('div',{class:'ed-bar'},'Modo edición. Toca «Publicar cambios» para actualizar la página'));
   /* alto real de la barra (con la página inactiva ocupa dos renglones): lo de arriba se acomoda debajo */
   {const eb=document.querySelector('.ed-bar');const setH=()=>document.documentElement.style.setProperty('--edbar',(eb.offsetHeight||0)+'px');setH();try{new ResizeObserver(setH).observe(eb)}catch(e){}}
-  const fab=h('button',{class:'ed-fab',onclick:()=>openPanel(true)},'Editar');
   if(String(CUR.pin||'').padStart(4,'0')==='0000'){
     const message=h('span',null,'El código del candado sigue siendo 0000. Cámbialo en Editar › Nombres, fecha y candado.');
     keyboardClick(message,'Abrir el editor. '+message.textContent);
@@ -245,8 +244,8 @@ function initEditor(){
         h('button',{class:'ed-btn pv-all',type:'button',onclick:()=>openPV(null,'toda la app')},'Ver toda la app como la ve '+(CUR.ella||'Ale'))),
       h('button',{class:'ed-x',onclick:()=>openPanel(false),'aria-label':'Cerrar'},'×')),
     body, h('div',{class:'ed-foot'},status,saveBtn));
-  document.body.append(fab,panel);
-  {const nav=document.querySelector('nav'); if(nav){const eb=h('button',{class:'tab-ed','aria-label':'Editar',onclick:()=>openPanel(true)});eb.innerHTML='<span>'+icoSVG('editar')+'</span><b class="tb-l">Editar</b>';eb.title='Editar';nav.append(eb);document.body.classList.add('ed-nav')}}
+  document.body.append(panel);
+  window.EDITOR_OPEN=()=>{if(!PV_MODE&&VIEWER()==='yo')openPanel(true)};
   function openPV(id,title){
     document.querySelectorAll('.ale-pv').forEach(e=>e.remove());
     const close=()=>{ov.remove();document.body.classList.remove('ale-pv-open');document.removeEventListener('keydown',esc2)};
@@ -486,7 +485,7 @@ function initEditor(){
         const st=h('div',{class:'ed-note'});
         const tg=h('button',{class:'ed-btn',style:'display:block;margin:6px 0'});
         const desinstalar=h('input',{type:'checkbox'});
-        const paint=()=>{tg.textContent=D.inactiva?'Volver a activar la página':'Poner la página inactiva';tg.style.background=D.inactiva?'#2e7d4f':'#9b2c3c';
+        const paint=()=>{tg.textContent=D.inactiva?'Volver a activar la página':'Poner la página inactiva';tg.style.background=D.inactiva?'var(--exito)':'var(--peligro)';
           st.textContent=D.inactiva?'Ahora: INACTIVA. '+(D.ella||'Ale')+' solo verá el aviso que escribes abajo'+(D.inactivaDesinstalar?' y se le pedirá desinstalar la app.':'.'):'Ahora: activa. '+(D.ella||'Ale')+' ve toda la página normal.';st.className='ed-note '+(D.inactiva?'bad':'ok');
           desinstalar.disabled=!D.inactiva;
           desinstalar.checked=!!(D.inactiva&&D.inactivaDesinstalar);
@@ -508,7 +507,7 @@ function initEditor(){
         const rows=[['online','En línea ahora','si tiene la app abierta en este momento, o cuándo entró por última vez'],['visto','✓✓ Visto','si ya vio las notitas, voces y dibujitos que le dejas'],
           ['ruta','Lo que vio hoy','las secciones que abrió y lo que hizo, con la hora'],['resumen','Resumen de la semana','días que entró, tiempo aproximado y lo que más ve'],['inactiva','Días sin entrar','avisa en la campanita cuando lleve varios días sin entrar']];
         const cb=(f,w)=>{const c=h('input',{type:'checkbox'});const o=A[f]||{};c.checked=w==='yo'?o.yo!==false:o.ella===true;c.addEventListener('change',()=>{A[f]=A[f]||{};A[f][w]=c.checked;markDirty()});return h('label',{style:'display:flex;gap:6px;align-items:center;font-size:13px;font-weight:600'},c,w==='yo'?'Yo veo lo de '+E:E+' ve lo mío')};
-        const list=h('div',null); rows.forEach(([f,t,d])=>list.append(h('div',{style:'padding:10px 0;border-top:1px solid rgba(247,198,211,.15)'},h('div',{style:'font-weight:800;font-size:14.5px'},t),h('div',{class:'ed-note',style:'margin:2px 0 6px'},d),h('div',{style:'display:flex;flex-wrap:wrap;gap:6px 16px'},cb(f,'yo'),cb(f,'ella')))));
+        const list=h('div',null); rows.forEach(([f,t,d])=>list.append(h('div',{style:'padding:10px 0;border-top:1px solid var(--borde)'},h('div',{style:'font-weight:800;font-size:14.5px'},t),h('div',{class:'ed-note',style:'margin:2px 0 6px'},d),h('div',{style:'display:flex;flex-wrap:wrap;gap:6px 16px'},cb(f,'yo'),cb(f,'ella')))));
         const di=h('input',{class:'ed-in',type:'number',min:'1',max:'30',value:String((A.inactiva||{}).dias||3),style:'max-width:90px'}); di.addEventListener('input',()=>{A.inactiva=A.inactiva||{};A.inactiva.dias=Math.max(1,Math.min(30,parseInt(di.value)||3));markDirty()});
         content.append(section(sec.t,[h('div',{class:'ed-note'},'Activa o apaga cada cosa por separado. «Yo veo lo de '+E+'» es lo que tú ves de ella; «'+E+' ve lo mío» es lo que ella ve de ti. Lo de cada quien solo se guarda si al otro le toca verlo, y todo va cifrado. Se aplica cuando toques «Publicar cambios».'),list,
           h('div',{style:'display:flex;align-items:center;gap:10px;margin-top:8px'},h('span',{style:'font-weight:700;font-size:14px'},'Avisar cuando lleve estos días sin entrar:'),di)]));
@@ -517,8 +516,8 @@ function initEditor(){
       if(sec.special==='ocultas'){
         D.ocultas=(D.ocultas&&typeof D.ocultas==='object'&&!Array.isArray(D.ocultas))?D.ocultas:{};
         const TN={inicio:'Inicio',nosotros:'Nosotros',cartas:'Cartas',juegos:'Juegos',planes:'Planes'};
-        const ORD=['inicio','nosotros','cartas','juegos','planes','avisos'];
-        const secs=[...document.querySelectorAll('main section[id]')].filter(x=>x.querySelector(':scope>h2')&&x.id!=='misavisos').sort((a,b)=>ORD.indexOf(a.dataset.tab||'inicio')-ORD.indexOf(b.dataset.tab||'inicio'));
+        const ORD=['inicio','recuerdos','mensajes','juntos','perfil'];
+        const secs=[...document.querySelectorAll('main section[id]')].filter(x=>x.querySelector(':scope>h2')&&!['perfil','misavisos'].includes(x.id)).sort((a,b)=>ORD.indexOf(a.dataset.tab||'inicio')-ORD.indexOf(b.dataset.tab||'inicio'));
         D.fechasVer=(D.fechasVer&&typeof D.fechasVer==='object'&&!Array.isArray(D.fechasVer))?D.fechasVer:{};
         const FECHAS=['cumple','cumpleyo','aniversario','sanvalentin','luna'];
         const cnt=h('div',{class:'ed-note'}), list=h('div',null);
@@ -539,7 +538,7 @@ function initEditor(){
             fs.addEventListener('change',()=>{if(fs.value==='siempre')D.fechasVer[x.id]='siempre';else delete D.fechasVer[x.id];markDirty();paintC(true)});
             ctl=h('div',{style:'display:flex;flex-direction:column;gap:4px;align-items:flex-end'},sel,fs);
           }
-          list.append(h('div',{style:'display:flex;align-items:center;gap:8px;justify-content:space-between;padding:6px 0;border-top:1px solid rgba(247,198,211,.12)'},h('span',{style:'font-weight:700;font-size:14px'},x.n),ctl))});
+          list.append(h('div',{style:'display:flex;align-items:center;gap:8px;justify-content:space-between;padding:6px 0;border-top:1px solid var(--borde)'},h('span',{style:'font-weight:700;font-size:14px'},x.n),ctl))});
         paintC();
         content.append(section(sec.t,[h('div',{class:'ed-note'},'Elige qué secciones no se ven. «Ocultar a '+(D.ella||'Ale')+'» la quita solo de su app; «Ocultar a los dos» la quita también de la tuya. Nada se borra: si la vuelves a poner visible, todo sigue ahí.'),h('div',{class:'ed-note'},'Cumpleaños, aniversario y San Valentín solo se ven cerca de su fecha. Si quieres que se vean todo el año, elige «Mostrar siempre» en su fila.'),cnt,list]));
         return;
@@ -562,7 +561,7 @@ function initEditor(){
         content.append(section(sec.t,[
           h('div',{class:'ed-note',html:'Cuando Ale use la app (canjea un vale, gira la ruleta, te deja una notita…) te llega un aviso automático, sin que ella haga nada. Abajo eliges de qué cosas. Te llega como <b>notificación en tu celular</b> con la app gratuita <b>ntfy</b>. Toca «Publicar cambios» y luego «Enviar prueba».'}),
           (()=>{const t=inp('ntfy','Toca «Generar nombre secreto»');
-            const gen=h('button',{class:'ed-btn',style:'background:#7a6168',onclick:()=>{const r=[...crypto.getRandomValues(new Uint8Array(15))].map(x=>'abcdefghijkmnpqrstuvwxyz23456789'[x%32]).join('');t.value='nl-'+r;A.ntfy=t.value;markDirty()}},'Generar nombre secreto');
+            const gen=h('button',{class:'ed-btn',style:'background:var(--superficie-2)',onclick:()=>{const r=[...crypto.getRandomValues(new Uint8Array(15))].map(x=>'abcdefghijkmnpqrstuvwxyz23456789'[x%32]).join('');t.value='nl-'+r;A.ntfy=t.value;markDirty()}},'Generar nombre secreto');
             return h('div',null,h('label',{class:'ed-lab'},h('span',null,'Nombre secreto para la notificación en tu celular (app ntfy)'),t),gen,
               h('details',{class:'ed-how',open:!A.ntfy},h('summary',null,'¿Cómo activo las notificaciones?'),h('ol',{html:
                 '<li>Toca <b>Generar nombre secreto</b> y luego <b>Publicar cambios</b>.</li>'+
@@ -573,24 +572,24 @@ function initEditor(){
           h('div',{class:'ed-flab',style:'margin-top:6px'},'¿De qué quieres que te avise?'),
           h('div',{class:'ed-list'},AV_TIPOS.map(([k,l])=>{const cb=h('input',{type:'checkbox'});const off=Object.assign({},AV_OFF_DEF,A.off||{});cb.checked=!(off[k]||(k==='nota'&&A.notas===false));
             cb.addEventListener('change',()=>{A.off=Object.assign({},AV_OFF_DEF,A.off||{});A.off[k]=cb.checked?0:1;if(k==='nota')A.notas=cb.checked;markDirty()});
-            return h('label',{class:'ed-lab',style:'display:flex;gap:10px;align-items:center;margin:0'},cb,h('span',{style:'margin:0;font-size:14px;color:#2a0a14;font-weight:600'},l))})),
+            return h('label',{class:'ed-lab',style:'display:flex;gap:10px;align-items:center;margin:0'},cb,h('span',{style:'margin:0;font-size:14px;color:var(--texto);font-weight:600'},l))})),
           h('button',{class:'ed-btn',onclick:test},'Enviar prueba'),msg,
           (()=>{const cb=h('input',{type:'checkbox'}); cb.checked=A.yo===true; cb.addEventListener('change',()=>{A.yo=cb.checked;markDirty()});
-            return h('label',{class:'ed-lab',style:'display:flex;gap:10px;align-items:center;margin-top:8px'},cb,h('span',{style:'margin:0;font-size:14px;color:#2a0a14;font-weight:700'},'Avisarme también de lo que haga yo (sale con mi nombre)'))})(),
+            return h('label',{class:'ed-lab',style:'display:flex;gap:10px;align-items:center;margin-top:8px'},cb,h('span',{style:'margin:0;font-size:14px;color:var(--texto);font-weight:700'},'Avisarme también de lo que haga yo (sale con mi nombre)'))})(),
           h('div',{class:'ed-note',html:'Los avisos normales se envían cifrados cuando la otra app lo admite. En versiones anteriores llega un aviso genérico. La prueba de tus avisos también se envía cifrada.'}),
           (()=>{const t=inp('ntfyElla','Toca «Generar»'); const m2=h('div',{class:'ed-note'});
             const ok=(x,good)=>{m2.textContent=x;m2.className='ed-note '+(good?'ok':'bad')};
-            const gen=h('button',{class:'ed-btn',style:'background:#7a6168',onclick:()=>{const r=[...crypto.getRandomValues(new Uint8Array(15))].map(x=>'abcdefghijkmnpqrstuvwxyz23456789'[x%32]).join('');t.value='al-'+r;A.ntfyElla=t.value;markDirty();ok('Listo. Toca «Publicar cambios»: su app lo toma sola la próxima vez que la abra.',true)}},'Generar');
+            const gen=h('button',{class:'ed-btn',style:'background:var(--superficie-2)',onclick:()=>{const r=[...crypto.getRandomValues(new Uint8Array(15))].map(x=>'abcdefghijkmnpqrstuvwxyz23456789'[x%32]).join('');t.value='al-'+r;A.ntfyElla=t.value;markDirty();ok('Listo. Toca «Publicar cambios»: su app lo toma sola la próxima vez que la abra.',true)}},'Generar');
             const send=async(title,message)=>{if(!A.ntfyElla){ok('Primero toca «Generar» para crear su nombre secreto.',false);return}
               try{const r=await NTFY({topic:A.ntfyElla,title,message,tags:['love_letter'],priority:4,claro:true});ok(r.ok?'Enviado a su celular.':'No se pudo enviar.',r.ok)}catch(e){ok('No se pudo enviar.',false)}};
             const cm=h('input',{class:'ed-in',placeholder:'Ej. Te dejé algo en nuestro lugar',maxlength:200});
-            return h('div',{style:'margin-top:18px;padding-top:14px;border-top:1px solid #f0e2dc'},
+            return h('div',{style:'margin-top:18px;padding-top:14px;border-top:1px solid var(--borde)'},
               h('div',{class:'ed-flab'},'Notificaciones para '+(D.ella||'Ale')+' (app ntfy)'),
               h('div',{class:'ed-note',html:'Cuando <b>tú</b> le dejas una notita, un mensaje de voz, contestas la pregunta del día, etc., le llega una notificación a su celular por la app <b>ntfy</b> (igual que a ti).'}),
               h('label',{class:'ed-lab'},h('span',null,'Nombre secreto de sus avisos'),t),gen,
               h('label',{class:'ed-lab'},h('span',null,'Mandarle un aviso ahora'),cm),
               h('button',{class:'ed-btn',onclick:()=>{const v=cm.value.trim();if(!v){cm.focus();return}send(D.yo||'Jon',v).then(()=>{cm.value=''})}},'Enviar aviso'),
-              h('button',{class:'ed-btn',style:'margin-left:6px;background:#7a6168',onclick:()=>send('Prueba','Así te van a llegar los avisos de '+(D.yo||'Jon'))},'Enviar prueba'),m2,
+              h('button',{class:'ed-btn',style:'margin-left:6px;background:var(--superficie-2)',onclick:()=>send('Prueba','Así te van a llegar los avisos de '+(D.yo||'Jon'))},'Enviar prueba'),m2,
               h('details',{class:'ed-how'},h('summary',null,'¿Qué tiene que hacer '+(D.ella||'Ale')+'?'),h('ol',{html:
                 '<li>Instala la app <b>ntfy</b> (Play Store o App Store, gratis y sin cuenta).</li>'+
                 '<li>Toca <b>＋</b> y escribe <b>exactamente</b> su nombre secreto de arriba. Deja el servidor como viene (ntfy.sh).</li>'+
@@ -644,7 +643,7 @@ function initEditor(){
           h('div',{class:'ed-note',html:'Ale puede agregar planes, cosas que aprender, notitas, eventos y recuerdos, <b>subir fotos al carrusel</b> y canjear vales desde su celular, sin entrar al editor. Para que se guarden en línea (y tú también los veas) se usa un <b>gist privado y cifrado</b> de GitHub con un token que <b>solo</b> puede tocar gists, nunca tu repo.'}),
           h('label',{class:'ed-lab'},h('span',null,'Token solo de Gists'),tk),
           h('button',{class:'ed-btn',onclick:activate},D.kanban.gist?'Actualizar token':'Activar planes compartidos'),msg,
-          D.kanban.gist?h('button',{class:'ed-btn',style:'background:#7a6168',onclick:restore},'Mostrar de nuevo las fotos ocultas'):null,restMsg,
+          D.kanban.gist?h('button',{class:'ed-btn',style:'background:var(--superficie-2)',onclick:restore},'Mostrar de nuevo las fotos ocultas'):null,restMsg,
           h('details',{class:'ed-how'},h('summary',null,'¿Cómo saco ese token?'),h('ol',{html:
             '<li>Abre <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a>.</li>'+
             '<li>Nombre: «Planes Ale». En <b>Repository access</b> deja <b>Public repositories</b> (solo lectura).</li>'+
@@ -952,7 +951,7 @@ function initEditor(){
       i.addEventListener('input',()=>{setP(D,path,type==='number'?(+i.value||1):i.value);markDirty()});
       wrap.append(h('label',{class:'ed-lab'},h('span',null,label),i));
     }else if(type==='switch'){
-      const cb=h('input',{type:'checkbox',style:'width:22px;height:22px;flex:none;accent-color:#e85d84'});cb.checked=getP(D,path)!==false;
+      const cb=h('input',{type:'checkbox',style:'width:22px;height:22px;flex:none;accent-color:var(--texto)'});cb.checked=getP(D,path)!==false;
       cb.addEventListener('change',()=>{setP(D,path,cb.checked);markDirty()});
       wrap.append(h('label',{class:'ed-lab',style:'display:flex;align-items:center;gap:10px;cursor:pointer'},cb,h('span',{style:'font-weight:700'},String(label).replace(/\{ella\}/g,D.ella||'Ale').replace(/\{yo\}/g,D.yo||'Jon'))));
     }else if(type==='textarea'){
@@ -1201,7 +1200,8 @@ function initEditor(){
       if(!back&&!panel.classList.contains('open'))recargarSiPublico(false);
     }catch(e){say('No se pudo publicar: '+e.message+'.','bad');endPublishing()}
   }
-  if(new URLSearchParams(location.search).get('panel')==='respaldo'){
+  const panelInicial=new URLSearchParams(location.search).get('panel');
+  if(panelInicial==='respaldo'){
     window.addEventListener('unlocked',()=>{
       openPanel(true);
       const section=document.getElementById('ed-respaldo');
@@ -1210,6 +1210,12 @@ function initEditor(){
       section?.scrollIntoView({block:'start',behavior:'instant'});
       heading?.focus({preventScroll:true});
     },{once:true});
+  }else if(panelInicial==='perfil'){
+    // La llegada desde Perfil se consume para que cerrar el editor y recargar conserve el flujo habitual.
+    const url=new URL(location.href);
+    url.searchParams.delete('panel');
+    history.replaceState(history.state,'',url);
+    window.addEventListener('unlocked',()=>window.EDITOR_OPEN(),{once:true});
   }else try{if(sessionStorage.getItem('ed-open')==='1')openPanel(true)}catch(e){}
   try{const bk=sessionStorage.getItem('ed-sec-back'); if(bk){sessionStorage.removeItem('ed-sec-back');setTimeout(()=>{try{window.GOTO&&GOTO(bk)}catch(e){}},700)}}catch(e){}
   if(!ghRepo()) say('Abre «Conexión con GitHub» para conectar tu repositorio.');

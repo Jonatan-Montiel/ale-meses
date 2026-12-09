@@ -26,7 +26,7 @@ const pares = [
   ['texto', superficies],
   ['texto-suave', superficies],
   ['acento', superficies],
-  ['dorado', superficies],
+  ['fondo', ['texto']],
   ['exito-texto', superficies],
   ['peligro-texto', superficies],
   ['acento-texto', ['acento-fondo']],

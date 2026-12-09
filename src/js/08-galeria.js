@@ -72,7 +72,10 @@ const frame=lb.querySelector('.lb-frame'), dots=lb.querySelector('.dots');
 let cur=0, timer=null, carIdx=0, galMounted=false;
 function galShown(){return GAL.items.filter(x=>x.src&&!esVideoMomento(x))}
 function galRender(keep){
-  if(!galMounted)return;
+  if(!galMounted){
+    if(lb.classList.contains('open'))renderViewer();
+    return;
+  }
   const sl=car.scrollLeft; car.innerHTML='';
   GAL.items.forEach((it,i)=>{
     const s=document.createElement('figure'); s.className='slide'+(i===carIdx?' on':''); s.style.setProperty('--r',tilts[i%tilts.length]+'deg'); if(it.id)s.dataset.id=it.id;
@@ -94,13 +97,16 @@ function galRender(keep){
     car.appendChild(s);
   });
   carPad(); if(keep)car.scrollLeft=sl;
+  renderViewer();
+  carCount();
+}
+function renderViewer(){
   frame.querySelectorAll(':scope > img').forEach(im=>im.remove()); dots.innerHTML='';
   const sh=GAL.items;
   sh.forEach(it=>{const im=new Image();if(!esVideoMomento(it)&&it.src)im.dataset.s=it.src;im.alt='Foto de un momento';im.decoding='async';frame.appendChild(im)});
   if(sh.length<=20)sh.forEach(()=>dots.appendChild(document.createElement('i')));
   if(lb.classList.contains('open')&&sh.length){const k=lbOpenId!=null?sh.findIndex(x=>x.id===lbOpenId):-1;show(k>=0?k:Math.min(cur,sh.length-1))}
   if(lb.classList.contains('open')&&!sh.length)closeLB();
-  carCount();
 }
 let lbOpenId=null;
 addEventListener('scroll',()=>document.body.classList.toggle('scrolled',scrollY>40),{passive:true});
@@ -183,7 +189,11 @@ function show(i){
   lb.querySelector('.lb-count').textContent=`${cur+1} / ${n}`;
   window.dispatchEvent(new Event('visor-foto'));
 }
-function openLB(i,auto){lb.classList.add('open');show(i);clearInterval(timer);if(auto&&!videoAbierto){timer=setInterval(()=>show(cur+1),4000)}}
+function openLB(i,auto){
+  if(!galMounted&&!lb.classList.contains('open'))renderViewer();
+  lb.classList.add('open');show(i);clearInterval(timer);
+  if(auto&&!videoAbierto)timer=setInterval(()=>show(cur+1),4000);
+}
 function closeLB(){cerrarVideoMomento();lb.classList.remove('open');clearInterval(timer);window.dispatchEvent(new Event('visor-foto'))}
 lb.addEventListener('focusin',()=>clearInterval(timer));
 lb.querySelector('.lb-close').onclick=closeLB;

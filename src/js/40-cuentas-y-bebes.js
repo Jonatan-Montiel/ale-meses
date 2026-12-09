@@ -329,6 +329,7 @@ function ventanaGenerador(disponible,usar,copiar){
   const cuenta=ventanaPlan('cuenta-dialogo','Nueva cuenta',reiniciarForm);
   const cancel=romance.boton('Cancelar',cuenta.cerrar,true);
   const nuevaCuenta=romance.boton('＋ Agregar cuenta',()=>abrirCuenta());
+  nuevaCuenta.id='cuentaAgregar';
   nuevaCuenta.disabled=!GG.on;
   const mask='••••••';
   let editing='', turnoInicial='', hideCard=null, cardTimer=0, formTimer=0;
@@ -849,6 +850,7 @@ function ventanaGenerador(disponible,usar,copiar){
   status,h('div',{class:'romance-actions planes-centro'},h('button',{type:'submit',class:'btn small'},'Guardar'),romance.boton('Cancelar',bebe.cerrar,true)));
   bebe.dlg.append(form);
   const nuevoBebe=romance.boton('＋ Proponer nombre',()=>abrirBebe());
+  nuevoBebe.id='bebeAgregar';
   nuevoBebe.disabled=!GG.on;
 
   function reiniciarForm(){

@@ -98,7 +98,13 @@ function resumenUsoAle(remoto){
   }
   const totales=new Map();
   for(const dia of Object.values(diasDeAvisos(remoto?.aperturas,CAL.today(),30))){
-    for(const [id,n] of Object.entries(dia))if(nombres.has(id))totales.set(id,(totales.get(id)||0)+n);
+    for(const [id,n] of Object.entries(dia)){
+      const [tipo,tab,grupo]=id.split(':');
+      const canon=TABNAV.legacyTabs.get(tab)||tab;
+      const grupoCanon=tab==='juegos'&&(grupo==='dia'||grupo==='jugar')?'juego':grupo;
+      const clave=tipo==='tab'?'tab:'+canon:tipo==='grupo'?'grupo:'+canon+':'+grupoCanon:id;
+      if(nombres.has(clave))totales.set(clave,(totales.get(clave)||0)+n);
+    }
   }
   const top=[...totales].sort((a,b)=>b[1]-a[1]).slice(0,5);
   const sinUso=(Array.isArray(remoto?.visibles)?remoto.visibles:[])

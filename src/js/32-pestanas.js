@@ -1,14 +1,15 @@
 /* ====== Pestañas ====== */
 const pendingSince=new Map();
 (function(){
-  const J=VIEWER()==='yo';
-  const TABS=[['inicio','🏠','Inicio',['inicio','contador','hoy','aniversario','sanvalentin','cumple','cumpleyo','racha','resumen','insignias','animo','termo','sello','horoscopo','pregunta','profunda','pense','extrano','tablero','noches','undia','mapa','final']],
-    ['nosotros','💑','Nosotros',['detalles','cancion','momentos','albumes','polaroid','historia','diario','libro','luna','cielo','constelacion','arbol','sorpresas','capsula']],
-    ['cartas','💌','Cartas',['carta','cartames','juntos','abrela','buzon','voz','chat','botella','pizarra','escribir','razones','galleta','medidor','abrazo','tregua']],
-    ['juegos','🎮','Juegos',['probable','fotoreto','elige','debo','rasca','vales','memorama','rompecabezas','adivina','ruleta','comida']],
-    ['planes','📝','Planes',['planes','calendario','viene','promesa','lista','bingo','aprender','pelis','recetas','reto','deseos','bebes','cuentas']],
-    ['avisos','🔔','Avisos',['misavisos']]];
-  const nav=document.querySelector('nav'); nav.innerHTML=''; nav.classList.add('tabbar');
+  const TABS=[['inicio','inicio','Inicio',['inicio','contador','hoy','aniversario','sanvalentin','cumple','cumpleyo','racha','resumen','insignias','animo','termo','sello','horoscopo','pregunta','profunda','pense','extrano','tablero','noches','undia','mapa','final']],
+    ['recuerdos','recuerdos','Recuerdos',['detalles','cancion','momentos','albumes','polaroid','historia','diario','libro','luna','cielo','constelacion','arbol','sorpresas','capsula']],
+    ['mensajes','mensajes','Mensajes',['carta','cartames','juntos','abrela','buzon','voz','chat','botella','pizarra','escribir','razones','galleta','medidor','abrazo','tregua']],
+    ['juntos','juntos','Juntos',['planes','calendario','viene','promesa','lista','bingo','aprender','pelis','recetas','reto','deseos','bebes','cuentas','probable','fotoreto','elige','debo','rasca','vales','memorama','rompecabezas','adivina','ruleta','comida']],
+    ['perfil',null,'Perfil',['perfil','misavisos']]];
+  const nav=document.querySelector('nav.tabbar');
+  const legacyTabs=new Map([['nosotros','recuerdos'],['cartas','mensajes'],['juegos','juntos'],['planes','juntos'],['avisos','perfil']]);
+  const legacyGames=new Map([['dia','juego'],['jugar','juego'],['prem','prem']]);
+  const legacyGroups=t=>t==='juegos'?(legacyGames.get(curG.juegos)||'juego'):t==='planes'?(curG.planes||'pl'):null;
   TABS.forEach(([k,,,ids])=>ids.forEach(id=>{const s=document.getElementById(id);if(s)s.dataset.tab=k}));
   document.querySelectorAll('main section').forEach(s=>{if(!s.dataset.tab)s.dataset.tab='inicio'});
   {const O=(C.ocultas&&typeof C.ocultas==='object')?C.ocultas:{}, E=VIEWER()==='ella';
@@ -18,10 +19,10 @@ const pendingSince=new Map();
       if(PZ[id])PZ[id].forEach(q=>{const e=box(document.querySelector(q));if(e)e.classList.add('oculta')});
       else{const s=document.getElementById(id);if(s)s.classList.add('oculta')}})}
   const GRP={inicio:[['hoy','Hoy'],['logros','Logros',['racha','resumen','insignias','mapa']]],
-    nosotros:[['rec','Recuerdos',['momentos','albumes','polaroid','historia','diario','libro']],['det','Detalles',['detalles','cancion']],['esp','Especiales',['luna','cielo','constelacion','arbol','sorpresas','capsula']]],
-    cartas:[['leer','Leer',['carta','cartames','juntos','abrela','escribir','razones','galleta','medidor']],['escr','Escribir',['botella','pizarra']],['msj','Mensajes',['buzon','voz','tregua','abrazo']],['chat','Chat',['chat']]],
-    juegos:[['dia','Diarios',['probable','fotoreto','elige']],['jugar','Jugar',['memorama','rompecabezas','adivina','ruleta','comida']],['prem','Premios',['rasca','vales','debo']]],
-    planes:[['pl','Planes',['planes','calendario','viene','promesa','lista','bingo']],['ideas','Ideas',['aprender','pelis','recetas','reto','deseos']],['compartido','Compartido',['bebes','cuentas']]]};
+    recuerdos:[['rec','Recuerdos',['momentos','albumes','polaroid','historia','diario','libro']],['det','Detalles',['detalles','cancion']],['esp','Especiales',['luna','cielo','constelacion','arbol','sorpresas','capsula']]],
+    mensajes:[['leer','Leer',['carta','cartames','juntos','abrela','escribir','razones','galleta','medidor']],['escr','Escribir',['botella','pizarra']],['msj','Mensajes',['buzon','voz','tregua','abrazo']],['chat','Chat',['chat']]],
+    juntos:[['pl','Planes',['planes','calendario','viene','promesa','lista','bingo']],['ideas','Ideas',['aprender','pelis','recetas','reto','deseos']],['compartido','Compartido',['bebes','cuentas']],
+      ['juego','Juegos',['probable','fotoreto','elige','memorama','rompecabezas','adivina','ruleta','comida']],['prem','Premios',['rasca','vales','debo']]]};
   Object.entries(GRP).forEach(([t,gs])=>{const def=gs.find(g=>!g[2])||gs[0];document.querySelectorAll('main section').forEach(s=>{if(s.dataset.tab!==t)return;const g=gs.find(g=>g[2]&&g[2].includes(s.id));s.dataset.grp=(g||def)[0]})});
   const curG={}; try{Object.assign(curG,JSON.parse(sessionStorage.getItem('grp')||'{}'))}catch(e){}
   const saveG=()=>{if(PV_MODE)return;try{sessionStorage.setItem('grp',JSON.stringify(curG))}catch(e){}};
@@ -29,25 +30,156 @@ const pendingSince=new Map();
   const gVis=(t,k)=>[...document.querySelectorAll('main section')].some(s=>s.dataset.tab===t&&s.dataset.grp===k&&!isOff(s));
   const gOf=t=>{const gs=GRP[t];if(!gs)return null;if(gs.some(g=>g[0]===curG[t])&&gVis(t,curG[t]))return curG[t];const v=gs.find(g=>gVis(t,g[0]));return (v||gs[0])[0]};
   const subBar=document.createElement('div'); subBar.className='subtabs'; document.querySelector('main').prepend(subBar);
-  const topActions=document.createElement('div');topActions.className='top-actions';
-  [['buscar','Todas las secciones',()=>window.IDX_OPEN?.()],['vamos','Cómo vamos',()=>window.PR_OPEN?.()],['ajustes','Ajustes',()=>window.AJUSTES_OPEN?.()]].forEach(([ic,label,action])=>{
-    const b=document.createElement('button');b.type='button';b.className='bell'+(ic==='vamos'?' pr-b':'');
-    b.innerHTML=icoSVG(ic,18);iconLabel(b,label);b.onclick=action;topActions.append(b);
+  // Al reunir ambas subpestañas se mantiene primero el bloque de diarios.
+  const juegos=GRP.juntos.find(([k])=>k==='juego')[2].map(id=>document.getElementById(id)).filter(Boolean);
+  for(let i=1;i<juegos.length;i++)juegos[i-1].after(juegos[i]);
+
+  const topActions=document.querySelector('.top-actions');
+  const agregar=document.getElementById('navAgregar');
+  const perfilNombre=document.getElementById('perfilNombre'), perfilAvatar=document.getElementById('perfilAvatar');
+  const perfilNumeros=document.getElementById('perfilNumeros'), perfilFotos=document.getElementById('perfilFotos');
+  const perfilVamos=document.getElementById('perfilVamos');
+  const nombreActual=()=>VIEWER()==='yo'?C.yo:C.ella;
+  const inicial=()=>Array.from(String(nombreActual()??'').trim())[0]?.toLocaleUpperCase('es-MX')||'';
+  topActions.hidden=false;
+  agregar.hidden=PV_MODE;
+  agregar.innerHTML=icoSVG('agregar',24);
+
+  function menu(id, opciones){
+    const dialog=document.getElementById(id);
+    dialog.querySelector('.nav-menu-list').replaceChildren(...opciones.map(([label,action])=>
+      h('button',{type:'button',onclick:()=>{dialog.close();action()}},label)),
+      h('button',{type:'button',class:'nav-menu-cerrar',onclick:()=>dialog.close()},'Cerrar'));
+    dialog.showModal();
+  }
+  document.querySelectorAll('.nav-menu').forEach(dialog=>dialog.addEventListener('click',e=>{
+    if(e.target!==dialog)return;
+    const r=dialog.getBoundingClientRect();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();
+  }));
+  const enfocar=control=>control.focus({preventScroll:true});
+  const opcionesAgregar=[
+    ['Subir foto','momentos','#carAdd'],
+    ['Plan','planes','#kbIn',enfocar],
+    ['Evento al calendario','calendario','#calAgenda[aria-pressed="false"],.cal-agenda-add',control=>{
+      control.click();
+      if(control.id==='calAgenda')controlAgregar('calendario','.cal-agenda-add')?.click();
+    }],
+    ['Mensaje en el chat','chat','.ch-compose textarea',enfocar],
+    ['Cuenta','cuentas','#cuentaAgregar'],
+    ['Nombre de bebé','bebes','#bebeAgregar']
+  ];
+  function controlAgregar(id,selector){
+    const sec=document.getElementById(id), control=sec?.querySelector(selector);
+    if(!control||isOff(sec)||control.matches(':disabled,[readonly],[aria-disabled="true"]')||
+      control.closest('[hidden],[inert],.oculta,.fuera'))return null;
+    // La subpestaña inactiva oculta la sección, aunque sus controles estén disponibles al navegar.
+    const offTab=sec.classList.contains('tab-off');
+    for(let el=control;el;el=el.parentElement){
+      const style=getComputedStyle(el);
+      if(style.display==='none'||el.style.visibility==='hidden'||el.style.visibility==='collapse'||
+        (!offTab&&style.visibility!=='visible'))return null;
+      if(el===sec)break;
+    }
+    return control;
+  }
+  agregar.onclick=()=>{
+    if(PV_MODE)return;
+    const disponibles=opcionesAgregar.filter(([,id,selector])=>controlAgregar(id,selector));
+    menu('menuAgregar',disponibles.map(([label,id,selector,action])=>[label,()=>{
+      if(!controlAgregar(id,selector))return;
+      GOTO(id);
+      const control=controlAgregar(id,selector);
+      if(control){if(action)action(control);else control.click()}
+    }]));
+  };
+  document.getElementById('perfilEditar').onclick=()=>{
+    if(!PV_MODE&&VIEWER()==='yo'){
+      if(window.EDITOR_OPEN)return window.EDITOR_OPEN();
+      const url=new URL(location.href);
+      url.searchParams.set('editar','');
+      url.searchParams.set('panel','perfil');
+      url.searchParams.delete('ir');
+      location.assign(url.href);
+      return;
+    }
+    const secciones=DUO.map(([id])=>document.getElementById(id)).filter(sec=>sec&&!isOff(sec));
+    menu('menuPerfil',secciones.map(sec=>[(sec.querySelector(':scope>h2')||sec.querySelector('h2,.daily-l'))?.textContent.trim()||sec.id,()=>DUO_GO(sec.id,'b')]));
+  };
+  document.getElementById('perfilAjustes').onclick=()=>window.AJUSTES_OPEN?.();
+  document.getElementById('perfilBuscar').onclick=()=>window.IDX_OPEN?.();
+  perfilVamos.onclick=()=>window.PR_OPEN?.();
+  document.getElementById('perfilAvisos').onclick=()=>document.getElementById('navAvisos').click();
+  [['perfilAjustes','ajustes'],['perfilBuscar','buscar'],['perfilVamos','vamos'],['perfilAvisos','avisos']].forEach(([id,icon])=>{
+    document.getElementById(id).insertAdjacentHTML('afterbegin',icoSVG(icon,18));
   });
-  document.body.append(topActions);
-  /* Página inactiva para Ale: en vez de la barra de arriba, un ícono que solo aparece mientras está inactiva */
-  {const ina=document.createElement('button');ina.type='button';ina.className='bell ina-b';ina.innerHTML=icoSVG('pause',18);iconLabel(ina,'Página inactiva para '+C.ella);
-    ina.onclick=()=>{const d=document.createElement('div');d.className='ins-pop';d.setAttribute('role','status');
-      d.textContent='La página está inactiva para '+C.ella+'. Actívala en ✏️ Editar › «Volver a activar la página» y toca «Publicar cambios».';document.body.append(d);setTimeout(()=>d.remove(),4500)};
-    topActions.prepend(ina);const pinta=()=>{ina.hidden=!document.body.classList.contains('ed-inactiva')};pinta();
-    try{new MutationObserver(pinta).observe(document.body,{attributes:true,attributeFilter:['class']})}catch(e){}}
+  let perfilReady=false;
+  function paintProfile(){
+    if(!perfilReady)return;
+    perfilNombre.textContent=nombreActual();
+    perfilAvatar.textContent=inicial();
+    nav.querySelector('.tab-avatar').textContent=inicial();
+    document.getElementById('perfilAvisos').hidden=isOff(document.getElementById('misavisos'));
+    const momentos=document.getElementById('momentos');
+    const photos=momentos&&!isOff(momentos)?GAL.items.filter(it=>!esVideoMomento(it)):[];
+    const counts=[];
+    if(CAL.valid(C.inicio))counts.push(['Meses juntos',Math.max(0,monthsAt(MXD()))]);
+    if(momentos&&!isOff(momentos))counts.push(['Fotos',photos.length]);
+    // El conteo se limita a las cartas compartidas cuya apertura quedó registrada.
+    const abiertas=[...openedDuoLetters(),...cartasJuntos.abiertas()].filter(({id})=>{
+      const sec=document.getElementById(id);return sec&&!isOff(sec);
+    });
+    if(abiertas.length)counts.push(['Cartas abiertas',abiertas.length]);
+    perfilNumeros.replaceChildren(...counts.map(([label,count])=>h('div',null,h('dt',null,label),h('dd',null,String(count)))));
+    if(cur==='perfil'&&profilePage==='perfil')paintProfilePhotos(photos);
+  }
+  let photoCells=new Map();
+  function paintProfilePhotos(photos){
+    const focused=document.activeElement?.dataset.fotoPerfil;
+    const next=new Map();
+    for(const [i,it] of photos.entries()){
+      const label='Abrir foto '+(i+1);
+      let cell=photoCells.get(it.id);
+      if(!cell||cell.src!==it.src){
+        const image=h('img',{src:it.src||null,alt:'',loading:'lazy',decoding:'async'});
+        const button=h('button',{type:'button','aria-label':label,'data-foto-perfil':it.id,onclick:()=>{
+          const index=GAL.items.findIndex(photo=>photo.id===it.id);
+          if(index>=0)openLB(index,false);
+        }},image);
+        if(repoPhotoStates.has(it.src))alAcercarseFoto(button,()=>loadRepoPhoto(it.src));
+        else if(it.own&&!it.src)alAcercarseFoto(button,()=>GAL.loadPhoto?.(it.id));
+        cell={src:it.src,button};
+      }
+      cell.button.setAttribute('aria-label',label);
+      next.set(it.id,cell);
+    }
+    const cells=[...next.values()].map(cell=>cell.button);
+    if(cells.length!==perfilFotos.children.length||cells.some((button,i)=>button!==perfilFotos.children[i])){
+      perfilFotos.replaceChildren(...cells);
+      if(focused)next.get(focused)?.button.focus({preventScroll:true});
+    }
+    perfilFotos.hidden=!cells.length;
+    photoCells=next;
+  }
+  window.addEventListener('viewerchange',paintProfile);
+  window.addEventListener('unlocked',paintProfile);
+  for(const event of ['indice-fotos','foto-lista','cartas-abiertas'])window.addEventListener(event,()=>{if(cur==='perfil')paintProfile()});
+  /* Conserva el indicador de página inactiva al editar. */
+  {const ina=h('button',{type:'button',class:'ina-b','aria-label':'Página inactiva para '+C.ella,html:icoSVG('pause',18),
+      onclick:()=>{const d=h('div',{class:'ins-pop',role:'status'},'La página está inactiva para '+C.ella+'. Actívala en Perfil › Editar perfil › «Volver a activar la página» y toca «Publicar cambios».');
+        document.body.append(d);setTimeout(()=>d.remove(),4500)}});
+    topActions.querySelector('.top-right').prepend(ina);
+    const pinta=()=>{ina.hidden=!document.body.classList.contains('ed-inactiva')};
+    pinta();new MutationObserver(pinta).observe(document.body,{attributes:true,attributeFilter:['class']});
+  }
   const zbChat=document.getElementById('zbChat'), zbHome=document.getElementById('zbHome');
   zbChat.innerHTML=icoSVG('zumbido',19);
   [zbChat,zbHome].forEach(b=>{b.disabled=PV_MODE;b.onclick=()=>{if(!PV_MODE)window.ZUMBIDO?.()}});
   window.ZB_PAINT?.();
   {let on=null,q=false;const sc=()=>{q=false;const v=window.scrollY>4;if(v!==on){on=v;subBar.classList.toggle('sc',v)}};window.addEventListener('scroll',()=>{if(!q){q=true;requestAnimationFrame(sc)}},{passive:true});sc()}
   const PK={botella:'botella',cartames:'cartames',dibujo:'pizarra',fotocom:'momentos',fotoreto:'fotoreto',likes:'buzon',notas:'buzon',pregunta:'pregunta',probable:'probable',resumen:'resumen',reto:'reto',voz:'voz'};
-  const sidOf=x=>x.sid||PK[x.k]||(/^dt-/.test(x.k)?'detalles':/^pj-/.test(x.k)?(PJSEC[x.k.slice(3)]||'vales'):(!x.act&&document.getElementById(x.k))?x.k:null);
+  const legacySections=new Map([['nosotros','momentos'],['cartas','carta'],['juegos','probable'],['avisos','misavisos']]);
+  const sidOf=x=>legacySections.get(x.sid)||x.sid||legacySections.get(x.k)||PK[x.k]||(/^dt-/.test(x.k)?'detalles':/^pj-/.test(x.k)?(PJSEC[x.k.slice(3)]||'vales'):(!x.act&&document.getElementById(x.k))?x.k:null);
   let DOT=new Set(), activeSub=null, subFrame=0;
   function paintSubEdges(){
     subBar.style.setProperty('--sub-fade-left',subBar.scrollLeft>1?'36px':'0px');
@@ -65,12 +197,25 @@ const pendingSince=new Map();
   }
   window.addEventListener('resize',()=>fitSub(true));
   function renderSub(){
-    subBar.innerHTML=''; const gs=GRP[cur]||[], g=gOf(cur);
-    gs.filter(([k])=>[...document.querySelectorAll('main section')].some(s=>s.dataset.tab===cur&&s.dataset.grp===k&&!isOff(s))).forEach(([k,l])=>{const b=document.createElement('button');b.type='button';b.textContent=l.replace(/^[^\p{L}\p{N}]+/u,'').trim();b.className=(k===g?'cur':'')+([...DOT].some(id=>{const s=document.getElementById(id);return s&&s.dataset.tab===cur&&s.dataset.grp===k})&&k!==g?' dot':'');b.onclick=()=>setGrp(cur,k);subBar.append(b)});
-    topActions.querySelector('.pr-b').hidden=!window.PR_ON;
-    topActions.querySelector('.pr-b').classList.toggle('live',!!window.PR_LIVE);
-    subBar.classList.toggle('solo',subBar.querySelectorAll(':scope>button').length<2);
-    const key=cur+':'+g;fitSub(key!==activeSub);
+    const focused=subBar.contains(document.activeElement)?document.activeElement.dataset.grp:null;
+    const selected=gOf(cur), buttons=[];
+    for(const [key,label] of GRP[cur]||[]){
+      const available=gVis(cur,key);
+      if(!available)continue;
+      const active=key===selected;
+      const pending=[...DOT].some(id=>{
+        const sec=document.getElementById(id);
+        return sec?.dataset.tab===cur&&sec.dataset.grp===key;
+      });
+      buttons.push(h('button',{
+        type:'button','data-grp':key,'aria-pressed':String(active),disabled:!available,
+        class:active?'cur':pending?'dot':'',onclick:()=>setGrp(cur,key)
+      },label));
+    }
+    subBar.replaceChildren(...buttons);
+    subBar.classList.toggle('solo',buttons.length<2);
+    if(focused)buttons.find(button=>button.dataset.grp===focused)?.focus({preventScroll:true});
+    fitSub(cur+':'+selected!==activeSub);
   }
   // Solo listas con un estado vacío inequívoco y el lado receptor de DUO.
   const emptyViews=[
@@ -122,9 +267,11 @@ const pendingSince=new Map();
   });
   function apply(){
     const g=gOf(cur), sections=document.querySelectorAll('main section');
-    sections.forEach(s=>s.classList.toggle('tab-off',s.dataset.tab!==cur||(!!g&&!!s.dataset.grp&&s.dataset.grp!==g)));
+    sections.forEach(s=>s.classList.toggle('tab-off',s.dataset.tab!==cur||
+      (cur==='perfil'&&s.id!==profilePage)||Boolean(g&&s.dataset.grp&&s.dataset.grp!==g)));
     sections.forEach(initVisibleSection);
     renderSub();renderEmpty();
+    if(cur==='perfil')paintProfile();
   }
   function setGrp(t,k,keep){
     const anterior=gOf(t);
@@ -137,9 +284,11 @@ const pendingSince=new Map();
     }
   }
   function dots(){DOT=new Set();try{(window.PEND_VIS?PEND_VIS():PEND.all()).forEach(x=>{if(!x||!(x.n>0))return;const id=sidOf(x);if(id&&id!=='inicio'&&document.getElementById(id)&&!isOff(document.getElementById(id)))DOT.add(id)})}catch(e){}
-    const tabs=new Set([...DOT].map(id=>document.getElementById(id).dataset.tab));
+    const tabs=new Set([...DOT].filter(id=>id!=='misavisos').map(id=>document.getElementById(id).dataset.tab));
+    perfilVamos.hidden=!window.PR_ON;
+    perfilVamos.classList.toggle('live',!!window.PR_LIVE);
     nav.querySelectorAll('button').forEach(b=>b.classList.toggle('dot',tabs.has(b.dataset.k)&&b.dataset.k!==cur));renderSub()}
-  window.SEC_OF=sidOf; window.TABNAV={GRP,TABS,gOf,setGrp,cur:()=>cur,dots:()=>DOT,refresh:()=>dots()};
+  window.SEC_OF=sidOf; window.TABNAV={GRP,TABS,legacyTabs,gOf,setGrp,cur:()=>cur,dots:()=>DOT,refresh:()=>dots()};
   /* Una sola línea de contexto debajo del título. */
   {
     const FOR={hoy:'cada',cumple:'ella',racha:'ella',escribir:'ella',medidor:'ella',adivina:'ella',
@@ -159,13 +308,31 @@ const pendingSince=new Map();
       sub.textContent=[sub.textContent.trim(),label].filter(Boolean).join(' · ');
     });
   }
-  let cur=null;
+  let cur=null, profilePage='perfil';
+  function startGroup(tab,key){
+    const group=legacyGroups(key);
+    if(group&&gVis(tab,group))curG[tab]=group;
+  }
+  function paintCurrent(){
+    nav.querySelectorAll('button[data-k]').forEach(button=>{
+      const active=button.dataset.k===cur;
+      button.classList.toggle('cur',active);
+      if(active)button.setAttribute('aria-current','page');
+      else button.removeAttribute('aria-current');
+    });
+  }
   function setTab(k,keep){
-    if(!nav.querySelector('button[data-k="'+k+'"]')){const f=nav.querySelector('button[data-k]');k=f?f.dataset.k:'inicio'}
-    if(k===cur)return; cur=k;
-    apply();
+    const tab=legacyTabs.get(k)||k;
+    k=TABS.some(([key])=>key===tab)?tab:'inicio';
+    const volverAlPerfil=k==='perfil'&&!keep&&profilePage!=='perfil';
+    if(volverAlPerfil)profilePage='perfil';
+    if(k===cur){
+      if(volverAlPerfil)apply();
+      if(!keep)window.scrollTo(0,0);
+      return;
+    }
+    cur=k;paintCurrent();apply();
     registrarAperturasAle('tab:'+k,gOf(k)?'grupo:'+k+':'+gOf(k):null);
-    nav.querySelectorAll('button').forEach(b=>b.classList.toggle('cur',b.dataset.k===k));
     if(!PV_MODE)try{sessionStorage.setItem('tab',k)}catch(e){}
     if(!keep)window.scrollTo(0,0);
     window.dispatchEvent(new Event('resize'));
@@ -201,27 +368,31 @@ const pendingSince=new Map();
     const next=index<0?null:buttons[index+(dx<0?1:-1)];
     if(next)setTab(next.dataset.k);
   },{passive:true});
-  function buildNav(){
-    nav.querySelectorAll('button[data-k]').forEach(b=>b.remove());
-    const ed=nav.querySelector('.tab-ed');
-    TABS.forEach(([k,i,n])=>{if(![...document.querySelectorAll('main section')].some(s=>s.dataset.tab===k&&!isOff(s)))return;const b=document.createElement('button');b.dataset.k=k;b.innerHTML=`<span>${icoSVG(k)}</span><b class="tb-l">${esc(n)}</b>`;b.setAttribute('aria-label',n);b.title=n;b.onclick=()=>setTab(k);if(ed)nav.insertBefore(b,ed);else nav.append(b)});
-  }
-  buildNav();
+  TABS.forEach(([key,icon,label])=>{
+    const button=h('button',{type:'button','data-k':key,'aria-label':label,title:label,onclick:()=>setTab(key)},
+      h('span',{class:'tb-icon','aria-hidden':'true'},icon?h('span',{html:icoSVG(icon,24)}):h('span',{class:'tab-avatar'},inicial())),
+      h('span',{class:'tb-l'},label));
+    nav.append(button);
+  });
+  nav.hidden=false;
+  queueMicrotask(()=>{perfilReady=true;paintProfile()});
   {const secs=[...document.querySelectorAll('main section')], sig=()=>secs.map(s=>isOff(s)?1:0).join(''); let lastS=sig();
    const chk=()=>{const n=sig();if(n!==lastS){lastS=n;try{window.TABNAV.rebuild()}catch(e){}}};
    secs.forEach(s=>{try{new MutationObserver(chk).observe(s,{attributes:true,attributeFilter:['hidden','class']})}catch(e){}})}
-  window.TABNAV.rebuild=()=>{buildNav();nav.querySelectorAll('button[data-k]').forEach(b=>b.classList.toggle('cur',b.dataset.k===cur));apply();dots();window.dispatchEvent(new Event('secciones-visibles'))};
+  window.TABNAV.rebuild=()=>{apply();dots();window.dispatchEvent(new Event('secciones-visibles'))};
   const orig=Element.prototype.scrollIntoView;
   Element.prototype.scrollIntoView=function(...a){try{const s=this.closest&&this.closest('main section');
     if(s&&(isOff(s)||this.closest('.oculta')||!nav.querySelector('button[data-k="'+s.dataset.tab+'"]'))){setTab('inicio');window.scrollTo(0,0);return}
     if(s){
     const tab=s.dataset.tab, group=s.dataset.grp;
     const groupChanged=group&&GRP[tab]&&gOf(tab)!==group;
+    const profileChanged=tab==='perfil'&&s.id!==profilePage;
+    if(profileChanged)profilePage=s.id;
     if(groupChanged){curG[tab]=group;saveG()}
     if(tab&&tab!==cur)setTab(tab,true);
-    else if(groupChanged){
+    else if(groupChanged||profileChanged){
       apply();
-      registrarAperturasAle('grupo:'+tab+':'+group);
+      if(groupChanged)registrarAperturasAle('grupo:'+tab+':'+group);
     }
     if(sectionActive(s)&&s.id)registrarAperturasAle('sec:'+s.id);
     renderEmpty();
@@ -231,8 +402,26 @@ const pendingSince=new Map();
     }
     if(s.classList.contains('dash-sec')&&!s.classList.contains('dash-open')&&window.DASH_OPEN)DASH_OPEN(s.id,true)}}catch(e){}return orig.apply(this,a)};
   PEND.on(dots);
-  window.GOTO=id=>{if(id==='parajon'){const p=(window.PEND_VIS?PEND_VIS():[]).find(x=>/^pj-/.test(x.k)&&x.n>0);if(window.DUO_GO){DUO_GO(p?PJSEC[p.k.slice(3)]:'vales','a');return}}const s=document.getElementById(id);if(s)s.scrollIntoView({behavior:'smooth'})};
-  let legacyGo=new URLSearchParams(location.search).get('ir')==='parajon'||location.hash==='#parajon'?'parajon':'';
+  window.GOTO=id=>{
+    if(id==='parajon'){
+      const p=(window.PEND_VIS?PEND_VIS():[]).find(x=>/^pj-/.test(x.k)&&x.n>0);
+      if(window.DUO_GO)return DUO_GO(p?PJSEC[p.k.slice(3)]:'vales','a');
+    }
+    // Los IDs de secciones tienen prioridad sobre las pestañas del mismo nombre.
+    const s=document.getElementById(id==='avisos'?'misavisos':id);
+    if(s)return s.scrollIntoView({behavior:'smooth'});
+    const tab=legacyTabs.get(id)||id;
+    if(!TABS.some(([key])=>key===tab))return;
+    if(id==='juegos'){
+      const group=legacyGroups(id);
+      const dest=(GRP.juntos.find(([key])=>key===group)||[])[2]?.map(key=>document.getElementById(key)).find(sec=>sec&&!isOff(sec));
+      if(dest)return dest.scrollIntoView({behavior:'smooth'});
+    }
+    setTab(tab);
+  };
+  const hash=location.hash.slice(1);
+  let legacyGo=(!PV_MODE&&new URLSearchParams(location.search).get('ir'))||
+    (legacyTabs.has(hash)||document.getElementById(hash)?.matches('main section')||hash==='parajon'?hash:'');
   const after=()=>{const g=window.__goAfterUnlock||legacyGo,sh=window.__pendingShare;window.__goAfterUnlock=window.__pendingShare=null;legacyGo='';if(!g&&!sh)return;
     const ov=document.getElementById('hoyOv');if(ov&&ov.classList.contains('open'))document.getElementById('hoyBtn').click();
     setTimeout(()=>{if(sh&&window.__sharePhotos)__sharePhotos(sh);else if(g)(window.GO_ANY||GOTO)(g)},ov&&ov.classList.contains('open')?600:100)};
@@ -264,6 +453,11 @@ const pendingSince=new Map();
     ['online','offline','storage'].forEach(ev=>window.addEventListener(ev,check));
   }
   let start='inicio'; try{start=sessionStorage.getItem('tab')||'inicio'}catch(e){}
-  setTab(nav.querySelector('button[data-k="'+start+'"]')?start:'inicio');
+  curG.recuerdos??=curG.nosotros;
+  curG.mensajes??=curG.cartas;
+  const target=legacyTabs.get(start)||start;
+  startGroup(target,start);
+  setTab(target);
+  if(start==='avisos'&&!legacyGo&&!window.__goAfterUnlock&&!PV_MODE)GOTO('misavisos');
 })();
 

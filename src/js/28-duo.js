@@ -39,12 +39,13 @@ let openedDuoLetters=()=>[];
   const P=x=>x.para||'yo', ME=()=>VIEWER(), RC=()=>ME()==='yo'?'ella':'yo', NM=w=>w==='yo'?C.yo:C.ella, OTN=()=>NM(RC()), HRT=()=>RC()==='ella'?'💙':'💗';
   const live=(k,para)=>S.all().filter(x=>!x.x&&x.k===k&&P(x)===para&&NEWER(x,'rpj')).sort((a,b)=>a.a-b.a);
   function add(...items){
+    if(PV_MODE)return;
     const now=Date.now();
     const nuevos=items.map(o=>({id:UID(),a:now,u:now,para:RC(),...o}));
     if(nuevos.length===1)S.add(nuevos[0]);
     else if(nuevos.length){S.all().push(...nuevos);S.save()}
   }
-  const upd=(x,o)=>{Object.assign(x,o,{u:Date.now()});S.save()};
+  const upd=(x,o)=>{if(PV_MODE)return;Object.assign(x,o,{u:Date.now()});S.save()};
   const del=(btn,x)=>{btn.onclick=()=>{confirmAction(btn,'Borrar para los dos',()=>{const current=live(x.k,P(x)).find(y=>y.id===x.id);if(current){
     if(x.k==='mes'){discardLetterVoice('edit:'+x.id);discardLetterVoice('mes:'+x.m)}
     upd(current,{x:1});
@@ -165,7 +166,7 @@ let openedDuoLetters=()=>[];
     const f=document.createElement('form'); f.className='di-add card pj-f'; f.autocomplete='off';
     fields.forEach(([k,ph,type,max])=>{const i=document.createElement(type==='ta'?'textarea':'input');i.className='pq-in';i.name=k;i.placeholder=ph;i.maxLength=max||200;if(type==='ta')i.rows=3;if(type==='date'){i.type='date';i.title=ph;const l=document.createElement('label');l.className='pj-dl';l.textContent=ph;f.append(l)}f.append(i)});
     const b=document.createElement('button');b.className='btn small';b.textContent=btnTxt.replace(/^[^\p{L}\p{N}]+/u,'');f.append(b);
-    f.onsubmit=e=>{e.preventDefault();const v={};fields.forEach(([k])=>v[k]=f.elements[k].value.trim());if(!v[fields[0][0]])return f.elements[fields[0][0]].focus();f.reset();f.querySelectorAll('input,textarea').forEach(i=>{i.dataset.fresh=1});onSave(v);burst(10)};
+    f.onsubmit=e=>{e.preventDefault();if(PV_MODE)return;const v={};fields.forEach(([k])=>v[k]=f.elements[k].value.trim());if(!v[fields[0][0]])return f.elements[fields[0][0]].focus();f.reset();f.querySelectorAll('input,textarea').forEach(i=>{i.dataset.fresh=1});onSave(v);burst(10)};
     return always?f:fold(f,btnTxt);
   }
   /* ---- Editar lo que le dejaste al otro (solo quien lo creó; no aparece en la vista previa) ----
@@ -225,7 +226,7 @@ let openedDuoLetters=()=>[];
       if(editor?.voicePending()&&!confirm('¿Cancelar y descartar la nota de voz pendiente?'))return;
       discardLetterVoice(voiceKey);editing=null;render();
     };
-    f.onsubmit=e=>{e.preventDefault();const v={};sp.f.forEach(([k])=>v[k]=nz(f.elements[k].value));
+    f.onsubmit=e=>{e.preventDefault();if(PV_MODE)return;const v={};sp.f.forEach(([k])=>v[k]=nz(f.elements[k].value));
       const miss=sp.req.find(k=>!v[k]);if(miss)return f.elements[miss].focus();
       if(sp.def)Object.keys(sp.def).forEach(k=>{if(!v[k])v[k]=sp.def[k]});
       const txtCh=sp.txt.some(k=>nz(x[k])!==v[k]),any=sp.f.some(([k])=>nz(x[k])!==nz(v[k]));
@@ -283,6 +284,7 @@ let openedDuoLetters=()=>[];
       try{if(mine){RV=ME();PV=false;JON[k]()}else{box.append(modeBar(k));if(pvm[k]){RV=RC();PV=true;box.append(el(`<div class="pj-note">Vista previa: así lo ve ${esc(OTN())}. Nada de lo que hagas aquí cuenta ni se le avisa.</div>`));try{JON[k]()}finally{PV=false;RV=ME()}}else ALE[k]()}}catch(e){console.error(e)}
       const sv=SCP[k+r]||[];sl.querySelectorAll('.pj-sc').forEach((e,i)=>{if(sv[i]){e.scrollTop=sv[i];scUpd(e)}})});
     putVals(kv);
+    window.dispatchEvent(new Event('cartas-abiertas'));
     }finally{rend=false}
   }
   function cartasLegado(){
@@ -529,7 +531,7 @@ let openedDuoLetters=()=>[];
   const ALE={
     msg(){box.append(el(`<div class="pj-note">A ${esc(OTN())} le sale uno distinto cada día al entrar, en grande, como a ti</div>`),
       form([['t','Escribe un mensajito para '+OTN(),'ta',300]],'Agregar mensaje',v=>add({k:'msg',t:v.t})),
-      listAle(live('msg',RC()),x=>esc(x.t)+(todayMsg(RC())===x?' <b style="color:var(--acento)">(hoy)</b>':''),EDS.msg))},
+      listAle(live('msg',RC()),x=>esc(x.t)+(todayMsg(RC())===x?' <b style="color:var(--texto)">(hoy)</b>':''),EDS.msg))},
     razon(){const RL=live('razon',RC());box.append(el(`<div class="pj-note">${esc(OTN())} saca un papelito al azar de su frasco</div>`));if(RL.length)box.append(JARBOX(RL.map(x=>x.t)));box.append(
       form([['t','Una razón por la que quieres a '+OTN(),'in',200]],'🫙 Agregar al frasco',v=>{add({k:'razon',t:v.t});avisar(`🫙 ${C.ella} agregó una razón a tu frasco`,'parajon')}),
       listAle(live('razon',RC()),x=>esc(x.t),EDS.razon))},

@@ -1,4 +1,4 @@
-  /* Hallmark · v2.0.0 · redesign: restyle · scope: app · genre: playful · theme: negro (Fraunces, Nunito, Caveat) · built: the project */
+  /* Hallmark · v2.0.0 · redesign: restyle · scope: app · genre: playful · theme: negro (Nunito, Caveat) · built: the project */
   /* critique: La tinta y el papel dan jerarquía a cartas y contadores; los juegos conservan sus piezas y tamaños originales. */
   /* waive 30a · los emojis son parte del contenido y el cariño de la app; decisión de Jon */
   /* waive 24b · espaciados heredados fuera de la escala de 4px en controles chicos; se corrigieron los de superficies */
@@ -8,12 +8,18 @@
     --superficie: #121212;
     --superficie-2: #262626;
     --borde: #363636;
+    --actividad-0: var(--superficie-2);
+    --actividad-1: color-mix(in srgb,var(--texto) 24%,var(--superficie));
+    --actividad-2: color-mix(in srgb,var(--texto) 44%,var(--superficie));
+    --actividad-3: color-mix(in srgb,var(--texto) 66%,var(--superficie));
+    --actividad-4: var(--texto);
     --texto: #f5f5f5;
     --texto-suave: #a8a8a8;
     --acento: #4cb5f9;
     --acento-fondo: #006bc2;
     --acento-texto: #ffffff;
-    --dorado: #efc68b;
+    --memorama-dorso: #006bc2;
+    --memorama-par: #efc68b;
     --exito: #38774f;
     --exito-texto: #aee2bd;
     --peligro: #a8334d;
@@ -41,12 +47,14 @@
     --vinilo-borde: #111;
     --vinilo-brillo: rgba(255,255,255,.15);
     --vinilo-sombra: rgba(0,0,0,.5);
+    --etiqueta-centro: #4cb5f9;
     --etiqueta-hondo: #b3204f;
     --etiqueta-texto: #fff;
     --fondo-imagen: none;
   }
 
   *{box-sizing:border-box;margin:0;padding:0}
+  button,input,select,textarea{font-family:inherit}
   html{scroll-behavior:smooth;overflow-x:clip}
   body{
     font-family:var(--f-body); color:var(--texto);color-scheme:var(--esquema);
@@ -54,7 +62,7 @@
     min-height:100vh; overflow-x:clip; -webkit-tap-highlight-color:transparent; -webkit-user-select:none; user-select:none;
   }
   #hearts{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
-  .fh{position:absolute;bottom:-40px;opacity:.0;animation:rise linear forwards;color:var(--acento)}
+  .fh{position:absolute;bottom:-40px;opacity:.0;animation:rise linear forwards;color:var(--texto)}
   @keyframes rise{0%{transform:translateY(0) scale(.6) rotate(0);opacity:0}8%{opacity:.7}90%{opacity:.7}100%{transform:translateY(calc(-100vh - 80px)) scale(1.1) rotate(25deg);opacity:0}}
 
   main{position:relative;z-index:1;max-width:520px;margin:0 auto;padding:0 20px 90px}

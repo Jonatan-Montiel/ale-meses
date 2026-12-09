@@ -59,7 +59,7 @@
     if(x.k==='parajon'){const tb=/cumpleaños/.test(t)?null:/carta de los \d+ meses/.test(t)?'mes':/Ábrela cuando/.test(t)?'carta':/escribió una carta|abrió la carta que le/.test(t)?'cartaj':/vale/.test(t)?'vale':/rasca/.test(t)?'rasca':/razón|frasco/.test(t)?'razon':'msg';
       if(!tb)return GOTO('cumpleyo'); if(window.PJ_GO)return PJ_GO(tb)}
     if(x.k==='especial')return GOTO(/año en números/.test(t)?'aniversario':'sanvalentin');
-    GOTO(SEC[x.k]||'inicio')}
+    GOTO(SEC[x.k]||(window.TABNAV?.legacyTabs.has(x.k)?x.k:'inicio'))}
   const hora=t=>new Date(t).toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit',timeZone:'America/Mexico_City'});
   const txt=x=>x.k==='entrada'?`👀 ${x.w==='ella'?C.ella:C.yo} entró a la app${x.n>1?' '+x.n+' veces hoy. La última fue':''} a las ${hora(x.a)}`:x.t;
   let shown=[], shownKey, expiry;
@@ -90,7 +90,14 @@
 /* ====== Pendientes en la pantalla del mensaje + campana ====== */
 (function(){
   const P=document.getElementById('hoyPend');
-  const bell=document.createElement('button'); bell.className='bell'; iconLabel(bell,'Pendientes'); bell.innerHTML=icoSVG('avisos',20)+'<b></b>'; document.body.append(bell);
+  const bell=document.getElementById('navAvisos'), pendientes=document.getElementById('avisosPendientes');
+  bell.insertAdjacentHTML('afterbegin',icoSVG('avisos',24));
+  const globe=bell.querySelector('b');
+  function paintBellLabel(){
+    const n=Number(globe.textContent);
+    const count=n?', '+n+(n===1?' pendiente':' pendientes'):'';
+    iconLabel(bell,'Avisos'+count+(bell.classList.contains('muted')?'. Avisos en pausa':''));
+  }
   {
     let expiry, previous;
     function paintMute(){
@@ -98,8 +105,7 @@
       if(document.hidden)return;
       const left=VIEWER()==='yo'?MUTE_E.get()-Date.now():0, muted=left>0;
       if(muted!==previous){
-        previous=muted;bell.classList.toggle('muted',muted);
-        iconLabel(bell,muted?'Pendientes. Avisos en pausa':'Pendientes');
+        previous=muted;bell.classList.toggle('muted',muted);paintBellLabel();
       }
       if(muted&&left<=2147483647)expiry=setTimeout(paintMute,left);
     }
@@ -175,13 +181,20 @@
     ps.classList.add('open');
   }
   ps.addEventListener('click',e=>{if(e.target===ps)ps.classList.remove('open')});
-  bell.onclick=openList;
+  pendientes.onclick=openList;
+  bell.onclick=()=>{
+    const avisos=document.getElementById('misavisos');
+    if(avisos.hidden||avisos.matches('.oculta,.fuera'))openList();
+    else GOTO('misavisos');
+  };
   let queued=false, badgeCount, hoyKey;
   function update(){
     if(document.hidden)return;
     const visible=VIS(), n=visible.length;
     if(n!==badgeCount){
-      badgeCount=n;bell.querySelector('b').textContent=n||'';bell.classList.toggle('has',n>0);
+      badgeCount=n;globe.textContent=n||'';bell.classList.toggle('has',n>0);
+      pendientes.textContent=n?'Pendientes ('+n+')':'Pendientes';
+      paintBellLabel();
     }
     if(!P)return;
     const rows=visible.filter(v=>v.k!=='notas'&&!v.act);
