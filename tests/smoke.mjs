@@ -1287,7 +1287,8 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await page.waitForFunction(()=>document.getElementById('chatNuestro').textContent.includes('Último mensaje compartido de prueba'));
       step = 'WhatsApp local cifrado, búsquedas, navegación y borrado';
       await checkWhatsApp(page,key);
-      await page.evaluate(() => localStorage.removeItem('recuerdo-dia'));
+      // Vuelve a pedir el recuerdo del día, que se saltó mientras corría la prueba de WhatsApp.
+      await page.evaluate(() => { localStorage.removeItem('recuerdo-dia'); document.dispatchEvent(new Event('visibilitychange')); });
     }
     step = 'Mensajes es solo el chat';
     assert.equal(await page.evaluate(() => { GOTO('chat'); const bar = document.querySelector('.subtabs'); return !bar.checkVisibility() || ![...bar.children].some(b => b.checkVisibility()); }), true);
