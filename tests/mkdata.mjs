@@ -18,7 +18,7 @@ export async function makeData(html, destination) {
     fotos: ['#3a6ea5', '#a55a3a'].map(color => 'data:image/svg+xml;base64,' + Buffer.from(
       '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="750"><rect width="600" height="750" fill="' + color + '"/></svg>').toString('base64')),
     // Secciones DUO ocultas: no deben aparecer en «Para…» de Configuración.
-    ocultas: { ...(data.ocultas || {}), cartames: 'ella', capsula: 'dos' },
+    ocultas: { ...(data.ocultas || {}), cartames: 'ella', capsula: 'dos', bingo: 'dos' },
     // Sin modo noche: entre 11 pm y 5 am cambiaría el tema y la prueba dependería de la hora.
     modoNoche: { ...(data.modoNoche || {}), on: false },
     mensajesDia: ['Mensaje de humo en formato original'],

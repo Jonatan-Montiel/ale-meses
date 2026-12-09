@@ -1759,6 +1759,10 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
     }
     assert.equal(await settings.$('#verBox'), null, 'Las versiones ya no van en Ajustes');
     if (scenario.name === 'jon') {
+      step = 'secciones ocultas fuera de Configuración';
+      const etiquetas = await page.$$eval('#configGrupos button', buttons => buttons.map(b => b.textContent));
+      assert.ok(!etiquetas.some(t => t.includes('Bingo de citas')), 'Una sección oculta sigue en Configuración');
+      assert.ok(etiquetas.some(t => t.includes('Ruleta de citas')), 'Las secciones visibles siguen en Configuración');
       step = 'acerca de';
       await page.click('.th-sheet.open .th-listo button');
       await page.waitForSelector('.th-sheet.open', { hidden: true });
