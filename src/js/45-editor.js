@@ -204,13 +204,6 @@ function backupReview(){
 
 function initEditor(){
   if(PV_MODE||VIEWER()!=='yo')return;
-  // ¿esta entrada se edita dentro de su sección de la página? Siempre que la sección exista, su .sec-ed vive dentro de ella:
-  // si la sección no se ve (fecha, horario, oculta, subpestaña inactiva) el editor se esconde con ella y reaparece cuando se ve.
-  // Solo si la sección no existe en la página, la entrada va al panel.
-  function inlineEl(e){
-    if(!e.sec||!e.f)return null;
-    return document.getElementById(e.sec)||null;
-  }
   // Secciones que se esconden solas por no tener contenido (lista vacía, sin fecha…). Su edición va al panel, en «Secciones vacías».
   // No entran: las ocultas a propósito (C.ocultas) ni las que solo están fuera de fecha (cumpleaños 'auto' → clase «fuera»; San Valentín).
   const OCU=(CUR.ocultas&&typeof CUR.ocultas==='object')?CUR.ocultas:{};
@@ -221,7 +214,7 @@ function initEditor(){
     if(e.sec==='fotoreto')return !(CUR.retosFoto||[]).filter(Boolean).length;
     return true;
   }
-  function grpShown(i){for(let j=i+1;j<SCHEMA.length&&!SCHEMA[j].g;j++){if(!inlineEl(SCHEMA[j])||emptyEnt(SCHEMA[j]))return true}return false}
+  function grpShown(i){for(let j=i+1;j<SCHEMA.length&&!SCHEMA[j].g;j++){if(!emptyEnt(SCHEMA[j]))return true}return false}
   let published=JSON.parse(JSON.stringify(CUR));
   let D=JSON.parse(JSON.stringify(published)), dirty=false, draftRevision=0;
   const markDirty=()=>{dirty=true;draftRevision++;saveBtn.textContent='Publicar cambios •'};
@@ -231,9 +224,9 @@ function initEditor(){
   /* alto real de la barra (con la página inactiva ocupa dos renglones): lo de arriba se acomoda debajo */
   {const eb=document.querySelector('.ed-bar');const setH=()=>document.documentElement.style.setProperty('--edbar',(eb.offsetHeight||0)+'px');setH();try{new ResizeObserver(setH).observe(eb)}catch(e){}}
   if(String(CUR.pin||'').padStart(4,'0')==='0000'){
-    const message=h('span',null,'El código del candado sigue siendo 0000. Cámbialo en Editar › Nombres, fecha y candado.');
+    const message=h('span',null,'El código del candado sigue siendo 0000. Cámbialo en Perfil › Configuración › Fecha de inicio y código.');
     keyboardClick(message,'Abrir el editor. '+message.textContent);
-    const pw=h('div',{class:'pin-warn',role:'alert',onclick:()=>{pw.remove();openPanel(true)}},message,h('button',{'aria-label':'Cerrar',onclick:e=>{e.stopPropagation();pw.remove()}},'×'));
+    const pw=h('div',{class:'pin-warn',role:'alert',onclick:()=>{pw.remove();window.CONFIG_GO?.();window.EDITOR_OPEN?.('Nombres, fecha y candado')}},message,h('button',{'aria-label':'Cerrar',onclick:e=>{e.stopPropagation();pw.remove()}},'×'));
     document.body.append(pw);
   }
   const status=h('div',{class:'ed-status'});
@@ -242,10 +235,35 @@ function initEditor(){
   const panel=h('aside',{class:'ed-panel',inert:'',role:'dialog','aria-label':'Editar Nuestro lugar'},
     h('div',{class:'ed-head'},h('div',null,h('div',{class:'ed-title'},'Editar tu página'),h('div',{class:'ed-subt'},'Después de publicar, Ale ve los cambios cuando abre o recarga la app.'),
         h('button',{class:'ed-btn pv-all',type:'button',onclick:()=>openPV(null,'toda la app')},'Ver toda la app como la ve '+(CUR.ella||'Ale'))),
-      h('button',{class:'ed-x',onclick:()=>openPanel(false),'aria-label':'Cerrar'},'×')),
+      h('button',{class:'ed-x',onclick:()=>{if(!window.NAV_HISTORY.close('editor'))openPanel(false)},'aria-label':'Atrás',html:icoSVG('atras',20)})),
     body, h('div',{class:'ed-foot'},status,saveBtn));
   document.body.append(panel);
-  window.EDITOR_OPEN=()=>{if(!PV_MODE&&VIEWER()==='yo')openPanel(true)};
+  let editorTarget='';
+  function showEditorTarget(title){
+    editorTarget=title||'';
+    const onlyName=title==='Nombre visible';
+    if(onlyName)title='Nombres, fecha y candado';
+    panel.classList.toggle('ed-nombre',onlyName);
+    panel.classList.toggle('ed-enfocado',!!title);
+    for(const card of body.querySelectorAll('.ed-sec[data-editor-title]')){
+      if(card.dataset.editorTitle===title)card.classList.add('open');
+    }
+    const cards=[...body.querySelectorAll('.ed-sec[data-editor-title]')];
+    for(const card of cards)card.classList.toggle('ed-destino',card.dataset.editorTitle===title);
+    const marker=document.getElementById('edg-vacias');
+    if(marker)marker.classList.toggle('ed-destino',title==='vacias');
+    panel.classList.toggle('ed-vacias',title==='vacias');
+    body.scrollTop=0;
+    requestAnimationFrame(()=>body.querySelectorAll('.ed-sec.open textarea').forEach(autosize));
+  }
+  const launchEditor=title=>{
+    if(PV_MODE||VIEWER()!=='yo')return;
+    showEditorTarget(title);
+    openPanel(true);
+    window.NAV_HISTORY.open('editor');
+  };
+  window.EDITOR_OPEN=launchEditor;
+  window.NAV_HISTORY.overlay('editor',()=>openPanel(true),()=>openPanel(false));
   function openPV(id,title){
     document.querySelectorAll('.ale-pv').forEach(e=>e.remove());
     const close=()=>{ov.remove();document.body.classList.remove('ale-pv-open');document.removeEventListener('keydown',esc2)};
@@ -266,7 +284,7 @@ function initEditor(){
         button.after(h('div',{class:'ed-note pv-hidden-note',role:'status'},'Ale no ve esta sección (está oculta)'));
     }},'Ver esta sección como Ale');
   }
-  function openPanel(v){panel.classList.toggle('open',v);panel.inert=!v;try{sessionStorage.setItem('ed-open',v?'1':'')}catch(e){}if(!v)recargarSiPublico(false)}
+  function openPanel(v){panel.classList.toggle('open',v);panel.inert=!v;try{sessionStorage.setItem('ed-open',v?'1':'')}catch(e){}if(!v&&!document.body.classList.contains('locked'))recargarSiPublico(false)}
   /* después de publicar, la página se recarga una sola vez al cerrar el editor (o la tarjeta de la sección),
      y nunca con cambios sin publicar (ni una nota de voz sin adjuntar): esos se quedan hasta el siguiente cierre */
   let recargaPend=null;
@@ -415,41 +433,26 @@ function initEditor(){
   const listBtn=h('button',{class:'ed-btn',type:'button',onclick:listVersions},'Consultar versiones');
   body.append(section('Versiones anteriores',[listBtn,versionsMsg,versionsList]));
 
-  const content=h('div'),inlineCards=[];
+  const content=h('div',{class:'ed-contenido'});
   body.append(content,conSec);
   function renderContent(D,setDirty=markDirty){
     contentEvents?.abort();
     contentEvents=new AbortController();
-    inlineCards.splice(0).forEach(card=>card.remove());
     inSt.length=inBtn.length=0;
     content.replaceChildren();
     const contentEventsForDraft=contentEvents;
     const markDirty=()=>{if(!contentEventsForDraft.signal.aborted)setDirty()};
     const renderLists=new Map();
-    const draftField=(fd,inl)=>field(fd,inl,D,markDirty,renderLists);
+    const draftField=(fd,inl)=>{
+      const control=field(fd,inl,D,markDirty,renderLists);
+      if(control instanceof HTMLElement)control.dataset.edPath=fd[0];
+      return control;
+    };
     jumpBox.replaceChildren(...SCHEMA.filter((x,i)=>x.g&&grpShown(i)).map(x=>h('button',{onclick:()=>{const e=document.getElementById('edg-'+x.g.replace(/[^a-záéíóúñ]/gi,''));if(e)body.scrollTo({top:e.offsetTop-8,behavior:'smooth'})}},x.g)));
     // Secciones de contenido
     const emptyEnts=[];
     SCHEMA.forEach((sec,si)=>{
       if(emptyEnt(sec)){emptyEnts.push(sec);return}
-      {const host=inlineEl(sec);
-        if(host){
-          const key='sec-ed-'+sec.t; let open=false; try{open=sessionStorage.getItem(key)==='1'}catch(e){}
-          const st=h('div',{class:'ed-status'},'Al tocar «Publicar todos los cambios», la app se recarga');
-          const sb=h('button',{class:'ed-btn',title:'Publica todos los cambios del borrador, incluidos los de otras secciones',onclick:()=>save(sec.sec)},'Publicar todos los cambios');
-          inSt.push(st); inBtn.push(sb);
-          sb.disabled=saveBtn.disabled;
-          const pvb=previewButton(sec);
-          const card=h('div',{class:'sec-ed'+(open?' open':'')});
-          const hd=h('button',{class:'sec-ed-h',type:'button',onclick:()=>{card.classList.toggle('open');try{sessionStorage.setItem(key,card.classList.contains('open')?'1':'')}catch(e){};if(!card.classList.contains('open')){recargarSiPublico(panel.classList.contains('open'));}const fit=()=>card.querySelectorAll('textarea').forEach(t=>autosize(t));fit();requestAnimationFrame(fit);setTimeout(fit,120)}},'Editar '+(sec.label||sec.t));
-          card.append(hd,h('div',{class:'sec-ed-b'},sec.f.map(fd=>draftField(fd,true)),h('div',{class:'sec-ed-f'},sb,pvb,st)));
-          host.append(card);inlineCards.push(card);
-          {const fitC=()=>{if(card.classList.contains('open'))card.querySelectorAll('textarea').forEach(t=>autosize(t))};
-            try{document.fonts&&document.fonts.ready.then(()=>{fitC();setTimeout(fitC,150)})}catch(e){}
-            window.addEventListener('resize',fitC,{signal:contentEvents.signal});
-            card.addEventListener('focusin',e=>{if(e.target&&e.target.tagName==='TEXTAREA')autosize(e.target)})}
-          return;
-        }}
       if(sec.g){if(!grpShown(si))return;const gid='edg-'+sec.g.replace(/[^a-záéíóúñ]/gi,'');content.append(h('div',{class:'ed-group',id:gid},sec.g));return}
       if(sec.special==='importarListas'){
         const entrada=h('textarea',{class:'ed-in',rows:6,'aria-label':'Texto para importar listas'});
@@ -788,10 +791,13 @@ function initEditor(){
     if(emptyEnts.length){
       content.append(h('div',{class:'ed-group',id:'edg-vacias'},'Secciones vacías'),
         h('div',{class:'ed-note'},'Agrega contenido y toca «Publicar cambios» para que aparezca en la app.'));
-      emptyEnts.forEach(sec=>content.append(section(sec.t,[...sec.f.map(fd=>draftField(fd,false)),previewButton(sec)],false,sec.label)));
+      emptyEnts.forEach(sec=>{
+        const card=section(sec.t,[...sec.f.map(fd=>draftField(fd,false)),previewButton(sec)],false,sec.label);
+        card.classList.add('ed-vacia');content.append(card);
+      });
       jumpBox.append(h('button',{onclick:()=>{const e=document.getElementById('edg-vacias');if(e)body.scrollTo({top:e.offsetTop-8,behavior:'smooth'})}},'Vacías'));
     }
-
+    if(editorTarget)showEditorTarget(editorTarget);
   }
   renderContent(D);
 
@@ -799,7 +805,7 @@ function initEditor(){
     const key='ed-sec-'+title;
     let isOpen=open; try{if(sessionStorage.getItem(key)==='1')isOpen=true}catch(e){}
     const content=h('div',{class:'ed-sec-body'},kids);
-    const s=h('div',{class:'ed-sec'+(isOpen?' open':'')},
+    const s=h('div',{class:'ed-sec'+(isOpen?' open':''),'data-editor-title':title},
       h('button',{class:'ed-sec-h',onclick:()=>{s.classList.toggle('open');try{sessionStorage.setItem(key,s.classList.contains('open')?'1':'')}catch(e){};s.querySelectorAll('textarea').forEach(autosize)}},h('span',null,label),h('i',null,'⌄')),content);
     return s;
   }
@@ -1146,7 +1152,7 @@ function initEditor(){
     const revision=draftRevision, trigger=document.activeElement;
     const cancel=h('button',{type:'button',class:'btn small alt',autofocus:true},'Seguir editando');
     const ok=h('button',{type:'button',class:'btn small'},'Publicar');
-    const dialog=h('dialog',{class:'confirm-action ed-publish','aria-labelledby':'ed-publish-title'},
+    const dialog=h('dialog',{id:'editorPublicar',class:'confirm-action ed-publish','aria-labelledby':'ed-publish-title'},
       h('h3',{id:'ed-publish-title'},'Revisa tus cambios'),
       h('ul',null,summary.map(line=>h('li',null,line))),
       h('div',{class:'confirm-actions'},cancel,ok));
@@ -1163,6 +1169,7 @@ function initEditor(){
       publish(back,snapshot,revision);
     };
     document.body.append(dialog);
+    window.NAV_HISTORY.watchDialog(dialog);
     dialog.showModal();
   }
   function endPublishing(){
@@ -1173,7 +1180,7 @@ function initEditor(){
   async function publish(back,snapshot,revision){
     if(PV_MODE||VIEWER()!=='yo'||loadingVersion||saveBtn.disabled)return;
     const R=ghRepo(),t=ghToken();
-    if(!R||!t){say('Primero conecta GitHub en «Conexión con GitHub».','bad');conSec.classList.add('open');conSec.scrollIntoView({behavior:'smooth'});return}
+    if(!R||!t){say('Primero conecta GitHub en «Conexión con GitHub».','bad');showEditorTarget();conSec.classList.add('open');conSec.scrollIntoView({behavior:'smooth'});return}
     if(!/^\d{4}-\d{2}-\d{2}$/.test(snapshot.inicio||'')){say('Revisa la fecha en que empezó todo.','bad');return}
     if(snapshot.cancion&&snapshot.cancion.link&&!/^https:\/\//.test(snapshot.cancion.link)){say('El link de la canción debe empezar con https://','bad');return}
     publishing=true;
@@ -1200,23 +1207,17 @@ function initEditor(){
       if(!back&&!panel.classList.contains('open'))recargarSiPublico(false);
     }catch(e){say('No se pudo publicar: '+e.message+'.','bad');endPublishing()}
   }
-  const panelInicial=new URLSearchParams(location.search).get('panel');
-  if(panelInicial==='respaldo'){
-    window.addEventListener('unlocked',()=>{
-      openPanel(true);
-      const section=document.getElementById('ed-respaldo');
-      const heading=section?.querySelector('.ed-sec-h');
-      if(heading&&!section.classList.contains('open'))heading.click();
-      section?.scrollIntoView({block:'start',behavior:'instant'});
-      heading?.focus({preventScroll:true});
-    },{once:true});
-  }else if(panelInicial==='perfil'){
-    // La llegada desde Perfil se consume para que cerrar el editor y recargar conserve el flujo habitual.
+  const paramsEditor=new URLSearchParams(location.search);
+  const panelInicial=paramsEditor.get('panel');
+  if(['respaldo','perfil','configuracion'].includes(panelInicial)){
     const url=new URL(location.href);
-    url.searchParams.delete('panel');
+    const title=paramsEditor.get('entrada')||(panelInicial==='respaldo'?'Respaldo y tokens':undefined);
+    url.searchParams.delete('panel');url.searchParams.delete('entrada');
     history.replaceState(history.state,'',url);
-    window.addEventListener('unlocked',()=>window.EDITOR_OPEN(),{once:true});
-  }else try{if(sessionStorage.getItem('ed-open')==='1')openPanel(true)}catch(e){}
+    window.addEventListener('unlocked',()=>{window.CONFIG_GO?.();launchEditor(title)},{once:true});
+  }else try{if(sessionStorage.getItem('ed-open')==='1'){
+    window.addEventListener('unlocked',()=>{window.CONFIG_GO?.();launchEditor()},{once:true});
+  }}catch(e){}
   try{const bk=sessionStorage.getItem('ed-sec-back'); if(bk){sessionStorage.removeItem('ed-sec-back');setTimeout(()=>{try{window.GOTO&&GOTO(bk)}catch(e){}},700)}}catch(e){}
   if(!ghRepo()) say('Abre «Conexión con GitHub» para conectar tu repositorio.');
 }

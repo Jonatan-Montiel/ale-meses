@@ -5,7 +5,7 @@ const pendingSince=new Map();
     ['recuerdos','recuerdos','Recuerdos',['detalles','cancion','momentos','albumes','polaroid','historia','diario','libro','luna','cielo','constelacion','arbol','sorpresas','capsula']],
     ['mensajes','mensajes','Mensajes',['carta','cartames','juntos','abrela','buzon','voz','chat','botella','pizarra','escribir','razones','galleta','medidor','abrazo','tregua']],
     ['juntos','juntos','Juntos',['planes','calendario','viene','promesa','lista','bingo','aprender','pelis','recetas','reto','deseos','bebes','cuentas','probable','fotoreto','elige','debo','rasca','vales','memorama','rompecabezas','adivina','ruleta','comida']],
-    ['perfil',null,'Perfil',['perfil','misavisos']]];
+    ['perfil',null,'Perfil',['perfil','configuracion']]];
   const nav=document.querySelector('nav.tabbar');
   const legacyTabs=new Map([['nosotros','recuerdos'],['cartas','mensajes'],['juegos','juntos'],['planes','juntos'],['avisos','perfil']]);
   const legacyGames=new Map([['dia','juego'],['jugar','juego'],['prem','prem']]);
@@ -38,7 +38,6 @@ const pendingSince=new Map();
   const agregar=document.getElementById('navAgregar');
   const perfilNombre=document.getElementById('perfilNombre'), perfilAvatar=document.getElementById('perfilAvatar');
   const perfilNumeros=document.getElementById('perfilNumeros'), perfilFotos=document.getElementById('perfilFotos');
-  const perfilVamos=document.getElementById('perfilVamos');
   const nombreActual=()=>VIEWER()==='yo'?C.yo:C.ella;
   const inicial=()=>Array.from(String(nombreActual()??'').trim())[0]?.toLocaleUpperCase('es-MX')||'';
   topActions.hidden=false;
@@ -48,7 +47,7 @@ const pendingSince=new Map();
   function menu(id, opciones){
     const dialog=document.getElementById(id);
     dialog.querySelector('.nav-menu-list').replaceChildren(...opciones.map(([label,action])=>
-      h('button',{type:'button',onclick:()=>{dialog.close();action()}},label)),
+      h('button',{type:'button',onclick:()=>{NAV_HISTORY.close(id,true);dialog.close();action()}},label)),
       h('button',{type:'button',class:'nav-menu-cerrar',onclick:()=>dialog.close()},'Cerrar'));
     dialog.showModal();
   }
@@ -57,6 +56,9 @@ const pendingSince=new Map();
     const r=dialog.getBoundingClientRect();
     if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();
   }));
+  NAV_HISTORY.watchDialog(document.getElementById('menuAgregar'),{restore:true});
+  // Los diálogos de destino reutilizan su propio formulario.
+  queueMicrotask(()=>['calEditor','cuenta-dialogo','bebe-dialogo'].forEach(id=>NAV_HISTORY.watchDialog(document.getElementById(id))));
   const enfocar=control=>control.focus({preventScroll:true});
   const opcionesAgregar=[
     ['Subir foto','momentos','#carAdd'],
@@ -93,33 +95,16 @@ const pendingSince=new Map();
       if(control){if(action)action(control);else control.click()}
     }]));
   };
-  document.getElementById('perfilEditar').onclick=()=>{
-    if(!PV_MODE&&VIEWER()==='yo'){
-      if(window.EDITOR_OPEN)return window.EDITOR_OPEN();
-      const url=new URL(location.href);
-      url.searchParams.set('editar','');
-      url.searchParams.set('panel','perfil');
-      url.searchParams.delete('ir');
-      location.assign(url.href);
-      return;
-    }
-    const secciones=DUO.map(([id])=>document.getElementById(id)).filter(sec=>sec&&!isOff(sec));
-    menu('menuPerfil',secciones.map(sec=>[(sec.querySelector(':scope>h2')||sec.querySelector('h2,.daily-l'))?.textContent.trim()||sec.id,()=>DUO_GO(sec.id,'b')]));
-  };
-  document.getElementById('perfilAjustes').onclick=()=>window.AJUSTES_OPEN?.();
-  document.getElementById('perfilBuscar').onclick=()=>window.IDX_OPEN?.();
-  perfilVamos.onclick=()=>window.PR_OPEN?.();
-  document.getElementById('perfilAvisos').onclick=()=>document.getElementById('navAvisos').click();
-  [['perfilAjustes','ajustes'],['perfilBuscar','buscar'],['perfilVamos','vamos'],['perfilAvisos','avisos']].forEach(([id,icon])=>{
-    document.getElementById(id).insertAdjacentHTML('afterbegin',icoSVG(icon,18));
-  });
   let perfilReady=false;
   function paintProfile(){
     if(!perfilReady)return;
     perfilNombre.textContent=nombreActual();
-    perfilAvatar.textContent=inicial();
-    nav.querySelector('.tab-avatar').textContent=inicial();
-    document.getElementById('perfilAvisos').hidden=isOff(document.getElementById('misavisos'));
+    document.getElementById('perfilUsuario').textContent=nombreActual();
+    const avatar=nav.querySelector('.tab-avatar');
+    if(window.PERFIL_AVATAR){
+      PERFIL_AVATAR(perfilAvatar,VIEWER());PERFIL_AVATAR(avatar,VIEWER());
+    }else{perfilAvatar.textContent=inicial();avatar.textContent=inicial()}
+    window.PERFIL_PAINT?.(profileView);
     const momentos=document.getElementById('momentos');
     const photos=momentos&&!isOff(momentos)?GAL.items.filter(it=>!esVideoMomento(it)):[];
     const counts=[];
@@ -131,7 +116,8 @@ const pendingSince=new Map();
     });
     if(abiertas.length)counts.push(['Cartas abiertas',abiertas.length]);
     perfilNumeros.replaceChildren(...counts.map(([label,count])=>h('div',null,h('dt',null,label),h('dd',null,String(count)))));
-    if(cur==='perfil'&&profilePage==='perfil')paintProfilePhotos(photos);
+    if(cur==='perfil'&&profileView==='fotos')paintProfilePhotos(photos);
+    else perfilFotos.hidden=true;
   }
   let photoCells=new Map();
   function paintProfilePhotos(photos){
@@ -144,7 +130,7 @@ const pendingSince=new Map();
         const image=h('img',{src:it.src||null,alt:'',loading:'lazy',decoding:'async'});
         const button=h('button',{type:'button','aria-label':label,'data-foto-perfil':it.id,onclick:()=>{
           const index=GAL.items.findIndex(photo=>photo.id===it.id);
-          if(index>=0)openLB(index,false);
+          if(index>=0)openLB(index,false,true);
         }},image);
         if(repoPhotoStates.has(it.src))alAcercarseFoto(button,()=>loadRepoPhoto(it.src));
         else if(it.own&&!it.src)alAcercarseFoto(button,()=>GAL.loadPhoto?.(it.id));
@@ -158,23 +144,25 @@ const pendingSince=new Map();
       perfilFotos.replaceChildren(...cells);
       if(focused)next.get(focused)?.button.focus({preventScroll:true});
     }
-    perfilFotos.hidden=!cells.length;
+    perfilFotos.hidden=profileView!=='fotos'||!cells.length;
     photoCells=next;
   }
   window.addEventListener('viewerchange',paintProfile);
+  window.addEventListener('foto-perfil',paintProfile);
   window.addEventListener('unlocked',paintProfile);
   for(const event of ['indice-fotos','foto-lista','cartas-abiertas'])window.addEventListener(event,()=>{if(cur==='perfil')paintProfile()});
   /* Conserva el indicador de página inactiva al editar. */
   {const ina=h('button',{type:'button',class:'ina-b','aria-label':'Página inactiva para '+C.ella,html:icoSVG('pause',18),
-      onclick:()=>{const d=h('div',{class:'ins-pop',role:'status'},'La página está inactiva para '+C.ella+'. Actívala en Perfil › Editar perfil › «Volver a activar la página» y toca «Publicar cambios».');
+      onclick:()=>{const d=h('div',{class:'ins-pop',role:'status'},'La página está inactiva para '+C.ella+'. Actívala en Perfil › Configuración › Página inactiva y toca «Publicar cambios».');
         document.body.append(d);setTimeout(()=>d.remove(),4500)}});
     topActions.querySelector('.top-right').prepend(ina);
     const pinta=()=>{ina.hidden=!document.body.classList.contains('ed-inactiva')};
     pinta();new MutationObserver(pinta).observe(document.body,{attributes:true,attributeFilter:['class']});
   }
-  const zbChat=document.getElementById('zbChat'), zbHome=document.getElementById('zbHome');
+  const zbChat=document.getElementById('zbChat');
   zbChat.innerHTML=icoSVG('zumbido',19);
-  [zbChat,zbHome].forEach(b=>{b.disabled=PV_MODE;b.onclick=()=>{if(!PV_MODE)window.ZUMBIDO?.()}});
+  zbChat.disabled=PV_MODE;
+  zbChat.onclick=()=>{if(!PV_MODE)window.ZUMBIDO?.()};
   window.ZB_PAINT?.();
   {let on=null,q=false;const sc=()=>{q=false;const v=window.scrollY>4;if(v!==on){on=v;subBar.classList.toggle('sc',v)}};window.addEventListener('scroll',()=>{if(!q){q=true;requestAnimationFrame(sc)}},{passive:true});sc()}
   const PK={botella:'botella',cartames:'cartames',dibujo:'pizarra',fotocom:'momentos',fotoreto:'fotoreto',likes:'buzon',notas:'buzon',pregunta:'pregunta',probable:'probable',resumen:'resumen',reto:'reto',voz:'voz'};
@@ -266,6 +254,8 @@ const pendingSince=new Map();
     watchEmpty.observe(view.closest('section'),{attributes:true,attributeFilter:['hidden','data-pane','class']});
   });
   function apply(){
+    document.body.classList.toggle('perfil-on',cur==='perfil');
+    document.body.classList.toggle('config-on',cur==='perfil'&&profilePage==='configuracion');
     const g=gOf(cur), sections=document.querySelectorAll('main section');
     sections.forEach(s=>s.classList.toggle('tab-off',s.dataset.tab!==cur||
       (cur==='perfil'&&s.id!==profilePage)||Boolean(g&&s.dataset.grp&&s.dataset.grp!==g)));
@@ -279,14 +269,13 @@ const pendingSince=new Map();
     if(t===cur){
       apply();
       if(gOf(t)!==anterior)registrarAperturasAle('grupo:'+t+':'+gOf(t));
+      recordPage();
       if(!keep)window.scrollTo(0,0);
       window.dispatchEvent(new Event('resize'));
     }
   }
   function dots(){DOT=new Set();try{(window.PEND_VIS?PEND_VIS():PEND.all()).forEach(x=>{if(!x||!(x.n>0))return;const id=sidOf(x);if(id&&id!=='inicio'&&document.getElementById(id)&&!isOff(document.getElementById(id)))DOT.add(id)})}catch(e){}
     const tabs=new Set([...DOT].filter(id=>id!=='misavisos').map(id=>document.getElementById(id).dataset.tab));
-    perfilVamos.hidden=!window.PR_ON;
-    perfilVamos.classList.toggle('live',!!window.PR_LIVE);
     nav.querySelectorAll('button').forEach(b=>b.classList.toggle('dot',tabs.has(b.dataset.k)&&b.dataset.k!==cur));renderSub()}
   window.SEC_OF=sidOf; window.TABNAV={GRP,TABS,legacyTabs,gOf,setGrp,cur:()=>cur,dots:()=>DOT,refresh:()=>dots()};
   /* Una sola línea de contexto debajo del título. */
@@ -308,7 +297,19 @@ const pendingSince=new Map();
       sub.textContent=[sub.textContent.trim(),label].filter(Boolean).join(' · ');
     });
   }
-  let cur=null, profilePage='perfil';
+  let cur=null, profilePage='perfil', profileView='fotos', navStarted=false;
+  const route=()=>({tab:cur,group:gOf(cur),profile:cur==='perfil'?profileView:null});
+  function recordPage(){if(navStarted)NAV_HISTORY.page(route())}
+  function showProfile(view){
+    profileView=view||'fotos';
+    profilePage=['fotos','recibidos'].includes(profileView)?'perfil':'configuracion';
+    if(cur!=='perfil')setTab('perfil',true);
+    else{apply();recordPage()}
+    window.scrollTo(0,0);
+  }
+  window.PERFIL_GO=showProfile;
+  window.CONFIG_GO=view=>showProfile(view||'config');
+  window.PERFIL_VIEW=()=>cur==='perfil'?profileView:null;
   function startGroup(tab,key){
     const group=legacyGroups(key);
     if(group&&gVis(tab,group))curG[tab]=group;
@@ -324,14 +325,14 @@ const pendingSince=new Map();
   function setTab(k,keep){
     const tab=legacyTabs.get(k)||k;
     k=TABS.some(([key])=>key===tab)?tab:'inicio';
-    const volverAlPerfil=k==='perfil'&&!keep&&profilePage!=='perfil';
-    if(volverAlPerfil)profilePage='perfil';
+    const volverAlPerfil=k==='perfil'&&!keep&&profileView!=='fotos';
+    if(volverAlPerfil){profilePage='perfil';profileView='fotos'}
     if(k===cur){
-      if(volverAlPerfil)apply();
+      if(volverAlPerfil){apply();recordPage()}
       if(!keep)window.scrollTo(0,0);
       return;
     }
-    cur=k;paintCurrent();apply();
+    cur=k;paintCurrent();apply();recordPage();
     registrarAperturasAle('tab:'+k,gOf(k)?'grupo:'+k+':'+gOf(k):null);
     if(!PV_MODE)try{sessionStorage.setItem('tab',k)}catch(e){}
     if(!keep)window.scrollTo(0,0);
@@ -387,11 +388,11 @@ const pendingSince=new Map();
     const tab=s.dataset.tab, group=s.dataset.grp;
     const groupChanged=group&&GRP[tab]&&gOf(tab)!==group;
     const profileChanged=tab==='perfil'&&s.id!==profilePage;
-    if(profileChanged)profilePage=s.id;
+    if(profileChanged){profilePage=s.id;profileView=s.id==='perfil'?'fotos':'config'}
     if(groupChanged){curG[tab]=group;saveG()}
     if(tab&&tab!==cur)setTab(tab,true);
     else if(groupChanged||profileChanged){
-      apply();
+      apply();recordPage();
       if(groupChanged)registrarAperturasAle('grupo:'+tab+':'+group);
     }
     if(sectionActive(s)&&s.id)registrarAperturasAle('sec:'+s.id);
@@ -403,12 +404,15 @@ const pendingSince=new Map();
     if(s.classList.contains('dash-sec')&&!s.classList.contains('dash-open')&&window.DASH_OPEN)DASH_OPEN(s.id,true)}}catch(e){}return orig.apply(this,a)};
   PEND.on(dots);
   window.GOTO=id=>{
+    if(id==='avisos'||id==='misavisos')return CONFIG_GO('notificaciones');
+    if(id==='configuracion')return CONFIG_GO();
+    if(id==='perfil')return showProfile('fotos');
     if(id==='parajon'){
       const p=(window.PEND_VIS?PEND_VIS():[]).find(x=>/^pj-/.test(x.k)&&x.n>0);
       if(window.DUO_GO)return DUO_GO(p?PJSEC[p.k.slice(3)]:'vales','a');
     }
     // Los IDs de secciones tienen prioridad sobre las pestañas del mismo nombre.
-    const s=document.getElementById(id==='avisos'?'misavisos':id);
+    const s=document.getElementById(id);
     if(s)return s.scrollIntoView({behavior:'smooth'});
     const tab=legacyTabs.get(id)||id;
     if(!TABS.some(([key])=>key===tab))return;
@@ -458,6 +462,13 @@ const pendingSince=new Map();
   const target=legacyTabs.get(start)||start;
   startGroup(target,start);
   setTab(target);
-  if(start==='avisos'&&!legacyGo&&!window.__goAfterUnlock&&!PV_MODE)GOTO('misavisos');
+  if(start==='avisos'&&!legacyGo&&!window.__goAfterUnlock&&!PV_MODE)showProfile('notificaciones');
+  NAV_HISTORY.init(route(),next=>{
+    if(next.group)curG[next.tab]=next.group;
+    if(next.tab==='perfil')showProfile(next.profile);
+    else if(cur===next.tab){apply();window.scrollTo(0,0)}
+    else setTab(next.tab);
+  });
+  navStarted=true;
 })();
 

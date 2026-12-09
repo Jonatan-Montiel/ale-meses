@@ -189,14 +189,16 @@ function show(i){
   lb.querySelector('.lb-count').textContent=`${cur+1} / ${n}`;
   window.dispatchEvent(new Event('visor-foto'));
 }
-function openLB(i,auto){
+function openLB(i,auto,fromProfile=false){
   if(!galMounted&&!lb.classList.contains('open'))renderViewer();
   lb.classList.add('open');show(i);clearInterval(timer);
+  if(fromProfile)NAV_HISTORY.open('foto-perfil');
   if(auto&&!videoAbierto)timer=setInterval(()=>show(cur+1),4000);
 }
-function closeLB(){cerrarVideoMomento();lb.classList.remove('open');clearInterval(timer);window.dispatchEvent(new Event('visor-foto'))}
+function closeLB(){cerrarVideoMomento();lb.classList.remove('open');clearInterval(timer);window.dispatchEvent(new Event('visor-foto'));NAV_HISTORY.close('foto-perfil')}
 lb.addEventListener('focusin',()=>clearInterval(timer));
 lb.querySelector('.lb-close').onclick=closeLB;
+NAV_HISTORY.overlay('foto-perfil',()=>{const i=GAL.items.findIndex(item=>item.id===lbOpenId);if(i>=0)openLB(i,false)},closeLB);
 document.getElementById('lbPrev').onclick=()=>{clearInterval(timer);show(cur-1)};
 document.getElementById('lbNext').onclick=()=>{clearInterval(timer);show(cur+1)};
 document.getElementById('playShow').onclick=()=>{openLB(0,true);burst(25)};

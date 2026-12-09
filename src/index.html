@@ -77,10 +77,7 @@
   <h2 id="tituloAgregar">Agregar</h2>
   <div class="nav-menu-list"></div>
 </dialog>
-<dialog class="nav-menu" id="menuPerfil" aria-labelledby="tituloEditarPerfil">
-  <h2 id="tituloEditarPerfil">Para el otro</h2>
-  <div class="nav-menu-list"></div>
-</dialog>
+
 
 <main>
   <!-- PORTADA -->
@@ -917,28 +914,51 @@
   </section>
 
   <section id="perfil" aria-labelledby="perfilNombre">
+    <div class="perfil-barra">
+      <div id="perfilUsuario"></div>
+      <button type="button" id="perfilConfig" aria-label="Configuración"></button>
+    </div>
     <div class="perfil-cabecera">
-      <div class="perfil-avatar" id="perfilAvatar" aria-hidden="true"></div>
-      <h2 id="perfilNombre"></h2>
-      <dl class="perfil-numeros" id="perfilNumeros"></dl>
+      <div class="perfil-foto">
+        <div class="perfil-avatar" id="perfilAvatar" aria-hidden="true"></div>
+        <button type="button" id="perfilCambiarFoto" aria-label="Cambiar foto de perfil" hidden></button>
+      </div>
+      <div><h2 id="perfilNombre"></h2><dl class="perfil-numeros" id="perfilNumeros"></dl></div>
     </div>
     <div class="perfil-acciones">
       <button type="button" class="btn small alt" id="perfilEditar">Editar perfil</button>
-      <button type="button" class="btn small alt" id="perfilAjustes">Ajustes</button>
     </div>
-    <div class="perfil-filas">
-      <button type="button" id="perfilBuscar">Buscar secciones</button>
-      <button type="button" id="perfilVamos" class="pr-b" hidden>Cómo vamos</button>
-      <button type="button" id="perfilAvisos">Avisos</button>
+    <div class="perfil-pestanas" role="group" aria-label="Contenido del perfil">
+      <button type="button" id="perfilVerFotos" aria-label="Fotos" aria-pressed="true"></button>
+      <button type="button" id="perfilVerRecibidos" aria-label="Lo que me dejaron" aria-pressed="false"></button>
     </div>
     <div id="perfilFotos" class="perfil-fotos" role="group" aria-label="Fotos de la galería" hidden></div>
+    <div id="perfilRecibidos" class="config-lista" hidden></div>
   </section>
 
-  <section id="misavisos">
-    <h2>Mis avisos</h2>
-    <div class="sub">elige de qué te llega notificación</div>
-    <button type="button" id="avisosPendientes" class="btn small alt">Pendientes</button>
-    <div class="card ma" id="maBox"></div>
+  <section id="configuracion" class="configuracion" aria-labelledby="configTitulo">
+    <div class="config-barra">
+      <button type="button" id="configAtras" aria-label="Atrás"></button>
+      <h2 id="configTitulo">Configuración y actividad</h2>
+    </div>
+    <div id="configIndice">
+      <input type="search" id="configBuscar" aria-label="Buscar en Configuración" placeholder="Buscar en Configuración">
+      <div id="configGrupos"></div>
+    </div>
+    <div id="configFoto" class="config-detalle" hidden>
+      <div class="perfil-avatar" id="configAvatar" aria-hidden="true"></div>
+      <p id="configNombre"></p>
+      <button class="btn small" type="button" id="configCambiarFoto">Cambiar foto</button>
+      <input type="file" id="perfilArchivo" accept="image/*" hidden>
+      <p id="perfilEstado" role="status"></p>
+      <button class="btn small alt" type="button" id="perfilReintentar" hidden>Reintentar</button>
+    </div>
+    <div id="configDuo" class="config-detalle" hidden></div>
+    <div id="misavisos" class="config-detalle" hidden>
+      <p class="sub">Elige cómo te llegan las notificaciones.</p>
+      <div class="ma" id="maBox"></div>
+      <div id="configPausa"></div>
+    </div>
   </section>
 
   <!-- FINAL -->
@@ -953,7 +973,6 @@
         <div id="waS">Toca uno y mándamelo cuando quieras</div>
         <div class="wa" id="wa"></div>
       </details>
-      <div><button type="button" class="zb-b" id="zbHome">Mandar un zumbido</button></div>
     </div>
     <div class="ver-w" id="verBox"></div>
     <div><button class="logout" id="logoutBtn" style="display:none"></button></div>
@@ -971,6 +990,7 @@
 //@include js/05-fotos-y-estado-local.js
 //@include js/06-datos-compartidos.js
 //@include js/07-juegos-y-avisos.js
+//@include js/31-historial.js
 //@include js/08-galeria.js
 //@include js/09-candado.js
 //@include js/28-cartas-biblioteca.js
@@ -997,6 +1017,7 @@
 //@include js/30-zumbidos-y-pendientes.js
 //@include js/31-recorrido-y-fechas.js
 //@include js/32-pestanas.js
+//@include js/32-perfil.js
 //@include js/33-carta-del-mes-y-voz.js
 //@include js/34-chat.js
 //@include js/35-comida-y-arbol.js

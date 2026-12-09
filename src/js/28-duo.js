@@ -1,4 +1,4 @@
-/* ====== Secciones de los dos: «De [otro]» / «Para [otro]» ======
+/* ====== Contenido recibido y edición en Configuración ======
    Lo que Jon le deja a Ale (editor) y lo que Ale le deja a Jon (antes «Para Jon») viven en la misma sección.
    Cada quien solo puede abrir/canjear lo suyo; lo del otro se ve con candado (o para configurarlo). */
 const DUO=[['vales','vale'],['rasca','rasca'],['carta','cartaj'],['cartames','mes'],['abrela','carta'],['razones','razon'],['galleta','fortuna'],['sorpresas','sorpresa'],['capsula','capsula'],['hoy','msg']];
@@ -6,11 +6,10 @@ const PJSEC={};DUO.forEach(([id,k])=>PJSEC[k]=id);
 (function(){
   const $=id=>document.getElementById(id), ME=VIEWER(), E=ME==='ella', OTH=E?'yo':'ella';
   const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
-  const setPane=(s,p)=>{s.dataset.pane=p;s.querySelectorAll(':scope>.dp-chips button').forEach(b=>{const on=b.dataset.p===p;b.classList.toggle('cur',on);b.setAttribute('aria-pressed',String(on))});
-    s.querySelector(':scope>.dp-a').classList.toggle('dp-off',p!=='a');s.querySelector(':scope>.dp-b').classList.toggle('dp-off',p!=='b');
-    window.dispatchEvent(new CustomEvent('duo',{detail:{id:s.id,p}}));window.dispatchEvent(new Event('resize'))};
-  /* pane «a» = lo que recibo (para mí) · pane «b» = lo que le dejo al otro */
-  window.DUO_GO=(id,p)=>{const s=$(id);if(!s)return;if(s.querySelector(':scope>.dp-chips'))setPane(s,p||'a');s.scrollIntoView({behavior:'smooth'})};
+  window.DUO_GO=(id,p)=>{
+    if(p==='b'&&DUO.some(([section])=>section===id))return window.CONFIG_GO?.('duo:'+id);
+    $(id)?.scrollIntoView({behavior:'smooth'});
+  };
   DUO.forEach(([id,k])=>{const s=$(id);if(!s)return;
     const keep=c=>c.tagName==='H2'||c.classList.contains('sub');
     const a=mk('div','dp-pane dp-a'), b=mk('div','dp-pane dp-b'), sa=mk('div','pj-slot'), sb=mk('div','pj-slot');
@@ -18,10 +17,11 @@ const PJSEC={};DUO.forEach(([id,k])=>PJSEC[k]=id);
     const old=[...s.children].filter(c=>!keep(c));
     if(id==='hoy')a.append(...old); // su tarjeta del día sigue siendo la de siempre (la llena «myDaily»)
     else{const lg=mk('div','dp-legacy');lg.hidden=true;lg.style.display='none';lg.append(...old);a.append(lg,sa)}
-    const ch=mk('div','dp-chips'), OT=E?C.yo:C.ella;
-    [['a','De '+OT],['b','Para '+OT]].forEach(([p,l])=>{const bt=mk('button',null,l);bt.type='button';bt.dataset.p=p;bt.onclick=()=>setPane(s,p);ch.append(bt)});
+    b.dataset.duoEditor=id;
+    b.hidden=true;
     b.append(mk('div','pj-note',E?'Esto es para '+C.yo+': tú se lo dejas y solo él lo puede abrir':'Esto es para '+C.ella+': tú se lo dejas y solo ella lo puede abrir'),sb);
-    s.append(ch,a,b); s.classList.add('duo'); setPane(s,'a');
+    s.append(a);s.classList.add('duo');s.dataset.pane='a';
+    $('configDuo').append(b);
   });
 })();
 
@@ -269,7 +269,8 @@ let openedDuoLetters=()=>[];
     try{pjReset()}catch(e){}
     const kv=keepVals();
     myDaily(); cumple();
-    SLOTS().forEach(sl=>{const k=sl.dataset.k,r=sl.dataset.r,s=sl.closest('section'),mine=r===ME();
+    SLOTS().forEach(sl=>{const k=sl.dataset.k, mine=!sl.closest('[data-duo-editor]'), r=mine?ME():RC(),s=sl.closest('section');
+      sl.dataset.r=r;
       box=sl; SCP[k+r]=[...sl.querySelectorAll('.pj-sc')].map(e=>e.scrollTop); sl.innerHTML='';
       const legacy=mine?s.querySelector('.dp-legacy'):null;
       if(legacy&&r==='ella'){
@@ -724,7 +725,7 @@ let openedDuoLetters=()=>[];
       LS.set(seenKey,'1');
       if(!seen)avisar(`🎂 ${C.ella} abrió la carta de cumpleaños que le escribiste`,'parajon')}};
   }
-  window.addEventListener('duo',()=>render());
+  window.addEventListener('viewerchange',render);
   render();
   /* ---- Migración única (solo en el cel de Jon, modo editar): lo que Jon le dejaba a Ale en el editor pasa a la app ---- */
   async function migrar(){

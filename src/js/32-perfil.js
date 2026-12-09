@@ -1,0 +1,263 @@
+/* Perfil y configuración */
+(function(){
+  const $=id=>document.getElementById(id);
+  const people=['yo','ella'], fileFor=w=>'perfil-'+w+'.bin';
+  const CACHE='perfil-foto-cache', PENDING='perfil-foto-pend';
+  const name=w=>w==='yo'?C.yo:C.ella;
+  const changed=()=>window.dispatchEvent(new Event('foto-perfil'));
+  const input=$('perfilArchivo'), status=$('perfilEstado'), retry=$('perfilReintentar');
+  const buttons=[$('perfilCambiarFoto'),$('configCambiarFoto')];
+  const cachedIndex=PV_MODE?null:leerCacheLocal(CACHE);
+  const refs={...cachedIndex?.refs}, separate=new Set(cachedIndex?.separate), photoLoads=new Map();
+  let busy=false;
+  const record=x=>typeof x?.f==='string'&&/^[a-f0-9]{20,64}$/i.test(x.f)&&Number.isFinite(x.u)&&x.u>0;
+  function keepPhotos(){
+    if(PV_MODE)return;
+    const pending=leerCacheLocal(PENDING);
+    fotosSinRed.conservarPerfil([...new Set(people.flatMap(w=>[refs[w],pending?.[w]])
+      .filter(record).map(ref=>ref.f))]);
+  }
+  async function saveIndex(){
+    keepPhotos();
+    await guardarCacheCifrada(CACHE,{refs:{...refs},separate:[...separate]});
+  }
+  function mergeRef(w,ref,ownFile){
+    if(!record(ref)||(!ownFile&&separate.has(w)))return false;
+    const previous=refs[w], firstOwnFile=ownFile&&!separate.has(w);
+    if(ownFile)separate.add(w);
+    if(!firstOwnFile&&record(previous)&&(previous.u>ref.u||(previous.u===ref.u&&previous.f===ref.f)))return false;
+    refs[w]=ref;
+    return true;
+  }
+  async function pull(){
+    if(PV_MODE||!GG.on)return;
+    const results=await Promise.allSettled(people.map(w=>GG.pull(fileFor(w))));
+    let updated=false;
+    people.forEach((w,i)=>{if(mergeRef(w,results[i].value?.[w],true))updated=true});
+    if(people.some(w=>!separate.has(w))){
+      const legacy=await GG.pull('perfil.bin').catch(()=>null);
+      for(const w of people)if(mergeRef(w,legacy?.[w],false))updated=true;
+    }
+    if(updated)await saveIndex();
+    changed();
+  }
+  keepPhotos();
+  function avatar(el,w){
+    const initial=Array.from(String(name(w)||'').trim())[0]?.toLocaleUpperCase('es-MX')||'';
+    const ref=PV_MODE?null:refs[w];
+    if(ref&&el.dataset.fotoAvatar===ref.f)return;
+    el.dataset.fotoAvatar=ref?.f||'';
+    el.textContent=initial;
+    if(!ref)return;
+    const show=src=>{if(src&&el.dataset.fotoAvatar===ref.f)el.replaceChildren(h('img',{src,alt:'',decoding:'async'}))};
+    const cached=GG.cachedPhoto(ref.f);
+    if(cached){show(cached);return}
+    if(!photoLoads.has(ref.f)){
+      photoLoads.set(ref.f,GG.photoLocal(ref.f).then(local=>local||(navigator.onLine===false?null:
+        GG.photo(ref.f,'image/jpeg',bytes=>fotosSinRed.save(ref.f,bytes))))
+        .catch(()=>null).finally(()=>photoLoads.delete(ref.f)));
+    }
+    photoLoads.get(ref.f).then(src=>{
+      if(src)show(src);
+      else if(el.dataset.fotoAvatar===ref.f)delete el.dataset.fotoAvatar;
+    });
+  }
+  window.PERFIL_AVATAR=avatar;
+  function paintUpload(){
+    for(const button of buttons){button.hidden=PV_MODE||!GG.on;button.disabled=busy}
+    retry.hidden=PV_MODE||busy||!record(leerCacheLocal(PENDING)?.[VIEWER()]);
+  }
+  async function publish(w,entry){
+    if(PV_MODE||w!==VIEWER()||!cacheVigente()||document.body.classList.contains('locked'))return;
+    let remote;
+    await GG.update(fileFor(w),data=>{
+      remote=data;
+      if(w!==VIEWER()||!cacheVigente()||document.body.classList.contains('locked'))throw new Error('perfil interrumpido');
+      if(record(data?.[w])&&data[w].u>entry.u)return;
+      return {[w]:entry};
+    },(written,data)=>{
+      remote=data;
+      const saved=data?.[w], expected=written[w];
+      return record(saved)&&(saved.u>expected.u||saved.u===expected.u&&saved.f===expected.f);
+    });
+    if(mergeRef(w,remote?.[w],true))await saveIndex();
+    const pending={...leerCacheLocal(PENDING)};
+    if(pending[w]?.f===entry.f){
+      delete pending[w];
+      await guardarCacheCifrada(PENDING,pending);
+      keepPhotos();
+      if(!Object.keys(pending).length)try{localStorage.removeItem('gg-pend:perfil.bin')}catch(e){}
+    }
+    changed();
+  }
+  async function upload(file){
+    const w=VIEWER();
+    if(PV_MODE||!GG.on||!cacheVigente()||busy||document.body.classList.contains('locked'))return;
+    busy=true;paintUpload();
+    status.textContent=file?'Guardando foto…':'Confirmando foto…';
+    try{
+      let entry=leerCacheLocal(PENDING)?.[w];
+      if(file){
+        const image=await GG.shrink(file);
+        if(w!==VIEWER()||!cacheVigente()||document.body.classList.contains('locked'))return;
+        let encrypted;
+        const f=await GG.newPhoto(image,image.size,bytes=>{encrypted=bytes});
+        if(!cacheVigente())return;
+        entry={f,u:Math.max(Date.now(),(refs[w]?.u||0)+1,(entry?.u||0)+1)};
+        await guardarCacheCifrada(PENDING,{...leerCacheLocal(PENDING),[w]:entry});
+        keepPhotos();
+        if(encrypted)void fotosSinRed.save(f,encrypted);
+      }
+      if(record(entry))await publish(w,entry);
+      status.textContent=record(leerCacheLocal(PENDING)?.[w])?'Falta confirmar la foto de perfil.':'Foto de perfil guardada.';
+    }catch(e){status.textContent=record(leerCacheLocal(PENDING)?.[w])?'Falta confirmar la foto de perfil. Reintenta cuando tengas conexión.':'No se pudo subir la foto. Elige una imagen y vuelve a intentar.'}
+    finally{busy=false;paintUpload()}
+  }
+  input.onchange=()=>{const file=input.files[0];input.value='';if(file)void upload(file)};
+  retry.onclick=()=>void upload();
+  $('perfilCambiarFoto').onclick=()=>{CONFIG_GO('foto');$('configCambiarFoto').click()};
+  $('configCambiarFoto').onclick=()=>{if(!PV_MODE&&!busy&&GG.on)input.click()};
+  if(!PV_MODE&&GG.on){
+    const sync=()=>{if(!document.hidden){void pull();if(record(leerCacheLocal(PENDING)?.[VIEWER()]))void upload()}};
+    window.addEventListener('unlocked',sync);
+    window.addEventListener('online',sync);
+    window.addEventListener('viewerchange',sync);
+    document.addEventListener('visibilitychange',sync);
+    pollVisible(pull,60000);
+  }
+
+  function editor(title){
+    if(PV_MODE||VIEWER()!=='yo')return;
+    if(window.EDITOR_OPEN)return window.EDITOR_OPEN(title);
+    const url=new URL(location.href);
+    url.searchParams.set('editar','');
+    url.searchParams.set('panel','configuracion');
+    if(title)url.searchParams.set('entrada',title);
+    url.searchParams.delete('ir');
+    location.assign(url.href);
+  }
+  const duoTitle=(id)=>{
+    if(id==='hoy')return 'Mensaje de hoy';
+    const sec=$(id);
+    return (sec?.querySelector(':scope>h2')||sec?.querySelector('h2,.daily-l'))?.textContent.trim()||id;
+  };
+  const duoRows=()=>DUO.filter(([id])=>$(id)).map(([id])=>[duoTitle(id),()=>CONFIG_GO('duo:'+id),'cartas']);
+  const configTitles={config:'Configuración y actividad',foto:'Foto y nombre',notificaciones:'Notificaciones'};
+  const norm=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('es-MX');
+  function row(label,action,icon){
+    return h('button',{type:'button',onclick:action},h('span',{class:'config-icon',html:icoSVG(icon,20)}),h('span',null,label),h('span',{class:'config-chevron','aria-hidden':'true'},'›'));
+  }
+  function groups(){
+    const jon=!PV_MODE&&VIEWER()==='yo';
+    const special=new Map([
+      ['Página inactiva','cuenta'],['Nombres, fecha y candado','cuenta'],
+      ['Avisos a tu celular','avisos'],['Respaldo y tokens','actividad'],
+    ]);
+    const pairs=[
+      ['Tu cuenta',[
+        ['Foto y nombre',()=>CONFIG_GO('foto'),'editar'],
+        ['Candado y huella',()=>AJUSTES_OPEN('candado'),'candado'],
+        ...(jon?[['Página inactiva',()=>editor('Página inactiva'),'pause']]:[])
+      ]],
+      ['Para '+name(VIEWER()==='yo'?'ella':'yo'),duoRows()],
+    ];
+    if(jon){
+      const titles=new Map(TABNAV.TABS.map(([k,,label])=>[k,label]));
+      const byTab=new Map();
+      const other=[];
+      let fallback='inicio';
+      for(const sec of SCHEMA){
+        if(sec.g){
+          fallback=({Inicio:'inicio',Nosotros:'recuerdos',Cartas:'mensajes',Juegos:'juntos',Planes:'juntos'})[sec.g];
+          continue;
+        }
+        if(special.has(sec.t))continue;
+        const tab=$(sec.sec)?.dataset.tab||fallback;
+        const entry=[sec.label||sec.t,()=>editor(sec.t),'editar'];
+        if(!titles.has(tab)||sec.special==='ocultas'){other.push(entry);continue}
+        if(!byTab.has(tab))byTab.set(tab,[]);
+        byTab.get(tab).push(entry);
+      }
+      for(const [tab,label] of titles)if(byTab.has(tab))pairs.push(['Secciones · '+label,byTab.get(tab)]);
+      pairs.push(['Administrar secciones',[
+        ['Secciones vacías',()=>editor('vacias'),'recuerdos'],
+        ['Fechas de las secciones',()=>editor('Ocultar secciones'),'planes'],
+        ['Fecha de inicio y código',()=>editor('Nombres, fecha y candado'),'candado'],
+        ...other,['Publicar cambios',()=>editor(),'editar']
+      ]]);
+    }
+    pairs.push(
+      ['Notificaciones',[
+        ['Preferencias de avisos',()=>CONFIG_GO('notificaciones'),'avisos'],
+        ...(jon?[['Avisos a tu celular',()=>editor('Avisos a tu celular'),'avisos']]:[])
+      ]],
+      ['Apariencia y accesibilidad', [['Tamaño de letra y modo ligero',()=>AJUSTES_OPEN('apariencia'),'ajustes']]],
+      ['Actividad',[
+        ['Cómo vamos',()=>window.PR_OPEN?.(),'vamos'],['Buscar secciones',()=>window.IDX_OPEN?.(),'buscar'],
+        ...(jon?[['Respaldo y tokens',()=>editor('Respaldo y tokens'),'planes']]:[]),
+        ['Novedades',()=>window.NOVEDADES_OPEN?.(),'avisos']
+      ]]
+    );
+    return pairs;
+  }
+  const search=$('configBuscar'), groupList=$('configGrupos');
+  function drawGroups(){
+    const query=norm(search.value.trim());
+    const nodes=groups().flatMap(([title,entries])=>{
+      const matches=entries.filter(([label])=>norm(title+' '+label).includes(query));
+      return matches.length?[h('div',{class:'config-grupo'},h('h3',null,title),matches.map(([label,action,icon])=>row(label,action,icon)))]:[];
+    });
+    groupList.replaceChildren(...(nodes.length?nodes:[h('p',{class:'nb-empty',role:'status'},'No hay opciones que coincidan.')]));
+  }
+  search.oninput=drawGroups;
+  let renderedView;
+  window.PERFIL_PAINT=view=>{
+    const edit=view.startsWith('duo:')?view.slice(4):null;
+    $('configTitulo').textContent=edit?duoTitle(edit):(configTitles[view]||configTitles.config);
+    $('configIndice').hidden=view!=='config';
+    $('configFoto').hidden=view!=='foto';
+    $('configDuo').hidden=!edit;
+    $('misavisos').hidden=view!=='notificaciones';
+    $('perfilRecibidos').hidden=view!=='recibidos';
+    $('perfilVerRecibidos').setAttribute('aria-pressed',String(view==='recibidos'));
+    $('perfilVerFotos').setAttribute('aria-pressed',String(view==='fotos'));
+    document.querySelectorAll('#configDuo [data-duo-editor]').forEach(panel=>{panel.hidden=panel.dataset.duoEditor!==edit});
+    if(view==='config'&&view!==renderedView)drawGroups();
+    if(edit&&view!==renderedView){
+      requestAnimationFrame(()=>document.querySelectorAll('#configDuo [data-duo-editor]:not([hidden]) textarea').forEach(autosize));
+    }
+    if(view==='recibidos'&&view!==renderedView){
+      const entries=DUO.filter(([id])=>{
+        const sec=$(id);return sec&&!sec.hidden&&!sec.matches('.oculta,.fuera');
+      });
+      const other=VIEWER()==='yo'?'ella':'yo';
+      $('perfilRecibidos').replaceChildren(h('div',{class:'perfil-otro'},
+        h('span',{class:'tab-avatar','data-perfil-otro':'','aria-hidden':'true'}),h('h3',null,'De '+name(other))),
+        ...entries.map(([id])=>row(duoTitle(id),()=>DUO_GO(id,'a'),'cartas')));
+    }
+    const otherAvatar=$('perfilRecibidos').querySelector('[data-perfil-otro]');
+    if(otherAvatar&&view==='recibidos')avatar(otherAvatar,VIEWER()==='yo'?'ella':'yo');
+    if(view==='foto'){
+      avatar($('configAvatar'),VIEWER());$('configNombre').textContent=name(VIEWER());
+      if(!PV_MODE&&VIEWER()==='yo'&&!$('configEditarNombre')){
+        $('configFoto').append(h('button',{type:'button',class:'btn small alt',id:'configEditarNombre',onclick:()=>editor('Nombre visible')},'Editar nombre'));
+      }
+      const editName=$('configEditarNombre');
+      if(editName)editName.hidden=PV_MODE||VIEWER()!=='yo';
+    }
+    paintUpload();
+    renderedView=view;
+  };
+  for(const [id,icon,action] of [
+    ['perfilConfig','menu',()=>{search.value='';CONFIG_GO()}],['perfilCambiarFoto','agregar',null],
+    ['perfilVerFotos','cuadricula',()=>PERFIL_GO('fotos')],['perfilVerRecibidos','cartas',()=>PERFIL_GO('recibidos')],
+    ['configAtras','atras',()=>{if(!NAV_HISTORY.back())PERFIL_GO('fotos')}]
+  ]){
+    $(id).innerHTML=icoSVG(icon,24);
+    if(action)$(id).onclick=action;
+  }
+  $('perfilEditar').onclick=()=>CONFIG_GO('foto');
+  window.addEventListener('viewerchange',()=>{if(PERFIL_VIEW()==='config')drawGroups()});
+  if(!PV_MODE&&!GG.on)status.textContent='Activa el guardado compartido para cambiar tu foto.';
+  paintUpload();
+})();

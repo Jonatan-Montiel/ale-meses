@@ -79,6 +79,11 @@ const GG=(()=>{
     if(blob.type==='text/plain')attachmentTexts.set(url,blob);
     return url;
   }
+  async function photoLocal(id){
+    if(PC.has(id))return PC.get(id);
+    const bytes=await fotosSinRed.get(id);
+    if(bytes)try{return cachePhoto(id,new Blob([await decBuf(bytes)],{type:'image/jpeg'}))}catch(e){}
+  }
   async function newPhoto(blob,chunkSize=blob.size||1,onEncrypted){
     if(PV_MODE)throw new Error('En vista previa no se guardan fotos');
     const files={};
@@ -121,6 +126,6 @@ const GG=(()=>{
   }
   const removePhoto=id=>PV_MODE?Promise.resolve():fetch(`https://api.github.com/gists/${id}`,{method:'DELETE',headers:H()});
   const files=async()=>Object.keys((await gist()).files||{});
-  return window.__GG={on,files,pull,push,update,pending,retry,ok,merge,contains,shrink,newPhoto,removePhoto,photo,media,
+  return window.__GG={on,files,pull,push,update,pending,retry,ok,merge,contains,shrink,newPhoto,removePhoto,photo,photoLocal,media,
     cachedPhoto:id=>PC.get(id),attachmentText:url=>attachmentTexts.get(url)};
 })();

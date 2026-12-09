@@ -29,6 +29,10 @@ const sinEmoji=t=>t.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu,'').trim
 const ICO={mas:'<path d="M5 12h.01M12 12h.01M19 12h.01"/>',inicio:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/>',nosotros:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/>',cartas:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6 8.5 7 8.5-7"/>',juegos:'<rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M7.5 10.5v4M5.5 12.5h4"/><path d="M15.5 12h.01M18 14h.01"/>',planes:'<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/>',avisos:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',editar:'<path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/>',buscar:'<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>',ajustes:'<path d="m10 3-.6 2.6-1.6.9-2.5-.8-2 3.5 1.9 1.8v2l-1.9 1.8 2 3.5 2.5-.8 1.6.9.6 2.6h4l.6-2.6 1.6-.9 2.5.8 2-3.5-1.9-1.8v-2l1.9-1.8-2-3.5-2.5.8-1.6-.9L14 3Z"/><circle cx="12" cy="12" r="3"/>',vamos:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>'};
 
 Object.assign(ICO,{
+  menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
+  cuadricula:'<path d="M4 4h16v16H4zM4 9h16M4 15h16M9 4v16M15 4v16"/>',
+  atras:'<path d="m11 5-7 7 7 7M4 12h16"/>',
+  candado:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
   check:'<path d="m5 12 4 4L19 6"/>',
   x:'<path d="m6 6 12 12M18 6 6 18"/>',
   trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7"/>',

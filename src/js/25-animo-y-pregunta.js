@@ -123,7 +123,8 @@
      sel.onchange=()=>{const quiere=sel.value;if(quiere!=='huella')nota.textContent='Confirma con tu huella para cambiarlo…';
        cm.set(quiere,ok=>{pinta();if(!ok&&quiere!=='huella')nota.textContent='No se cambió: hay que confirmar con tu huella'})}}}
   document.body.append(sh);
-  function abrir(){
+  function abrir(modo){
+    sh.dataset.ajuste=typeof modo==='string'?modo:'todos';
     sh.classList.add('open');
     const box=sh.querySelector('.th-box');
     box.scrollTop=0;
@@ -134,12 +135,12 @@
     sh.classList.remove('open');
     if(history.state?.hojaTema)history.back();
   }
-  window.AJUSTES_OPEN=()=>{
+  window.AJUSTES_OPEN=modo=>{
     if(sh.classList.contains('open'))return;
-    if(!history.state?.hojaTema)history.pushState({...history.state,hojaTema:true},'');
-    abrir();
+    if(!history.state?.hojaTema)history.pushState({...history.state,hojaTema:typeof modo==='string'?modo:true},'');
+    abrir(modo);
   };
-  window.addEventListener('popstate',e=>{if(e.state?.hojaTema)abrir();else sh.classList.remove('open')});
+  window.addEventListener('popstate',e=>{if(e.state?.hojaTema)abrir(e.state.hojaTema);else sh.classList.remove('open')});
   document.addEventListener('keydown',e=>{
     if(e.key==='Escape'&&sh.classList.contains('open')&&!e.defaultPrevented){e.preventDefault();salir()}
   });

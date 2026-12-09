@@ -31,30 +31,28 @@
       out.push({id:'sanvalentin',t:FILL(C.cartaSanValentin),a:now.getTime()});
     return out;
   }
-  window.IDX_OPEN=()=>{
+  function openIndex(record=true){
     const locked=()=>document.body.classList.contains('locked');
     if(locked())return;
     const ov=h('div',{class:'idx-ov'}), panel=h('div',{class:'idx-p',role:'dialog','aria-label':'Todas las secciones'});
     const input=h('input',{type:'search',placeholder:'Buscar secciones, mensajes o cartas…','aria-label':'Buscar secciones, mensajes o cartas'});
     const list=h('div',{class:'idx-l'});
     const lockObserver=new MutationObserver(()=>{if(locked())close()});
-    function close(){
+    function hide(){
       lockObserver.disconnect();
       ov.remove();
     }
+    function close(){hide();NAV_HISTORY.close('buscador',locked())}
+    NAV_HISTORY.overlay('buscador',()=>openIndex(false),hide);
     const visible=s=>{
       if(!s||s.hidden||s.classList.contains('fuera')||s.classList.contains('oculta'))return false;
       const flag=C.ocultas?.[s.id];
       return flag!=='dos'&&(flag!=='ella'||VIEWER()!=='ella');
     };
     function select(item){
-      close();
-      if(locked())return;
-      setTimeout(()=>{
-        if(locked())return;
-        if(item.label)document.getElementById(item.id)?.querySelector(':scope>.dp-chips button[data-p=a]')?.click();
-        GOTO(item.id);
-      },30);
+      hide();
+      NAV_HISTORY.close('buscador',true);
+      if(!locked())GOTO(item.id);
     }
     function group(name,rows,q){
       if(!rows.length)return;
@@ -99,7 +97,9 @@
     panel.append(input,list);ov.append(panel);document.body.append(ov);
     lockObserver.observe(document.body,{attributes:true,attributeFilter:['class']});
     draw();
-  };
+    if(record)NAV_HISTORY.open('buscador');
+  }
+  window.IDX_OPEN=()=>openIndex();
 })();
 /* ====== Novedades después de la bienvenida ====== */
 (function(){
@@ -135,20 +135,17 @@
     ]}
   ];
   const NOVEDADES_V=Math.max(...NOVEDADES.map(({v})=>v));
-  if(estadoNovedades==='omitir')return;
   const marcar=()=>LS.set('novedades-v',String(NOVEDADES_V));
-  if(estadoNovedades==='primera'){marcar();return}
-  if(Number(LS.get('novedades-v'))>=NOVEDADES_V)return;
   const nombre=jon?C.yo:C.ella;
   const abiertos=overlaysCandado+', dialog[open], [role="dialog"].open, #hoyOv.open, .th-sheet.open, .pr-sheet.open, .pend-ov.open, .idx-ov, .an-ov, .al-ov, .al-big, .celebrate.open';
   let reintentos=0;
-  function mostrar(){
-    const visto=Number(LS.get('novedades-v'))||0;
+  function mostrar(manual=false){
+    const visto=manual?0:Number(LS.get('novedades-v'))||0;
     const novedades=NOVEDADES.filter(({v})=>v>visto).sort((a,b)=>b.v-a.v)
       .flatMap(({items})=>items).filter(Boolean).slice(0,6);
     if(!novedades.length)return;
     if(document.hidden||document.body.classList.contains('locked')||document.querySelector(abiertos)){
-      if(reintentos++<10)setTimeout(mostrar,3000);
+      if(!manual&&reintentos++<10)setTimeout(mostrar,3000);
       return;
     }
     const previo=document.activeElement;
@@ -178,9 +175,12 @@
     candado.observe(document.body,{attributes:true,attributeFilter:['class']});
     if(!history.state?.hojaNovedades)history.pushState({...history.state,hojaNovedades:true},'');
     window.addEventListener('popstate',atras);
-    marcar();
+    if(!PV_MODE)marcar();
   }
-  Promise.all([arranqueListo,bienvenidaLista]).then(mostrar);
+  window.NOVEDADES_OPEN=()=>mostrar(true);
+  if(estadoNovedades==='omitir')return;
+  if(estadoNovedades==='primera'){marcar();return}
+  if(Number(LS.get('novedades-v'))<NOVEDADES_V)Promise.all([arranqueListo,bienvenidaLista]).then(()=>mostrar());
 })();
 
 } /* fin de boot() */

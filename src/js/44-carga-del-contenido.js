@@ -54,7 +54,7 @@ const getKey=()=>KEYP||(KEYP=crypto.subtle.importKey('raw',b64uDec(KEY_B64),{nam
 async function decBuf(buf){const u=new Uint8Array(buf);return crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},await getKey(),u.slice(12))}
 async function encBuf(bytes){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await getKey(),bytes));const o=new Uint8Array(12+ct.length);o.set(iv);o.set(ct,12);return o}
 const contenidoCache='nl-contenido-cifrado-v1', contenidoPath='data.bin';
-const cachePrivada=k=>['parajon-cache','notas-cache','voz-cache','juntos-cache','promesas-cache','pense-cache','profunda-cache','cuentas-cache','ale-aperturas','ale-arranque-ms'].includes(k)||/^chat-cache-\d{4}-\d{2}$/.test(k);
+const cachePrivada=k=>['parajon-cache','notas-cache','voz-cache','juntos-cache','promesas-cache','pense-cache','profunda-cache','cuentas-cache','ale-aperturas','ale-arranque-ms','perfil-foto-pend','perfil-foto-cache'].includes(k)||/^chat-cache-\d{4}-\d{2}$/.test(k);
 const cachesMigradas=new Map();
 let cacheCerrada=false, escrituraContenido;
 const cacheVigente=()=>!PV_MODE&&!cacheCerrada&&LS.get('app-key')===KEY_B64;
@@ -75,7 +75,7 @@ function leerCacheLocal(k){
 function guardarCacheCifrada(k,datos){
   if(!cacheVigente())return;
   cachesMigradas.set(k,datos);
-  encBuf(new TextEncoder().encode(JSON.stringify(datos))).then(bytes=>{
+  return encBuf(new TextEncoder().encode(JSON.stringify(datos))).then(bytes=>{
     if(cacheVigente()&&cachesMigradas.get(k)===datos)LS.set(k,'nl1:'+b64(bytes));
   }).catch(()=>{});
 }
@@ -103,6 +103,8 @@ const PHOTO_CACHE=lruBlobs();
 const fotosSinRed=(()=>{
   const nombre='nl-fotos-cifradas-v2', limite=30, maxBytes=3*1024*1024;
   let opening, cerrada=false, recientes, indiceListo;
+  let perfiles=new Set();
+  const conservarId=id=>recientes?.has(id)||perfiles.has(id);
   const primerIndice=new Promise(resolve=>{indiceListo=resolve});
   function borrarBase(id){
     return new Promise((resolve,reject)=>{
@@ -158,6 +160,18 @@ const fotosSinRed=(()=>{
       });
     }catch(e){}
   }
+  function recortarFotos(){
+    void operar('readwrite',(store,prefijo)=>{
+      const request=store.openKeyCursor();
+      request.onsuccess=()=>{
+        const cursor=request.result;
+        if(!cursor)return;
+        const key=cursor.primaryKey;
+        if(key.startsWith(prefijo)&&!conservarId(key.slice(prefijo.length)))store.delete(key);
+        cursor.continue();
+      };
+    });
+  }
   return {
     rotar,
     limpiarAnterior(){void borrarBase('nl-fotos-v1').catch(()=>{})},
@@ -170,16 +184,13 @@ const fotosSinRed=(()=>{
       recientes=new Set([...new Set(ids)].slice(0,limite));
       indiceListo();
       void recortarCacheAnterior();
-      void operar('readwrite',(store,prefijo)=>{
-        const request=store.openKeyCursor();
-        request.onsuccess=()=>{
-          const cursor=request.result;
-          if(!cursor)return;
-          const key=cursor.primaryKey;
-          if(key.startsWith(prefijo)&&!recientes.has(key.slice(prefijo.length)))store.delete(key);
-          cursor.continue();
-        };
-      });
+      recortarFotos();
+    },
+    conservarPerfil(ids){
+      if(PV_MODE)return;
+      if(ids.length===perfiles.size&&ids.every(id=>perfiles.has(id)))return;
+      perfiles=new Set(ids);
+      if(recientes)recortarFotos();
     },
     async leerAnterior(path){
       if(cerrada||(!PV_MODE&&(cambioLlave||(recientes&&!recientes.has('r:'+path)))))return;
@@ -188,9 +199,9 @@ const fotosSinRed=(()=>{
     async save(id,bytes){
       if(PV_MODE||bytes.byteLength>maxBytes)return;
       await primerIndice;
-      if(!recientes.has(id))return;
+      if(!conservarId(id))return;
       return operar('readwrite',(store,prefijo)=>{
-        if(recientes.has(id))return store.put({id:prefijo+id,bytes});
+        if(conservarId(id))return store.put({id:prefijo+id,bytes});
       });
     },
     async borrar(){
@@ -454,11 +465,13 @@ function showMaintenanceReminders(){
   reminders.forEach(([key,value])=>LS.set(key,value));
 }
 function backupAttachments(name,data,ids){
-  const add=id=>{if(typeof id==='string'&&/^[0-9a-f]{20,}$/.test(id))ids.add(id)};
+  const add=id=>{if(typeof id==='string'&&/^[0-9a-f]{20,}$/i.test(id))ids.add(id)};
   if(name==='data.bin'){
     for(const item of Array.isArray(data?.programados)?data.programados:[])add(item?.voz?.g);
     return;
   }
+  if(name==='perfil.bin'||name==='perfil-yo.bin')add(data?.yo?.f);
+  if(name==='perfil.bin'||name==='perfil-ella.bin')add(data?.ella?.f);
   JSON.stringify(data,(k,v)=>{if(k==='ph'||k==='g')add(v);return v});
   if(name==='fotos.bin'&&Array.isArray(data?.fotos))
     for(const foto of data.fotos)if(foto&&!foto.x)add(foto.id);

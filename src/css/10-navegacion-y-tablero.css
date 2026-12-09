@@ -8,7 +8,7 @@
   main{--cabecera-contenido:var(--cabecera-fin)}
   body:has(.top-actions:not([hidden])) main{padding-top:var(--cabecera-contenido)}
   main>section{scroll-margin-top:calc(var(--cabecera-contenido) + 56px)}
-  main>:is(#perfil,#misavisos){scroll-margin-top:var(--cabecera-contenido)}
+  main>:is(#perfil,#configuracion){scroll-margin-top:var(--cabecera-contenido)}
   .top-actions{
     position:fixed;inset:0 0 auto;z-index:44;padding-top:var(--cabecera-top);background:var(--fondo);
     display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
@@ -47,31 +47,74 @@
     border:1px solid var(--borde);font-weight:800
   }
   .tab-avatar{width:25px;height:25px;border-color:currentColor;font-size:13px}
-  #perfil{padding-top:20px}
-  .perfil-cabecera{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:8px 16px}
-  .perfil-avatar{grid-row:1 / span 2;width:clamp(54px,18vw,84px);aspect-ratio:1;font-size:1.5rem}
-  .perfil-cabecera h2{text-align:left;margin:0;overflow-wrap:anywhere}
-  .perfil-numeros{display:flex;flex-wrap:wrap;gap:8px 14px}
+  body.perfil-on .top-actions,body.config-on nav.tabbar{display:none}
+  body.perfil-on main{--cabecera-contenido:var(--cabecera-top)}
+  #perfil,#configuracion{padding-top:0}
+  .perfil-barra,.config-barra{
+    position:sticky;top:var(--cabecera-contenido);z-index:4;min-height:52px;display:grid;
+    grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;background:var(--fondo)
+  }
+  .perfil-barra>div,.config-barra h2{grid-column:2;text-align:center;font-size:1.1rem;font-weight:800;margin:0;overflow-wrap:anywhere}
+  .perfil-barra button{grid-column:3}
+  .config-barra button{grid-column:1;grid-row:1}
+  .config-barra h2{grid-row:1}
+  :is(.perfil-barra,.config-barra,.perfil-foto,.perfil-pestanas) button{
+    display:grid;place-items:center;min-width:44px;min-height:44px;background:none;border:0;color:var(--texto);cursor:pointer
+  }
+  .perfil-cabecera{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:16px;margin-top:12px}
+  .perfil-foto{position:relative}
+  .perfil-avatar{width:clamp(68px,22vw,98px);aspect-ratio:1;font-size:1.5rem}
+  :is(.perfil-avatar,.tab-avatar){overflow:hidden}
+  :is(.perfil-avatar,.tab-avatar) img{width:100%;height:100%;object-fit:cover}
+  .perfil-foto button{
+    position:absolute;right:-8px;bottom:-8px;border-radius:var(--radio-chip);background:var(--superficie-2);
+    border:2px solid var(--fondo);width:44px;height:44px
+  }
+  .perfil-cabecera h2{text-align:left;margin:0 0 8px;overflow-wrap:anywhere}
+  .perfil-numeros{display:flex;flex-wrap:wrap;gap:6px 12px}
   .perfil-numeros div{display:flex;flex-direction:column-reverse;gap:1px}
   .perfil-numeros dt{font-size:.75rem;color:var(--texto-suave)}
   .perfil-numeros dd{font-weight:800;font-variant-numeric:tabular-nums}
-  .perfil-acciones{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:20px 0 12px}
-  .perfil-acciones .btn{margin:0;padding:8px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
-  .perfil-filas button,.nav-menu-list button{
-    display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:8px 12px;text-align:left;
-    border:0;border-bottom:1px solid var(--borde);background:transparent;color:var(--texto);font:700 .9rem var(--f-body);cursor:pointer
-  }
-  .perfil-filas button[hidden],.perfil-fotos[hidden]{display:none}
-  .perfil-filas .pr-b.live::after{position:static;margin-left:auto}
-  .perfil-fotos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin-top:16px}
+  .perfil-acciones{margin:20px 0 12px}
+  .perfil-acciones .btn{margin:0;width:100%;padding:8px;min-height:44px}
+  .perfil-pestanas{display:grid;grid-template-columns:1fr 1fr;margin-inline:-20px;border-bottom:1px solid var(--borde)}
+  .perfil-pestanas button{border-bottom:2px solid transparent;color:var(--texto-suave)}
+  .perfil-pestanas button[aria-pressed="true"]{border-bottom-color:var(--texto);color:var(--texto)}
+  .perfil-fotos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;margin-inline:-20px}
   .perfil-fotos button{
     position:relative;aspect-ratio:1;min-width:44px;min-height:44px;padding:0;border:0;
     overflow:hidden;background:var(--superficie);cursor:pointer
   }
   .perfil-fotos img{display:block;width:100%;height:100%;object-fit:cover}
   .perfil-fotos button:focus-visible{outline-offset:-3px}
-  #misavisos{text-align:center}
-  #avisosPendientes{margin:0 0 16px;min-height:44px}
+  :is(.config-detalle,.perfil-fotos,.perfil-foto button)[hidden]{display:none}
+  .configuracion{min-height:calc(100dvh - var(--cabecera-contenido))}
+  #configBuscar{
+    width:100%;min-height:44px;padding:8px 12px;margin:10px 0 4px;background:var(--superficie-2);
+    color:var(--texto);border:1px solid var(--borde);border-radius:var(--radio-tarjeta);font:inherit
+  }
+  .perfil-otro{display:flex;align-items:center;gap:8px;padding:14px 0 4px}
+  .perfil-otro h3{font-size:.9rem;color:var(--texto-suave)}
+  .ed-panel.ed-nombre .ed-destino [data-ed-path]:not([data-ed-path="yo"]){display:none}
+  .config-grupo{padding:16px 0 4px;border-bottom:1px solid var(--borde)}
+  .config-grupo h3{margin:0 0 4px;color:var(--texto-suave);font-size:.85rem;text-align:left}
+  :is(.config-grupo,.config-lista,.nav-menu-list) button{
+    display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:8px 0;text-align:left;
+    border:0;background:transparent;color:var(--texto);font:700 .9rem var(--f-body);cursor:pointer
+  }
+  .config-icon{display:grid;place-items:center;flex:none;width:24px}
+  .config-chevron{margin-left:auto;color:var(--texto-suave)}
+  .config-detalle{padding-top:16px}
+  #configFoto{text-align:center}
+  #configFoto [hidden]{display:none}
+  #configAvatar{margin:0 auto 12px}
+  #perfilEstado{min-height:1.4em;margin:12px 0;color:var(--texto-suave)}
+  .th-sheet[data-ajuste="apariencia"] .th-entrar,
+  .th-sheet[data-ajuste="candado"] :is(.th-lite:not(.th-entrar),#verBox,.th-out){display:none}
+  .ed-panel.open{width:min(520px,100%)}
+  .ed-panel.ed-enfocado .ed-body>:not(.ed-contenido):not(.ed-destino),
+  .ed-panel.ed-enfocado:not(.ed-vacias) .ed-contenido>:not(.ed-destino),
+  .ed-panel.ed-vacias .ed-contenido>:not(.ed-vacia,.ed-destino){display:none}
   .nav-menu{
     position:fixed;inset:calc(var(--cabecera-fin) + 8px) auto auto max(12px,calc((100% - 496px)/2));
     width:min(300px,calc(100vw - 24px));max-height:calc(100dvh - var(--cabecera-fin) - 24px);

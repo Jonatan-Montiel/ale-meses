@@ -135,12 +135,15 @@ let ultimaPresenciaAle=()=>0, comparteVistoAle=()=>false, presenciaEnLinea=()=>f
 /* ====== Saber si el otro está usando la app (en línea, visto, ruta, resumen, días sin entrar) ====== */
 (function(){
   const sec=document.getElementById('presencia'); if(!sec)return;
-  // vive en su propia hoja (botón 👀 arriba), no en Inicio
+  // La hoja se abre desde Actividad en Configuración o desde un pendiente.
   const sheet=document.createElement('div'); sheet.className='pr-sheet'; const sbox=document.createElement('div'); sbox.className='pr-sbox'; sbox.setAttribute('role','dialog'); sbox.setAttribute('aria-label','Cómo vamos');
   const x=document.createElement('button'); x.className='pend-x pr-x'; x.setAttribute('aria-label','Cerrar'); x.textContent='×'; sbox.append(x,sec); sheet.append(sbox); document.body.append(sheet);
   const isOpen=()=>sheet.classList.contains('open');
-  window.PR_OPEN=()=>{render();sheet.classList.add('open');poll()};
-  const prClose=()=>sheet.classList.remove('open'); x.onclick=prClose; sheet.addEventListener('click',e=>{if(e.target===sheet)prClose()});
+  const show=()=>{render();sheet.classList.add('open');poll()};
+  const hide=()=>sheet.classList.remove('open');
+  NAV_HISTORY.overlay('como-vamos',show,hide);
+  window.PR_OPEN=()=>{show();NAV_HISTORY.open('como-vamos')};
+  const prClose=()=>{hide();NAV_HISTORY.close('como-vamos')}; x.onclick=prClose; sheet.addEventListener('click',e=>{if(e.target===sheet)prClose()});
   const me=VIEWER(), oth=me==='yo'?'ella':'yo', nm=w=>w==='yo'?C.yo:C.ella, $=id=>document.getElementById(id);
   const AC=(C.actividad&&typeof C.actividad==='object')?C.actividad:{};
   // F(f,w): ¿w puede ver eso del otro?  Por defecto Jon sí y Ale no

@@ -90,7 +90,7 @@
 /* ====== Pendientes en la pantalla del mensaje + campana ====== */
 (function(){
   const P=document.getElementById('hoyPend');
-  const bell=document.getElementById('navAvisos'), pendientes=document.getElementById('avisosPendientes');
+  const bell=document.getElementById('navAvisos');
   bell.insertAdjacentHTML('afterbegin',icoSVG('avisos',24));
   const globe=bell.querySelector('b');
   function paintBellLabel(){
@@ -117,7 +117,7 @@
   }
   const ps=document.createElement('div'); ps.className='pend-ov'; document.body.append(ps);
   let dis=new Set(); try{dis=new Set(JSON.parse(localStorage.getItem('pend-quitados')||'[]'))}catch(e){}
-  const dk=v=>v.k+'|'+v.t, VIS=()=>PEND.all().filter(v=>{if(dis.has(dk(v)))return false;try{const id=window.SEC_OF&&SEC_OF(v),e=id&&document.getElementById(id);if(e&&(e.hidden||e.classList.contains('oculta')||e.classList.contains('fuera')))return false}catch(x){}return true}); window.PEND_VIS=VIS;
+  const dk=v=>v.k+'|'+v.t, VIS=()=>PEND.all().filter(v=>{if(dis.has(dk(v)))return false;try{const id=window.SEC_OF&&SEC_OF(v),e=id&&document.getElementById(id);if(e&&((e.hidden&&id!=='misavisos')||e.classList.contains('oculta')||e.classList.contains('fuera')))return false}catch(x){}return true}); window.PEND_VIS=VIS;
   const quitar=v=>{if(v.del)v.del();else{dis.add(dk(v));if(!PV_MODE)try{localStorage.setItem('pend-quitados',JSON.stringify([...dis].slice(-200)))}catch(e){}}schedule();try{window.TABNAV&&TABNAV.refresh()}catch(e){}};
   function swipe(b,onOut){
     let x0=null,y0=0,dx=0,drag=false;
@@ -139,26 +139,46 @@
     if(!L.some(v=>v.act)){const a=l.querySelector('.pend-all');if(a)a.remove()}
     if(!L.length)l.innerHTML='<div class="pend-empty" style="animation:fadeIn .3s">Sin avisos nuevos</div>';
   }
-  function openList(){
+  function drawPause(){
+    const host=document.getElementById('configPausa');
+    host.replaceChildren();
+    if(PV_MODE||VIEWER()!=='yo')return;
+    const until=MUTE_E.get();
+    const title=h('div',{class:'mute-t'},'Avisos a '+C.ella);
+    const block=h('div',{class:'mute-e'},title);
+    if(until){
+      const date=new Date(until), today=new Date();
+      title.textContent+=' en pausa'+(until>Date.now()+3e10?' hasta que los actives':
+        (date.toDateString()===today.toDateString()?' a las ':' mañana a las ')+
+        date.toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit'}));
+      block.append(h('button',{type:'button',class:'on',onclick:()=>MUTE_E.set(0)},'Volver a activar'));
+    }else{
+      title.textContent+=' activos. Pausar…';
+      const tomorrow=()=>{const date=new Date();date.setHours(8,0,0,0);date.setDate(date.getDate()+1);return +date};
+      for(const [label,value] of [['1 hora',()=>Date.now()+36e5],['3 horas',()=>Date.now()+108e5],
+        ['Hasta mañana',tomorrow],['Hasta que los active',()=>9e15]]){
+        block.append(h('button',{type:'button',onclick:()=>MUTE_E.set(value())},label));
+      }
+    }
+    block.append(h('button',{type:'button',class:'on',onclick:avisosUnoPorUno},'Avisos de '+C.ella+' uno por uno'));
+    host.append(block);
+  }
+  drawPause();
+  window.addEventListener('viewerchange',drawPause);
+  window.addEventListener('muteElla',drawPause);
+  const hideList=()=>ps.classList.remove('open');
+  const closeList=()=>{hideList();NAV_HISTORY.close('pendientes')};
+  function openList(record=true){
     const L=VIS();
     ps.innerHTML=`<div class="pend-box" role="dialog" aria-label="Pendientes"><div class="pend-h"><div><h3>Pendientes</h3><p>${L.length?(L.length===1?'tienes 1 cosa esperándote':'tienes '+L.length+' cosas esperándote'):'todo al día'}</p></div><button class="pend-x" aria-label="Cerrar">×</button></div><div class="pend-l"></div></div>`;
     const l=ps.querySelector('.pend-l');
-    if(VIEWER()==='yo'){const mb=document.createElement('div');mb.className='mute-e';ps.querySelector('.pend-box').append(mb);
-      const draw=()=>{const u=MUTE_E.get();mb.innerHTML='';const t=document.createElement('div');t.className='mute-t';
-        if(u){const d=new Date(u),hoy=new Date();t.textContent='Avisos a '+C.ella+' en pausa'+(u>Date.now()+3e10?' hasta que los actives':' hasta '+(d.toDateString()===hoy.toDateString()?'las ':'mañana a las ')+d.toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit'}));
-          const b=document.createElement('button');b.type='button';b.className='on';b.textContent='Volver a activar';b.onclick=()=>{MUTE_E.set(0);draw()};mb.append(t,b)}
-        else{t.textContent='Avisos a '+C.ella+': activos. Pausar…';mb.append(t);
-          const tom=()=>{const d=new Date();d.setDate(d.getDate()+1);d.setHours(8,0,0,0);return d.getTime()};
-          [['1 hora',()=>Date.now()+36e5],['3 horas',()=>Date.now()+108e5],['Hasta mañana',tom],['Hasta que los active',()=>9e15]].forEach(([n,f])=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.onclick=()=>{MUTE_E.set(f());draw()};mb.append(b)})}
-        if(!PV_MODE){const u1=document.createElement('button');u1.type='button';u1.className='on';u1.textContent='Avisos de '+C.ella+' uno por uno';u1.onclick=()=>{ps.classList.remove('open');setTimeout(avisosUnoPorUno,250)};mb.append(u1)}};
-      draw()}
     if(!L.length)l.innerHTML='<div class="pend-empty">Sin avisos nuevos</div>';
     else{const tip=document.createElement('div');tip.className='pend-tip';tip.textContent='desliza a un lado para quitar ↔';l.append(tip)}
     /* los avisos iguales (mismo tipo y mismo texto) van juntos en un grupo que se abre para ver cada uno con su hora */
     const limpio=v=>String(v.t||'').replace(/^(?:\p{Extended_Pictographic}\uFE0F?\s*)+/u,'').trimStart();
     const cuando=a=>{if(!a)return '';const d=new Date(a),o={timeZone:'America/Mexico_City'},dia=x=>x.toLocaleDateString('es-MX',o),h=d.toLocaleTimeString('es-MX',Object.assign({hour:'numeric',minute:'2-digit'},o));
       const hoy=new Date(),ay=new Date(Date.now()-864e5);return dia(d)===dia(hoy)?'Hoy, '+h:dia(d)===dia(ay)?'Ayer, '+h:d.toLocaleDateString('es-MX',Object.assign({weekday:'long',day:'numeric',month:'short'},o))+', '+h};
-    const abrir=v=>{ps.classList.remove('open');setTimeout(()=>v.go&&v.go(),250)};
+    const abrir=v=>{hideList();NAV_HISTORY.close('pendientes',true);v.go?.()};
     const item=(v,txt,cls)=>{const b=document.createElement('button');b.className='pend-i'+(cls?' '+cls:'');
       b.innerHTML=`<span class="pend-t">${esc(txt)}</span><span class="pend-go">Ver →</span>`;
       if(v.act)b.dataset.act='1';
@@ -177,23 +197,22 @@
       swipe(b,()=>{vs.forEach(quitar);wrap.remove()});
       wrap.append(b,sub);l.append(wrap)});
     if(L.some(v=>v.act)&&window.ACT_SEEN_ALL){const a=document.createElement('button');a.className='pend-all';a.textContent='Marcar lo nuevo como visto';a.onclick=()=>{l.querySelectorAll('.pend-i').forEach(x=>{if(x.dataset.act){x.style.transition='opacity .2s';x.style.opacity='0';setTimeout(()=>x.remove(),200)}});setTimeout(()=>l.querySelectorAll('.pend-g').forEach(g=>{if(!g.querySelector('.pend-si'))g.remove()}),210);ACT_SEEN_ALL();setTimeout(head,220)};l.append(a)}
-    ps.querySelector('.pend-x').onclick=()=>ps.classList.remove('open');
+    ps.querySelector('.pend-x').onclick=closeList;
     ps.classList.add('open');
+    if(record)NAV_HISTORY.open('pendientes');
   }
-  ps.addEventListener('click',e=>{if(e.target===ps)ps.classList.remove('open')});
-  pendientes.onclick=openList;
-  bell.onclick=()=>{
-    const avisos=document.getElementById('misavisos');
-    if(avisos.hidden||avisos.matches('.oculta,.fuera'))openList();
-    else GOTO('misavisos');
-  };
+  ps.addEventListener('click',e=>{if(e.target===ps)closeList()});
+  NAV_HISTORY.overlay('pendientes',()=>openList(false),hideList);
+  bell.onclick=()=>openList();
+  new MutationObserver(()=>{if(document.body.classList.contains('locked')&&ps.classList.contains('open')){
+    hideList();NAV_HISTORY.close('pendientes',true);
+  }}).observe(document.body,{attributes:true,attributeFilter:['class']});
   let queued=false, badgeCount, hoyKey;
   function update(){
     if(document.hidden)return;
     const visible=VIS(), n=visible.length;
     if(n!==badgeCount){
       badgeCount=n;globe.textContent=n||'';bell.classList.toggle('has',n>0);
-      pendientes.textContent=n?'Pendientes ('+n+')':'Pendientes';
       paintBellLabel();
     }
     if(!P)return;
@@ -271,7 +290,7 @@ function avisosUnoPorUno(){
   }
   historial.addEventListener('toggle',pintarHistorial);
   const cerrar=h('button',{type:'button',class:'btn small'},'Listo');
-  const hoja=h('dialog',{class:'th-box uxa',role:'dialog','aria-modal':'true','aria-labelledby':'uxa-t'},
+  const hoja=h('dialog',{id:'avisos-uno-por-uno',class:'th-box uxa',role:'dialog','aria-modal':'true','aria-labelledby':'uxa-t'},
     h('h3',{id:'uxa-t'},'Avisos de '+C.ella),silencio,nota,rapidos,historial,lista,cerrar);
   function pintarHorario(){
     const quiet=ELLA_PREF.quiet();
@@ -307,5 +326,8 @@ function avisosUnoPorUno(){
   };
   cerrar.onclick=quitar;
   hoja.addEventListener('cancel',e=>{e.preventDefault();quitar()});
-  pintarHorario();pintar();document.body.append(hoja);hoja.showModal();
+  pintarHorario();pintar();document.body.append(hoja);
+  NAV_HISTORY.watchDialog(hoja);
+  hoja.addEventListener('close',()=>{if(hoja.isConnected)quitar()},{once:true});
+  hoja.showModal();
 }
