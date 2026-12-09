@@ -208,7 +208,7 @@
   function removeDialog(chat){
     if(!canUse())return;
     showDialog('¿Eliminar este chat importado?',h('p',null,chat.title),
-      h('button',{type:'button',class:'btn small',onclick:async e=>{
+      h('button',{type:'button',class:'btn small peligro',onclick:async e=>{
         if(!canUse())return;
         e.currentTarget.disabled=true;
         try{
