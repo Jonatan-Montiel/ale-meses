@@ -14,6 +14,11 @@ export async function makeData(html, destination) {
     cumple: '2027-05-02',
     cumpleYo: '2027-08-20',
     pantallaDia: { ella: true, yo: true },
+    // Fotos sintéticas (rectángulos de color) para el perfil y sus «Publicaciones».
+    fotos: ['#3a6ea5', '#a55a3a'].map(color => 'data:image/svg+xml;base64,' + Buffer.from(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="750"><rect width="600" height="750" fill="' + color + '"/></svg>').toString('base64')),
+    // Secciones DUO ocultas: no deben aparecer en «Para…» de Configuración.
+    ocultas: { ...(data.ocultas || {}), cartames: 'ella', capsula: 'dos' },
     // Sin modo noche: entre 11 pm y 5 am cambiaría el tema y la prueba dependería de la hora.
     modoNoche: { ...(data.modoNoche || {}), on: false },
     mensajesDia: ['Mensaje de humo en formato original'],

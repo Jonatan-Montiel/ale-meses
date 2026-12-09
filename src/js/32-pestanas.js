@@ -138,6 +138,8 @@ const pendingSince=new Map();
       if(!cell||cell.src!==it.src){
         const image=h('img',{src:it.src||null,alt:'',loading:'lazy',decoding:'async'});
         const button=h('button',{type:'button','aria-label':label,'data-foto-perfil':it.id,onclick:()=>{
+          // Como Instagram: la foto abre la lista de «Publicaciones» desde esa foto.
+          if(window.PUBLICACIONES_OPEN)return PUBLICACIONES_OPEN(it.id);
           const index=GAL.items.findIndex(photo=>photo.id===it.id);
           if(index>=0)openLB(index,false,true);
         }},image);

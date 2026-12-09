@@ -1285,6 +1285,19 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
     }
     if (scenario.name === 'ale') {
       await page.waitForFunction(()=>document.getElementById('chatNuestro').textContent.includes('Último mensaje compartido de prueba'));
+      step = 'publicaciones del perfil como Instagram';
+      // El recuerdo del día saldría encima; la prueba de WhatsApp lo vuelve a pedir al final.
+      await page.evaluate(() => localStorage.setItem('recuerdo-dia',
+        new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(new Date())));
+      await page.evaluate(() => GOTO('perfil'));
+      const celdas = await page.waitForSelector('[data-foto-perfil]', { visible: true }).then(() => page.$$('[data-foto-perfil]'));
+      await celdas[celdas.length - 1].click();
+      await page.waitForSelector('#publicaciones[open] .pub-post img[src]', { visible: true });
+      assert.equal(await page.$eval('#pubTitulo', n => n.textContent), 'Publicaciones');
+      assert.ok(await page.$$eval('#publicaciones .pub-post', posts => posts.length) >= 2);
+      await page.evaluate(() => history.back());
+      await page.waitForSelector('#publicaciones[open]', { hidden: true });
+
       step = 'video en el chat desde la galería';
       await page.evaluate(() => GO_ANY('chat'));
       await page.$eval('#chatConversacion .ch-photo-in', input => {
@@ -1811,7 +1824,14 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await page.click('#perfilEditar');
       await page.waitForSelector('#configFoto', { visible: true });
       assert.equal(await page.$eval('#configCambiarFoto', button => button.hidden), true);
+      // Las secciones ocultas para Ale o para los dos no salen en «Para…».
       await openConfig(page);
+      const para = await page.$$eval('#configGrupos .config-grupo', groups => {
+        const g = groups.find(x => x.firstElementChild.textContent.startsWith('Para '));
+        return g ? [...g.querySelectorAll('button')].map(b => b.children[1].textContent) : [];
+      });
+      assert.ok(para.includes('Mensaje de hoy'));
+      assert.ok(!para.includes('Carta del mes') && !para.includes('Cápsula del tiempo'), para.join());
       await page.evaluate(() => {
         [...document.querySelectorAll('#configGrupos button')]
           .find(button => button.closest('.config-grupo').firstElementChild.textContent.startsWith('Para ')

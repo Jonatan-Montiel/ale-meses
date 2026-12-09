@@ -135,12 +135,37 @@ let corazonesGaleria=()=>[];
   const visible=w=>C.ocultas?.momentos!=='dos'&&(w!=='ella'||C.ocultas?.momentos!=='ella');
   const canWrite=()=>!PV_MODE&&GG.on&&visible(VIEWER());
   const notify=txt=>{if(visible(other()))avisar(txt,'fotocom')};
-  const S=SHARED('fotocom.bin','c','fotocom-cache',800,()=>{render();badges();pending()});
+  const S=SHARED('fotocom.bin','c','fotocom-cache',800,()=>{render();badges();pending();window.dispatchEvent(new Event('fotocom-cambio'))});
   corazonesGaleria=()=>S.all().filter(x=>!x.x&&x.k==='lk'&&x.on);
   const of=f=>S.all().filter(x=>!x.x&&x.f===f);
   const seen=()=>+LS.get('fc-visto')||0;
   const stamp=x=>Math.max(Date.now(),(+x?.u||0)+1);
   let lastF=null;
+  // Lo usa el visor de «Publicaciones» del perfil: mismos datos y mismas reglas que el visor de Momentos.
+  window.FOTOCOM={
+    of,visible,canWrite,name:nm,
+    like(f){
+      if(!canWrite())return;
+      const me=VIEWER(), id='lk:'+f+':'+me, old=S.all().find(x=>x.id===id), on=!(old&&!old.x&&old.on), u=stamp(old);
+      if(old){Object.assign(old,{on,x:0,u});S.save()}
+      else S.add({id,k:'lk',f,w:me,on,a:u,u});
+      if(on)notify('❤️ Le encantó una foto');
+      window.dispatchEvent(new Event('fotocom-cambio'));
+    },
+    comment(f,t){
+      t=String(t||'').trim();
+      if(!canWrite()||!t||t.length>140)return false;
+      const me=VIEWER(), items=of(f).filter(x=>x.k==='c');
+      const own=items.find(x=>x.id==='c:'+f+':'+me)||items.filter(x=>x.w===me).at(-1);
+      if(t===own?.t)return false;
+      const id=own?.id||'c:'+f+':'+me, old=S.all().find(x=>x.id===id), u=stamp(old);
+      if(old){Object.assign(old,{t,x:0,u});S.save()}
+      else S.add({id,k:'c',f,w:me,t,a:u,u});
+      notify('💬 Comentó una foto');
+      window.dispatchEvent(new Event('fotocom-cambio'));
+      return true;
+    }
+  };
   function render(){
     const f=curId();
     box.hidden=!f||!visible(VIEWER())||(!GG.on&&!of(f).length);

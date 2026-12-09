@@ -141,7 +141,9 @@
     const sec=$(id);
     return (sec?.querySelector(':scope>h2')||sec?.querySelector('h2,.daily-l'))?.textContent.trim()||id;
   };
-  const duoRows=()=>DUO.filter(([id])=>$(id)).map(([id])=>[duoTitle(id),()=>CONFIG_GO('duo:'+id),'cartas']);
+  // Solo secciones que los dos ven: «ella» la esconde a Ale (no la vería quien la recibe o escribe) y «dos» a ambos.
+  const duoVisible=id=>!['ella','dos'].includes(C.ocultas?.[id]);
+  const duoRows=()=>DUO.filter(([id])=>$(id)&&duoVisible(id)).map(([id])=>[duoTitle(id),()=>CONFIG_GO('duo:'+id),'cartas']);
   const configTitles={config:'Configuración y actividad',foto:'Foto y nombre',notificaciones:'Notificaciones'};
   const norm=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('es-MX');
   function row(label,action,icon){

@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-oAdtGyi36c254ifmw52pOJVgsbYUnKF0JTETWkyRhl0='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-ZVGT9LryMfCnjnsd54a+hf5I9Xubr/CYeVCLmwmU9ns='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1433,6 +1433,38 @@
   .estado-avisos{text-align:left}
   .estado-avisos h4{margin:14px 0 6px}
   .estado-avisos .estado-avisos-alto{padding-inline:6px;border-radius:6px;background:color-mix(in srgb,#d94855 16%,var(--superficie))}
+
+  /* Publicaciones del perfil, como Instagram */
+  .pub{position:fixed;inset:0;width:100%;max-width:100%;height:100%;max-height:100%;margin:0;padding:0;border:0;
+    background:var(--fondo);color:var(--texto)}
+  .pub[open]{display:flex;flex-direction:column}
+  .pub::backdrop{background:var(--fondo)}
+  .pub-head{display:flex;align-items:center;gap:14px;min-height:56px;padding:calc(env(safe-area-inset-top,0px) + 4px) 8px 4px;flex:none}
+  .pub-head h2{margin:0;font:700 1.25rem var(--f-body);text-align:left}
+  .pub-back{width:44px;height:44px;display:grid;place-items:center;padding:0;border:0;background:none;color:var(--texto);border-radius:50%}
+  .pub-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;width:min(560px,100%);margin:0 auto;
+    padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+  .pub-post{margin-bottom:18px}
+  .pub-autor{display:flex;align-items:center;gap:10px;padding:8px 14px}
+  .pub-autor strong{font-size:.95rem;font-weight:600}
+  .pub .pub-av{width:34px;height:34px;font-size:14px;border:0;background:var(--superficie-2)}
+  .pub-foto{background:var(--superficie-2);min-height:320px;display:grid;place-items:center}
+  .pub-foto img{display:block;width:100%;height:auto;max-height:85vh;object-fit:contain}
+  .pub-foto img:not([src]){visibility:hidden}
+  .pub-foto:has(img[src]){min-height:0;background:none}
+  .pub-info{padding:4px 14px 0}
+  .pub-acciones{display:flex;align-items:center;gap:2px;margin-left:-8px}
+  .pub-acciones button{width:44px;height:44px;padding:0;display:grid;place-items:center;border:0;background:none;color:var(--texto);border-radius:50%}
+  .pub-acciones button:disabled{opacity:1;cursor:default}
+  .pub-lk.on{color:#ff3040}
+  .pub-n{font-weight:600;margin:0 8px 0 -4px}
+  .pub-gusta,.pub-com{margin:2px 0;font-size:.95rem;overflow-wrap:anywhere}
+  .pub-fecha{margin:4px 0;font-size:.8rem;color:var(--texto-suave)}
+  .pub-form{display:flex;align-items:center;gap:6px;margin-top:2px}
+  .pub-in{flex:1;min-width:0;min-height:40px;padding:0;border:0;background:none;color:var(--texto);font:inherit;font-size:.95rem}
+  .pub-in::placeholder{color:var(--texto-suave)}
+  .pub-form button{border:0;background:none;color:#0095f6;font-weight:700;padding:8px 4px;min-height:40px}
+  .pub :focus-visible{outline:2px solid var(--texto);outline-offset:2px}
   /* ===== Orden: sub-pestañas, puntitos, índice, temporadas ===== */
   .fuera,.oculta{display:none!important}
   :root{
@@ -6503,12 +6535,37 @@ let corazonesGaleria=()=>[];
   const visible=w=>C.ocultas?.momentos!=='dos'&&(w!=='ella'||C.ocultas?.momentos!=='ella');
   const canWrite=()=>!PV_MODE&&GG.on&&visible(VIEWER());
   const notify=txt=>{if(visible(other()))avisar(txt,'fotocom')};
-  const S=SHARED('fotocom.bin','c','fotocom-cache',800,()=>{render();badges();pending()});
+  const S=SHARED('fotocom.bin','c','fotocom-cache',800,()=>{render();badges();pending();window.dispatchEvent(new Event('fotocom-cambio'))});
   corazonesGaleria=()=>S.all().filter(x=>!x.x&&x.k==='lk'&&x.on);
   const of=f=>S.all().filter(x=>!x.x&&x.f===f);
   const seen=()=>+LS.get('fc-visto')||0;
   const stamp=x=>Math.max(Date.now(),(+x?.u||0)+1);
   let lastF=null;
+  // Lo usa el visor de «Publicaciones» del perfil: mismos datos y mismas reglas que el visor de Momentos.
+  window.FOTOCOM={
+    of,visible,canWrite,name:nm,
+    like(f){
+      if(!canWrite())return;
+      const me=VIEWER(), id='lk:'+f+':'+me, old=S.all().find(x=>x.id===id), on=!(old&&!old.x&&old.on), u=stamp(old);
+      if(old){Object.assign(old,{on,x:0,u});S.save()}
+      else S.add({id,k:'lk',f,w:me,on,a:u,u});
+      if(on)notify('❤️ Le encantó una foto');
+      window.dispatchEvent(new Event('fotocom-cambio'));
+    },
+    comment(f,t){
+      t=String(t||'').trim();
+      if(!canWrite()||!t||t.length>140)return false;
+      const me=VIEWER(), items=of(f).filter(x=>x.k==='c');
+      const own=items.find(x=>x.id==='c:'+f+':'+me)||items.filter(x=>x.w===me).at(-1);
+      if(t===own?.t)return false;
+      const id=own?.id||'c:'+f+':'+me, old=S.all().find(x=>x.id===id), u=stamp(old);
+      if(old){Object.assign(old,{t,x:0,u});S.save()}
+      else S.add({id,k:'c',f,w:me,t,a:u,u});
+      notify('💬 Comentó una foto');
+      window.dispatchEvent(new Event('fotocom-cambio'));
+      return true;
+    }
+  };
   function render(){
     const f=curId();
     box.hidden=!f||!visible(VIEWER())||(!GG.on&&!of(f).length);
@@ -9053,6 +9110,8 @@ const pendingSince=new Map();
       if(!cell||cell.src!==it.src){
         const image=h('img',{src:it.src||null,alt:'',loading:'lazy',decoding:'async'});
         const button=h('button',{type:'button','aria-label':label,'data-foto-perfil':it.id,onclick:()=>{
+          // Como Instagram: la foto abre la lista de «Publicaciones» desde esa foto.
+          if(window.PUBLICACIONES_OPEN)return PUBLICACIONES_OPEN(it.id);
           const index=GAL.items.findIndex(photo=>photo.id===it.id);
           if(index>=0)openLB(index,false,true);
         }},image);
@@ -9429,6 +9488,115 @@ const pendingSince=new Map();
   navStarted=true;
 })();
 
+/* ====== Publicaciones: las fotos del perfil en lista, como Instagram ====== */
+(function(){
+  const sheet=h('dialog',{id:'publicaciones',class:'pub','aria-labelledby':'pubTitulo'});
+  const back=h('button',{type:'button',class:'pub-back','aria-label':'Volver al perfil',html:icoSVG('atras',26)});
+  const list=h('div',{class:'pub-list'});
+  sheet.append(h('header',{class:'pub-head'},back,h('h2',{id:'pubTitulo'},'Publicaciones')),list);
+  document.body.append(sheet);
+  NAV_HISTORY.watchDialog(sheet);
+  back.onclick=()=>sheet.close();
+  sheet.addEventListener('cancel',e=>{e.preventDefault();sheet.close()});
+  new MutationObserver(()=>{if(document.body.classList.contains('locked')&&sheet.open)sheet.close()})
+    .observe(document.body,{attributes:true,attributeFilter:['class']});
+
+  const posts=new Map();
+  // Carga cada foto al acercarse dentro de la lista (la lista es la que se desplaza).
+  const loaders=new WeakMap();
+  const near=new IntersectionObserver(entries=>{
+    for(const {target,isIntersecting} of entries){
+      if(!isIntersecting)continue;
+      near.unobserve(target);loaders.get(target)?.();
+    }
+  },{root:list,rootMargin:'600px 0px'});
+  const ago=t=>{
+    const m=Math.max(0,Math.round((Date.now()-t)/6e4));
+    if(m<1)return 'Ahora';
+    if(m<60)return 'Hace '+m+' min';
+    if(m<1440)return 'Hace '+Math.round(m/60)+' h';
+    const d=Math.floor(m/1440);
+    if(d<7)return d===1?'Hace 1 día':'Hace '+d+' días';
+    return new Date(t).toLocaleDateString('es-MX',{day:'numeric',month:'long',year:new Date(t).getFullYear()===new Date().getFullYear()?undefined:'numeric'});
+  };
+  const photos=()=>{
+    const momentos=document.getElementById('momentos');
+    const off=!momentos||momentos.hidden||momentos.classList.contains('oculta')||momentos.classList.contains('fuera');
+    return off?[]:GAL.items.filter(it=>!esVideoMomento(it));
+  };
+  async function source(it){
+    if(repoPhotoStates.has(it.src))return loadRepoPhoto(it.src);
+    if(it.src)return it.src;
+    return it.own?GAL.loadPhoto?.(it.id):'';
+  }
+  function paintActions(post){
+    const {id,actions}=post, F=window.FOTOCOM;
+    if(!F||!F.visible(VIEWER())){actions.replaceChildren();return}
+    const items=F.of(id), me=VIEWER(), writable=F.canWrite();
+    const likes=items.filter(x=>x.k==='lk'&&x.on), mine=likes.some(x=>x.w===me);
+    const comments=items.filter(x=>x.k==='c').sort((a,b)=>a.a-b.a);
+    const heart=h('button',{type:'button',class:'pub-lk'+(mine?' on':''),'aria-pressed':String(mine),
+      'aria-label':mine?'Quitar corazón':'Dar corazón',disabled:!writable,
+      html:mine?'<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24"><path fill="currentColor" d="M12 20.5s-8-4.9-8-10.6A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.9c0 5.7-8 10.6-8 10.6Z"/></svg>':
+        '<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 20.5s-8-4.9-8-10.6A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.9c0 5.7-8 10.6-8 10.6Z"/></svg>',
+      onclick:()=>F.like(id)});
+    const input=h('input',{class:'pub-in',maxlength:'140',placeholder:'Agrega un comentario…','aria-label':'Comentario de la foto'});
+    const talk=h('button',{type:'button','aria-label':'Comentar',disabled:!writable,
+      html:'<svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M20.5 12a8.5 8.5 0 1 1-3.1-6.6A8.4 8.4 0 0 1 20.5 12Z"/><path d="m20.5 20.5-2-4"/></svg>',
+      onclick:()=>input.focus()});
+    const row=h('div',{class:'pub-acciones'},heart,likes.length?h('span',{class:'pub-n'},String(likes.length)):null,talk);
+    const who=likes.map(x=>F.name(x.w));
+    const parts=[row];
+    if(who.length)parts.push(h('p',{class:'pub-gusta'},'Le gusta a ',h('b',null,who.join(' y '))));
+    for(const c of comments)parts.push(h('p',{class:'pub-com'},h('b',null,F.name(c.w)+' '),c.t));
+    if(post.date)parts.push(h('p',{class:'pub-fecha'},ago(post.date)));
+    if(writable){
+      const form=h('form',{class:'pub-form',autocomplete:'off'},input,h('button',{type:'submit'},'Publicar'));
+      form.onsubmit=e=>{e.preventDefault();if(F.comment(id,input.value))input.value=''};
+      parts.push(form);
+    }
+    actions.replaceChildren(...parts.filter(Boolean));
+  }
+  function header(){
+    const pic=h('span',{class:'tab-avatar pub-av','aria-hidden':'true'});
+    window.PERFIL_AVATAR?.(pic,VIEWER());
+    return h('div',{class:'pub-autor'},pic,h('strong',null,VIEWER()==='yo'?C.yo:C.ella));
+  }
+  function build(it,i){
+    const img=h('img',{alt:'Foto '+(i+1),decoding:'async'});
+    const frame=h('div',{class:'pub-foto'},img);
+    const actions=h('div',{class:'pub-info'});
+    const article=h('article',{class:'pub-post','data-id':it.id},header(),frame,actions);
+    const post={id:it.id,date:it.own?it.a:0,actions,article};
+    loaders.set(frame,async()=>{
+      const src=await source(it).catch(()=>'');
+      if(!src||!img.isConnected){frame.classList.add('pub-error');return}
+      // Si la foto está arriba de lo que se ve, al crecer no debe mover la publicación que estás viendo.
+      const before=frame.offsetHeight;
+      img.onload=()=>{
+        if(frame.getBoundingClientRect().bottom<=list.getBoundingClientRect().top+1)list.scrollTop+=frame.offsetHeight-before;
+      };
+      img.src=src;
+    });
+    near.observe(frame);
+    paintActions(post);
+    return post;
+  }
+  function open(id){
+    const all=photos();
+    if(!all.length)return;
+    posts.clear();
+    list.replaceChildren(...all.map((it,i)=>{const p=build(it,i);posts.set(it.id,p);return p.article}));
+    if(!sheet.open)sheet.showModal();
+    requestAnimationFrame(()=>{
+      const target=posts.get(id)?.article;
+      if(target)list.scrollTop=target.offsetTop-list.offsetTop;
+    });
+  }
+  sheet.addEventListener('close',()=>{near.disconnect();list.replaceChildren();posts.clear()});
+  window.addEventListener('fotocom-cambio',()=>{if(sheet.open)posts.forEach(paintActions)});
+  window.PUBLICACIONES_OPEN=open;
+})();
 /* Perfil y configuración */
 (function(){
   const $=id=>document.getElementById(id);
@@ -9572,7 +9740,9 @@ const pendingSince=new Map();
     const sec=$(id);
     return (sec?.querySelector(':scope>h2')||sec?.querySelector('h2,.daily-l'))?.textContent.trim()||id;
   };
-  const duoRows=()=>DUO.filter(([id])=>$(id)).map(([id])=>[duoTitle(id),()=>CONFIG_GO('duo:'+id),'cartas']);
+  // Solo secciones que los dos ven: «ella» la esconde a Ale (no la vería quien la recibe o escribe) y «dos» a ambos.
+  const duoVisible=id=>!['ella','dos'].includes(C.ocultas?.[id]);
+  const duoRows=()=>DUO.filter(([id])=>$(id)&&duoVisible(id)).map(([id])=>[duoTitle(id),()=>CONFIG_GO('duo:'+id),'cartas']);
   const configTitles={config:'Configuración y actividad',foto:'Foto y nombre',notificaciones:'Notificaciones'};
   const norm=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('es-MX');
   function row(label,action,icon){
