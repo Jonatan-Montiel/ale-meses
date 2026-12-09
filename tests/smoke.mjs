@@ -1295,6 +1295,17 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await page.waitForSelector('#publicaciones[open] .pub-post img[src]', { visible: true });
       assert.equal(await page.$eval('#pubTitulo', n => n.textContent), 'Publicaciones');
       assert.ok(await page.$$eval('#publicaciones .pub-post', posts => posts.length) >= 2);
+      assert.ok(await page.$eval('#publicaciones .pub-foto', n => Math.abs(n.offsetWidth / n.offsetHeight - 0.8) < 0.02),
+        'Las fotos verticales se recortan a 4:5');
+      await page.$eval('#publicaciones .pub-post .pub-talk', button => button.click());
+      await page.waitForSelector('#pubComentarios[open] .pub-coms-vacio', { visible: true });
+      await page.type('#pubComentarios .pub-coms-in', 'Qué bonita ');
+      await page.click('#pubComentarios .pub-coms-emojis button');
+      await page.click('#pubComentarios .pub-coms-send');
+      await page.waitForFunction(() => document.querySelector('#pubComentarios .pub-coms-texto')?.textContent === 'Qué bonita ❤️');
+      await page.evaluate(() => history.back());
+      await page.waitForSelector('#pubComentarios[open]', { hidden: true });
+      await page.waitForFunction(() => document.querySelector('#publicaciones .pub-ver')?.textContent === 'Ver 1 comentario');
       await page.evaluate(() => history.back());
       await page.waitForSelector('#publicaciones[open]', { hidden: true });
 
