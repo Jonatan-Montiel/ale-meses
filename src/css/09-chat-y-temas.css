@@ -98,6 +98,12 @@
   #chat .ch-bubble:has(.ch-media){padding:3px;background:none}
   #chat .ch-media img{display:block;width:auto;max-width:min(240px,100%);max-height:300px;object-fit:cover;border-radius:16px}
   #chat .ch-media img:not([src]){min-width:120px;min-height:76px}
+  #chat .ch-bubble:has(.ch-video,video){padding:3px;background:none}
+  #chat .ch-video{display:grid;place-items:center;align-content:center;gap:6px;width:min(220px,60vw);aspect-ratio:4/5;
+    border-radius:16px;background:var(--superficie);border:1px solid var(--borde)}
+  #chat .ch-video span{font-size:30px;line-height:1}
+  #chat .ch-video small{font-size:.78rem;color:var(--chat-suave)}
+  #chat .ch-bubble video{display:block;max-width:min(260px,100%);max-height:360px;border-radius:16px;background:#000}
   #chat .ch-voice progress{width:clamp(32px,19vw,120px);accent-color:currentColor}
   #chat .ch-voice button{color:inherit}
   #chat .ch-file{flex-wrap:wrap}

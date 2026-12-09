@@ -1285,6 +1285,18 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
     }
     if (scenario.name === 'ale') {
       await page.waitForFunction(()=>document.getElementById('chatNuestro').textContent.includes('Último mensaje compartido de prueba'));
+      step = 'video en el chat desde la galería';
+      await page.evaluate(() => GO_ANY('chat'));
+      await page.$eval('#chatConversacion .ch-photo-in', input => {
+        const transfer = new DataTransfer();
+        transfer.items.add(new File([new Uint8Array(2048)], 'video-sintetico.mp4', { type: 'video/mp4' }));
+        input.files = transfer.files;
+        input.dispatchEvent(new Event('change'));
+      });
+      await page.waitForSelector('#chatConversacion .ch-video', { visible: true });
+      assert.match(await page.$eval('#chatConversacion .ch-video', b => b.textContent), /Video · 2 KB/);
+      await page.evaluate(() => history.back());
+      await page.waitForSelector('#chatBandeja', { visible: true });
       step = 'WhatsApp local cifrado, búsquedas, navegación y borrado';
       await checkWhatsApp(page,key);
       // Vuelve a pedir el recuerdo del día, que se saltó mientras corría la prueba de WhatsApp.

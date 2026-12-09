@@ -599,9 +599,43 @@ public class MainActivity extends Activity {
                     for (int i = 0; i < cd.getItemCount(); i++) res[i] = cd.getItemAt(i).getUri();
                 } else if (d.getData() != null) res = new Uri[]{d.getData()};
             }
-            fileCb.onReceiveValue(res);
+            final ValueCallback<Uri[]> cb = fileCb;
             fileCb = null;
+            if (res == null) { cb.onReceiveValue(null); return; }
+            final Uri[] picked = res;
+            // El WebView no sabe leer HEIF: lo convertimos a JPEG aquí, fuera del hilo principal.
+            new Thread(() -> {
+                Uri[] out = picked.clone();
+                for (int i = 0; i < out.length; i++) {
+                    try { Uri jpg = heifToJpeg(out[i], i); if (jpg != null) out[i] = jpg; } catch (Throwable ignored) { }
+                }
+                runOnUiThread(() -> cb.onReceiveValue(out));
+            }).start();
         } else super.onActivityResult(c, r, d);
+    }
+
+    /** Si la foto es HEIF/HEIC, la guarda como JPEG en cache/share/ y la entrega por ShareProvider. */
+    Uri heifToJpeg(Uri u, int i) throws Exception {
+        if (Build.VERSION.SDK_INT < 28 || u == null) return null;
+        String type = getContentResolver().getType(u), name = "";
+        try (android.database.Cursor cur = getContentResolver().query(u, new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (cur != null && cur.moveToFirst() && cur.getString(0) != null) name = cur.getString(0).toLowerCase(java.util.Locale.ROOT);
+        } catch (Exception ignored) { }
+        boolean heif = (type != null && type.toLowerCase(java.util.Locale.ROOT).matches("image/hei[cf](-sequence)?")) || name.matches(".*\\.hei[cf]$");
+        if (!heif) return null;
+        Bitmap bmp = android.graphics.ImageDecoder.decodeBitmap(android.graphics.ImageDecoder.createSource(getContentResolver(), u), (dec, info, src) -> {
+            dec.setAllocator(android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE);
+            int w = info.getSize().getWidth(), h = info.getSize().getHeight(), max = Math.max(w, h);
+            if (max > 3000) dec.setTargetSize(Math.round(w * 3000f / max), Math.round(h * 3000f / max));
+        });
+        java.io.File dir = new java.io.File(getCacheDir(), "share");
+        if (!dir.isDirectory() && !dir.mkdirs()) return null;
+        java.io.File[] old = dir.listFiles((x, n) -> n.startsWith("heif_"));
+        if (old != null) for (java.io.File f : old) if (System.currentTimeMillis() - f.lastModified() > 3600_000L) f.delete();
+        java.io.File f = new java.io.File(dir, "heif_" + System.currentTimeMillis() + "_" + i + ".jpg");
+        try (java.io.FileOutputStream o = new java.io.FileOutputStream(f)) { bmp.compress(Bitmap.CompressFormat.JPEG, 92, o); }
+        bmp.recycle();
+        return Uri.parse("content://" + getPackageName() + ".share/" + f.getName());
     }
 
     @Override

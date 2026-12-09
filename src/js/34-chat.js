@@ -54,7 +54,11 @@ let indexChat=()=>[];
   }
   function mime(v){
     const t=String(v||'').split(';')[0].trim().toLowerCase();
-    return /^(?:(?:image|audio)\/[a-z0-9.+-]{1,64}|application\/pdf|text\/plain)$/.test(t)?t:'application/octet-stream';
+    return /^(?:(?:image|audio)\/[a-z0-9.+-]{1,64}|video\/(?:mp4|webm|quicktime|3gpp)|application\/pdf|text\/plain)$/.test(t)?t:'application/octet-stream';
+  }
+  // Los videos viajan como archivo (k:'file') para que las versiones anteriores los sigan mostrando.
+  function isVideo(x){
+    return x?.k==='file'&&/^video\//.test(mime(x.mt));
   }
   function filename(v){
     return String(v||'').replace(/[<>:"/\\|?*\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g,'_')
@@ -137,7 +141,7 @@ let indexChat=()=>[];
     }));
   }
   const summary=x=>x.x?'Mensaje borrado':x.k==='img'?'Foto':x.k==='voz'?'Nota de voz':
-    x.k==='file'?''+filename(x.n):String(x.t||'');
+    isVideo(x)?'Video':x.k==='file'?''+filename(x.n):String(x.t||'');
   function attachmentUrl(x){
     if(!/^[a-f\d]{5,64}$/i.test(x.g||''))return Promise.reject(new Error('Adjunto inválido'));
     return GG.photo(x.g,x.k==='img'?'image/jpeg':mime(x.mt));
@@ -275,6 +279,20 @@ let indexChat=()=>[];
       bar.max=1;bar.value=0;bar.setAttribute('aria-label','Progreso de reproducción');
       voice.append(button('▶','Reproducir nota de voz',()=>play(x)),bar,element('span',null,duration(x.dur)));
       b.append(voice);
+    }else if(isVideo(x)){
+      const kb=Math.round((+x.s||0)/1024), size=kb>1023?(kb/1024).toFixed(1)+' MB':kb+' KB';
+      const play=button('', 'Reproducir video de '+name(x.w),async()=>{
+        play.disabled=true;play.querySelector('small').textContent='Cargando…';
+        try{
+          const video=element('video');
+          video.controls=true;video.playsInline=true;video.setAttribute('aria-label','Video de '+name(x.w));
+          video.src=await attachmentUrl(x);
+          play.replaceWith(video);video.play().catch(()=>{});
+        }catch(e){play.disabled=false;play.querySelector('small').textContent='No se pudo cargar · toca para reintentar'}
+      },'ch-video');
+      play.innerHTML='<span aria-hidden="true">▶</span><small></small>';
+      play.querySelector('small').textContent='Video · '+size;
+      b.append(play);
     }else{
       const card=element('div','ch-file'), kb=Math.round((+x.s||0)/1024);
       card.append(element('span',null,summary(x)),element('small',null,kb>1023?(kb/1024).toFixed(1)+' MB':kb+' KB'),
@@ -649,13 +667,17 @@ let indexChat=()=>[];
   }
   attach.onclick=()=>{if(editable)togglePicker(picker.hidden)};
   camera.onclick=gallery.onclick=()=>{if(editable){togglePicker(false);photoInput.click()}};
-  picker.append(button('Foto',null,()=>{togglePicker(false);photoInput.click()}),
+  picker.append(button('Foto o video',null,()=>{togglePicker(false);photoInput.click()}),
     button('Archivo',null,()=>{togglePicker(false);fileInput.click()}));
-  for(const [kind,pickerInput] of [['img',photoInput],['file',fileInput]]){
+  for(const [picked,pickerInput] of [['img',photoInput],['file',fileInput]]){
     pickerInput.onchange=()=>{
       const f=pickerInput.files[0];pickerInput.value='';
       if(!editable||!f)return;
-      if(kind==='file'&&f.size>limit){info='El archivo supera el límite de 8 MB';statusLine();return}
+      // La cámara y la galería aceptan fotos y videos; el video se manda como archivo.
+      const kind=picked==='img'&&/^video\//.test(f.type)?'file':picked;
+      if(kind==='file'&&f.size>limit){
+        info=/^video\//.test(f.type)?'El video supera 8 MB. Prueba uno más corto':'El archivo supera el límite de 8 MB';
+        statusLine();return}
       const mt=kind==='img'?'':mime(f.type);
       const blob=kind==='img'?f:f.slice(0,f.size,mt);
       add(kind,'',blob,{mt,n:filename(f.name),s:f.size});
