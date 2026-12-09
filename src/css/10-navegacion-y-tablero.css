@@ -77,7 +77,13 @@
   .perfil-numeros dd{font-weight:800;font-variant-numeric:tabular-nums}
   .perfil-acciones{margin:20px 0 12px}
   .perfil-acciones .btn{margin:0;width:100%;padding:8px;min-height:44px}
-  .perfil-pestanas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-inline:-20px;border-bottom:1px solid var(--borde)}
+  .perfil-pestanas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-inline:-20px;border-bottom:1px solid var(--borde);
+    position:sticky;top:calc(var(--cabecera-contenido) + 52px);z-index:3;background:var(--fondo)}
+  /* Al bajar se esconden la barra y las pestañas (como Instagram); al subir regresan. */
+  #perfil .perfil-barra,.perfil-pestanas{transition:transform .22s ease}
+  body.perfil-barra-fuera #perfil .perfil-barra{transform:translateY(calc(-100% - var(--cabecera-contenido)))}
+  body.perfil-barra-fuera .perfil-pestanas{transform:translateY(calc(-100% - 52px - var(--cabecera-contenido)))}
+  @media (prefers-reduced-motion:reduce){#perfil .perfil-barra,.perfil-pestanas{transition:none}}
   .perfil-pestanas button{border-bottom:2px solid transparent;color:var(--texto-suave)}
   .perfil-pestanas button[aria-pressed="true"]{border-bottom-color:var(--texto);color:var(--texto)}
   .perfil-fotos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;margin-inline:-20px}

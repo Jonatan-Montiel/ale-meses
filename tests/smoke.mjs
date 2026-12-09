@@ -1323,6 +1323,19 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await page.waitForSelector('#publicaciones[open]', { hidden: true });
       await page.waitForSelector('#perfilGuardadasVacio', { visible: true });
       await page.evaluate(() => PERFIL_GO('fotos'));
+      step = 'la barra del perfil se esconde al bajar y vuelve al subir';
+      await page.evaluate(() => { document.getElementById('perfilFotos').style.paddingBottom = '2000px'; window.scrollTo(0, 0); });
+      await page.mouse.move(195, 500);
+      for (let i = 0; i < 6; i++) { await page.mouse.wheel({ deltaY: 200 }); await new Promise(r => setTimeout(r, 80)); }
+      await page.waitForFunction(() => document.body.classList.contains('perfil-barra-fuera'));
+      await new Promise(r => setTimeout(r, 300));
+      await page.screenshot({ path: join(output, 'perfil-bajando.png') });
+      await page.mouse.wheel({ deltaY: -60 });
+      await page.waitForFunction(() => !document.body.classList.contains('perfil-barra-fuera'));
+      await new Promise(r => setTimeout(r, 300));
+      await page.screenshot({ path: join(output, 'perfil-subiendo.png') });
+      assert.ok(await page.$eval('#perfil .perfil-pestanas', n => n.getBoundingClientRect().top < 140), 'Las pestañas regresan pegadas arriba');
+      await page.evaluate(() => { document.getElementById('perfilFotos').style.paddingBottom = ''; window.scrollTo(0, 0); });
 
       step = 'video en el chat desde la galería';
       await page.evaluate(() => GO_ANY('chat'));

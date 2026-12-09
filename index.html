@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-4gqO/Q9Oj5L2JWVRI5fG2krT3riZuoguiGiERCUDTbw='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-cK90Z1uPYKpJ9Bh313pEIPZqGLk3YvBh5+WoCu3vmGc='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1571,7 +1571,13 @@
   .perfil-numeros dd{font-weight:800;font-variant-numeric:tabular-nums}
   .perfil-acciones{margin:20px 0 12px}
   .perfil-acciones .btn{margin:0;width:100%;padding:8px;min-height:44px}
-  .perfil-pestanas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-inline:-20px;border-bottom:1px solid var(--borde)}
+  .perfil-pestanas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-inline:-20px;border-bottom:1px solid var(--borde);
+    position:sticky;top:calc(var(--cabecera-contenido) + 52px);z-index:3;background:var(--fondo)}
+  /* Al bajar se esconden la barra y las pestañas (como Instagram); al subir regresan. */
+  #perfil .perfil-barra,.perfil-pestanas{transition:transform .22s ease}
+  body.perfil-barra-fuera #perfil .perfil-barra{transform:translateY(calc(-100% - var(--cabecera-contenido)))}
+  body.perfil-barra-fuera .perfil-pestanas{transform:translateY(calc(-100% - 52px - var(--cabecera-contenido)))}
+  @media (prefers-reduced-motion:reduce){#perfil .perfil-barra,.perfil-pestanas{transition:none}}
   .perfil-pestanas button{border-bottom:2px solid transparent;color:var(--texto-suave)}
   .perfil-pestanas button[aria-pressed="true"]{border-bottom-color:var(--texto);color:var(--texto)}
   .perfil-fotos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;margin-inline:-20px}
@@ -9989,6 +9995,25 @@ const pendingSince=new Map();
   if(!PV_MODE&&!GG.on)status.textContent='Activa el guardado compartido para cambiar tu foto.';
   paintUpload();
 })();
+/* Como Instagram: al bajar en el perfil se esconden la barra de arriba y las pestañas; al subir un poco vuelven. */
+{
+  const body=document.body, bar=document.querySelector('#perfil .perfil-barra'), before=document.querySelector('#perfil .perfil-acciones');
+  let lastY=window.scrollY, queued=false;
+  const set=on=>{if(body.classList.contains('perfil-barra-fuera')!==on)body.classList.toggle('perfil-barra-fuera',on)};
+  function check(){
+    queued=false;
+    const y=window.scrollY, dy=y-lastY;
+    if(!body.classList.contains('perfil-on')||!bar||!before){set(false);lastY=y;return}
+    // Solo cuando las pestañas ya quedaron pegadas arriba; antes, el perfil se ve completo.
+    const stuck=before.getBoundingClientRect().bottom<=parseFloat(getComputedStyle(bar).top)+bar.offsetHeight+1;
+    if(!stuck||y<=0)set(false);
+    else if(dy>6)set(true);
+    else if(dy<-6)set(false);
+    if(Math.abs(dy)>6||!stuck)lastY=y;
+  }
+  window.addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(check)}},{passive:true});
+  new MutationObserver(()=>{if(!body.classList.contains('perfil-on'))set(false)}).observe(body,{attributes:true,attributeFilter:['class']});
+}
 /* ====== Carta del mes ====== */
 (function(){
   const L=(C.cartasMes||[]).map(o=>({m:parseInt(o.mes)||0,t:FILL(o.titulo),x:o.texto||''})).filter(o=>o.m>0&&o.x.trim()).sort((a,b)=>a.m-b.m);

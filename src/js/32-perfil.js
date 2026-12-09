@@ -265,3 +265,22 @@
   if(!PV_MODE&&!GG.on)status.textContent='Activa el guardado compartido para cambiar tu foto.';
   paintUpload();
 })();
+/* Como Instagram: al bajar en el perfil se esconden la barra de arriba y las pestañas; al subir un poco vuelven. */
+{
+  const body=document.body, bar=document.querySelector('#perfil .perfil-barra'), before=document.querySelector('#perfil .perfil-acciones');
+  let lastY=window.scrollY, queued=false;
+  const set=on=>{if(body.classList.contains('perfil-barra-fuera')!==on)body.classList.toggle('perfil-barra-fuera',on)};
+  function check(){
+    queued=false;
+    const y=window.scrollY, dy=y-lastY;
+    if(!body.classList.contains('perfil-on')||!bar||!before){set(false);lastY=y;return}
+    // Solo cuando las pestañas ya quedaron pegadas arriba; antes, el perfil se ve completo.
+    const stuck=before.getBoundingClientRect().bottom<=parseFloat(getComputedStyle(bar).top)+bar.offsetHeight+1;
+    if(!stuck||y<=0)set(false);
+    else if(dy>6)set(true);
+    else if(dy<-6)set(false);
+    if(Math.abs(dy)>6||!stuck)lastY=y;
+  }
+  window.addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(check)}},{passive:true});
+  new MutationObserver(()=>{if(!body.classList.contains('perfil-on'))set(false)}).observe(body,{attributes:true,attributeFilter:['class']});
+}
