@@ -26,7 +26,7 @@ const scenarios = [
 ];
 const tabs = ['inicio', 'recuerdos', 'mensajes', 'juntos', 'perfil'];
 const romanticSections = {
-  juntos: 'mensajes', luna: 'recuerdos', promesa: 'juntos',
+  juntos: 'recuerdos', luna: 'recuerdos', promesa: 'juntos',
   pense: 'inicio', libro: 'recuerdos', profunda: 'inicio', cuentas: 'juntos', bebes: 'juntos',
 };
 const testService = 'Servicio de prueba';
@@ -1056,9 +1056,22 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
     }
 
     if (scenario.preview) {
-      assert.equal(await page.$eval('nav.tabbar [aria-current="page"]', button => button.dataset.k), 'mensajes');
+      assert.equal(await page.$eval('nav.tabbar [aria-current="page"]', button => button.dataset.k), 'recuerdos');
       assert.equal(await page.$eval('.subtabs .cur', button => button.textContent), 'Mensajes');
     }
+    step = 'tarjeta final vacía';
+    assert.equal(await page.evaluate(() => {
+      const card = document.querySelector('#final .final-actions');
+      ['#moreLove', '#crBtn', '#waActions'].forEach(q => (q === '#crBtn' ? card.querySelector(q).parentNode : card.querySelector(q)).classList.add('oculta'));
+      window.dispatchEvent(new Event('secciones-visibles'));
+      const vacia = card.classList.contains('vacia');
+      ['#moreLove', '#crBtn', '#waActions'].forEach(q => (q === '#crBtn' ? card.querySelector(q).parentNode : card.querySelector(q)).classList.remove('oculta'));
+      window.dispatchEvent(new Event('secciones-visibles'));
+      return vacia && !card.classList.contains('vacia');
+    }), true);
+    step = 'Mensajes es solo el chat';
+    assert.equal(await page.evaluate(() => { GOTO('chat'); const bar = document.querySelector('.subtabs'); return !bar.checkVisibility() || ![...bar.children].some(b => b.checkVisibility()); }), true);
+    assert.equal(await page.evaluate(() => { GO_ANY('cartas'); return [document.querySelector('nav.tabbar [aria-current="page"]').dataset.k, document.querySelector('.subtabs .cur')?.textContent].join(); }), scenario.preview ? 'recuerdos,Mensajes' : 'recuerdos,Cartas');
     step = 'cinco pestañas y destinos anteriores';
     assert.deepEqual(await page.$$eval('nav.tabbar button', buttons => buttons.map(button => button.dataset.k)), tabs);
     assert.equal(await page.$$eval('nav.tabbar button[aria-current="page"]', buttons => buttons.length), 1);
@@ -1066,7 +1079,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
     assert.deepEqual(await page.evaluate(() => ['juegos', 'avisos', 'cartas', 'nosotros', 'planes'].map(key => {
       GO_ANY(key);
       return document.querySelector('nav.tabbar [aria-current="page"]').dataset.k;
-    })), ['juntos', 'perfil', 'mensajes', 'recuerdos', 'juntos']);
+    })), ['juntos', 'perfil', 'recuerdos', 'recuerdos', 'juntos']);
     await page.evaluate(() => GO_ANY('n:juegos\nAviso de prueba'));
     assert.equal(await page.$eval('.subtabs .cur', button => button.textContent), 'Juegos');
     await page.evaluate(() => GO_ANY('avisos'));

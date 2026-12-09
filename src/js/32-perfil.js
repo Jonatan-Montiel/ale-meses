@@ -168,7 +168,7 @@
       let fallback='inicio';
       for(const sec of SCHEMA){
         if(sec.g){
-          fallback=({Inicio:'inicio',Nosotros:'recuerdos',Cartas:'mensajes',Juegos:'juntos',Planes:'juntos'})[sec.g];
+          fallback=({Inicio:'inicio',Nosotros:'recuerdos',Cartas:'recuerdos',Juegos:'juntos',Planes:'juntos'})[sec.g];
           continue;
         }
         if(special.has(sec.t))continue;

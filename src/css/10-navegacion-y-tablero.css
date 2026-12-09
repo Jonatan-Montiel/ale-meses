@@ -27,7 +27,7 @@
   body:has(:is(#hoyOv.open,.th-sheet.open,.pr-sheet.open,.pend-ov.open,.an-ov,.idx-ov,.lb.open,.al-ov,.al-big,#memoM.open,.ed-panel.open,dialog[open])) .top-actions{display:none}
 
   nav.tabbar{
-    position:fixed;z-index:5;inset:auto 14px calc(12px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
+    position:fixed;z-index:5;inset:auto 14px calc(12px + env(safe-area-inset-bottom,0px));display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);
     max-width:492px;margin-inline:auto;padding:6px;border-radius:var(--radio-chip);
     background:color-mix(in srgb,var(--superficie) 92%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)
   }
@@ -324,3 +324,5 @@
   .vernos h3{margin:0 0 10px}
   .vernos [hidden]{display:none}
   .mesario li{overflow-wrap:anywhere}
+
+  nav.tabbar button[hidden]{display:none}

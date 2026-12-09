@@ -139,3 +139,5 @@
     .bebe-fila{grid-template-columns:auto minmax(0,1fr) auto}
     #bebes .bebe-fila .bebe-acciones{grid-column:2/-1;justify-content:flex-end}
   }
+
+.final-actions.vacia{display:none}

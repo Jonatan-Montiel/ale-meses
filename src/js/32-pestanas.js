@@ -2,14 +2,16 @@
 const pendingSince=new Map();
 (function(){
   const TABS=[['inicio','inicio','Inicio',['inicio','contador','hoy','aniversario','sanvalentin','cumple','cumpleyo','racha','resumen','insignias','animo','termo','sello','horoscopo','pregunta','profunda','pense','extrano','tablero','noches','undia','mapa','final']],
-    ['recuerdos','recuerdos','Recuerdos',['detalles','cancion','momentos','albumes','polaroid','historia','diario','libro','luna','cielo','constelacion','arbol','sorpresas','capsula']],
-    ['mensajes','mensajes','Mensajes',['carta','cartames','juntos','abrela','buzon','voz','chat','botella','pizarra','escribir','razones','galleta','medidor','abrazo','tregua']],
+    ['recuerdos','recuerdos','Recuerdos',['detalles','cancion','momentos','albumes','polaroid','historia','diario','libro','luna','cielo','constelacion','arbol','sorpresas','capsula','carta','cartames','juntos','abrela','buzon','voz','botella','pizarra','escribir','razones','galleta','medidor','abrazo','tregua']],
+    ['mensajes','mensajes','Chat',['chat']],
     ['juntos','juntos','Juntos',['planes','calendario','viene','promesa','lista','bingo','aprender','pelis','recetas','reto','deseos','bebes','cuentas','probable','fotoreto','elige','debo','rasca','vales','memorama','rompecabezas','adivina','ruleta','comida']],
     ['perfil',null,'Perfil',['perfil','configuracion']]];
   const nav=document.querySelector('nav.tabbar');
-  const legacyTabs=new Map([['nosotros','recuerdos'],['cartas','mensajes'],['juegos','juntos'],['planes','juntos'],['avisos','perfil']]);
+  const legacyTabs=new Map([['nosotros','recuerdos'],['cartas','recuerdos'],['juegos','juntos'],['planes','juntos'],['avisos','perfil']]);
   const legacyGames=new Map([['dia','juego'],['jugar','juego'],['prem','prem']]);
-  const legacyGroups=t=>t==='juegos'?(legacyGames.get(curG.juegos)||'juego'):t==='planes'?(curG.planes||'pl'):null;
+  // Cartas y mensajes vivían en su propia pestaña; ahora están en Recuerdos y la pestaña del avión es solo el chat.
+  const legacyCartas=new Map([['leer','cartas'],['escr','cartas'],['msj','msj']]);
+  const legacyGroups=t=>t==='juegos'?(legacyGames.get(curG.juegos)||'juego'):t==='planes'?(curG.planes||'pl'):t==='cartas'?(legacyCartas.get(curG.cartas)||'cartas'):null;
   TABS.forEach(([k,,,ids])=>ids.forEach(id=>{const s=document.getElementById(id);if(s)s.dataset.tab=k}));
   document.querySelectorAll('main section').forEach(s=>{if(!s.dataset.tab)s.dataset.tab='inicio'});
   {const O=(C.ocultas&&typeof C.ocultas==='object')?C.ocultas:{}, E=VIEWER()==='ella';
@@ -18,9 +20,14 @@ const pendingSince=new Map();
     Object.entries(O).forEach(([id,v])=>{if(!(v==='dos'||(v==='ella'&&E)))return;
       if(PZ[id])PZ[id].forEach(q=>{const e=box(document.querySelector(q));if(e)e.classList.add('oculta')});
       else{const s=document.getElementById(id);if(s)s.classList.add('oculta')}})}
+  /* Si «Frase final y mensajitos», los créditos y WhatsApp están ocultos, la tarjeta de abajo de Inicio no se queda vacía */
+  {const fa=document.querySelector('#final .final-actions');
+   const revisa=()=>{if(!fa)return;fa.classList.toggle('vacia',!['#moreLove','#crBtn','#waActions'].some(q=>{const e=fa.querySelector(q);return e&&!e.hidden&&!e.closest('.oculta,[hidden]')}))};
+   window.addEventListener('secciones-visibles',revisa);window.addEventListener('load',revisa);requestAnimationFrame(revisa)}
   const GRP={inicio:[['hoy','Hoy'],['logros','Logros',['racha','resumen','insignias','mapa']]],
-    recuerdos:[['rec','Recuerdos',['momentos','albumes','polaroid','historia','diario','libro']],['det','Detalles',['detalles','cancion']],['esp','Especiales',['luna','cielo','constelacion','arbol','sorpresas','capsula']]],
-    mensajes:[['leer','Leer',['carta','cartames','juntos','abrela','escribir','razones','galleta','medidor']],['escr','Escribir',['botella','pizarra']],['msj','Mensajes',['buzon','voz','tregua','abrazo']],['chat','Chat',['chat']]],
+    recuerdos:[['rec','Recuerdos',['momentos','albumes','polaroid','historia','diario','libro']],['det','Detalles',['detalles','cancion']],['esp','Especiales',['luna','cielo','constelacion','arbol','sorpresas','capsula']],
+      ['cartas','Cartas',['carta','cartames','juntos','abrela','escribir','razones','galleta','medidor','botella','pizarra']],['msj','Mensajes',['buzon','voz','tregua','abrazo']]],
+    mensajes:[['chat','Chat',['chat']]],
     juntos:[['pl','Planes',['planes','calendario','viene','promesa','lista','bingo']],['ideas','Ideas',['aprender','pelis','recetas','reto','deseos']],['compartido','Compartido',['bebes','cuentas']],
       ['juego','Juegos',['probable','fotoreto','elige','memorama','rompecabezas','adivina','ruleta','comida']],['prem','Premios',['rasca','vales','debo']]]};
   Object.entries(GRP).forEach(([t,gs])=>{const def=gs.find(g=>!g[2])||gs[0];document.querySelectorAll('main section').forEach(s=>{if(s.dataset.tab!==t)return;const g=gs.find(g=>g[2]&&g[2].includes(s.id));s.dataset.grp=(g||def)[0]})});
@@ -325,6 +332,7 @@ const pendingSince=new Map();
   function setTab(k,keep){
     const tab=legacyTabs.get(k)||k;
     k=TABS.some(([key])=>key===tab)?tab:'inicio';
+    if(k!=='perfil'&&!tabVisible(k))k='inicio';
     const volverAlPerfil=k==='perfil'&&!keep&&profileView!=='fotos';
     if(volverAlPerfil){profilePage='perfil';profileView='fotos'}
     if(k===cur){
@@ -376,11 +384,15 @@ const pendingSince=new Map();
     nav.append(button);
   });
   nav.hidden=false;
+  paintTabs();
   queueMicrotask(()=>{perfilReady=true;paintProfile()});
   {const secs=[...document.querySelectorAll('main section')], sig=()=>secs.map(s=>isOff(s)?1:0).join(''); let lastS=sig();
    const chk=()=>{const n=sig();if(n!==lastS){lastS=n;try{window.TABNAV.rebuild()}catch(e){}}};
    secs.forEach(s=>{try{new MutationObserver(chk).observe(s,{attributes:true,attributeFilter:['hidden','class']})}catch(e){}})}
-  window.TABNAV.rebuild=()=>{apply();dots();window.dispatchEvent(new Event('secciones-visibles'))};
+  // Una pestaña sin ninguna sección visible (p. ej. el chat oculto) no aparece en la barra.
+  function tabVisible(k){return [...document.querySelectorAll('main section')].some(s=>s.dataset.tab===k&&!isOff(s))}
+  function paintTabs(){nav.querySelectorAll('button[data-k]').forEach(b=>{b.hidden=b.dataset.k!=='perfil'&&!tabVisible(b.dataset.k)});if(cur&&cur!=='perfil'&&!tabVisible(cur))setTab('inicio')}
+  window.TABNAV.rebuild=()=>{paintTabs();apply();dots();window.dispatchEvent(new Event('secciones-visibles'))};
   const orig=Element.prototype.scrollIntoView;
   Element.prototype.scrollIntoView=function(...a){try{const s=this.closest&&this.closest('main section');
     if(s&&(isOff(s)||this.closest('.oculta')||!nav.querySelector('button[data-k="'+s.dataset.tab+'"]'))){setTab('inicio');window.scrollTo(0,0);return}
@@ -416,9 +428,9 @@ const pendingSince=new Map();
     if(s)return s.scrollIntoView({behavior:'smooth'});
     const tab=legacyTabs.get(id)||id;
     if(!TABS.some(([key])=>key===tab))return;
-    if(id==='juegos'){
+    if(id==='juegos'||id==='cartas'){
       const group=legacyGroups(id);
-      const dest=(GRP.juntos.find(([key])=>key===group)||[])[2]?.map(key=>document.getElementById(key)).find(sec=>sec&&!isOff(sec));
+      const dest=(GRP[tab].find(([key])=>key===group)||[])[2]?.map(key=>document.getElementById(key)).find(sec=>sec&&!isOff(sec));
       if(dest)return dest.scrollIntoView({behavior:'smooth'});
     }
     setTab(tab);
@@ -458,12 +470,14 @@ const pendingSince=new Map();
   }
   let start='inicio'; try{start=sessionStorage.getItem('tab')||'inicio'}catch(e){}
   curG.recuerdos??=curG.nosotros;
-  curG.mensajes??=curG.cartas;
+  const viejaCarta=legacyCartas.get(curG.mensajes);
+  if(viejaCarta){if(start==='mensajes'){start='recuerdos';curG.recuerdos=viejaCarta}delete curG.mensajes}
   const target=legacyTabs.get(start)||start;
   startGroup(target,start);
   setTab(target);
   if(start==='avisos'&&!legacyGo&&!window.__goAfterUnlock&&!PV_MODE)showProfile('notificaciones');
   NAV_HISTORY.init(route(),next=>{
+    if(next.tab==='mensajes'&&next.group&&legacyCartas.has(next.group))next={...next,tab:'recuerdos',group:legacyCartas.get(next.group)};
     if(next.group)curG[next.tab]=next.group;
     if(next.tab==='perfil')showProfile(next.profile);
     else if(cur===next.tab){apply();window.scrollTo(0,0)}
