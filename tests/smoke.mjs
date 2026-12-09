@@ -35,6 +35,7 @@ const timeZone = 'America/Mexico_City';
 const today = new Intl.DateTimeFormat('sv-SE', {
   timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
 }).format(new Date());
+const chargeInTwoDays = new Date(Date.parse(today) + 2 * 864e5);
 // El 29 de febrero necesita el último año con esa misma fecha.
 let memoryYear = Number(today.slice(0, 4)) - 1;
 while (today.endsWith('-02-29') && new Date(Date.UTC(memoryYear, 1, 29)).getUTCMonth() !== 1) memoryYear--;
@@ -336,6 +337,148 @@ async function checkSharedPlans(page, key, gist) {
     assert.deepEqual([afterDelete[0].x, afterDelete[0].pw], [1, '']);
     assert.equal(await page.$('#cuentas button.cuenta-fila'), null);
 
+    const refresh = file => page.evaluate(async name => {
+      await window.__GG.pull(name, true);
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, file);
+    const legacy = {id: 'cuenta-anterior', a: Date.now(), u: Date.now(), de: 'ella',
+      s: 'Correo antiguo', us: 'ejemplo@ejemplo.invalid', pw: 'clave-legacy-inventada'};
+    gist.set('cuentas.bin', await encryptFixture(key, {c: [...afterDelete, legacy]}));
+    await refresh('cuentas.bin');
+    await page.waitForSelector('#cuentas button[data-id="cuenta-anterior"]', {visible: true});
+    const pick = (group, value) => page.$eval(`#${group} button[data-v="${value}"]`, button => button.click());
+    const formula = '=HIPERVINCULO("https://ejemplo.invalid","Abrir")';
+    await page.evaluate(() => {
+      window.cobrosHumo = [];
+      new MutationObserver(mutations => {
+        for (const mutation of mutations) for (const node of mutation.addedNodes) {
+          if (node.classList?.contains('zb-toast') && node.textContent.startsWith('💳')) window.cobrosHumo.push(node.textContent);
+        }
+      }).observe(document.body, {childList: true});
+    });
+    const monthlyService = 'Música de prueba';
+    for (const [service, cost, period, day, month] of [
+      [monthlyService, '219.5', 'm', chargeInTwoDays.getUTCDate()],
+      [formula, '1200', 'a', 31, 2],
+    ]) {
+      await open('cuentas', '＋ Agregar cuenta', 'cuenta-dialogo');
+      await pick('cuenta-tipos', 'sub');
+      await page.type('#cuenta-servicio', service);
+      await page.type('#cuenta-usuario', 'demo@ejemplo.invalid');
+      await page.type('#cuenta-clave', 'clave-busqueda-inventada');
+      await page.type('#cuenta-nota', 'Nota Sintética');
+      await page.type('#cuenta-costo', cost);
+      await page.select('#cuenta-periodo', period);
+      if (period === 'a') await page.type('#cuenta-mes', String(month));
+      await page.type('#cuenta-dia', '32');
+      assert.equal(await page.$eval('#cuenta-dialogo form', form => form.checkValidity()), false);
+      await page.$eval('#cuenta-dia', input => { input.value = ''; });
+      await page.type('#cuenta-dia', String(day));
+      const saved = patch('cuentas.bin');
+      await submit('cuentas');
+      await saved;
+    }
+    const readAccounts = async () => JSON.parse(await decrypt(key, gist.get('cuentas.bin'))).c;
+    const subscriptions = await readAccounts();
+    const monthly = subscriptions.find(x => x.s === monthlyService);
+    const annual = subscriptions.find(x => x.s === formula);
+    assert.deepEqual([monthly.k, monthly.c, monthly.p, monthly.dc, monthly.mc],
+      ['sub', 219.5, 'm', chargeInTwoDays.getUTCDate(), undefined]);
+    assert.deepEqual([annual.k, annual.c, annual.p, annual.dc, annual.mc], ['sub', 1200, 'a', 31, 2]);
+    assert.match(await page.$eval('#cuentas .cuenta-resumen', node => node.textContent), /Pagan \$319\.50 al mes/);
+    assert.match(await page.$eval(`#cuentas button[data-id="${monthly.id}"]`, node => node.textContent), /en 2 días/);
+    assert.equal(await page.$('#cuentas button[data-id="cuenta-anterior"]'), null);
+    const monthlyNotice = '💳 Música de prueba se cobra en 2 días: $219.50';
+    await page.waitForFunction(text => window.cobrosHumo.includes(text), {}, monthlyNotice);
+    assert.deepEqual(await page.evaluate(id => Object.entries(localStorage)
+      .filter(([key]) => key.startsWith('cuenta-cobro:' + id + ':')), monthly.id),
+      [[`cuenta-cobro:${monthly.id}:${chargeInTwoDays.toISOString().slice(0, 10)}`, '1']]);
+    await page.waitForFunction(text => ![...document.querySelectorAll('.cuenta-aviso')]
+      .some(toast => toast.textContent === text), {}, monthlyNotice);
+    await refresh('cuentas.bin');
+    await page.evaluate(() => window.dispatchEvent(new Event('unlocked')));
+
+    const searchAccount = value => page.$eval('#cuenta-buscar', (input, text) => {
+      input.value = text;
+      input.dispatchEvent(new Event('input'));
+    }, value);
+    const visibleAccounts = () => page.$$eval('#cuentas .cuenta-s', nodes => nodes.map(node => node.textContent));
+    await searchAccount('MUSICA');
+    assert.deepEqual(await visibleAccounts(), [monthlyService]);
+    await searchAccount('demo@ejemplo');
+    assert.equal((await visibleAccounts()).length, 2);
+    await searchAccount('nota sintetica');
+    assert.equal((await visibleAccounts()).length, 2);
+    await searchAccount('clave-busqueda-inventada');
+    assert.deepEqual(await visibleAccounts(), []);
+    await page.evaluate(() => window.GOTO('inicio'));
+    await page.waitForFunction(() => document.getElementById('cuenta-buscar').value === '');
+    await page.evaluate(() => window.GOTO('cuentas'));
+    await page.$eval(`#cuentas button[data-id="${annual.id}"]`, button => button.click());
+    await page.waitForSelector('#cuenta-ver[open]', {visible: true});
+    const annualDetail = await page.$eval('#cuenta-ver', d => d.innerText);
+    assert.match(annualDetail, /\$1,200\.00\/año/);
+    assert.match(annualDetail, /Próximo cobro: 2[89] feb/);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#cuenta-ver[open]', {hidden: true});
+    const exportedSub = JSON.parse((await tryExport(true)).exp.t).find(row => row.servicio === formula);
+    assert.deepEqual(exportedSub, {servicio: formula, usuario: 'demo@ejemplo.invalid',
+      contrasena: 'clave-busqueda-inventada', nota: 'Nota Sintética', tipo: 'sub', costo: 1200,
+      cobro: {cada: 'a', dia: 31, mes: 2}});
+    const csv = await page.evaluate(async () => {
+      const create = URL.createObjectURL, click = HTMLAnchorElement.prototype.click;
+      let download;
+      try {
+        URL.createObjectURL = blob => {
+          if (blob.type === 'text/csv') download = blob.text();
+          return create.call(URL, blob);
+        };
+        HTMLAnchorElement.prototype.click = function () {
+          if (!this.download.endsWith('.csv')) click.call(this);
+        };
+        localStorage.setItem('gh-token', 'tok-sintetico');
+        [...document.querySelectorAll('#cuentas button')].find(b => b.textContent === 'Exportar contraseñas').click();
+        const dialog = document.querySelector('dialog[aria-label="Exportar"][open]');
+        const closed = new Promise(resolve => dialog.addEventListener('close', resolve, {once: true}));
+        dialog.querySelector('button.btn:not(.alt)').click();
+        await closed;
+        return await download;
+      } finally {
+        URL.createObjectURL = create;
+        HTMLAnchorElement.prototype.click = click;
+        localStorage.removeItem('gh-token');
+      }
+    });
+    assert.ok(csv.split('\r\n').some(line => line.startsWith(`"'${formula.replaceAll('"', '""')}",`)));
+    await page.$eval(`#cuentas button[data-id="${annual.id}"]`, button => button.click());
+    await open('cuenta-ver', 'Editar', 'cuenta-dialogo');
+    await pick('cuenta-tipos', '');
+    const converted = patch('cuentas.bin');
+    await submit('cuentas');
+    await converted;
+    const shared = (await readAccounts()).find(x => x.id === annual.id);
+    assert.equal(shared.k, 'cta');
+    assert.ok(['c', 'p', 'dc', 'mc'].every(field => !Object.hasOwn(shared, field)));
+    assert.deepEqual(await visibleAccounts(), [formula, legacy.s]);
+    // una versión anterior de la página edita la nota sin conocer los campos de suscripción
+    const current = await readAccounts();
+    const viejo = current.find(x => x.id === monthly.id);
+    const sinSub = {...viejo, n: 'Nota de versión anterior', u: viejo.u + 5000};
+    for (const field of ['k', 'c', 'p', 'dc', 'mc']) delete sinSub[field];
+    gist.set('cuentas.bin', await encryptFixture(key, {c: current.map(x => x.id === monthly.id ? sinSub : x)}));
+    await refresh('cuentas.bin');
+    await pick('cuenta-grupos', 'sub');
+    await page.waitForSelector(`#cuentas button[data-id="${monthly.id}"]`, {visible: true});
+    await page.$eval(`#cuentas button[data-id="${monthly.id}"]`, button => button.click());
+    await clickIn('#cuenta-ver', 'Borrar');
+    const deletedSub = patch('cuentas.bin');
+    await clickIn('#cuenta-ver', 'Sí, borrar');
+    await deletedSub;
+    const tombstone = (await readAccounts()).find(x => x.id === monthly.id);
+    assert.equal(tombstone.x, 1);
+    assert.ok(['k', 'c', 'p', 'dc', 'mc'].every(field => !Object.hasOwn(tombstone, field)));
+    assert.equal(await page.evaluate(text => window.cobrosHumo.filter(t => t === text).length, monthlyNotice), 1);
+
     await page.evaluate(() => window.GOTO('bebes'));
     const babyNotice = notice('bebes');
     for (const [name, gender] of [['Álex', 'ambos'], ['Lía', 'nina']]) {
@@ -379,7 +522,6 @@ async function checkSharedPlans(page, key, gist) {
     assert.equal(editedName.e, editedName.u);
     assert.deepEqual(editedName, {...names[0], nm: 'Alex', g: 'nino', u: editedName.u, e: editedName.e});
     const visibles = () => page.$$eval('#bebes .bebe-nm', nodes => nodes.map(node => node.firstChild.textContent));
-    const pick = (group, value) => page.$eval(`#${group} button[data-v="${value}"]`, button => button.click());
     await page.waitForFunction(() => !document.querySelector('#bebe-dialogo[open]'));
     assert.deepEqual(await visibles(), ['Alex']);
     await pick('bebe-filtro', 'nina');
@@ -400,6 +542,24 @@ async function checkSharedPlans(page, key, gist) {
     assert.ok(!(await page.$eval('#bebes .bebe-lista', n => n.innerText)).includes('null'));
     await pick('bebe-propuestas', '');
     await pick('bebe-filtro', 'nina');
+    await pick('bebe-propuestas', 'dos');
+    assert.match(await page.$eval('#bebes .romance-list', node => node.textContent), /gusten a los dos/);
+    const now = Date.now();
+    const namesWithFavorites = editedNames.map(x => x.nm === 'Lía'?{...x,u:now,l:{yo:1,ella:1}}:x);
+    namesWithFavorites.push(
+      {id:'nombre-alma',a:now,u:now,de:'ella',nm:'Alma',g:'nina'},
+      {id:'nombre-zoe',a:now,u:now,de:'ella',nm:'Zoe',g:'nina',l:{ella:1}},
+    );
+    gist.set('bebes.bin', await encryptFixture(key, {b: namesWithFavorites}));
+    await refresh('bebes.bin');
+    await page.waitForSelector('#bebes .bebe-nm', {visible: true});
+    assert.deepEqual(await visibles(), ['Lía']);
+    assert.match(await page.$eval('#bebes .bebe-nm', node => node.textContent), /💞/);
+    await pick('bebe-propuestas', '');
+    assert.deepEqual(await visibles(), ['Lía', 'Zoe', 'Alma']);
+    await pick('bebe-filtro', 'nino');
+    await pick('bebe-propuestas', 'dos');
+    assert.deepEqual(await visibles(), []);
 
     const bodies = await Promise.all(notices);
     const sent = [];
@@ -411,6 +571,9 @@ async function checkSharedPlans(page, key, gist) {
         assert.ok(!payload.includes(generated));
         assert.ok(!payload.includes(testService));
         assert.ok(!payload.includes('persona@ejemplo.invalid'));
+        assert.ok(!payload.includes('219.50'));
+        assert.ok(!payload.includes(monthlyService));
+        assert.ok(!payload.includes('demo@ejemplo.invalid'));
       }
     }
     assert.deepEqual(sent.map(notice => notice.m), [
@@ -609,6 +772,9 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs) {
       const gist = gists.get('gmain');
       gist.set('cuentas.bin', await encryptFixture(key, { c: [{
         id: 'cuenta-previa', a, u: a, de: 'yo', s: testService, us: 'persona@ejemplo.invalid', pw: testPassword,
+      }, {
+        id: 'sub-previa', a, u: a, de: 'yo', s: 'Suscripción previa', us: 'demo@ejemplo.invalid',
+        pw: testPassword, k: 'sub', c: 219.5, p: 'm', dc: chargeInTwoDays.getUTCDate(),
       }] }));
       gist.set('bebes.bin', await encryptFixture(key, { b: [{
         id: 'nombre-previa', a, u: a, de: 'yo', nm: 'Álex', g: 'ambos', l: { yo: 1, ella: 1 },
@@ -908,6 +1074,11 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs) {
 
     step = 'ajustes';
     const openSettings = '.top-actions button[aria-label="Ajustes"]';
+    assert.equal(await page.$eval(openSettings, button => {
+      const expected = document.createElement('template');
+      expected.innerHTML = icoSVG('ajustes', 18);
+      return button.firstElementChild.isEqualNode(expected.content.firstElementChild);
+    }), true);
     await page.$eval(openSettings, button => button.click());
     const settings = await page.waitForSelector('.th-sheet.open [role="dialog"][aria-label="Ajustes"]', { visible: true });
     assert.equal(await settings.$eval('h3', heading => heading.textContent), 'Ajustes');
@@ -1013,6 +1184,10 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs) {
       assert.ok(!/Editar|Borrar|Copiar/.test(account));
       await page.keyboard.press('Escape');
       assert.ok(account.includes(testService) && account.includes('••••••') && !account.includes(testPassword));
+      await page.$eval('#cuenta-grupos button[data-v="sub"]', button => button.click());
+      await page.waitForSelector('#cuentas button[data-id="sub-previa"]', {visible: true});
+      assert.equal(await page.evaluate(() => [...document.querySelectorAll('.zb-toast')]
+        .some(toast => toast.textContent.startsWith('💳'))), false);
       await page.evaluate(() => window.GOTO('bebes'));
       const vote = await page.waitForSelector('#bebes .bebe-fila button[aria-pressed]', {visible: true});
       assert.ok(await vote.evaluate(button => button.disabled));
@@ -1022,7 +1197,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs) {
       assert.equal(await page.$$eval('#cuentas button, #bebes button', buttons => buttons.some(button =>
         /Agregar cuenta|Proponer nombre|Editar/.test(button.textContent))), false);
       assert.deepEqual(await page.evaluate(() => Object.keys(localStorage)
-        .filter(key => /^(cuentas|bebes)-cache|^gg-pend:(cuentas|bebes)\.bin/.test(key))), []);
+        .filter(key => /^(cuentas|bebes)-cache|^gg-pend:(cuentas|bebes)\.bin|^cuenta-cobro:/.test(key))), []);
       assert.equal(await page.$('.pj-import, button::-p-text(Importar cartas)'), null);
       assert.equal(await page.$('.ver-estado, #estado-app, #recuerdo-hoja, .ed-save, .ed-publish'), null);
       assert.equal(await page.$('.th-sheet label::-p-text(Recuerdos de hace un año)'), null);

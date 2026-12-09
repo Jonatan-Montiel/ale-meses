@@ -12,6 +12,22 @@ function campoPlan(id,label,max,type='text'){
   return {input,label:h('label',{for:id},label)};
 }
 
+const normalizarPlan=texto=>texto.normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('es-MX').trim().replace(/\s+/g,' ');
+const compararPlan=(a,b)=>a.localeCompare(b,'es-MX',{sensitivity:'base'});
+
+function chipsPlan(id,label,opciones,elegir){
+  const box=h('div',{id,class:'dp-chips',role:'group','aria-label':label});
+  const buttons=opciones.map(([value,text])=>h('button',{type:'button','data-v':value,onclick:()=>elegir(value)},text));
+  box.append(...buttons);
+  return {box,buttons,pintar(value){
+    buttons.forEach(b=>{
+      const on=b.dataset.v===value;
+      b.classList.toggle('cur',on);
+      b.setAttribute('aria-pressed',String(on));
+    });
+  }};
+}
+
 function ventanaPlan(id,titulo,limpiar){
   const title=h('h3',{id:id+'-titulo'},titulo);
   const dlg=h('dialog',{id,class:'confirm-action planes-dialogo','aria-labelledby':title.id},title);
@@ -178,18 +194,79 @@ function ventanaGenerador(disponible,usar,copiar){
 
 (function(){
   const sec=document.getElementById('cuentas'), box=document.getElementById('cuentasBox');
+  function limpiarSuscripcion(x){
+    delete x.k;delete x.c;delete x.p;delete x.dc;delete x.mc;
+    return x;
+  }
   /* un borrado siempre gana: una edición atrasada no puede revivir una contraseña borrada */
+  const camposSub=['k','c','p','dc','mc'];
   const borradoGana=(local,remote=[])=>{
-    const borrados=new Set([...local,...(remote||[])].filter(x=>x?.x).map(x=>x.id));
-    return GG.merge(local,remote).map(x=>borrados.has(x.id)&&!x.x?{...x,x:1,s:'',us:'',pw:'',n:''}:x);
+    const todos=[...local,...(remote||[])];
+    const borrados=new Set(todos.filter(x=>x?.x).map(x=>x.id));
+    return GG.merge(local,remote).map(x=>{
+      if(borrados.has(x.id))return limpiarSuscripcion({...x,x:1,s:'',us:'',pw:'',n:''});
+      // una versión anterior de la página no conoce «k»: si la gana, conserva la suscripción de la otra copia.
+      // Las versiones nuevas siempre escriben k ('sub' o 'cta'), así que convertir a compartida sí se respeta.
+      if(x.k===undefined){
+        const sub=todos.find(y=>y&&y!==x&&y.id===x.id&&y.k==='sub');
+        if(sub){const y={...x};for(const k of camposSub)if(sub[k]!==undefined)y[k]=sub[k];return y}
+      }
+      return x;
+    });
   };
-  const S=SHARED('cuentas.bin','c','cuentas-cache',1000,render,{readOnly:PV_MODE,encryptedCache:true,merge:borradoGana});
+  // un borrado solo cuenta como guardado si en el gist quedó borrado y sin datos
+  const limpio=y=>y.x&&!y.s&&!y.us&&!y.pw&&!y.n&&camposSub.every(k=>y[k]===undefined);
+  const verify=(written,remote)=>GG.contains(written,remote,(item,found)=>!item.x||limpio(found));
+  const S=SHARED('cuentas.bin','c','cuentas-cache',1000,render,{readOnly:PV_MODE,encryptedCache:true,merge:borradoGana,verify});
+  const esSub=x=>x.k==='sub';
+  const registros=()=>S.all().filter(x=>!x.x).sort((a,b)=>compararPlan(a.s,b.s));
+  const dinero=new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'});
+  const fechaCorta=new Intl.DateTimeFormat('es-MX',{timeZone:'UTC',day:'numeric',month:'short'});
+  const cuando=d=>d===0?'hoy':d===1?'mañana':`en ${d} días`;
+  const costo=x=>dinero.format(x.c)+(x.p==='a'?'/año':'/mes');
+  // UTC representa días del calendario de México, sin depender del huso horario del dispositivo.
+  const fechaMx=new Intl.DateTimeFormat('en-US',{timeZone:'America/Mexico_City',year:'numeric',month:'numeric',day:'numeric'});
+  function cobros(rows){
+    const o={};
+    try{fechaMx.formatToParts(new Date()).forEach(q=>{o[q.type]=q.value})}catch(e){}
+    const mx=o.year?null:MXD(), anio=mx?mx.getFullYear():+o.year, mes=mx?mx.getMonth():+o.month-1;
+    const hoy=Date.UTC(anio,mes,mx?mx.getDate():+o.day);
+    return rows.filter(x=>esSub(x)&&Number.isFinite(x.c)&&Number.isInteger(x.dc)&&x.dc>=1&&x.dc<=31&&
+      (x.p!=='a'||(Number.isInteger(x.mc)&&x.mc>=1&&x.mc<=12))).map(x=>{
+      const fecha=(y,m)=>Date.UTC(y,m,Math.min(x.dc,new Date(Date.UTC(y,m+1,0)).getUTCDate()));
+      const anual=x.p==='a', m=anual?x.mc-1:mes;
+      const actual=fecha(anio,m), proximo=actual>=hoy?actual:fecha(anio+(anual?1:0),m+(anual?0:1));
+      return {x,fecha:proximo,dias:(proximo-hoy)/864e5};
+    }).sort((a,b)=>a.fecha-b.fecha);
+  }
   const list=h('div',{class:'romance-list'});
+  let grupo='', tipo='';
+  const grupos=chipsPlan('cuenta-grupos','Tipo de cuenta',[['sub','Suscripciones'],['','Cuentas compartidas']],value=>{
+    grupo=value;
+    renderLista();
+  });
+  const buscar=h('input',{id:'cuenta-buscar',type:'search',class:'pq-in',placeholder:'Buscar cuenta',
+    'aria-label':'Buscar cuenta',autocomplete:'off',spellcheck:'false',oninput:renderLista});
   const service=campoPlan('cuenta-servicio','Servicio',60);
   const user=campoPlan('cuenta-usuario','Usuario o correo',120);
   const password=campoPlan('cuenta-clave','Contraseña',200,'password');
   service.input.autofocus=true;
   const note=h('textarea',{id:'cuenta-nota',class:'pq-in',rows:2,maxlength:300,autocomplete:'off',spellcheck:'false'});
+  const numero=(id,label,attrs)=>{
+    const input=h('input',{id,class:'pq-in',type:'number',required:true,...attrs});
+    return {input,campo:h('div',null,h('label',{for:id},label),input)};
+  };
+  const importe=numero('cuenta-costo','Costo (MXN)',{min:0,step:'0.01',inputmode:'decimal'});
+  const dia=numero('cuenta-dia','Día de cobro',{min:1,max:31});
+  const mes=numero('cuenta-mes','Mes de cobro',{min:1,max:12});
+  const periodo=h('select',{id:'cuenta-periodo',class:'pq-in',onchange:actualizarTipo},
+    h('option',{value:'m'},'Mes'),h('option',{value:'a'},'Año'));
+  const suscripcion=h('fieldset',{class:'cuenta-suscripcion'},
+    importe.campo,h('div',null,h('label',{for:periodo.id},'Cada'),periodo),dia.campo,mes.campo);
+  const tipos=chipsPlan('cuenta-tipos','Tipo de cuenta',[['sub','Suscripción'],['','Cuenta compartida']],value=>{
+    tipo=value;
+    actualizarTipo();
+  });
   const submit=h('button',{type:'submit',class:'btn small'},'Guardar');
   const cuenta=ventanaPlan('cuenta-dialogo','Nueva cuenta',reiniciarForm);
   const cancel=romance.boton('Cancelar',cuenta.cerrar,true);
@@ -203,15 +280,23 @@ function ventanaGenerador(disponible,usar,copiar){
   const gen=romance.boton('Generar',generador.abrir,true);
   gen.setAttribute('aria-label','Generar una contraseña segura');
   const form=h('form',{class:'romance-form planes-form',autocomplete:'off',onsubmit:save},
+    tipos.box,
     h('div',null,service.label,service.input),
     h('div',null,user.label,user.input),
     h('div',null,password.label,h('div',{class:'cuenta-clave'},password.input,eye,gen)),
     h('div',null,h('label',{for:'cuenta-nota'},'Nota (opcional)'),note),
+    suscripcion,
     h('div',{class:'romance-actions planes-centro'},submit,cancel));
   cuenta.dlg.append(form);
   const find=id=>S.all().find(x=>x.id===id&&!x.x);
   const editable=()=>romance.editable('cuentas')&&sectionActive(sec);
   const visible=()=>sectionActive(sec)&&!document.hidden&&!document.body.classList.contains('locked');
+
+  function actualizarTipo(){
+    tipos.pintar(tipo);
+    suscripcion.hidden=suscripcion.disabled=tipo!=='sub';
+    mes.campo.hidden=mes.input.disabled=periodo.value!=='a';
+  }
 
   function showInput(show){
     clearTimeout(formTimer);
@@ -232,6 +317,8 @@ function ventanaGenerador(disponible,usar,copiar){
     generador.cerrar();
     editing='';
     form.reset();
+    tipo='';
+    actualizarTipo();
     password.input.value='';
     showInput(false);
     password.input.required=true;password.input.placeholder='';
@@ -244,11 +331,19 @@ function ventanaGenerador(disponible,usar,copiar){
     conceal();
     reiniciarForm();
     cuenta.title.textContent=item?'Editar cuenta':'Nueva cuenta';
+    tipo=item?(esSub(item)?'sub':''):grupo;
     if(item){
       editing=id;
       service.input.value=item.s;user.input.value=item.us;note.value=item.n||'';
       password.input.required=false;password.input.placeholder='Déjala vacía para no cambiarla';
+      if(esSub(item)){
+        importe.input.value=item.c??'';
+        periodo.value=item.p==='a'?'a':'m';
+        dia.input.value=item.dc??'';
+        mes.input.value=item.mc??'';
+      }
     }
+    actualizarTipo();
     cuenta.dlg.showModal();
     service.input.focus();
   }
@@ -262,13 +357,20 @@ function ventanaGenerador(disponible,usar,copiar){
     if(!cuenta.dlg.open||!editable()||!visible())return;
     const s=service.input.value.trim(), us=user.input.value.trim(), n=note.value.trim();
     const pw=password.input.value||(editing?find(editing)?.pw:'')||'';
-    if(!s||!us||!pw)return;
+    if(!s||!us||!pw||!form.reportValidity())return;
     const de=VIEWER(), record={de,s,us,pw,n}, id=editing;
+    if(tipo!=='sub')record.k='cta';
+    else{
+      Object.assign(record,{k:tipo,c:importe.input.valueAsNumber,p:periodo.value,dc:dia.input.valueAsNumber});
+      if(record.p==='a')record.mc=mes.input.valueAsNumber;
+    }
+    grupo=tipo;
+    buscar.value='';
     cuenta.cerrar();
     if(id){
       const item=find(id);
       if(!item)return;
-      Object.assign(item,record,{u:Math.max(Date.now(),item.u+1)});
+      Object.assign(limpiarSuscripcion(item),record,{u:Math.max(Date.now(),item.u+1)});
       S.save();
     }else S.add(romance.registro(record));
     notice(de);
@@ -357,6 +459,7 @@ function ventanaGenerador(disponible,usar,copiar){
             const me=VIEWER();
             verCuenta.cerrar();
             Object.assign(item,{x:1,u:Math.max(Date.now(),item.u+1),pw:'',us:'',s:'',n:''});
+            limpiarSuscripcion(item);
             S.save();
             notice(me);
           }),
@@ -368,7 +471,10 @@ function ventanaGenerador(disponible,usar,copiar){
     }
     acciones.append(romance.boton('Cerrar',verCuenta.cerrar,true));
     username.className=secret.className='cuenta-valor';
+    const proximo=cobros([x])[0];
     verBody.replaceChildren(
+      ...(proximo?[h('div',{class:'cuenta-resumen'},h('strong',null,costo(x)),
+        h('small',null,`Próximo cobro: ${fechaCorta.format(proximo.fecha)} (${cuando(proximo.dias)})`))]:[]),
       h('small',null,'Usuario o correo'),username,
       ...(PV_MODE?[]:[h('div',{class:'romance-actions planes-centro cuenta-dato'},romance.boton('Copiar',()=>copy(x.us,username,null,abierta),true))]),
       h('small',null,'Contraseña'),secret,
@@ -379,9 +485,59 @@ function ventanaGenerador(disponible,usar,copiar){
       acciones);
   }
 
-  function card(x){
-    return h('button',{type:'button',class:'cuenta-fila','data-id':x.id,'aria-label':'Ver '+x.s,onclick:()=>abrirVer(x.id)},
-      h('span',{class:'cuenta-s'},x.s),h('small',{class:'cuenta-us'},x.us));
+  function card(x,proximo){
+    const diaCobro='cobra el '+x.dc;
+    const pronto=proximo?.dias<=3?cuando(proximo.dias):'';
+    const detalles=proximo?h('span',{class:'cuenta-sub'},
+      h('span',null,costo(x)),h('small',null,diaCobro),
+      pronto?h('small',{class:'cuenta-pronto'},pronto):null)
+      :h('small',{class:'cuenta-us'},x.us);
+    return h('button',{type:'button',class:'cuenta-fila','data-id':x.id,'aria-label':'Ver '+x.s,
+      'aria-description':proximo?[costo(x),diaCobro,pronto].filter(Boolean).join(', '):null,onclick:()=>abrirVer(x.id)},
+      h('span',{class:'cuenta-s'},x.s),detalles);
+  }
+
+  function renderLista(){
+    const rows=registros(), subs=rows.filter(esSub), fechas=cobros(subs);
+    grupos.pintar(grupo);
+    grupos.buttons[0].textContent=`Suscripciones (${subs.length})`;
+    grupos.buttons[1].textContent=`Cuentas compartidas (${rows.length-subs.length})`;
+    const texto=normalizarPlan(buscar.value);
+    const mostradas=rows.filter(x=>esSub(x)===(grupo==='sub')&&
+      [x.s,x.us,x.n].some(v=>normalizarPlan(v||'').includes(texto)));
+    const total=fechas.reduce((t,{x})=>t+x.c/(x.p==='a'?12:1),0), proximo=fechas[0];
+    const porId=new Map(fechas.map(cobro=>[cobro.x.id,cobro]));
+    list.replaceChildren(
+      grupo==='sub'?h('div',{class:'card cuenta-resumen'},h('strong',null,`Pagan ${dinero.format(total)} al mes`),
+        proximo?h('small',null,`Próximo cobro: ${proximo.x.s} ${cuando(proximo.dias)} (${fechaCorta.format(proximo.fecha)})`):null):'',
+      mostradas.length?h('div',{class:'card cuenta-lista'},mostradas.map(x=>card(x,porId.get(x.id)))):
+        romance.vacio(texto?'No encontramos cuentas con esa búsqueda.':grupo==='sub'?
+          'Aquí quedarán sus suscripciones.':'Aquí quedarán sus cuentas compartidas.'));
+  }
+
+  let bienvenidaCerrada=false, pausaAviso=0;
+  function podarMarcas(){
+    if(PV_MODE)return;
+    const borradas=new Set(S.all().filter(x=>x.x||!esSub(x)).map(x=>x.id)), limite=Date.now()-7*864e5;
+    try{
+      for(let i=localStorage.length-1;i>=0;i--){
+        const k=localStorage.key(i), m=k?.match(/^cuenta-cobro:(.+):(\d{4}-\d{2}-\d{2})$/);
+        if(m&&(borradas.has(m[1])||Date.parse(m[2])<limite))localStorage.removeItem(k);
+      }
+    }catch(e){}
+  }
+  function avisosCobro(){
+    podarMarcas();
+    if(PV_MODE||!bienvenidaCerrada||pausaAviso||document.hidden||document.body.classList.contains('locked')||
+      !romance.visible('cuentas')||document.querySelector('dialog[open], #hoyOv.open'))return;
+    for(const {x,fecha,dias} of cobros(S.all().filter(x=>!x.x))){
+      if(dias>3)break;
+      const marca='cuenta-cobro:'+x.id+':'+new Date(fecha).toISOString().slice(0,10);
+      if(LS.get(marca)||!LS.set(marca,'1'))continue;
+      appToast(`💳 ${x.s} se cobra ${cuando(dias)}: ${dinero.format(x.c)}`).classList.add('cuenta-aviso');
+      pausaAviso=setTimeout(()=>{pausaAviso=0;avisosCobro()},2700);
+      break;
+    }
   }
 
   function render(){
@@ -390,8 +546,8 @@ function ventanaGenerador(disponible,usar,copiar){
     hideCard=null;
     if(editing&&!find(editing))cuenta.cerrar();
     if(viendo){const x=find(viendo);if(!x)verCuenta.cerrar();else if(x.u!==verU)llenarVer(x)}
-    const rows=S.all().filter(x=>!x.x).sort((a,b)=>a.s.localeCompare(b.s,'es-MX',{sensitivity:'base'}));
-    list.replaceChildren(...(rows.length?[h('div',{class:'card cuenta-lista'},rows.map(card))]:[romance.vacio('Aquí quedarán sus cuentas compartidas.')]));
+    renderLista();
+    avisosCobro();
   }
 
   document.body.append(verCuenta.dlg);
@@ -405,18 +561,23 @@ function ventanaGenerador(disponible,usar,copiar){
   const soyAdmin=()=>!PV_MODE&&VIEWER()==='yo'&&(EDIT||!!LS.get('gh-token'));
   const exportar=romance.boton('Exportar contraseñas',()=>confirmAction(exportar,'Exportar',()=>{
     if(!soyAdmin()||!visible())return;
-    const rows=S.all().filter(x=>!x.x).sort((a,b)=>a.s.localeCompare(b.s,'es-MX',{sensitivity:'base'}));
+    const rows=registros();
     if(!rows.length)return appToast('Todavía no hay cuentas para exportar.');
     const dia=DK(new Date()), app=window.AndroidApp;
     try{
       if(typeof app?.saveFile==='function'){
-        const datos=JSON.stringify(rows.map(x=>({servicio:x.s,usuario:x.us,contrasena:x.pw,nota:x.n||''})),null,2);
+        const datos=JSON.stringify(rows.map(x=>({
+          servicio:x.s,usuario:x.us,contrasena:x.pw,nota:x.n||'',
+          ...(esSub(x)?{tipo:x.k,costo:x.c}:{}),
+          ...(esSub(x)&&(x.p!=null||x.dc!=null||x.mc!=null)?{cobro:{cada:x.p,dia:x.dc,mes:x.mc}}:{})
+        })),null,2);
         const donde=app.saveFile('cuentas-'+dia+'.json',datos);
         appToast(donde?'Listo: se guardó en '+donde:'No se pudo guardar el archivo.');
         return;
       }
-      const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-      const csv='name,url,username,password,note\r\n'+rows.map(x=>[x.s,'',x.us,x.pw,x.n||''].map(q).join(',')).join('\r\n')+'\r\n';
+      // sin fórmulas en hojas de cálculo; la contraseña va tal cual para que el gestor la importe igual
+      const q=(v,literal)=>'"'+(literal?String(v??''):String(v??'').replace(/^[=+\-@\t\r]/,"'$&")).replace(/"/g,'""')+'"';
+      const csv='name,url,username,password,note\r\n'+rows.map(x=>[x.s,'',x.us,x.pw,x.n||''].map((v,i)=>q(v,i===3)).join(',')).join('\r\n')+'\r\n';
       const a=h('a',{href:URL.createObjectURL(new Blob([csv],{type:'text/csv'})),download:'cuentas-'+dia+'.csv'});
       document.body.append(a);a.click();a.remove();
       setTimeout(()=>URL.revokeObjectURL(a.href),1000);
@@ -425,12 +586,16 @@ function ventanaGenerador(disponible,usar,copiar){
   const exportBox=h('div',{class:'romance-actions'},exportar);
   const verExport=()=>{exportBox.hidden=!soyAdmin()};
   verExport();
-  box.append(exportBox,list);
+  if(!PV_MODE)box.append(exportBox);
+  box.append(h('div',{class:'cuenta-filtros'},grupos.box,buscar),list);
   showInput(false);
-  romanceOnEntry(sec,S);
+  romanceOnEntry(sec,S,renderLista);
   /* al salir no queda ninguna contraseña escrita en el formulario */
-  const limpiar=()=>{conceal();verCuenta.cerrar();cuenta.cerrar()};
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)limpiar()});
+  const limpiar=()=>{
+    conceal();verCuenta.cerrar();cuenta.cerrar();
+    if(buscar.value){buscar.value='';renderLista()}
+  };
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)limpiar();else render()});
   window.addEventListener('pagehide',limpiar);
   cerrarPlanesAlSalir(sec,limpiar);
   window.addEventListener('viewerchange',()=>{
@@ -439,6 +604,11 @@ function ventanaGenerador(disponible,usar,copiar){
     limpiar();
     render();
   });
+  if(!PV_MODE){
+    bienvenidaLista.then(()=>{bienvenidaCerrada=true;avisosCobro()});
+    window.addEventListener('unlocked',avisosCobro);
+    document.addEventListener('close',avisosCobro,true);
+  }
   render();
 })();
 
@@ -446,8 +616,8 @@ function ventanaGenerador(disponible,usar,copiar){
   const sec=document.getElementById('bebes'), box=document.getElementById('bebesBox');
   const people=['yo','ella'];
   const genders={nina:'Niña',nino:'Niño',ambos:'Cualquiera'};
-  const normalize=name=>name.normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('es-MX').trim().replace(/\s+/g,' ');
   const likedBy=(item,person)=>item.l?.[person]===1;
+  const likesCount=item=>people.filter(person=>likedBy(item,person)).length;
   // Las dos personas pueden marcar el mismo nombre antes de recibir el voto de la otra.
   function merge(local,remote=[]){
     const previous=new Map(local.map(x=>[x.id,x]));
@@ -475,31 +645,18 @@ function ventanaGenerador(disponible,usar,copiar){
   const select=(id,opts)=>h('select',{id,class:'pq-in',autocomplete:'off',spellcheck:'false'},
     opts.map(([value,label])=>h('option',{value},label)));
   const gender=select('bebe-genero',['ambos','nina','nino'].map(value=>[value,genders[value]]));
-  // Primero Niña o Niño (los de «Cualquiera» salen en los dos), luego quién lo propuso.
+  // Los nombres de «Cualquiera» salen en ambos géneros.
   const vista={g:'nina',de:''};
-  const chips=(id,opts,key)=>{
-    const box=h('div',{class:'dp-chips bebe-chips',id,role:'group'});
-    const pintar=()=>box.querySelectorAll('button').forEach(b=>{
-      const on=b.dataset.v===vista[key];
-      b.classList.toggle('cur',on);
-      b.setAttribute('aria-pressed',String(on));
-    });
-    for(const [value,label] of opts){
-      const b=h('button',{type:'button','data-v':value,onclick:()=>{vista[key]=value;pintar();render()}},label);
-      box.append(b);
-    }
-    pintar();
-    return {box,pintar};
-  };
-  const genderChips=chips('bebe-filtro',[['nina','👧 Niña'],['nino','👦 Niño']],'g');
-  const ownerChips=chips('bebe-propuestas',[...people.map(w=>[w,romance.nombre(w)]),['','Todos']],'de');
-  genderChips.box.setAttribute('aria-label','Niña o niño');
-  ownerChips.box.setAttribute('aria-label','Quién lo propuso');
+  const genderChips=chipsPlan('bebe-filtro','Niña o niño',[['nina','👧 Niña'],['nino','👦 Niño']],
+    value=>{vista.g=value;render()});
+  const ownerChips=chipsPlan('bebe-propuestas','Filtrar nombres',[
+    ...people.map(w=>[w,romance.nombre(w)]),['','Todos'],['dos','💞 A los dos']
+  ],value=>{vista.de=value;render()});
   const controls=h('div',{class:'bebe-filtros'},genderChips.box,ownerChips.box);
   const rows=()=>S.all().filter(x=>!x.x);
   const find=id=>rows().find(x=>x.id===id);
   const editable=()=>romance.editable('bebes')&&sectionActive(sec);
-  const hasName=(items,nm,id)=>items.some(x=>!x.x&&x.id!==id&&normalize(x.nm)===normalize(nm));
+  const hasName=(items,nm,id)=>items.some(x=>!x.x&&x.id!==id&&normalizarPlan(x.nm)===normalizarPlan(nm));
   let editing='';
   const bebe=ventanaPlan('bebe-dialogo','Proponer nombre',reiniciarForm);
   const form=h('form',{class:'romance-form planes-form',autocomplete:'off',onsubmit:e=>{
@@ -508,15 +665,15 @@ function ventanaGenerador(disponible,usar,copiar){
     const nm=name.input.value.trim(), g=gender.value, de=VIEWER(), id=editing;
     const item=id?find(id):null;
     if(id&&item?.de!==de)return;
-    if(!normalize(nm))return;
+    if(!normalizarPlan(nm))return;
     if(hasName(rows(),nm,id)){
       status.textContent='Ese nombre ya está en la lista.';
       return;
     }
     bebe.cerrar();
     // que se vea lo que acaba de guardar
-    if(g!=='ambos'&&g!==vista.g){vista.g=g;genderChips.pintar()}
-    if(vista.de&&vista.de!==de){vista.de='';ownerChips.pintar()}
+    if(g!=='ambos')vista.g=g;
+    if(vista.de&&vista.de!==de)vista.de='';
     if(item){
       const t=Math.max(Date.now(),item.u+1);
       Object.assign(item,{nm,g,u:t,e:t});
@@ -598,16 +755,20 @@ function ventanaGenerador(disponible,usar,copiar){
     const owner=vista.de, filter=vista.g;
     const items=rows();
     if(editing&&find(editing)?.de!==VIEWER())bebe.cerrar();
-    ownerChips.box.querySelectorAll('button').forEach(b=>{if(b.dataset.v)b.textContent=romance.nombre(b.dataset.v)});
+    genderChips.pintar(filter);
+    ownerChips.pintar(owner);
+    ownerChips.buttons.forEach(b=>{if(people.includes(b.dataset.v))b.textContent=romance.nombre(b.dataset.v)});
     const deGenero=items.filter(x=>x.g===filter||x.g==='ambos');
-    const shown=deGenero.filter(x=>!owner||x.de===owner)
-      .sort((a,b)=>a.nm.localeCompare(b.nm,'es-MX',{sensitivity:'base'}));
+    const mostrados=deGenero.filter(x=>owner==='dos'?likesCount(x)===2:!owner||x.de===owner)
+      .sort((a,b)=>likesCount(b)-likesCount(a)||compararPlan(a.nm,b.nm));
+    const genero=filter==='nina'?'niña':'niño';
     controls.hidden=!items.length;
     const vacio=!items.length?'Aquí quedarán los nombres que propongan.'
-      :owner?`${romance.nombre(owner)} todavía no propone nombres de ${filter==='nina'?'niña':'niño'}.`
-      :`Todavía no hay nombres de ${filter==='nina'?'niña':'niño'}.`;
-    list.replaceChildren(...(shown.length?[h('div',{class:'card bebe-lista'},shown.map(card))]:[romance.vacio(vacio)]));
-    count.textContent=items.length?`${shown.length} de ${deGenero.length} nombres de ${filter==='nina'?'niña':'niño'}`:'';
+      :owner==='dos'?`Todavía no hay nombres de ${genero} que les gusten a los dos.`
+      :owner?`${romance.nombre(owner)} todavía no propone nombres de ${genero}.`
+      :`Todavía no hay nombres de ${genero}.`;
+    list.replaceChildren(...(mostrados.length?[h('div',{class:'card bebe-lista'},mostrados.map(card))]:[romance.vacio(vacio)]));
+    count.textContent=items.length?`${mostrados.length} de ${deGenero.length} nombres de ${genero}`:'';
   }
 
   name.input.addEventListener('input',()=>{status.textContent=''});

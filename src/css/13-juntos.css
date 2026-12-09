@@ -58,7 +58,18 @@
 
   .planes-form label,.planes-filtros label{display:block;color:var(--texto-suave);margin-bottom:4px}
   .planes-filtros{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
-  .bebe-filtros{margin-top:12px}.bebe-filtros .dp-chips{margin:0 auto 8px}.bebe-filtros .dp-chips button{font-size:13px;padding:6px 14px;min-height:34px}
+  .bebe-filtros,.cuenta-filtros{margin-top:12px}
+  .bebe-filtros .dp-chips,.cuenta-filtros .dp-chips,#cuenta-tipos{margin:0 auto 8px;flex-wrap:wrap;justify-content:center}
+  .bebe-filtros .dp-chips button,.cuenta-filtros .dp-chips button,#cuenta-tipos button{font-size:13px;padding:6px 12px;min-height:34px}
+  #cuenta-tipos{margin-bottom:0}
+  :is(.bebe-filtros,.cuenta-filtros) .dp-chips button,#cuenta-tipos button{flex:1 1 auto;min-width:auto;max-width:100%;white-space:normal}
+  .cuenta-suscripcion{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0;padding:0;border:0;min-width:0}
+  .cuenta-suscripcion[hidden]{display:none}
+  .cuenta-resumen{display:grid;gap:4px;text-align:center}
+  .cuenta-resumen small,.cuenta-sub small{color:var(--texto-suave)}
+  .cuenta-sub{display:flex;flex:1;align-items:baseline;justify-content:flex-end;flex-wrap:wrap;gap:4px 8px;text-align:right}
+  .cuenta-sub .cuenta-pronto{border:1px solid var(--borde);border-radius:var(--radio-chip);padding:1px 7px;color:var(--acento)}
+  body.locked>.cuenta-aviso{display:none}
   .bebe-filtros[hidden],.planes-filtros[hidden],.planes-form [role="status"]:empty{display:none}
   .planes-form [role="status"]{color:var(--texto-suave);text-align:center}
   .confirm-action.planes-dialogo{width:min(calc(100vw - 24px),30rem);max-width:none;
@@ -100,7 +111,7 @@
   button.cuenta-fila:last-child{border-bottom:0}
   button.cuenta-fila::after{content:'›';color:var(--texto-suave)}
   button.cuenta-fila:focus-visible{outline:2px solid var(--acento);outline-offset:-2px}
-  .cuenta-s{font-weight:700}
+  .cuenta-s{font-weight:700;min-width:0;overflow-wrap:anywhere}
   .cuenta-valor{display:block;font-weight:600;overflow-wrap:anywhere;user-select:text}
   #cuenta-ver .cuenta-dato{margin-top:-4px}
   .cuenta-borrar small{flex-basis:100%;text-align:center}
