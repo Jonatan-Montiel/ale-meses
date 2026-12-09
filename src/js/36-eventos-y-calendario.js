@@ -153,7 +153,7 @@ const CAL=(()=>{
     return starts(e,from,shift(from,366*8)).next().value;
   }
   const format=(f,options)=>date(f).toLocaleDateString('es-MX',{...options,timeZone:'UTC'});
-  return {colors,color,date,valid,shift,shiftMonth,today,occurrences,next,format,order};
+  return {colors,color,date,valid,shift,shiftMonth,today,occurrences,next,format,order,span};
 })();
 
 /* ====== Recordatorios de fechas para Jon ====== */
@@ -278,12 +278,41 @@ const CAL=(()=>{
 /* ====== Lo que viene ====== */
 (function(){
   const list=document.getElementById('evList'), st=document.getElementById('evSt');
-  const when=x=>new Date(x.f+'T'+(x.h||'23:59')+':00-06:00');
+  const at=(date,time)=>new Date(date+'T'+time+':00-06:00');
+  const when=x=>at(x.f,x.h||'23:59');
   const hour=x=>when(x).toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit',timeZone:'America/Mexico_City'});
+  const dateParam=d=>d.replaceAll('-','');
+  const timeParam=d=>d.toISOString().replace(/[-:]|\.\d{3}/g,'');
+  const isFuture=(x,now,today)=>!x.enCurso&&(x.f>today||(x.f===today&&(!x.h||when(x)>now)));
+  function openCalendar(x){
+    if(PV_MODE||!isFuture(x,new Date(),CAL.today()))return;
+    let dates;
+    const start=x.h?when(x):null;
+    if(start&&Number.isFinite(+start)){
+      const end=x.hf?at(x.end,x.hf):null;
+      const impliedEnd=x.end===x.f?new Date(+start+3600000):at(CAL.shift(x.end,1),'00:00');
+      dates=timeParam(start)+'/'+timeParam(end>start?end:impliedEnd);
+    }else{
+      dates=dateParam(x.f)+'/'+dateParam(CAL.shift(x.end,1));
+    }
+    const params=new URLSearchParams({action:'TEMPLATE',text:x.t,dates,details:'Desde Nuestro lugar'});
+    const link=document.createElement('a');
+    link.href='https://calendar.google.com/calendar/render?'+params;
+    // La navegación en la misma WebView pasa por shouldOverrideUrlLoading.
+    link.target=window.AndroidApp?'_self':'_blank';
+    link.rel='noopener';
+    document.body.append(link);link.click();link.remove();
+  }
   function render(){
     const now=new Date(), today=CAL.today(), live=EVS.all().filter(x=>CAL.valid(x.f));
     const hoyOc=CAL.occurrences(today,today);
-    const up=live.map(x=>{const now1=hoyOc.find(o=>o.id===x.id);if(now1)return {...x,f:now1.start,h:now1.start===today?x.h:'',enCurso:now1.start<today};return {...x,f:x.r?CAL.next(x,today):x.f}}).filter(x=>x.f&&(x.enCurso||x.f>=today)).sort(CAL.order);
+    const up=live.map(x=>{
+      const ongoing=hoyOc.find(o=>o.id===x.id);
+      const f=ongoing?.start??(x.r?CAL.next(x,today):x.f);
+      if(!f)return null;
+      const enCurso=!!ongoing&&f<today;
+      return {...x,f,h:enCurso?'':x.h,enCurso,end:CAL.shift(f,CAL.span(x))};
+    }).filter(x=>x&&(x.enCurso||x.f>=today)).sort(CAL.order);
     const past=live.length-up.length;
     list.innerHTML=up.length?'':'<div class="nb-empty">agrega la próxima cita, un viaje o un cumpleaños</div>';
     up.forEach(x=>{
@@ -294,6 +323,14 @@ const CAL=(()=>{
       d.innerHTML=`<div class="ev-n"><b>${esc(n)}</b>${u?`<span>${esc(u)}</span>`:''}</div><div class="ev-b"><div class="ev-t"></div><div class="ev-d"></div></div>`;
       d.querySelector('.ev-t').textContent=x.t;
       d.querySelector('.ev-d').textContent=CAL.format(x.f,{weekday:'long',day:'numeric',month:'long'})+(x.h?' a las '+hour(x):'');
+      if(!PV_MODE&&isFuture(x,now,today)){
+        const calendar=document.createElement('button');
+        calendar.type='button';
+        calendar.className='ev-cal';
+        calendar.textContent='📅 Al calendario';
+        calendar.onclick=()=>openCalendar(x);
+        d.querySelector('.ev-b').append(calendar);
+      }
       const b=document.createElement('button'); b.className='ev-x'; buttonIcon(b,'x','Quitar evento'); b.title='Quitar';
       b.onclick=()=>{confirmAction(b,'Eliminar evento para los dos',()=>{EVS.remove(x.id)})};
       d.append(b); list.append(d);

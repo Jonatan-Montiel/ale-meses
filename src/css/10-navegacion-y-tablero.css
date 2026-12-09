@@ -2,8 +2,6 @@
   .fuera,.oculta{display:none!important}
   .subtabs{position:sticky;top:0;z-index:40;display:flex;gap:5px;align-items:center;overflow-x:auto;scrollbar-width:none;padding:calc(22px + var(--sat,0px)) 62px 12px;min-height:calc(78px + var(--sat,0px));margin:0 calc(50% - 50vw);background:transparent;transition:background-color .25s}
   .subtabs.sc{background:var(--fondo);}
-    .th-sub{margin:18px 0 8px;font:800 13px var(--f-body);text-align:left;opacity:.75}
-  .th-sub{display:none!important}
   .th-box{max-height:88vh;overflow-y:auto}
   .subtabs{mask-image:linear-gradient(to right,transparent,black var(--sub-fade-left,0px),black calc(100% - var(--sub-fade-right,0px)),transparent)}
   .subtabs::-webkit-scrollbar{display:none}

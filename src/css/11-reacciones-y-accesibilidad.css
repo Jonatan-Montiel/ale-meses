@@ -59,7 +59,6 @@
   .btn.alt,.hoy-new{background:var(--superficie-2);color:var(--texto);border:1px solid var(--borde)}
   nav,.subtabs.sc{background:var(--superficie);border-radius:var(--radio-seccion)}
   .subtabs.sc{border-radius:0;border-bottom:1px solid var(--borde)}
-  .th-op.sel{border-color:var(--acento)}
   :is(button,a,input,select,textarea,summary,[tabindex],[contenteditable],[role="button"],[onclick]):focus-visible,
   .ds-sw input:focus-visible+i,.ma-r input:focus-visible+i{
     outline:2px solid var(--acento)!important;outline-offset:2px;

@@ -45,7 +45,6 @@
     --etiqueta-texto: #fff;
     --fondo-imagen: none;
   }
-  body {--rose:var(--acento)}
 
   *{box-sizing:border-box;margin:0;padding:0}
   html{scroll-behavior:smooth;overflow-x:clip}

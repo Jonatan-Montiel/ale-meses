@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-ncRpuppiSy+5rbQq0gyWI2RLFYMggo80HtIHT/SLlVM='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-RJR1auOA8eSwRNs9ZL65sSas6z1krFmzGJmK54GklBg='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -66,7 +66,6 @@
     --etiqueta-texto: #fff;
     --fondo-imagen: none;
   }
-  body {--rose:var(--acento)}
 
   *{box-sizing:border-box;margin:0;padding:0}
   html{scroll-behavior:smooth;overflow-x:clip}
@@ -1094,6 +1093,8 @@
   .ev-n b{display:block;font-family:var(--f-display);font-size:26px;line-height:1}
   .ev-n span{font-size:10.5px;opacity:.8}
   .ev-b{flex:1;min-width:0}.ev-t{font-weight:700;font-size:15.5px;word-break:break-word}.ev-d{font-size:12.5px;opacity:.75;margin-top:2px}
+  .ev-cal{min-height:44px;background:none;border:0;color:var(--acento);font:700 .84rem var(--f-body);text-align:left;cursor:pointer}
+  .ev-cal:focus-visible{outline:2px solid var(--acento);outline-offset:2px}
   .ev-x{background:none;border:0;color:var(--texto-suave);font-size:16px;cursor:pointer;padding:6px;opacity:.75}
   .ev-x.warn{color:var(--texto);font:700 12px var(--f-body);background:var(--acento-fondo);border-radius:8px;opacity:1}
   .ev-past{font-size:12.5px;opacity:.55;text-align:center;margin-top:6px}
@@ -1305,12 +1306,11 @@
   #chat dialog::backdrop{background:var(--superficie);opacity:.88}
   #chat dialog img{display:block;max-width:100%;max-height:75vh;object-fit:contain;margin-top:8px}
   .capsule,.card{border-radius:var(--radio-seccion)}
-  /* Botón y selector de tema */
+  /* Ajustes */
   .th-sheet{position:fixed;inset:0;z-index:40;background:var(--velo);display:none;align-items:flex-end;justify-content:center}
   .th-sheet.open{display:flex;animation:fadeIn .25s}
   .th-box{width:100%;max-width:520px;background:var(--superficie);color:var(--texto);border-radius:26px 26px 0 0;padding:20px 18px 28px;text-align:center}
   .th-box h3{font-family:var(--f-display);font-size:22px;margin-bottom:4px}
-  .th-box p{font-size:13.5px;opacity:.7;margin-bottom:14px}
   .th-box:focus{outline:none}
   .th-lite[hidden]{display:none}
   .th-listo{position:sticky;bottom:-28px;z-index:1;background:var(--superficie);padding:12px 0 calc(28px + env(safe-area-inset-bottom,0px));margin:6px 0 -28px;box-shadow:0 -12px 16px -8px var(--superficie)}
@@ -1348,8 +1348,6 @@
   .fuera,.oculta{display:none!important}
   .subtabs{position:sticky;top:0;z-index:40;display:flex;gap:5px;align-items:center;overflow-x:auto;scrollbar-width:none;padding:calc(22px + var(--sat,0px)) 62px 12px;min-height:calc(78px + var(--sat,0px));margin:0 calc(50% - 50vw);background:transparent;transition:background-color .25s}
   .subtabs.sc{background:var(--fondo);}
-    .th-sub{margin:18px 0 8px;font:800 13px var(--f-body);text-align:left;opacity:.75}
-  .th-sub{display:none!important}
   .th-box{max-height:88vh;overflow-y:auto}
   .subtabs{mask-image:linear-gradient(to right,transparent,black var(--sub-fade-left,0px),black calc(100% - var(--sub-fade-right,0px)),transparent)}
   .subtabs::-webkit-scrollbar{display:none}
@@ -1601,7 +1599,6 @@
   .btn.alt,.hoy-new{background:var(--superficie-2);color:var(--texto);border:1px solid var(--borde)}
   nav,.subtabs.sc{background:var(--superficie);border-radius:var(--radio-seccion)}
   .subtabs.sc{border-radius:0;border-bottom:1px solid var(--borde)}
-  .th-op.sel{border-color:var(--acento)}
   :is(button,a,input,select,textarea,summary,[tabindex],[contenteditable],[role="button"],[onclick]):focus-visible,
   .ds-sw input:focus-visible+i,.ma-r input:focus-visible+i{
     outline:2px solid var(--acento)!important;outline-offset:2px;
@@ -1717,8 +1714,6 @@
     white-space:normal;overflow-wrap:anywhere
   }
   html[data-letra-grande] :is(.pj-slot .pj-l .ds-f,.pj-slot .pj-l .ds-b.ed,.ver-pill){white-space:normal;height:auto}
-  html[data-letra-grande] .th-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
-  html[data-letra-grande] .th-cover{min-height:54px;height:auto}
   html[data-letra-grande] .ch-compose{flex-wrap:wrap}
   html[data-letra-grande] .al-nm{flex-wrap:wrap}
   html[data-letra-grande] .an-ov{overflow:auto;justify-content:safe center}
@@ -1792,12 +1787,18 @@
   :is(.bebe-filtros,.cuenta-filtros) .dp-chips button,#cuenta-tipos button{flex:1 1 auto;min-width:auto;max-width:100%;white-space:normal}
   .cuenta-suscripcion{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0;padding:0;border:0;min-width:0}
   .cuenta-suscripcion[hidden]{display:none}
+  .cuenta-campo-ancho{grid-column:1/-1}
+  .cuenta-suscripcion .cuenta-casilla{display:flex;align-items:center;gap:8px;margin:0}
+  .cuenta-casilla input{accent-color:var(--acento)}
   .cuenta-resumen{display:grid;gap:4px;text-align:center}
   .cuenta-resumen small,.cuenta-sub small{color:var(--texto-suave)}
   .cuenta-sub{display:flex;flex:1;align-items:baseline;justify-content:flex-end;flex-wrap:wrap;gap:4px 8px;text-align:right}
   .cuenta-sub .cuenta-pronto{border:1px solid var(--borde);border-radius:var(--radio-chip);padding:1px 7px;color:var(--acento)}
+  .cuenta-sub .cuenta-pago{flex-basis:100%}
   body.locked>.cuenta-aviso{display:none}
   .bebe-filtros[hidden],.planes-filtros[hidden],.planes-form [role="status"]:empty{display:none}
+  .bebe-filtros .dp-chips[hidden],.bebe-previa[hidden]{display:none}
+  .bebe-previa{display:grid;gap:2px;margin-top:6px;color:var(--texto-suave);overflow-wrap:anywhere}
   .planes-form [role="status"]{color:var(--texto-suave);text-align:center}
   .confirm-action.planes-dialogo{width:min(calc(100vw - 24px),30rem);max-width:none;
     max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain}
@@ -2840,7 +2841,7 @@ const cssUrl=u=>'url("'+String(u??'').replace(/["\\\n\r()]/g,m=>'\\'+m.charCodeA
 /* repetir cada cierto tiempo solo con la página visible (y al volver a verla se actualiza al momento) */
 const everyVis=(f,ms)=>{setInterval(()=>{if(!document.hidden)f()},ms);document.addEventListener('visibilitychange',()=>{if(!document.hidden){try{f()}catch(e){}}})};
 const sinEmoji=t=>t.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu,'').trim();
-const ICO={mas:'<path d="M5 12h.01M12 12h.01M19 12h.01"/>',inicio:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/>',nosotros:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/>',cartas:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6 8.5 7 8.5-7"/>',juegos:'<rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M7.5 10.5v4M5.5 12.5h4"/><path d="M15.5 12h.01M18 14h.01"/>',planes:'<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/>',avisos:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',editar:'<path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/>',buscar:'<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>',ajustes:'<path d="m10 3-.6 2.6-1.6.9-2.5-.8-2 3.5 1.9 1.8v2l-1.9 1.8 2 3.5 2.5-.8 1.6.9.6 2.6h4l.6-2.6 1.6-.9 2.5.8 2-3.5-1.9-1.8v-2l1.9-1.8-2-3.5-2.5.8-1.6-.9L14 3Z"/><circle cx="12" cy="12" r="3"/>',tema:'<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-1.2-1-1.6-1-2.6 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5C21 6.4 17 3 12 3Z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/>',vamos:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>'};
+const ICO={mas:'<path d="M5 12h.01M12 12h.01M19 12h.01"/>',inicio:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/>',nosotros:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/>',cartas:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6 8.5 7 8.5-7"/>',juegos:'<rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M7.5 10.5v4M5.5 12.5h4"/><path d="M15.5 12h.01M18 14h.01"/>',planes:'<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/>',avisos:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',editar:'<path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/>',buscar:'<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>',ajustes:'<path d="m10 3-.6 2.6-1.6.9-2.5-.8-2 3.5 1.9 1.8v2l-1.9 1.8 2 3.5 2.5-.8 1.6.9.6 2.6h4l.6-2.6 1.6-.9 2.5.8 2-3.5-1.9-1.8v-2l1.9-1.8-2-3.5-2.5.8-1.6-.9L14 3Z"/><circle cx="12" cy="12" r="3"/>',vamos:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>'};
 
 Object.assign(ICO,{
   check:'<path d="m5 12 4 4L19 6"/>',
@@ -10008,7 +10009,7 @@ const CAL=(()=>{
     return starts(e,from,shift(from,366*8)).next().value;
   }
   const format=(f,options)=>date(f).toLocaleDateString('es-MX',{...options,timeZone:'UTC'});
-  return {colors,color,date,valid,shift,shiftMonth,today,occurrences,next,format,order};
+  return {colors,color,date,valid,shift,shiftMonth,today,occurrences,next,format,order,span};
 })();
 
 /* ====== Recordatorios de fechas para Jon ====== */
@@ -10133,12 +10134,41 @@ const CAL=(()=>{
 /* ====== Lo que viene ====== */
 (function(){
   const list=document.getElementById('evList'), st=document.getElementById('evSt');
-  const when=x=>new Date(x.f+'T'+(x.h||'23:59')+':00-06:00');
+  const at=(date,time)=>new Date(date+'T'+time+':00-06:00');
+  const when=x=>at(x.f,x.h||'23:59');
   const hour=x=>when(x).toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit',timeZone:'America/Mexico_City'});
+  const dateParam=d=>d.replaceAll('-','');
+  const timeParam=d=>d.toISOString().replace(/[-:]|\.\d{3}/g,'');
+  const isFuture=(x,now,today)=>!x.enCurso&&(x.f>today||(x.f===today&&(!x.h||when(x)>now)));
+  function openCalendar(x){
+    if(PV_MODE||!isFuture(x,new Date(),CAL.today()))return;
+    let dates;
+    const start=x.h?when(x):null;
+    if(start&&Number.isFinite(+start)){
+      const end=x.hf?at(x.end,x.hf):null;
+      const impliedEnd=x.end===x.f?new Date(+start+3600000):at(CAL.shift(x.end,1),'00:00');
+      dates=timeParam(start)+'/'+timeParam(end>start?end:impliedEnd);
+    }else{
+      dates=dateParam(x.f)+'/'+dateParam(CAL.shift(x.end,1));
+    }
+    const params=new URLSearchParams({action:'TEMPLATE',text:x.t,dates,details:'Desde Nuestro lugar'});
+    const link=document.createElement('a');
+    link.href='https://calendar.google.com/calendar/render?'+params;
+    // La navegación en la misma WebView pasa por shouldOverrideUrlLoading.
+    link.target=window.AndroidApp?'_self':'_blank';
+    link.rel='noopener';
+    document.body.append(link);link.click();link.remove();
+  }
   function render(){
     const now=new Date(), today=CAL.today(), live=EVS.all().filter(x=>CAL.valid(x.f));
     const hoyOc=CAL.occurrences(today,today);
-    const up=live.map(x=>{const now1=hoyOc.find(o=>o.id===x.id);if(now1)return {...x,f:now1.start,h:now1.start===today?x.h:'',enCurso:now1.start<today};return {...x,f:x.r?CAL.next(x,today):x.f}}).filter(x=>x.f&&(x.enCurso||x.f>=today)).sort(CAL.order);
+    const up=live.map(x=>{
+      const ongoing=hoyOc.find(o=>o.id===x.id);
+      const f=ongoing?.start??(x.r?CAL.next(x,today):x.f);
+      if(!f)return null;
+      const enCurso=!!ongoing&&f<today;
+      return {...x,f,h:enCurso?'':x.h,enCurso,end:CAL.shift(f,CAL.span(x))};
+    }).filter(x=>x&&(x.enCurso||x.f>=today)).sort(CAL.order);
     const past=live.length-up.length;
     list.innerHTML=up.length?'':'<div class="nb-empty">agrega la próxima cita, un viaje o un cumpleaños</div>';
     up.forEach(x=>{
@@ -10149,6 +10179,14 @@ const CAL=(()=>{
       d.innerHTML=`<div class="ev-n"><b>${esc(n)}</b>${u?`<span>${esc(u)}</span>`:''}</div><div class="ev-b"><div class="ev-t"></div><div class="ev-d"></div></div>`;
       d.querySelector('.ev-t').textContent=x.t;
       d.querySelector('.ev-d').textContent=CAL.format(x.f,{weekday:'long',day:'numeric',month:'long'})+(x.h?' a las '+hour(x):'');
+      if(!PV_MODE&&isFuture(x,now,today)){
+        const calendar=document.createElement('button');
+        calendar.type='button';
+        calendar.className='ev-cal';
+        calendar.textContent='📅 Al calendario';
+        calendar.onclick=()=>openCalendar(x);
+        d.querySelector('.ev-b').append(calendar);
+      }
       const b=document.createElement('button'); b.className='ev-x'; buttonIcon(b,'x','Quitar evento'); b.title='Quitar';
       b.onclick=()=>{confirmAction(b,'Eliminar evento para los dos',()=>{EVS.remove(x.id)})};
       d.append(b); list.append(d);
@@ -12031,17 +12069,18 @@ function ventanaGenerador(disponible,usar,copiar){
 
 (function(){
   const sec=document.getElementById('cuentas'), box=document.getElementById('cuentasBox');
+  const camposSub=['k','c','p','dc','mc','pg','pt','pf0','gratis'];
   function limpiarSuscripcion(x){
-    delete x.k;delete x.c;delete x.p;delete x.dc;delete x.mc;
+    for(const campo of camposSub)delete x[campo];
     return x;
   }
   /* un borrado siempre gana: una edición atrasada no puede revivir una contraseña borrada */
-  const camposSub=['k','c','p','dc','mc'];
   const borradoGana=(local,remote=[])=>{
     const todos=[...local,...(remote||[])];
     const borrados=new Set(todos.filter(x=>x?.x).map(x=>x.id));
     return GG.merge(local,remote).map(x=>{
       if(borrados.has(x.id))return limpiarSuscripcion({...x,x:1,s:'',us:'',pw:'',n:''});
+      if(x.k==='cta'&&!sinCamposSub(x))return {...limpiarSuscripcion({...x}),k:'cta'};
       // una versión anterior de la página no conoce «k»: si la gana, conserva la suscripción de la otra copia.
       // Las versiones nuevas siempre escriben k ('sub' o 'cta'), así que convertir a compartida sí se respeta.
       if(x.k===undefined){
@@ -12051,9 +12090,14 @@ function ventanaGenerador(disponible,usar,copiar){
       return x;
     });
   };
-  // un borrado solo cuenta como guardado si en el gist quedó borrado y sin datos
-  const limpio=y=>y.x&&!y.s&&!y.us&&!y.pw&&!y.n&&camposSub.every(k=>y[k]===undefined);
-  const verify=(written,remote)=>GG.contains(written,remote,(item,found)=>!item.x||limpio(found));
+  // Verifica que una cuenta compartida o borrada no conserve datos de suscripción.
+  const sinCamposSub=y=>camposSub.every(k=>k==='k'||y[k]===undefined);
+  const limpio=y=>y.x&&!y.s&&!y.us&&!y.pw&&!y.n&&y.k===undefined&&sinCamposSub(y);
+  const verify=(written,remote)=>GG.contains(written,remote,(item,found)=>{
+    if(item.x||found.x)return limpio(found);
+    if(item.k==='cta'&&found.u===item.u&&found.k!=='cta')return false;
+    return found.k!=='cta'||sinCamposSub(found);
+  });
   const S=SHARED('cuentas.bin','c','cuentas-cache',1000,render,{readOnly:PV_MODE,encryptedCache:true,merge:borradoGana,verify});
   const esSub=x=>x.k==='sub';
   const registros=()=>S.all().filter(x=>!x.x).sort((a,b)=>compararPlan(a.s,b.s));
@@ -12061,21 +12105,61 @@ function ventanaGenerador(disponible,usar,copiar){
   const fechaCorta=new Intl.DateTimeFormat('es-MX',{timeZone:'UTC',day:'numeric',month:'short'});
   const cuando=d=>d===0?'hoy':d===1?'mañana':`en ${d} días`;
   const costo=x=>dinero.format(x.c)+(x.p==='a'?'/año':'/mes');
+  const persona=v=>v==='yo'||v==='ella';
+  const fechaISO=t=>new Date(t).toISOString().slice(0,10);
+  function leerFecha(v){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return NaN;
+    const t=Date.parse(v);
+    return Number.isFinite(t)&&fechaISO(t)===v?t:NaN;
+  }
   // UTC representa días del calendario de México, sin depender del huso horario del dispositivo.
   const fechaMx=new Intl.DateTimeFormat('en-US',{timeZone:'America/Mexico_City',year:'numeric',month:'numeric',day:'numeric'});
-  function cobros(rows){
+  function hoyMx(){
     const o={};
     try{fechaMx.formatToParts(new Date()).forEach(q=>{o[q.type]=q.value})}catch(e){}
     const mx=o.year?null:MXD(), anio=mx?mx.getFullYear():+o.year, mes=mx?mx.getMonth():+o.month-1;
-    const hoy=Date.UTC(anio,mes,mx?mx.getDate():+o.day);
-    return rows.filter(x=>esSub(x)&&Number.isFinite(x.c)&&Number.isInteger(x.dc)&&x.dc>=1&&x.dc<=31&&
-      (x.p!=='a'||(Number.isInteger(x.mc)&&x.mc>=1&&x.mc<=12))).map(x=>{
-      const fecha=(y,m)=>Date.UTC(y,m,Math.min(x.dc,new Date(Date.UTC(y,m+1,0)).getUTCDate()));
-      const anual=x.p==='a', m=anual?x.mc-1:mes;
-      const actual=fecha(anio,m), proximo=actual>=hoy?actual:fecha(anio+(anual?1:0),m+(anual?0:1));
-      return {x,fecha:proximo,dias:(proximo-hoy)/864e5};
-    }).sort((a,b)=>a.fecha-b.fecha);
+    return Date.UTC(anio,mes,mx?mx.getDate():+o.day);
   }
+  function fechaRegular(x,desde){
+    const d=new Date(desde), anio=d.getUTCFullYear(), anual=x.p==='a', mes=anual?x.mc-1:d.getUTCMonth();
+    const fecha=(y,m)=>Date.UTC(y,m,Math.min(x.dc,new Date(Date.UTC(y,m+1,0)).getUTCDate()));
+    const actual=fecha(anio,mes);
+    return actual>=desde?actual:fecha(anio+(anual?1:0),mes+(anual?0:1));
+  }
+  function proximoCobro(x,hoy=hoyMx()){
+    const fin=leerFecha(x.gratis), prueba=fin>=hoy;
+    const fecha=prueba?fin:fechaRegular(x,hoy);
+    return {x,fecha,prueba,dias:(fecha-hoy)/864e5};
+  }
+  function cobros(rows){
+    const hoy=hoyMx();
+    return rows.filter(x=>esSub(x)&&Number.isFinite(x.c)&&Number.isInteger(x.dc)&&x.dc>=1&&x.dc<=31&&
+      (x.p!=='a'||(Number.isInteger(x.mc)&&x.mc>=1&&x.mc<=12))).map(x=>proximoCobro(x,hoy))
+      .sort((a,b)=>a.fecha-b.fecha);
+  }
+  function leToca(x,cobro){
+    if(persona(x.pg))return x.pg;
+    if(x.pg!=='turno'||!cobro||!persona(x.pt))return '';
+    const base=leerFecha(x.pf0);
+    if(!Number.isFinite(base))return '';
+    if(cobro.fecha<=base)return x.pt;
+    // Cuenta los cobros regulares posteriores al ancla, que también puede ser el fin de una prueba.
+    const primero=new Date(fechaRegular(x,base+864e5)), siguiente=new Date(cobro.fecha);
+    const anios=siguiente.getUTCFullYear()-primero.getUTCFullYear();
+    const ciclos=1+(x.p==='a'?anios:12*anios+siguiente.getUTCMonth()-primero.getUTCMonth());
+    return ciclos%2===0?x.pt:x.pt==='yo'?'ella':'yo';
+  }
+  function textoPago(x,cobro){
+    if(x.pg==='mitad')return 'A medias';
+    const quien=leToca(x,cobro);
+    if(!quien)return '';
+    if(x.pg!=='turno')return 'Paga '+romance.nombre(quien);
+    const hoy=cobro.fecha-cobro.dias*864e5;
+    const esteMes=fechaISO(cobro.fecha).slice(0,7)===fechaISO(hoy).slice(0,7);
+    const cuandoPaga=x.p==='a'||!esteMes?'En el próximo cobro paga':'Este mes paga';
+    return `${cuandoPaga} ${romance.nombre(quien)} (se turnan)`;
+  }
+  const textoPrueba=fecha=>'Prueba gratis hasta '+fechaCorta.format(fecha);
   const list=h('div',{class:'romance-list'});
   let grupo='', tipo='';
   const grupos=chipsPlan('cuenta-grupos','Tipo de cuenta',[['sub','Suscripciones'],['','Cuentas compartidas']],value=>{
@@ -12098,8 +12182,20 @@ function ventanaGenerador(disponible,usar,copiar){
   const mes=numero('cuenta-mes','Mes de cobro',{min:1,max:12});
   const periodo=h('select',{id:'cuenta-periodo',class:'pq-in',onchange:actualizarTipo},
     h('option',{value:'m'},'Mes'),h('option',{value:'a'},'Año'));
+  const elegirPago=(id,opciones,attrs)=>h('select',{id,class:'pq-in',...attrs},
+    h('option',{value:''},attrs.required?'Elige quién paga':'Sin asignar'),
+    opciones.map(([value,label])=>h('option',{value},label)));
+  const personas=['yo','ella'].map(v=>[v,romance.nombre(v)]);
+  const paga=elegirPago('cuenta-paga',[...personas,['mitad','A medias'],['turno','Se turnan']],{onchange:actualizarTipo});
+  const turno=elegirPago('cuenta-turno',personas,{required:true});
+  const campoTurno=h('div',{class:'cuenta-campo-ancho'},h('label',{for:turno.id},'¿Quién paga el próximo cobro?'),turno);
+  const prueba=h('input',{id:'cuenta-prueba',type:'checkbox',onchange:actualizarTipo});
+  const finPrueba=h('input',{id:'cuenta-fin-prueba',class:'pq-in',type:'date',required:true});
+  const campoFin=h('div',null,h('label',{for:finPrueba.id},'Termina el'),finPrueba);
   const suscripcion=h('fieldset',{class:'cuenta-suscripcion'},
-    importe.campo,h('div',null,h('label',{for:periodo.id},'Cada'),periodo),dia.campo,mes.campo);
+    importe.campo,h('div',null,h('label',{for:periodo.id},'Cada'),periodo),dia.campo,mes.campo,
+    h('div',{class:'cuenta-campo-ancho'},h('label',{for:paga.id},'Paga'),paga),campoTurno,
+    h('label',{class:'cuenta-casilla',for:prueba.id},prueba,'Es prueba gratis'),campoFin);
   const tipos=chipsPlan('cuenta-tipos','Tipo de cuenta',[['sub','Suscripción'],['','Cuenta compartida']],value=>{
     tipo=value;
     actualizarTipo();
@@ -12110,7 +12206,7 @@ function ventanaGenerador(disponible,usar,copiar){
   const nuevaCuenta=romance.boton('＋ Agregar cuenta',()=>abrirCuenta());
   nuevaCuenta.disabled=!GG.on;
   const mask='••••••';
-  let editing='', hideCard=null, cardTimer=0, formTimer=0;
+  let editing='', turnoInicial='', hideCard=null, cardTimer=0, formTimer=0;
   const eye=romance.boton('',()=>showInput(password.input.type==='password'),true);
   const generador=ventanaGenerador(()=>cuenta.dlg.open&&editable()&&visible(),
     clave=>{password.input.value=clave;showInput(false)},copy);
@@ -12133,6 +12229,8 @@ function ventanaGenerador(disponible,usar,copiar){
     tipos.pintar(tipo);
     suscripcion.hidden=suscripcion.disabled=tipo!=='sub';
     mes.campo.hidden=mes.input.disabled=periodo.value!=='a';
+    campoTurno.hidden=turno.disabled=paga.value!=='turno';
+    campoFin.hidden=finPrueba.disabled=!prueba.checked;
   }
 
   function showInput(show){
@@ -12153,6 +12251,7 @@ function ventanaGenerador(disponible,usar,copiar){
   function reiniciarForm(){
     generador.cerrar();
     editing='';
+    turnoInicial='';
     form.reset();
     tipo='';
     actualizarTipo();
@@ -12178,9 +12277,16 @@ function ventanaGenerador(disponible,usar,copiar){
         periodo.value=item.p==='a'?'a':'m';
         dia.input.value=item.dc??'';
         mes.input.value=item.mc??'';
+        paga.value=item.pg||'';
+        if(!paga.value)paga.selectedIndex=0;
+        turnoInicial=item.pg==='turno'?leToca(item,cobros([item])[0]):'';
+        turno.value=turnoInicial;
+        finPrueba.value=item.gratis||'';
+        prueba.checked=!!finPrueba.value;
       }
     }
     actualizarTipo();
+    base=item?leerForm():null; // cómo estaba al abrir, para guardar solo lo que se cambie
     cuenta.dlg.showModal();
     service.input.focus();
   }
@@ -12195,22 +12301,50 @@ function ventanaGenerador(disponible,usar,copiar){
     const s=service.input.value.trim(), us=user.input.value.trim(), n=note.value.trim();
     const pw=password.input.value||(editing?find(editing)?.pw:'')||'';
     if(!s||!us||!pw||!form.reportValidity())return;
-    const de=VIEWER(), record={de,s,us,pw,n}, id=editing;
-    if(tipo!=='sub')record.k='cta';
-    else{
-      Object.assign(record,{k:tipo,c:importe.input.valueAsNumber,p:periodo.value,dc:dia.input.valueAsNumber});
-      if(record.p==='a')record.mc=mes.input.valueAsNumber;
-    }
+    const de=VIEWER(), id=editing, record=leerForm();
+    if(!record)return;
+    record.de=de;record.pw=pw;
     grupo=tipo;
     buscar.value='';
     cuenta.cerrar();
     if(id){
       const item=find(id);
       if(!item)return;
-      Object.assign(limpiarSuscripcion(item),record,{u:Math.max(Date.now(),item.u+1)});
+      // Solo se aplica lo que se cambió en la ventana: lo que llegó del otro celular mientras estaba abierta se respeta.
+      const final={...record};
+      for(const k of new Set([...Object.keys(record),...Object.keys(base||{})])){
+        if(k==='de'||k==='pw'||!base||!mismo(record[k],base[k]))continue;
+        if(item[k]===undefined)delete final[k];else final[k]=item[k];
+      }
+      if(final.k!=='sub')for(const k of camposSub)if(k!=='k')delete final[k];
+      Object.assign(limpiarSuscripcion(item),final,{u:Math.max(Date.now(),item.u+1)});
       S.save();
     }else S.add(romance.registro(record));
     notice(de);
+  }
+
+  let base=null;
+  const mismo=(a,b)=>a===b||(Number.isNaN(a)&&Number.isNaN(b));
+  function leerForm(){
+    const id=editing, record={s:service.input.value.trim(),us:user.input.value.trim(),n:note.value.trim()};
+    if(tipo!=='sub')record.k='cta';
+    else{
+      Object.assign(record,{k:tipo,c:importe.input.valueAsNumber,p:periodo.value,dc:dia.input.valueAsNumber});
+      if(record.p==='a')record.mc=mes.input.valueAsNumber;
+      if(prueba.checked){
+        if(!Number.isFinite(leerFecha(finPrueba.value)))return null;
+        record.gratis=finPrueba.value;
+      }
+      if(paga.value)record.pg=paga.value;
+      if(record.pg==='turno'){
+        const previo=find(id);
+        const conservar=previo?.pg==='turno'&&persona(previo.pt)&&Number.isFinite(leerFecha(previo.pf0))&&
+          turno.value===turnoInicial&&['p','dc','mc','gratis'].every(k=>previo[k]===record[k]);
+        record.pt=conservar?previo.pt:turno.value;
+        record.pf0=conservar?previo.pf0:fechaISO(proximoCobro(record).fecha);
+      }
+    }
+    return record;
   }
 
   async function copy(text,element,reveal,disponible=visible){
@@ -12238,7 +12372,7 @@ function ventanaGenerador(disponible,usar,copiar){
   });
   const verBody=h('div',{class:'cuenta-cuerpo'});
   verCuenta.dlg.append(verBody);
-  let viendo='', verU=0;
+  let viendo='', verU=0, verDia=0;
 
   function abrirVer(id){
     const x=find(id);
@@ -12250,7 +12384,7 @@ function ventanaGenerador(disponible,usar,copiar){
 
   function llenarVer(x){
     conceal();
-    viendo=x.id;verU=x.u;
+    viendo=x.id;verU=x.u;verDia=hoyMx();
     verCuenta.title.textContent=x.s;
     const username=h('span',null,x.us), secret=h('span',null,mask);
     const toggle=romance.boton('Mostrar',()=>{
@@ -12309,9 +12443,13 @@ function ventanaGenerador(disponible,usar,copiar){
     acciones.append(romance.boton('Cerrar',verCuenta.cerrar,true));
     username.className=secret.className='cuenta-valor';
     const proximo=cobros([x])[0];
+    const pago=esSub(x)?textoPago(x,proximo):'';
     verBody.replaceChildren(
       ...(proximo?[h('div',{class:'cuenta-resumen'},h('strong',null,costo(x)),
+        proximo.prueba?h('small',{class:'cuenta-pronto'},textoPrueba(proximo.fecha)):null,
+        pago?h('small',null,pago):null,
         h('small',null,`Próximo cobro: ${fechaCorta.format(proximo.fecha)} (${cuando(proximo.dias)})`))]:[]),
+      ...(!proximo&&pago?[h('small',null,pago)]:[]),
       h('small',null,'Usuario o correo'),username,
       ...(PV_MODE?[]:[h('div',{class:'romance-actions planes-centro cuenta-dato'},romance.boton('Copiar',()=>copy(x.us,username,null,abierta),true))]),
       h('small',null,'Contraseña'),secret,
@@ -12323,15 +12461,17 @@ function ventanaGenerador(disponible,usar,copiar){
   }
 
   function card(x,proximo){
-    const diaCobro='cobra el '+x.dc;
+    const diaCobro=proximo?.prueba?textoPrueba(proximo.fecha):'cobra el '+x.dc;
     const pronto=proximo?.dias<=3?cuando(proximo.dias):'';
+    const pago=esSub(x)?textoPago(x,proximo):'';
     const detalles=proximo?h('span',{class:'cuenta-sub'},
-      h('span',null,costo(x)),h('small',null,diaCobro),
-      pronto?h('small',{class:'cuenta-pronto'},pronto):null)
+      h('span',null,costo(x)),h('small',{class:proximo.prueba?'cuenta-pronto':''},diaCobro),
+      pronto&&!proximo.prueba?h('small',{class:'cuenta-pronto'},pronto):null,
+      pago?h('small',{class:'cuenta-pago'},pago):null)
       :h('small',{class:'cuenta-us'},x.us);
     return h('button',{type:'button',class:'cuenta-fila','data-id':x.id,'aria-label':'Ver '+x.s,
-      'aria-description':proximo?[costo(x),diaCobro,pronto].filter(Boolean).join(', '):null,onclick:()=>abrirVer(x.id)},
-      h('span',{class:'cuenta-s'},x.s),detalles);
+      'aria-description':proximo?[costo(x),diaCobro,pronto,pago].filter(Boolean).join(', '):pago||null,onclick:()=>abrirVer(x.id)},
+      h('span',{class:'cuenta-s'},x.s),detalles,!proximo&&pago?h('small',null,pago):null);
   }
 
   function renderLista(){
@@ -12342,10 +12482,27 @@ function ventanaGenerador(disponible,usar,copiar){
     const texto=normalizarPlan(buscar.value);
     const mostradas=rows.filter(x=>esSub(x)===(grupo==='sub')&&
       [x.s,x.us,x.n].some(v=>normalizarPlan(v||'').includes(texto)));
-    const total=fechas.reduce((t,{x})=>t+x.c/(x.p==='a'?12:1),0), proximo=fechas[0];
+    const mensual={total:0,yo:0,ella:0,sin:0}, proximo=fechas[0];
+    let pruebas=0,sinAsignar=false;
+    for(const {x,prueba} of fechas){
+      if(prueba){pruebas++;continue}
+      const importe=x.c/(x.p==='a'?12:1);
+      mensual.total+=importe;
+      if(persona(x.pg))mensual[x.pg]+=importe;
+      else if(x.pg==='mitad'||x.pg==='turno'){
+        mensual.yo+=importe/2;
+        mensual.ella+=importe/2;
+      }else{
+        mensual.sin+=importe;
+        sinAsignar=true;
+      }
+    }
+    const reparto=['yo','ella'].map(w=>`${romance.nombre(w)} paga ${dinero.format(mensual[w])}`).join(' · ')+
+      ' al mes'+(sinAsignar?` · ${dinero.format(mensual.sin)} sin asignar`:'');
     const porId=new Map(fechas.map(cobro=>[cobro.x.id,cobro]));
     list.replaceChildren(
-      grupo==='sub'?h('div',{class:'card cuenta-resumen'},h('strong',null,`Pagan ${dinero.format(total)} al mes`),
+      grupo==='sub'?h('div',{class:'card cuenta-resumen'},h('strong',null,`Pagan ${dinero.format(mensual.total)} al mes`),
+        h('small',null,reparto),pruebas?h('small',null,`+ ${pruebas} ${pruebas===1?'prueba gratis':'pruebas gratis'}`):null,
         proximo?h('small',null,`Próximo cobro: ${proximo.x.s} ${cuando(proximo.dias)} (${fechaCorta.format(proximo.fecha)})`):null):'',
       mostradas.length?h('div',{class:'card cuenta-lista'},mostradas.map(x=>card(x,porId.get(x.id)))):
         romance.vacio(texto?'No encontramos cuentas con esa búsqueda.':grupo==='sub'?
@@ -12358,7 +12515,7 @@ function ventanaGenerador(disponible,usar,copiar){
     const borradas=new Set(S.all().filter(x=>x.x||!esSub(x)).map(x=>x.id)), limite=Date.now()-7*864e5;
     try{
       for(let i=localStorage.length-1;i>=0;i--){
-        const k=localStorage.key(i), m=k?.match(/^cuenta-cobro:(.+):(\d{4}-\d{2}-\d{2})$/);
+        const k=localStorage.key(i), m=k?.match(/^cuenta-(?:cobro|prueba-antes|prueba-hoy):(.+):(\d{4}-\d{2}-\d{2})$/);
         if(m&&(borradas.has(m[1])||Date.parse(m[2])<limite))localStorage.removeItem(k);
       }
     }catch(e){}
@@ -12367,11 +12524,17 @@ function ventanaGenerador(disponible,usar,copiar){
     podarMarcas();
     if(PV_MODE||!bienvenidaCerrada||pausaAviso||document.hidden||document.body.classList.contains('locked')||
       !romance.visible('cuentas')||document.querySelector('dialog[open], #hoyOv.open'))return;
-    for(const {x,fecha,dias} of cobros(S.all().filter(x=>!x.x))){
+    for(const cobro of cobros(S.all().filter(x=>!x.x))){
+      const {x,fecha,dias,prueba}=cobro;
       if(dias>3)break;
-      const marca='cuenta-cobro:'+x.id+':'+new Date(fecha).toISOString().slice(0,10);
+      const tipo=prueba?(dias===0?'prueba-hoy':'prueba-antes'):'cobro';
+      const marca='cuenta-'+tipo+':'+x.id+':'+fechaISO(fecha);
       if(LS.get(marca)||!LS.set(marca,'1'))continue;
-      appToast(`💳 ${x.s} se cobra ${cuando(dias)}: ${dinero.format(x.c)}`).classList.add('cuenta-aviso');
+      const quien=leToca(x,cobro), pago=quien?' · le toca a '+romance.nombre(quien):x.pg==='mitad'?' · a medias':'';
+      const monto=dinero.format(x.c);
+      const mensaje=prueba?`⏰ La prueba de ${x.s} termina ${cuando(dias)}: cancélala o se cobra ${monto}`
+        :`💳 ${x.s} se cobra ${cuando(dias)}: ${monto}${pago}`;
+      appToast(mensaje).classList.add('cuenta-aviso');
       pausaAviso=setTimeout(()=>{pausaAviso=0;avisosCobro()},2700);
       break;
     }
@@ -12382,7 +12545,11 @@ function ventanaGenerador(disponible,usar,copiar){
     hideCard?.();
     hideCard=null;
     if(editing&&!find(editing))cuenta.cerrar();
-    if(viendo){const x=find(viendo);if(!x)verCuenta.cerrar();else if(x.u!==verU)llenarVer(x)}
+    if(viendo){
+      const x=find(viendo);
+      if(!x)verCuenta.cerrar();
+      else if(x.u!==verU||verDia!==hoyMx())llenarVer(x);
+    }
     renderLista();
     avisosCobro();
   }
@@ -12443,8 +12610,15 @@ function ventanaGenerador(disponible,usar,copiar){
   });
   if(!PV_MODE){
     bienvenidaLista.then(()=>{bienvenidaCerrada=true;avisosCobro()});
-    window.addEventListener('unlocked',avisosCobro);
+    window.addEventListener('unlocked',render);
     document.addEventListener('close',avisosCobro,true);
+    let ultimoDia=hoyMx();
+    pollVisible(()=>{
+      const hoy=hoyMx();
+      if(hoy===ultimoDia)return;
+      ultimoDia=hoy;
+      render();
+    },60e3);
   }
   render();
 })();
@@ -12489,13 +12663,40 @@ function ventanaGenerador(disponible,usar,copiar){
   const ownerChips=chipsPlan('bebe-propuestas','Filtrar nombres',[
     ...people.map(w=>[w,romance.nombre(w)]),['','Todos'],['dos','💞 A los dos']
   ],value=>{vista.de=value;render()});
-  const controls=h('div',{class:'bebe-filtros'},genderChips.box,ownerChips.box);
+  const preferencia='bebe-orden-apellidos';
+  const apellidos={yo:'',ella:''};
+  function apellido(w){
+    const valor=C.apellidos?.[w];
+    return typeof valor==='string'?valor.trim():'';
+  }
+  function apellidosEnOrden(orden){
+    if(!people.includes(orden))return '';
+    const otro=orden==='yo'?'ella':'yo';
+    return [apellidos[orden],apellidos[otro]].filter(Boolean).join(' ');
+  }
+  const nombreCompleto=(nombre,orden)=>[nombre,apellidosEnOrden(orden)].filter(Boolean).join(' ');
+  let orden=LS.get(preferencia)||'';
+  if(!people.includes(orden))orden='';
+  const apellidoChips=chipsPlan('bebe-apellidos','Orden de los apellidos',[
+    ['','Solo nombre'],...people.map(w=>[w,''])
+  ],value=>{
+    orden=value;
+    if(!PV_MODE)LS.set(preferencia,orden);
+    render();
+  });
+  const controls=h('div',{class:'bebe-filtros'},genderChips.box,ownerChips.box,apellidoChips.box);
   const rows=()=>S.all().filter(x=>!x.x);
   const find=id=>rows().find(x=>x.id===id);
   const editable=()=>romance.editable('bebes')&&sectionActive(sec);
   const hasName=(items,nm,id)=>items.some(x=>!x.x&&x.id!==id&&normalizarPlan(x.nm)===normalizarPlan(nm));
   let editing='';
   const bebe=ventanaPlan('bebe-dialogo','Proponer nombre',reiniciarForm);
+  const previa=h('div',{class:'bebe-previa','aria-live':'polite',hidden:true});
+  function actualizarPrevia(){
+    const nm=name.input.value.trim();
+    previa.hidden=!nm||apellidoChips.box.hidden;
+    previa.replaceChildren(...(previa.hidden?[]:people.map(w=>h('small',null,nombreCompleto(nm,w)))));
+  }
   const form=h('form',{class:'romance-form planes-form',autocomplete:'off',onsubmit:e=>{
     e.preventDefault();
     if(!bebe.dlg.open||!editable())return;
@@ -12518,7 +12719,7 @@ function ventanaGenerador(disponible,usar,copiar){
     }else S.add(romance.registro({de,nm,g,l:{}}),remote=>{
       if(!hasName(remote,nm))avisoPlanCompartido('bebes',de,'👶 '+romance.nombre(de)+' propuso un nombre: '+nm,2*60e3);
     });
-  }},h('div',null,name.label,name.input),
+  }},h('div',null,name.label,name.input,previa),
   h('div',null,h('label',{for:gender.id},'Para'),gender),
   status,h('div',{class:'romance-actions planes-centro'},h('button',{type:'submit',class:'btn small'},'Guardar'),romance.boton('Cancelar',bebe.cerrar,true)));
   bebe.dlg.append(form);
@@ -12529,6 +12730,7 @@ function ventanaGenerador(disponible,usar,copiar){
     editing='';
     form.reset();
     status.textContent='';
+    actualizarPrevia();
   }
 
   function abrirBebe(id=''){
@@ -12542,6 +12744,7 @@ function ventanaGenerador(disponible,usar,copiar){
       name.input.value=item.nm;
       gender.value=item.g;
     }else gender.value=vista.g;
+    actualizarPrevia();
     bebe.dlg.showModal();
     name.input.focus();
   }
@@ -12568,12 +12771,13 @@ function ventanaGenerador(disponible,usar,copiar){
     const likes=people.filter(person=>likedBy(x,person)).map(romance.nombre);
     const mio=!PV_MODE&&GG.on&&x.de===me;
     // quien lo propuso lo edita tocando el nombre
-    const nm=mio?h('button',{type:'button',class:'bebe-nm bebe-nm-btn','aria-label':'Editar '+x.nm,title:'Toca para editar',onclick:()=>abrirBebe(x.id)}):h('span',{class:'bebe-nm'});
+    const completo=nombreCompleto(x.nm,orden);
+    const nm=mio?h('button',{type:'button',class:'bebe-nm bebe-nm-btn','aria-label':'Editar '+completo,title:'Toca para editar',onclick:()=>abrirBebe(x.id)}):h('span',{class:'bebe-nm'});
     const row=h('div',{class:'bebe-fila'},
       h('span',{class:'bebe-g',title:genders[x.g],'aria-label':genders[x.g]},GICO[x.g]||'✨'),
       nm,
       h('small',{class:'bebe-propuso','data-de':x.de},romance.nombre(x.de)));
-    nm.append(x.nm);
+    nm.append(completo);
     if(both||likes.length)nm.append(h('small',null,both?' 💞 A los dos':' ♥ '+likes[0]));
     const actions=h('div',{class:'romance-actions bebe-acciones'},vote);
     if(mio){
@@ -12595,11 +12799,19 @@ function ventanaGenerador(disponible,usar,copiar){
     genderChips.pintar(filter);
     ownerChips.pintar(owner);
     ownerChips.buttons.forEach(b=>{if(people.includes(b.dataset.v))b.textContent=romance.nombre(b.dataset.v)});
+    for(const w of people)apellidos[w]=apellido(w);
+    apellidoChips.box.hidden=!apellidos.yo&&!apellidos.ella;
+    apellidoChips.pintar(orden);
+    apellidoChips.buttons.slice(1).forEach(b=>{
+      b.textContent=apellidosEnOrden(b.dataset.v);
+      b.setAttribute('aria-label',b.textContent+' · Orden de '+romance.nombre(b.dataset.v)+' primero');
+    });
+    if(bebe.dlg.open)actualizarPrevia();
     const deGenero=items.filter(x=>x.g===filter||x.g==='ambos');
     const mostrados=deGenero.filter(x=>owner==='dos'?likesCount(x)===2:!owner||x.de===owner)
       .sort((a,b)=>likesCount(b)-likesCount(a)||compararPlan(a.nm,b.nm));
     const genero=filter==='nina'?'niña':'niño';
-    controls.hidden=!items.length;
+    genderChips.box.hidden=ownerChips.box.hidden=!items.length;
     const vacio=!items.length?'Aquí quedarán los nombres que propongan.'
       :owner==='dos'?`Todavía no hay nombres de ${genero} que les gusten a los dos.`
       :owner?`${romance.nombre(owner)} todavía no propone nombres de ${genero}.`
@@ -12608,7 +12820,7 @@ function ventanaGenerador(disponible,usar,copiar){
     count.textContent=items.length?`${mostrados.length} de ${deGenero.length} nombres de ${genero}`:'';
   }
 
-  name.input.addEventListener('input',()=>{status.textContent=''});
+  name.input.addEventListener('input',()=>{status.textContent='';actualizarPrevia()});
   if(!PV_MODE){
     box.append(h('div',{class:'romance-actions planes-centro'},nuevoBebe));
     document.body.append(bebe.dlg);
@@ -12933,7 +13145,7 @@ function ventanaGenerador(disponible,usar,copiar){
 /* =====================================================================
    CARGA DEL CONTENIDO (content.json en tu repo de GitHub)
    ===================================================================== */
-const DEFAULTS = {"inactivaDesinstalar": false, "ella": "", "yo": "", "inicio": "2026-01-01", "pin": "0000", "pistas": [], "saludos": {"manana": "", "tarde": "", "noche": ""}, "mensajesDia": [], "programados": [], "horoscopo": ["Hoy {ella} tendrá un antojo repentino de tacos y {yo} no podrá decir que no 🌮", "Los astros dicen que hoy un abrazo de {yo} curará cualquier cosa 🤗", "Hoy {ella} va a sonreír por algo que {yo} diga sin querer 😄", "Venus recomienda una siesta juntos lo antes posible 😴", "Se aproxima un mensaje inesperado que les alegrará el día 💌", "Hoy {yo} tendrá una idea romántica… y probablemente la olvide antes de la noche 🙈", "Mercurio retrógrado provoca discusiones sobre qué comer. Solución: pizza 🍕", "Hoy es buen día para decir «te extraño» aunque se hayan visto ayer 🥺", "Las estrellas indican que {ella} ganará cualquier discusión hoy. No lo intentes, {yo} 😅", "Hoy la luna favorece las fotos juntos. Tómense al menos una 📸", "Un beso sorpresa hoy tiene 100% de probabilidad de éxito 😘", "Hoy {ella} merece un detallito. El universo ya avisó a {yo} 🎁", "Cuidado: hoy hay alto riesgo de ver «solo un capítulo más» 📺", "Los astros ven una cita en el futuro cercano. Vayan planeándola 🗓️", "Hoy es día de cantar una canción juntos, aunque desafinen 🎤", "Júpiter dice que hoy se van a reír de algo muy tonto 😂", "Hoy {yo} debería contar un chiste malo. Es parte del destino 🤡", "Se avecina un antojo dulce a medianoche 🍫", "Hoy el amor está en el aire… y también el olor a comida rica 😋", "Los astros recomiendan decirse algo bonito antes de dormir 🌙", "Hoy {ella} estará más bonita que de costumbre (y eso ya es mucho) ✨", "Hoy {yo} va a pensar en {ella} más veces de las que admite 💭", "Saturno sugiere cero celulares durante la cena de hoy 📵", "Hoy es buen día para planear un viaje, aunque sea a la tienda de la esquina ✈️", "Las estrellas confirman: siguen siendo la mejor pareja del universo 💞"], "retosFoto": ["Algo rojo ❤️", "Tu lugar favorito de la casa", "Una selfie haciendo cara chistosa 🤪", "Lo que estás comiendo ahorita", "El cielo de hoy ☁️", "Algo que te recuerde a mí", "Tu vista desde la ventana", "Algo con forma de corazón", "Tu bebida favorita ☕", "Una sombra divertida", "Algo amarillo 💛", "Tus zapatos de hoy 👟", "Algo que te hizo sonreír", "Un perrito o gatito 🐶", "Algo viejito o antiguo", "Una flor o planta 🌸", "Tu outfit de hoy", "Algo que quieras regalarme", "Un atardecer o amanecer 🌅", "Tu rincón para relajarte"], "probable": ["se quede dormido viendo una peli", "llegue tarde a una cita", "coma lo que el otro dejó en el plato", "llore con una película", "se pierda aunque use el GPS", "se ría en el momento menos indicado", "diga «te lo dije»", "pida postre aunque ya esté lleno", "se le olvide dónde dejó las llaves", "se tarde más en arreglarse", "cante en la regadera", "haga un berrinche por hambre", "se enoje jugando un juego de mesa", "planee una sorpresa", "gaste de más en una tienda", "se duerma primero", "se despierte de malas", "adopte una mascota sin avisar", "pida perdón primero", "organice un viaje espontáneo", "tome más fotos en una salida", "se coma la última papa", "mande un mensaje y luego lo borre", "cuente un chiste malo", "se ponga celoso por algo pequeño", "diga «te amo» primero en el día", "se emocione más en Navidad", "se asuste con una película de terror", "se le antoje algo dulce a medianoche", "deje la ropa tirada", "se tarde en contestar un mensaje", "baile en público", "se enferme por no abrigarse", "pida comida a domicilio en lugar de cocinar", "olvide una fecha importante", "se ría de su propio chiste", "haga una lista para todo", "quiera ver «solo un capítulo más»", "hable dormido", "se quede callado cuando está enojado"], "buenasNoches": ["Descansa mucho, mi amor. Sueña bonito 🌙", "Ya es tarde, preciosa. A dormir, que mañana te sigo queriendo igual 💤", "Cierra los ojos y piensa en mí. Buenas noches, {ella} 💗", "Gracias por un día más a tu lado. Que descanses 🌙✨", "Te mando un beso de buenas noches 😘"], "cancion": {"titulo": "", "artista": "", "link": ""}, "carta": "", "abrela": [], "cartaSola": "", "fotos": [], "fotoPolaroid": 1, "polaroidTexto": "", "fotoRompecabezas": 1, "razones": [], "fortunas": [], "rasca": {"emoji": "", "titulo": "", "texto": ""}, "vales": [], "ruleta": [], "lista": [], "horaCielo": "21:00", "sorpresas": [], "sorpresasExtra": [], "capsula": {"fecha": "2030-01-01", "texto": ""}, "secreto": "", "fraseFinal": "", "mensajitos": [], "creditos": [], "whatsapp": {"numero": "", "mensajes": []}, "reinicio": "1", "kanban": {}, "racha": [{"dias": "15", "emoji": "🎟️", "titulo": "Cita sorpresa", "texto": "Por 15 días seguidos: una cita que yo planeo completita, tú solo llegas."}, {"dias": "45", "emoji": "🍰", "titulo": "Tu postre favorito", "texto": "Por 45 días seguidos: te llevo tu postre favorito a donde estés."}, {"dias": "100", "emoji": "👑", "titulo": "Un día de reina", "texto": "Por 100 días seguidos: un día entero dedicado a ti y tú pones todas las reglas."}], "animo": [{"emoji": "😊", "nombre": "Feliz", "respuesta": "¡Me encanta verte feliz! Que nada te quite esa sonrisa hoy 💗"}, {"emoji": "🥰", "nombre": "Enamorada", "respuesta": "Yo también, mi amor. Cada día más 🥰"}, {"emoji": "😴", "nombre": "Cansada", "respuesta": "Descansa tantito, preciosa. Hoy te mereces una siesta y muchos apapachos 💤"}, {"emoji": "😔", "nombre": "Triste", "respuesta": "Aquí estoy para ti, siempre. Te mando un abrazo enorme 🤗 y si quieres, háblame."}, {"emoji": "😣", "nombre": "Estresada", "respuesta": "Respira hondo… tú puedes con todo. Y si no, aquí estoy para ayudarte 💪💗"}, {"emoji": "😤", "nombre": "Enojada", "respuesta": "Ay, mi amor… cuéntame qué pasó, te escucho. (Y si fui yo, perdóname 🙈)"}], "cartasMes": [{"mes": "8", "titulo": "Ocho meses contigo", "texto": "Mi amor:\n\nHoy cumplimos ocho meses y todavía me sorprende lo bonito que se siente estar contigo. Gracias por cada risa, cada abrazo y por hacer que los días normales se sientan especiales.\n\nNo sé qué nos traiga el siguiente mes, pero sé que lo quiero vivir contigo.\n\nTe amo mucho, {ella}."}, {"mes": "9", "titulo": "Nueve meses de nosotros", "texto": "Mi vida:\n\nNueve meses ya. Cada mes que pasa te conozco un poquito más y te quiero un poquito más también.\n\nGracias por elegirme todos los días. Yo te elijo a ti, hoy y siempre.\n\nCon todo mi amor."}], "comida": ["🌮 Tacos", "🍕 Pizza", "🍣 Sushi", "🍔 Hamburguesas", "🍜 Ramen", "🍝 Pasta", "🥗 Algo sanito", "🌯 Burritos", "🍗 Alitas", "🥘 Comida casera"], "preguntas": ["¿Qué fue lo primero que pensaste de mí cuando me conociste?", "¿Cuál ha sido tu momento favorito conmigo hasta ahora?", "Si pudiéramos irnos de viaje mañana, ¿a dónde iríamos?", "¿Qué canción te recuerda a mí?", "¿Qué es lo que más te gusta de nosotros?", "¿Cuál sería nuestra cita perfecta?", "¿Qué es algo que nunca me has contado?", "¿Qué comida te gustaría que cocináramos juntos?", "¿En qué momento supiste que te gustaba?", "¿Qué sueño te gustaría que cumpliéramos juntos?", "¿Qué es lo más bonito que he hecho por ti?", "Si fuéramos una película, ¿cómo se llamaría?", "¿Qué te hace sentir más querida?", "¿Cómo te imaginas que estaremos en un año?", "¿Qué es algo pequeño que hago y que te encanta?", "¿Cuál es tu recuerdo favorito de nuestra primera cita?", "Si pudieras revivir un día conmigo, ¿cuál sería?", "¿Qué apodo te gustaría que te dijera?", "¿Qué es algo nuevo que quieras que aprendamos juntos?", "¿Qué te da más risa de mí?", "¿Qué es lo que más extrañas de mí cuando no estamos juntos?", "¿Qué lugar te gustaría que conociéramos en la ciudad?", "¿Qué tres palabras nos describen como pareja?", "¿Cuál es tu plan ideal para un domingo conmigo?", "¿Qué te gustaría que hiciéramos en nuestro aniversario?", "¿Qué es algo que admiras de mí?", "¿Qué te gustaría que hiciera más seguido?", "¿Cuál es la foto nuestra que más te gusta y por qué?", "Si tuviéramos una mascota, ¿cómo se llamaría?", "¿Qué quieres decirme hoy que no me hayas dicho?"], "retos": ["Cocinar juntos una receta que nunca hayamos hecho 🍳", "Tomarnos una foto juntos en un lugar nuevo 📸", "Tener una cita sin celulares 📵", "Escribirnos una carta a mano y dárnosla en persona ✉️", "Ver el atardecer juntos 🌅", "Probar un postre que nunca hayamos probado 🍰", "Hacer una noche de juegos de mesa 🎲", "Caminar por un lugar de la ciudad que no conozcamos 🚶", "Bailar juntos una canción en casa 💃", "Hacer un picnic 🧺", "Ver una película que elija el otro, sin quejarnos 🎬", "Darnos un masaje 💆", "Ir a desayunar a un lugar nuevo 🥞", "Decirnos 3 cosas que admiramos del otro 💗", "Hacer una manualidad juntos ✂️", "Visitar un museo 🏛️", "Prepararle el desayuno sorpresa al otro ☕", "Planear juntos nuestro próximo viaje ✈️", "Recrear nuestra primera cita 💕", "Hacer juntos algo que nos dé un poquito de miedo 🎢"], "cumple": "", "cartaCumple": "Feliz cumpleaños, mi amor 🎂\n\nHoy celebro que existes y que la vida me regaló la suerte de encontrarte. Gracias por tu risa, por tu forma de ver el mundo y por hacerme tan feliz todos los días.\n\nQue este año te traiga todo lo que sueñas, y que me dejes estar a tu lado para verte cumplirlo.\n\nTe amo muchísimo, {ella}. Hoy y siempre.", "cumpleYo": "", "cartaSanValentin": "Mi amor:\n\nFeliz San Valentín. Gracias por llenar mis días de risas, de abrazos y de cosas bonitas. Contigo todo se siente fácil y todo vale la pena.\n\nHoy, y todos los días, te elijo a ti.\n\nTe amo, {ella}."};
+const DEFAULTS = {"inactivaDesinstalar": false, "ella": "", "yo": "", "apellidos": {"yo": "", "ella": ""}, "inicio": "2026-01-01", "pin": "0000", "pistas": [], "saludos": {"manana": "", "tarde": "", "noche": ""}, "mensajesDia": [], "programados": [], "horoscopo": ["Hoy {ella} tendrá un antojo repentino de tacos y {yo} no podrá decir que no 🌮", "Los astros dicen que hoy un abrazo de {yo} curará cualquier cosa 🤗", "Hoy {ella} va a sonreír por algo que {yo} diga sin querer 😄", "Venus recomienda una siesta juntos lo antes posible 😴", "Se aproxima un mensaje inesperado que les alegrará el día 💌", "Hoy {yo} tendrá una idea romántica… y probablemente la olvide antes de la noche 🙈", "Mercurio retrógrado provoca discusiones sobre qué comer. Solución: pizza 🍕", "Hoy es buen día para decir «te extraño» aunque se hayan visto ayer 🥺", "Las estrellas indican que {ella} ganará cualquier discusión hoy. No lo intentes, {yo} 😅", "Hoy la luna favorece las fotos juntos. Tómense al menos una 📸", "Un beso sorpresa hoy tiene 100% de probabilidad de éxito 😘", "Hoy {ella} merece un detallito. El universo ya avisó a {yo} 🎁", "Cuidado: hoy hay alto riesgo de ver «solo un capítulo más» 📺", "Los astros ven una cita en el futuro cercano. Vayan planeándola 🗓️", "Hoy es día de cantar una canción juntos, aunque desafinen 🎤", "Júpiter dice que hoy se van a reír de algo muy tonto 😂", "Hoy {yo} debería contar un chiste malo. Es parte del destino 🤡", "Se avecina un antojo dulce a medianoche 🍫", "Hoy el amor está en el aire… y también el olor a comida rica 😋", "Los astros recomiendan decirse algo bonito antes de dormir 🌙", "Hoy {ella} estará más bonita que de costumbre (y eso ya es mucho) ✨", "Hoy {yo} va a pensar en {ella} más veces de las que admite 💭", "Saturno sugiere cero celulares durante la cena de hoy 📵", "Hoy es buen día para planear un viaje, aunque sea a la tienda de la esquina ✈️", "Las estrellas confirman: siguen siendo la mejor pareja del universo 💞"], "retosFoto": ["Algo rojo ❤️", "Tu lugar favorito de la casa", "Una selfie haciendo cara chistosa 🤪", "Lo que estás comiendo ahorita", "El cielo de hoy ☁️", "Algo que te recuerde a mí", "Tu vista desde la ventana", "Algo con forma de corazón", "Tu bebida favorita ☕", "Una sombra divertida", "Algo amarillo 💛", "Tus zapatos de hoy 👟", "Algo que te hizo sonreír", "Un perrito o gatito 🐶", "Algo viejito o antiguo", "Una flor o planta 🌸", "Tu outfit de hoy", "Algo que quieras regalarme", "Un atardecer o amanecer 🌅", "Tu rincón para relajarte"], "probable": ["se quede dormido viendo una peli", "llegue tarde a una cita", "coma lo que el otro dejó en el plato", "llore con una película", "se pierda aunque use el GPS", "se ría en el momento menos indicado", "diga «te lo dije»", "pida postre aunque ya esté lleno", "se le olvide dónde dejó las llaves", "se tarde más en arreglarse", "cante en la regadera", "haga un berrinche por hambre", "se enoje jugando un juego de mesa", "planee una sorpresa", "gaste de más en una tienda", "se duerma primero", "se despierte de malas", "adopte una mascota sin avisar", "pida perdón primero", "organice un viaje espontáneo", "tome más fotos en una salida", "se coma la última papa", "mande un mensaje y luego lo borre", "cuente un chiste malo", "se ponga celoso por algo pequeño", "diga «te amo» primero en el día", "se emocione más en Navidad", "se asuste con una película de terror", "se le antoje algo dulce a medianoche", "deje la ropa tirada", "se tarde en contestar un mensaje", "baile en público", "se enferme por no abrigarse", "pida comida a domicilio en lugar de cocinar", "olvide una fecha importante", "se ría de su propio chiste", "haga una lista para todo", "quiera ver «solo un capítulo más»", "hable dormido", "se quede callado cuando está enojado"], "buenasNoches": ["Descansa mucho, mi amor. Sueña bonito 🌙", "Ya es tarde, preciosa. A dormir, que mañana te sigo queriendo igual 💤", "Cierra los ojos y piensa en mí. Buenas noches, {ella} 💗", "Gracias por un día más a tu lado. Que descanses 🌙✨", "Te mando un beso de buenas noches 😘"], "cancion": {"titulo": "", "artista": "", "link": ""}, "carta": "", "abrela": [], "cartaSola": "", "fotos": [], "fotoPolaroid": 1, "polaroidTexto": "", "fotoRompecabezas": 1, "razones": [], "fortunas": [], "rasca": {"emoji": "", "titulo": "", "texto": ""}, "vales": [], "ruleta": [], "lista": [], "horaCielo": "21:00", "sorpresas": [], "sorpresasExtra": [], "capsula": {"fecha": "2030-01-01", "texto": ""}, "secreto": "", "fraseFinal": "", "mensajitos": [], "creditos": [], "whatsapp": {"numero": "", "mensajes": []}, "reinicio": "1", "kanban": {}, "racha": [{"dias": "15", "emoji": "🎟️", "titulo": "Cita sorpresa", "texto": "Por 15 días seguidos: una cita que yo planeo completita, tú solo llegas."}, {"dias": "45", "emoji": "🍰", "titulo": "Tu postre favorito", "texto": "Por 45 días seguidos: te llevo tu postre favorito a donde estés."}, {"dias": "100", "emoji": "👑", "titulo": "Un día de reina", "texto": "Por 100 días seguidos: un día entero dedicado a ti y tú pones todas las reglas."}], "animo": [{"emoji": "😊", "nombre": "Feliz", "respuesta": "¡Me encanta verte feliz! Que nada te quite esa sonrisa hoy 💗"}, {"emoji": "🥰", "nombre": "Enamorada", "respuesta": "Yo también, mi amor. Cada día más 🥰"}, {"emoji": "😴", "nombre": "Cansada", "respuesta": "Descansa tantito, preciosa. Hoy te mereces una siesta y muchos apapachos 💤"}, {"emoji": "😔", "nombre": "Triste", "respuesta": "Aquí estoy para ti, siempre. Te mando un abrazo enorme 🤗 y si quieres, háblame."}, {"emoji": "😣", "nombre": "Estresada", "respuesta": "Respira hondo… tú puedes con todo. Y si no, aquí estoy para ayudarte 💪💗"}, {"emoji": "😤", "nombre": "Enojada", "respuesta": "Ay, mi amor… cuéntame qué pasó, te escucho. (Y si fui yo, perdóname 🙈)"}], "cartasMes": [{"mes": "8", "titulo": "Ocho meses contigo", "texto": "Mi amor:\n\nHoy cumplimos ocho meses y todavía me sorprende lo bonito que se siente estar contigo. Gracias por cada risa, cada abrazo y por hacer que los días normales se sientan especiales.\n\nNo sé qué nos traiga el siguiente mes, pero sé que lo quiero vivir contigo.\n\nTe amo mucho, {ella}."}, {"mes": "9", "titulo": "Nueve meses de nosotros", "texto": "Mi vida:\n\nNueve meses ya. Cada mes que pasa te conozco un poquito más y te quiero un poquito más también.\n\nGracias por elegirme todos los días. Yo te elijo a ti, hoy y siempre.\n\nCon todo mi amor."}], "comida": ["🌮 Tacos", "🍕 Pizza", "🍣 Sushi", "🍔 Hamburguesas", "🍜 Ramen", "🍝 Pasta", "🥗 Algo sanito", "🌯 Burritos", "🍗 Alitas", "🥘 Comida casera"], "preguntas": ["¿Qué fue lo primero que pensaste de mí cuando me conociste?", "¿Cuál ha sido tu momento favorito conmigo hasta ahora?", "Si pudiéramos irnos de viaje mañana, ¿a dónde iríamos?", "¿Qué canción te recuerda a mí?", "¿Qué es lo que más te gusta de nosotros?", "¿Cuál sería nuestra cita perfecta?", "¿Qué es algo que nunca me has contado?", "¿Qué comida te gustaría que cocináramos juntos?", "¿En qué momento supiste que te gustaba?", "¿Qué sueño te gustaría que cumpliéramos juntos?", "¿Qué es lo más bonito que he hecho por ti?", "Si fuéramos una película, ¿cómo se llamaría?", "¿Qué te hace sentir más querida?", "¿Cómo te imaginas que estaremos en un año?", "¿Qué es algo pequeño que hago y que te encanta?", "¿Cuál es tu recuerdo favorito de nuestra primera cita?", "Si pudieras revivir un día conmigo, ¿cuál sería?", "¿Qué apodo te gustaría que te dijera?", "¿Qué es algo nuevo que quieras que aprendamos juntos?", "¿Qué te da más risa de mí?", "¿Qué es lo que más extrañas de mí cuando no estamos juntos?", "¿Qué lugar te gustaría que conociéramos en la ciudad?", "¿Qué tres palabras nos describen como pareja?", "¿Cuál es tu plan ideal para un domingo conmigo?", "¿Qué te gustaría que hiciéramos en nuestro aniversario?", "¿Qué es algo que admiras de mí?", "¿Qué te gustaría que hiciera más seguido?", "¿Cuál es la foto nuestra que más te gusta y por qué?", "Si tuviéramos una mascota, ¿cómo se llamaría?", "¿Qué quieres decirme hoy que no me hayas dicho?"], "retos": ["Cocinar juntos una receta que nunca hayamos hecho 🍳", "Tomarnos una foto juntos en un lugar nuevo 📸", "Tener una cita sin celulares 📵", "Escribirnos una carta a mano y dárnosla en persona ✉️", "Ver el atardecer juntos 🌅", "Probar un postre que nunca hayamos probado 🍰", "Hacer una noche de juegos de mesa 🎲", "Caminar por un lugar de la ciudad que no conozcamos 🚶", "Bailar juntos una canción en casa 💃", "Hacer un picnic 🧺", "Ver una película que elija el otro, sin quejarnos 🎬", "Darnos un masaje 💆", "Ir a desayunar a un lugar nuevo 🥞", "Decirnos 3 cosas que admiramos del otro 💗", "Hacer una manualidad juntos ✂️", "Visitar un museo 🏛️", "Prepararle el desayuno sorpresa al otro ☕", "Planear juntos nuestro próximo viaje ✈️", "Recrear nuestra primera cita 💕", "Hacer juntos algo que nos dé un poquito de miedo 🎢"], "cumple": "", "cartaCumple": "Feliz cumpleaños, mi amor 🎂\n\nHoy celebro que existes y que la vida me regaló la suerte de encontrarte. Gracias por tu risa, por tu forma de ver el mundo y por hacerme tan feliz todos los días.\n\nQue este año te traiga todo lo que sueñas, y que me dejes estar a tu lado para verte cumplirlo.\n\nTe amo muchísimo, {ella}. Hoy y siempre.", "cumpleYo": "", "cartaSanValentin": "Mi amor:\n\nFeliz San Valentín. Gracias por llenar mis días de risas, de abrazos y de cosas bonitas. Contigo todo se siente fácil y todo vale la pena.\n\nHoy, y todos los días, te elijo a ti.\n\nTe amo, {ella}."};
 const EDIT = !PV_MODE && (/[?&]editar\b/.test(location.search) || location.hash==='#editar');
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}}};
 function ghRepo(){
@@ -13636,6 +13848,7 @@ const SCHEMA=[
   {t:'Ruleta de citas',sec:'ruleta',f:[['ruleta','Opciones (máximo 12)','list']]},
   {t:'Rueda de la comida',label:'¿Qué comemos?',sec:'comida',f:[['comida','Opciones (máximo 12)','list']]},
   {g:'Planes'},
+  {t:'Nombres para bebé',sec:'bebes',f:[['apellidos.yo','Tu apellido','text'],['apellidos.ella','Apellido de {ella}','text']]},
   {t:'Reto de la semana',sec:'reto',f:[['retos','Retos (sale uno distinto cada lunes, en orden)','list']]},
   {t:'Bingo de citas',sec:'bingo',f:[['bingo','Citas de la tarjeta (16; si pones menos, se completan con ideas)','list'],['premioBingo','Premio por hacer línea','textarea',2],['premioBingoTodo','Premio por llenar toda la tarjeta','textarea',2]]},
   {t:'Planes, fotos, vales, notitas y eventos de Ale',special:'kanban'},
@@ -14544,6 +14757,7 @@ function initEditor(){
   }
 
   function field([path,label,type,extra],inl,D,markDirty,renderLists){
+    if(path==='apellidos.ella')label=label.replace('{ella}',()=>D.ella||'tu pareja');
     const wrap=h('div',{class:'ed-field'});
     const lab=h('div',{class:'ed-flab'},label);
     if(type==='text'||type==='date'||type==='time'||type==='number'){

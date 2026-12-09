@@ -26,8 +26,6 @@
     white-space:normal;overflow-wrap:anywhere
   }
   html[data-letra-grande] :is(.pj-slot .pj-l .ds-f,.pj-slot .pj-l .ds-b.ed,.ver-pill){white-space:normal;height:auto}
-  html[data-letra-grande] .th-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
-  html[data-letra-grande] .th-cover{min-height:54px;height:auto}
   html[data-letra-grande] .ch-compose{flex-wrap:wrap}
   html[data-letra-grande] .al-nm{flex-wrap:wrap}
   html[data-letra-grande] .an-ov{overflow:auto;justify-content:safe center}

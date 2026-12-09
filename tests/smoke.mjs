@@ -36,6 +36,7 @@ const today = new Intl.DateTimeFormat('sv-SE', {
   timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
 }).format(new Date());
 const chargeInTwoDays = new Date(Date.parse(today) + 2 * 864e5);
+const apellidosHumo = { yo: 'Apellidouno', ella: 'Apellidodos' };
 // El 29 de febrero necesita el último año con esa misma fecha.
 let memoryYear = Number(today.slice(0, 4)) - 1;
 while (today.endsWith('-02-29') && new Date(Date.UTC(memoryYear, 1, 29)).getUTCMonth() !== 1) memoryYear--;
@@ -154,7 +155,7 @@ async function encryptFixture(key, data) {
   return Buffer.concat([iv, Buffer.from(encrypted)]).toString('base64');
 }
 
-async function checkSharedPlans(page, key, gist) {
+async function checkSharedPlans(page, key, gist, pareja) {
   const notices = [];
   const onRequest = request => {
     if (request.method() === 'POST' && new URL(request.url()).hostname === 'ntfy.sh') {
@@ -352,14 +353,16 @@ async function checkSharedPlans(page, key, gist) {
       window.cobrosHumo = [];
       new MutationObserver(mutations => {
         for (const mutation of mutations) for (const node of mutation.addedNodes) {
-          if (node.classList?.contains('zb-toast') && node.textContent.startsWith('💳')) window.cobrosHumo.push(node.textContent);
+          if (node.classList?.contains('zb-toast') && /^(💳|⏰ La prueba)/u.test(node.textContent)) {
+            window.cobrosHumo.push(node.textContent);
+          }
         }
       }).observe(document.body, {childList: true});
     });
     const monthlyService = 'Música de prueba';
-    for (const [service, cost, period, day, month] of [
-      [monthlyService, '219.5', 'm', chargeInTwoDays.getUTCDate()],
-      [formula, '1200', 'a', 31, 2],
+    for (const [service, cost, period, day, month, payer] of [
+      [monthlyService, '219.5', 'm', chargeInTwoDays.getUTCDate(), null, 'yo'],
+      [formula, '1200', 'a', 31, 2, 'mitad'],
     ]) {
       await open('cuentas', '＋ Agregar cuenta', 'cuenta-dialogo');
       await pick('cuenta-tipos', 'sub');
@@ -369,6 +372,7 @@ async function checkSharedPlans(page, key, gist) {
       await page.type('#cuenta-nota', 'Nota Sintética');
       await page.type('#cuenta-costo', cost);
       await page.select('#cuenta-periodo', period);
+      await page.select('#cuenta-paga', payer);
       if (period === 'a') await page.type('#cuenta-mes', String(month));
       await page.type('#cuenta-dia', '32');
       assert.equal(await page.$eval('#cuenta-dialogo form', form => form.checkValidity()), false);
@@ -385,10 +389,17 @@ async function checkSharedPlans(page, key, gist) {
     assert.deepEqual([monthly.k, monthly.c, monthly.p, monthly.dc, monthly.mc],
       ['sub', 219.5, 'm', chargeInTwoDays.getUTCDate(), undefined]);
     assert.deepEqual([annual.k, annual.c, annual.p, annual.dc, annual.mc], ['sub', 1200, 'a', 31, 2]);
-    assert.match(await page.$eval('#cuentas .cuenta-resumen', node => node.textContent), /Pagan \$319\.50 al mes/);
-    assert.match(await page.$eval(`#cuentas button[data-id="${monthly.id}"]`, node => node.textContent), /en 2 días/);
+    assert.deepEqual([monthly.pg, annual.pg], ['yo', 'mitad']);
+    const resumen = () => page.$eval('#cuentas .cuenta-resumen', node => node.innerText);
+    const fila = id => `#cuentas button[data-id="${id}"]`;
+    const textoFila = id => page.$eval(fila(id), node => node.innerText);
+    const reparto = (yo, ella) => `${pareja.yo} paga $${yo} · ${pareja.ella} paga $${ella} al mes`;
+    assert.match(await resumen(), /Pagan \$319\.50 al mes/);
+    assert.ok((await resumen()).includes(reparto('269.50', '50.00')));
+    assert.match(await textoFila(monthly.id), /en 2 días/);
+    assert.ok((await textoFila(monthly.id)).includes('Paga ' + pareja.yo));
     assert.equal(await page.$('#cuentas button[data-id="cuenta-anterior"]'), null);
-    const monthlyNotice = '💳 Música de prueba se cobra en 2 días: $219.50';
+    const monthlyNotice = `💳 ${monthlyService} se cobra en 2 días: $219.50 · le toca a ${pareja.yo}`;
     await page.waitForFunction(text => window.cobrosHumo.includes(text), {}, monthlyNotice);
     assert.deepEqual(await page.evaluate(id => Object.entries(localStorage)
       .filter(([key]) => key.startsWith('cuenta-cobro:' + id + ':')), monthly.id),
@@ -419,6 +430,7 @@ async function checkSharedPlans(page, key, gist) {
     const annualDetail = await page.$eval('#cuenta-ver', d => d.innerText);
     assert.match(annualDetail, /\$1,200\.00\/año/);
     assert.match(annualDetail, /Próximo cobro: 2[89] feb/);
+    assert.match(annualDetail, /A medias/);
     await page.keyboard.press('Escape');
     await page.waitForSelector('#cuenta-ver[open]', {hidden: true});
     const exportedSub = JSON.parse((await tryExport(true)).exp.t).find(row => row.servicio === formula);
@@ -458,17 +470,118 @@ async function checkSharedPlans(page, key, gist) {
     await converted;
     const shared = (await readAccounts()).find(x => x.id === annual.id);
     assert.equal(shared.k, 'cta');
-    assert.ok(['c', 'p', 'dc', 'mc'].every(field => !Object.hasOwn(shared, field)));
+    const camposSub = ['c', 'p', 'dc', 'mc', 'pg', 'pt', 'pf0', 'gratis'];
+    assert.ok(camposSub.every(field => !Object.hasOwn(shared, field)));
     assert.deepEqual(await visibleAccounts(), [formula, legacy.s]);
+
+    // Una suscripción anterior al selector queda sin asignar.
+    const unassigned = {...monthly, id: 'sub-sin-paga', s: 'Servicio sin asignar', c: 9,
+      dc: new Date(Date.parse(today) + 9 * 864e5).getUTCDate()};
+    delete unassigned.pg;
+    gist.set('cuentas.bin', await encryptFixture(key, {c: [...await readAccounts(), unassigned]}));
+    await refresh('cuentas.bin');
+    const trialService = 'Cine de prueba';
+    const finPrueba = chargeInTwoDays.toISOString().slice(0, 10);
+    await open('cuentas', '＋ Agregar cuenta', 'cuenta-dialogo');
+    await pick('cuenta-tipos', 'sub');
+    await page.type('#cuenta-servicio', trialService);
+    await page.type('#cuenta-usuario', 'demo@ejemplo.invalid');
+    await page.type('#cuenta-clave', 'clave-cine-inventada');
+    await page.type('#cuenta-costo', '40');
+    await page.type('#cuenta-dia', String(chargeInTwoDays.getUTCDate()));
+    await page.select('#cuenta-paga', 'turno');
+    await page.click('#cuenta-prueba');
+    const valid = () => page.$eval('#cuenta-dialogo form', form => form.checkValidity());
+    assert.equal(await valid(), false);
+    await page.select('#cuenta-turno', 'ella');
+    assert.equal(await valid(), false);
+    await page.$eval('#cuenta-fin-prueba', (input, date) => { input.value = date; }, finPrueba);
+    assert.equal(await valid(), true);
+    const trialSaved = patch('cuentas.bin');
+    await submit('cuentas');
+    await trialSaved;
+    const trial = (await readAccounts()).find(x => x.s === trialService);
+    assert.deepEqual([trial.pg, trial.pt, trial.pf0, trial.gratis], ['turno', 'ella', finPrueba, finPrueba]);
+    assert.match(await resumen(), /Pagan \$228\.50 al mes/);
+    assert.ok((await resumen()).includes(reparto('219.50', '0.00') + ' · $9.00 sin asignar'));
+    assert.match(await resumen(), /\+ 1 prueba gratis/);
+    assert.match(await textoFila(trial.id), /Prueba gratis hasta/);
+    assert.ok((await textoFila(trial.id)).includes(`paga ${pareja.ella} (se turnan)`));
+    assert.doesNotMatch(await textoFila(unassigned.id), /[Pp]aga |[Aa] medias|se turnan/);
+    const cachedTrial = await page.waitForFunction(() => localStorage.getItem('cuentas-cache')?.startsWith('nl1:')
+      && !localStorage.getItem('cuentas-cache-pend') && localStorage.getItem('cuentas-cache'));
+    const cachedAccounts = JSON.parse(await decrypt(key, (await cachedTrial.jsonValue()).slice(4)));
+    assert.equal(cachedAccounts.find(x => x.id === trial.id).gratis, finPrueba);
+    const pruebaAntes = `⏰ La prueba de ${trialService} termina en 2 días: cancélala o se cobra $40.00`;
+    const pruebaHoy = `⏰ La prueba de ${trialService} termina hoy: cancélala o se cobra $40.00`;
+    const esperaAviso = text => page.waitForFunction(value => window.cobrosHumo.includes(value), {}, text);
+    const cuentaAvisos = text => page.evaluate(value => window.cobrosHumo.filter(t => t === value).length, text);
+    const simularFecha = date => page.evaluate(value => {
+      const RealDate = window.DateRealHumo ??= Date;
+      window.Date = value ? class extends RealDate {
+        constructor(...args) { super(...(args.length ? args : [value + 'T18:00:00Z'])); }
+      } : RealDate;
+      window.dispatchEvent(new Event('unlocked'));
+    }, date);
+    await esperaAviso(pruebaAntes);
+    await refresh('cuentas.bin');
+    await simularFecha(null);
+    await simularFecha(finPrueba);
+    await esperaAviso(pruebaHoy);
+    await refresh('cuentas.bin');
+    await simularFecha(finPrueba);
+    const marcasPrueba = id => page.evaluate(trialId => Object.keys(localStorage)
+      .filter(key => key.startsWith('cuenta-prueba-') && key.includes(':' + trialId + ':')).sort(), id);
+    assert.deepEqual(await marcasPrueba(trial.id), [
+      `cuenta-prueba-antes:${trial.id}:${finPrueba}`,
+      `cuenta-prueba-hoy:${trial.id}:${finPrueba}`,
+    ]);
+    const fechaSiguiente = new Date(chargeInTwoDays);
+    fechaSiguiente.setUTCDate(fechaSiguiente.getUTCDate() + 1);
+    await simularFecha(fechaSiguiente.toISOString().slice(0, 10));
+    assert.match(await resumen(), /Pagan \$268\.50 al mes/);
+    assert.ok((await resumen()).includes(reparto('239.50', '20.00')));
+    assert.doesNotMatch(await textoFila(trial.id), /Prueba gratis/);
+    assert.ok((await textoFila(trial.id)).includes(`paga ${pareja.yo} (se turnan)`));
+    assert.equal(await cuentaAvisos(pruebaAntes), 1);
+    assert.equal(await cuentaAvisos(pruebaHoy), 1);
+    await simularFecha(null);
+    // el otro celular cambia la prueba gratis mientras esta ventana está abierta; aquí solo se edita la nota
+    await page.$eval(`#cuentas button[data-id="${trial.id}"]`, button => button.click());
+    await page.waitForSelector('#cuenta-ver[open]', {visible: true});
+    await open('cuenta-ver', 'Editar', 'cuenta-dialogo');
+    const remotas = await readAccounts();
+    const otraFecha = '2031-01-15';
+    gist.set('cuentas.bin', await encryptFixture(key, {c: remotas.map(x => x.id === trial.id
+      ? {...x, gratis: otraFecha, u: x.u + 5000} : x)}));
+    await refresh('cuentas.bin');
+    await page.$eval('#cuenta-nota', input => { input.value = 'Nota editada a la vez'; });
+    const concurrente = patch('cuentas.bin');
+    await submit('cuentas');
+    await concurrente;
+    const tras = (await readAccounts()).find(x => x.id === trial.id);
+    assert.deepEqual([tras.n, tras.gratis], ['Nota editada a la vez', otraFecha]);
+    await page.$eval(fila(trial.id), button => button.click());
+    await open('cuenta-ver', 'Editar', 'cuenta-dialogo');
+    await pick('cuenta-tipos', '');
+    const trialConverted = patch('cuentas.bin');
+    await submit('cuentas');
+    await trialConverted;
+    const trialShared = (await readAccounts()).find(x => x.id === trial.id);
+    assert.equal(trialShared.k, 'cta');
+    assert.ok(camposSub.every(field => !Object.hasOwn(trialShared, field)));
+    assert.deepEqual(await marcasPrueba(trial.id), []);
+
     // una versión anterior de la página edita la nota sin conocer los campos de suscripción
     const current = await readAccounts();
     const viejo = current.find(x => x.id === monthly.id);
     const sinSub = {...viejo, n: 'Nota de versión anterior', u: viejo.u + 5000};
-    for (const field of ['k', 'c', 'p', 'dc', 'mc']) delete sinSub[field];
+    for (const field of ['k', ...camposSub]) delete sinSub[field];
     gist.set('cuentas.bin', await encryptFixture(key, {c: current.map(x => x.id === monthly.id ? sinSub : x)}));
     await refresh('cuentas.bin');
     await pick('cuenta-grupos', 'sub');
     await page.waitForSelector(`#cuentas button[data-id="${monthly.id}"]`, {visible: true});
+    assert.ok((await textoFila(monthly.id)).includes('Paga ' + pareja.yo));
     await page.$eval(`#cuentas button[data-id="${monthly.id}"]`, button => button.click());
     await clickIn('#cuenta-ver', 'Borrar');
     const deletedSub = patch('cuentas.bin');
@@ -476,14 +589,20 @@ async function checkSharedPlans(page, key, gist) {
     await deletedSub;
     const tombstone = (await readAccounts()).find(x => x.id === monthly.id);
     assert.equal(tombstone.x, 1);
-    assert.ok(['k', 'c', 'p', 'dc', 'mc'].every(field => !Object.hasOwn(tombstone, field)));
+    assert.ok(['k', ...camposSub].every(field => !Object.hasOwn(tombstone, field)));
     assert.equal(await page.evaluate(text => window.cobrosHumo.filter(t => t === text).length, monthlyNotice), 1);
 
     await page.evaluate(() => window.GOTO('bebes'));
+    const primero = apellidosHumo.yo + ' ' + apellidosHumo.ella;
+    const invertido = apellidosHumo.ella + ' ' + apellidosHumo.yo;
+    assert.deepEqual(await page.$$eval('#bebe-apellidos button', botones => botones.map(b => b.textContent)),
+      ['Solo nombre', primero, invertido]);
     const babyNotice = notice('bebes');
     for (const [name, gender] of [['Álex', 'ambos'], ['Lía', 'nina']]) {
       await open('bebes', '＋ Proponer nombre', 'bebe-dialogo');
       await page.type('#bebe-nombre', name);
+      assert.deepEqual(await page.$$eval('#bebe-dialogo .bebe-previa small', nodes => nodes.map(n => n.textContent)),
+        [name + ' ' + primero, name + ' ' + invertido]);
       await page.select('#bebe-genero', gender);
       const nameSaved = patch('bebes.bin');
       await submit('bebes');
@@ -501,13 +620,20 @@ async function checkSharedPlans(page, key, gist) {
     const { b: names } = JSON.parse(await decrypt(key, gist.get('bebes.bin')));
     assert.deepEqual(names.map(name => [name.nm, name.g, name.de]), [['Álex', 'ambos', 'yo'], ['Lía', 'nina', 'yo']]);
     assert.deepEqual(names[0].l, {yo: 1});
-    await page.waitForFunction(() => {
-      document.querySelector('#bebes button[aria-label="Editar Álex"]')?.click();
+    await pick('bebe-apellidos', 'yo');
+    assert.match(await page.$eval('#bebes .bebe-nm', node => node.innerText), new RegExp(primero + '.*♥', 's'));
+    await pick('bebe-apellidos', 'ella');
+    assert.equal(await page.$eval('#bebes .bebe-nm', node => node.firstChild.textContent), 'Álex ' + invertido);
+    assert.equal(await page.evaluate(() => localStorage.getItem('bebe-orden-apellidos')), 'ella');
+    await page.waitForFunction(apellidos => {
+      document.querySelector(`#bebes button[aria-label="Editar Álex ${apellidos}"]`)?.click();
       return document.querySelector('#bebe-dialogo[open]');
-    }, {polling: 200});
+    }, {polling: 200}, invertido);
     assert.equal(await page.$eval('#bebe-dialogo[open] h3', title => title.textContent), 'Editar nombre');
     assert.equal(await page.$eval('#bebe-nombre', input => input.value), 'Álex');
     assert.equal(await page.$eval('#bebe-genero', select => select.value), 'ambos');
+    assert.deepEqual(await page.$$eval('#bebe-dialogo .bebe-previa small', nodes => nodes.map(n => n.textContent)),
+      ['Álex ' + primero, 'Álex ' + invertido]);
     await page.$eval('#bebe-nombre', input => { input.value = 'lia'; });
     await submit('bebes');
     assert.match(await page.$eval('#bebe-dialogo[open] [role="status"]', status => status.textContent), /ya está en la lista/);
@@ -523,6 +649,8 @@ async function checkSharedPlans(page, key, gist) {
     assert.deepEqual(editedName, {...names[0], nm: 'Alex', g: 'nino', u: editedName.u, e: editedName.e});
     const visibles = () => page.$$eval('#bebes .bebe-nm', nodes => nodes.map(node => node.firstChild.textContent));
     await page.waitForFunction(() => !document.querySelector('#bebe-dialogo[open]'));
+    assert.deepEqual(await visibles(), ['Alex ' + invertido]);
+    await pick('bebe-apellidos', '');
     assert.deepEqual(await visibles(), ['Alex']);
     await pick('bebe-filtro', 'nina');
     assert.deepEqual(await visibles(), ['Lía']);
@@ -561,6 +689,10 @@ async function checkSharedPlans(page, key, gist) {
     await pick('bebe-propuestas', 'dos');
     assert.deepEqual(await visibles(), []);
 
+    const novedadesPrivadas = [trialService, ...Object.values(apellidosHumo), '"pg"', '"pt"', '"pf0"', '"gratis"'];
+    assert.ok(Object.values(apellidosHumo).every(value => !JSON.stringify(names).includes(value)));
+    assert.equal(await page.evaluate(values => [localStorage, sessionStorage].some(store =>
+      Object.values(store).some(text => values.some(value => text.includes(value)))), novedadesPrivadas), false);
     const bodies = await Promise.all(notices);
     const sent = [];
     for (const body of bodies) {
@@ -574,6 +706,8 @@ async function checkSharedPlans(page, key, gist) {
         assert.ok(!payload.includes('219.50'));
         assert.ok(!payload.includes(monthlyService));
         assert.ok(!payload.includes('demo@ejemplo.invalid'));
+        assert.ok(novedadesPrivadas.every(value => !payload.includes(value)));
+        assert.ok(!payload.includes('le toca a'));
       }
     }
     assert.deepEqual(sent.map(notice => notice.m), [
@@ -728,7 +862,7 @@ async function checkListImport(page) {
   return { preguntas, comida };
 }
 
-async function runScenario(browser, origin, key, scenario, sharedPrefs) {
+async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) {
   const context = await browser.createBrowserContext();
   const errors = new Set();
   const githubWrites = [];
@@ -775,6 +909,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs) {
       }, {
         id: 'sub-previa', a, u: a, de: 'yo', s: 'Suscripción previa', us: 'demo@ejemplo.invalid',
         pw: testPassword, k: 'sub', c: 219.5, p: 'm', dc: chargeInTwoDays.getUTCDate(),
+        pg: 'ella', gratis: chargeInTwoDays.toISOString().slice(0, 10),
       }] }));
       gist.set('bebes.bin', await encryptFixture(key, { b: [{
         id: 'nombre-previa', a, u: a, de: 'yo', nm: 'Álex', g: 'ambos', l: { yo: 1, ella: 1 },
@@ -898,7 +1033,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs) {
     assert.deepEqual(sections, romanticSections);
     if (scenario.name === 'jon') {
       step = 'cuentas cifradas y nombres compartidos';
-      await checkSharedPlans(page, key, gists.get('gmain'));
+      await checkSharedPlans(page, key, gists.get('gmain'), pareja);
       step = 'secciones nuevas de pareja';
     }
     if (scenario.name === 'ale' || scenario.name === 'jon') {
@@ -1126,6 +1261,15 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs) {
       await page.$eval('nav.tabbar .tab-ed', button => button.click());
       const imported = await checkListImport(page);
       assert.equal(githubRepo.published, null);
+      const etiquetasApellidos = await page.$$eval('#bebes .sec-ed .ed-lab', (labels, apellidos) => {
+        labels.forEach((label, i) => {
+          const input = label.querySelector('input');
+          input.value = apellidos[i];
+          input.dispatchEvent(new Event('input'));
+        });
+        return labels.map(label => label.textContent);
+      }, Object.values(apellidosHumo));
+      assert.deepEqual(etiquetasApellidos, ['Tu apellido', 'Apellido de ' + pareja.ella]);
 
       step = 'grabar y publicar la nota de voz de un mensaje programado';
       const recorder = await page.evaluateHandle(() => {
@@ -1155,6 +1299,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs) {
       const content = JSON.parse(await decrypt(key, githubRepo.published));
       assert.deepEqual(content.preguntas, imported.preguntas);
       assert.deepEqual(content.comida, imported.comida);
+      assert.deepEqual(content.apellidos, apellidosHumo);
       const note = content.programados.find(item => item.id === 'mensaje-publicado')?.voz;
       assert.match(note?.g || '', /^[0-9a-f]{32}$/);
       assert.equal(note.mt, 'audio/webm');
@@ -1176,6 +1321,8 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs) {
     if (scenario.viewer === 'ella') assert.equal(await page.$$eval('#cuentas button', bs => bs.some(b => b.textContent === 'Exportar contraseñas' && !b.closest('[hidden]'))), false);
     if (scenario.preview) {
       step = 'hojas de solo lectura en vista previa';
+      assert.equal(await page.$$eval('button', buttons => buttons.some(button =>
+        /Descargar respaldo cifrado|Al calendario/.test(button.textContent))), false);
       await page.evaluate(() => window.GOTO('cuentas'));
       await page.waitForSelector('#cuentas button.cuenta-fila', {visible: true});
       await page.$eval('#cuentas button.cuenta-fila', row => row.click());
@@ -1186,9 +1333,11 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs) {
       assert.ok(account.includes(testService) && account.includes('••••••') && !account.includes(testPassword));
       await page.$eval('#cuenta-grupos button[data-v="sub"]', button => button.click());
       await page.waitForSelector('#cuentas button[data-id="sub-previa"]', {visible: true});
+      assert.match(await page.$eval('#cuentas button[data-id="sub-previa"]', row => row.innerText), /Prueba gratis hasta/);
       assert.equal(await page.evaluate(() => [...document.querySelectorAll('.zb-toast')]
-        .some(toast => toast.textContent.startsWith('💳'))), false);
+        .some(toast => /^(💳|⏰ La prueba)/u.test(toast.textContent))), false);
       await page.evaluate(() => window.GOTO('bebes'));
+      assert.equal(await page.$eval('#bebe-apellidos', chips => chips.checkVisibility()), false);
       const vote = await page.waitForSelector('#bebes .bebe-fila button[aria-pressed]', {visible: true});
       assert.ok(await vote.evaluate(button => button.disabled));
       await vote.evaluate(button => button.click());
@@ -1197,7 +1346,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs) {
       assert.equal(await page.$$eval('#cuentas button, #bebes button', buttons => buttons.some(button =>
         /Agregar cuenta|Proponer nombre|Editar/.test(button.textContent))), false);
       assert.deepEqual(await page.evaluate(() => Object.keys(localStorage)
-        .filter(key => /^(cuentas|bebes)-cache|^gg-pend:(cuentas|bebes)\.bin|^cuenta-cobro:/.test(key))), []);
+        .filter(key => /^(cuentas|bebes)-cache|^gg-pend:(cuentas|bebes)\.bin|^cuenta-(cobro|prueba-antes|prueba-hoy):/.test(key))), []);
       assert.equal(await page.$('.pj-import, button::-p-text(Importar cartas)'), null);
       assert.equal(await page.$('.ver-estado, #estado-app, #recuerdo-hoja, .ed-save, .ed-publish'), null);
       assert.equal(await page.$('.th-sheet label::-p-text(Recuerdos de hace un año)'), null);
@@ -1251,7 +1400,11 @@ try {
   await mkdir(join(directory, 'dl'));
   await writeFile(join(directory, 'dl/version.json'), '{}');
   const html = await readFile(join(directory, 'index.html'), 'utf8');
-  const key = await makeData(html, join(directory, 'data.bin'));
+  const fixture = join(directory, 'data.bin');
+  const key = await makeData(html, fixture);
+  const original = await readFile(fixture);
+  const contenido = JSON.parse(await decrypt(key, original));
+  const conApellidos = Buffer.from(await encryptFixture(key, {...contenido, apellidos: apellidosHumo}), 'base64');
   server = await startServer(directory);
   const origin = `http://127.0.0.1:${server.address().port}`;
   browser = await puppeteer.launch({
@@ -1268,7 +1421,8 @@ try {
   let passed = 0;
   const sharedPrefs = {};
   for (const scenario of scenarios) {
-    const errors = await runScenario(browser, origin, key, scenario, sharedPrefs);
+    await writeFile(fixture, scenario.name === 'jon' ? conApellidos : original);
+    const errors = await runScenario(browser, origin, key, scenario, sharedPrefs, contenido);
     if (errors.size) {
       for (const error of errors) console.error(`✗ ${scenario.name} — ${error.replaceAll(key, '[llave temporal]')}`);
     } else {

@@ -35,6 +35,7 @@ const SCHEMA=[
   {t:'Ruleta de citas',sec:'ruleta',f:[['ruleta','Opciones (máximo 12)','list']]},
   {t:'Rueda de la comida',label:'¿Qué comemos?',sec:'comida',f:[['comida','Opciones (máximo 12)','list']]},
   {g:'Planes'},
+  {t:'Nombres para bebé',sec:'bebes',f:[['apellidos.yo','Tu apellido','text'],['apellidos.ella','Apellido de {ella}','text']]},
   {t:'Reto de la semana',sec:'reto',f:[['retos','Retos (sale uno distinto cada lunes, en orden)','list']]},
   {t:'Bingo de citas',sec:'bingo',f:[['bingo','Citas de la tarjeta (16; si pones menos, se completan con ideas)','list'],['premioBingo','Premio por hacer línea','textarea',2],['premioBingoTodo','Premio por llenar toda la tarjeta','textarea',2]]},
   {t:'Planes, fotos, vales, notitas y eventos de Ale',special:'kanban'},
@@ -943,6 +944,7 @@ function initEditor(){
   }
 
   function field([path,label,type,extra],inl,D,markDirty,renderLists){
+    if(path==='apellidos.ella')label=label.replace('{ella}',()=>D.ella||'tu pareja');
     const wrap=h('div',{class:'ed-field'});
     const lab=h('div',{class:'ed-flab'},label);
     if(type==='text'||type==='date'||type==='time'||type==='number'){
