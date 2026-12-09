@@ -231,6 +231,7 @@
   .pub-acciones button:disabled{opacity:1;cursor:default}
   .pub-lk.on{color:#ff3040}
   .pub-n{font-weight:600;margin:0 8px 0 -4px}
+  .pub-acciones .pub-save{margin-left:auto;margin-right:-8px}
   .pub-gusta,.pub-com{margin:2px 0;font-size:.95rem;overflow-wrap:anywhere}
   .pub-fecha{margin:4px 0;font-size:.8rem;color:var(--texto-suave)}
   .pub-ver{display:block;margin:2px 0;padding:2px 0;border:0;background:none;color:var(--texto-suave);font:inherit;font-size:.95rem;text-align:left}

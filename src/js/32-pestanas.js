@@ -132,8 +132,11 @@ const pendingSince=new Map();
     });
     if(abiertas.length)counts.push(['Cartas abiertas',abiertas.length]);
     perfilNumeros.replaceChildren(...counts.map(([label,count])=>h('div',null,h('dt',null,label),h('dd',null,String(count)))));
-    if(cur==='perfil'&&profileView==='fotos')paintProfilePhotos(photos);
+    // «Guardadas»: solo las fotos que quien mira guardó en Publicaciones (como Instagram).
+    const saved=profileView==='guardadas'?photos.filter(it=>window.PUB_GUARDADAS?.has(it.id)):null;
+    if(cur==='perfil'&&(profileView==='fotos'||saved))paintProfilePhotos(saved||photos);
     else perfilFotos.hidden=true;
+    document.getElementById('perfilGuardadasVacio').hidden=!(cur==='perfil'&&saved&&!saved.length);
   }
   let photoCells=new Map();
   function paintProfilePhotos(photos){
@@ -146,7 +149,7 @@ const pendingSince=new Map();
         const image=h('img',{src:it.src||null,alt:'',loading:'lazy',decoding:'async'});
         const button=h('button',{type:'button','aria-label':label,'data-foto-perfil':it.id,onclick:()=>{
           // Como Instagram: la foto abre la lista de «Publicaciones» desde esa foto.
-          if(window.PUBLICACIONES_OPEN)return PUBLICACIONES_OPEN(it.id);
+          if(window.PUBLICACIONES_OPEN)return PUBLICACIONES_OPEN(it.id,profileView==='guardadas');
           const index=GAL.items.findIndex(photo=>photo.id===it.id);
           if(index>=0)openLB(index,false,true);
         }},image);
@@ -162,11 +165,12 @@ const pendingSince=new Map();
       perfilFotos.replaceChildren(...cells);
       if(focused)next.get(focused)?.button.focus({preventScroll:true});
     }
-    perfilFotos.hidden=profileView!=='fotos'||!cells.length;
+    perfilFotos.hidden=!['fotos','guardadas'].includes(profileView)||!cells.length;
     photoCells=next;
   }
   window.addEventListener('viewerchange',paintProfile);
   window.addEventListener('foto-perfil',paintProfile);
+  window.addEventListener('pub-guardadas',()=>{if(cur==='perfil'&&profileView==='guardadas')paintProfile()});
   window.addEventListener('unlocked',paintProfile);
   for(const event of ['indice-fotos','foto-lista','cartas-abiertas'])window.addEventListener(event,()=>{if(cur==='perfil')paintProfile()});
   /* Conserva el indicador de página inactiva al editar. */
@@ -342,7 +346,7 @@ const pendingSince=new Map();
   function recordPage(){if(navStarted)NAV_HISTORY.page(route())}
   function showProfile(view){
     profileView=view||'fotos';
-    profilePage=['fotos','recibidos'].includes(profileView)?'perfil':'configuracion';
+    profilePage=['fotos','recibidos','guardadas'].includes(profileView)?'perfil':'configuracion';
     if(cur!=='perfil')setTab('perfil',true);
     else{apply();recordPage()}
     window.scrollTo(0,0);

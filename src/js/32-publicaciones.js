@@ -40,6 +40,32 @@
   const SVG_HEART='<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 20.5s-8-4.9-8-10.6A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.9c0 5.7-8 10.6-8 10.6Z"/></svg>';
   const SVG_HEART_ON='<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24"><path fill="currentColor" d="M12 20.5s-8-4.9-8-10.6A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.9c0 5.7-8 10.6-8 10.6Z"/></svg>';
   const SVG_TALK='<svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M20.5 12a8.5 8.5 0 1 1-3.1-6.6A8.4 8.4 0 0 1 20.5 12Z"/><path d="m20.5 20.5-2-4"/></svg>';
+  const SVG_SEND='<svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M21 3 3 10.5l7.5 3L21 3Zm0 0-7.5 18-3-7.5"/></svg>';
+  const SVG_SAVE='<svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3.5h12v17l-6-4.6-6 4.6Z"/></svg>';
+  const SVG_SAVE_ON='<svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24"><path fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M6 3.5h12v17l-6-4.6-6 4.6Z"/></svg>';
+
+  /* Guardadas: privadas de quien mira y solo en este celular, como «Guardado» en Instagram. */
+  const savedKey=()=>'pub-guardadas:'+VIEWER();
+  const savedIds=()=>{try{const v=JSON.parse(localStorage.getItem(savedKey())||'[]');return Array.isArray(v)?v.filter(x=>typeof x==='string'):[]}catch{return []}};
+  window.PUB_GUARDADAS={
+    has:id=>savedIds().includes(id),
+    toggle(id){
+      if(PV_MODE)return;
+      const ids=savedIds(), i=ids.indexOf(id);
+      if(i>=0)ids.splice(i,1);else ids.unshift(id);
+      try{localStorage.setItem(savedKey(),JSON.stringify(ids.slice(0,500)))}catch{}
+      window.dispatchEvent(new Event('pub-guardadas'));
+    }
+  };
+  // Comparte la foto tal como se ve (se dibuja en un lienzo para mandarla como JPEG).
+  async function sharePhoto(img){
+    if(!img.complete||!img.naturalWidth||!window.SHARE)return;
+    const max=2048, k=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
+    const cv=document.createElement('canvas');cv.width=Math.round(img.naturalWidth*k);cv.height=Math.round(img.naturalHeight*k);
+    cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+    const blob=await new Promise(ok=>cv.toBlob(ok,'image/jpeg',.92));
+    if(blob)SHARE.blob(blob,'');
+  }
   const commentsOf=id=>(window.FOTOCOM?.of(id)||[]).filter(x=>x.k==='c').sort((a,b)=>a.a-b.a);
 
   /* Hoja de comentarios, como la de Instagram: sube desde abajo, sin comentarios muestra «Inicia la conversación». */
@@ -98,8 +124,14 @@
       'aria-label':mine?'Quitar corazón':'Dar corazón',disabled:!writable,
       html:mine?SVG_HEART_ON:SVG_HEART,onclick:()=>F.like(id)});
     const talk=h('button',{type:'button',class:'pub-talk','aria-label':'Ver comentarios',html:SVG_TALK,onclick:()=>openComments(id)});
+    const send=h('button',{type:'button',class:'pub-share','aria-label':'Compartir foto',html:SVG_SEND,
+      onclick:()=>sharePhoto(post.img)});
+    const saved=PUB_GUARDADAS.has(id);
+    const save=h('button',{type:'button',class:'pub-save'+(saved?' on':''),'aria-pressed':String(saved),
+      'aria-label':saved?'Quitar de guardadas':'Guardar',disabled:PV_MODE,html:saved?SVG_SAVE_ON:SVG_SAVE,
+      onclick:()=>PUB_GUARDADAS.toggle(id)});
     const row=h('div',{class:'pub-acciones'},heart,likes.length?h('span',{class:'pub-n'},String(likes.length)):null,
-      talk,comments.length?h('span',{class:'pub-n'},String(comments.length)):null);
+      talk,comments.length?h('span',{class:'pub-n'},String(comments.length)):null,send,save);
     const who=likes.map(x=>F.name(x.w));
     const parts=[row];
     if(who.length)parts.push(h('p',{class:'pub-gusta'},'Le gusta a ',h('b',null,who.join(' y '))));
@@ -118,7 +150,7 @@
     const frame=h('div',{class:'pub-foto'},img);
     const actions=h('div',{class:'pub-info'});
     const article=h('article',{class:'pub-post','data-id':it.id},header(),frame,actions);
-    const post={id:it.id,date:it.own?it.a:0,actions,article};
+    const post={id:it.id,date:it.own?it.a:0,actions,article,img};
     loaders.set(frame,async()=>{
       const src=await source(it).catch(()=>'');
       if(!src||!img.isConnected){frame.classList.add('pub-error');return}
@@ -136,8 +168,9 @@
     paintActions(post);
     return post;
   }
-  function open(id){
-    const all=photos();
+  function open(id,onlySaved){
+    const all=onlySaved?photos().filter(it=>PUB_GUARDADAS.has(it.id)):photos();
+    sheet.querySelector('#pubTitulo').textContent=onlySaved?'Guardado':'Publicaciones';
     if(!all.length)return;
     posts.clear();
     list.replaceChildren(...all.map((it,i)=>{const p=build(it,i);posts.set(it.id,p);return p.article}));
@@ -147,7 +180,9 @@
       if(target)list.scrollTop=target.offsetTop-list.offsetTop;
     });
   }
-  sheet.addEventListener('close',()=>{if(coms.open)coms.close();near.disconnect();list.replaceChildren();posts.clear()});
+  // El aviso de cierre llega después; si ya se volvió a abrir no debe vaciar la lista nueva.
+  sheet.addEventListener('close',()=>{if(sheet.open)return;if(coms.open)coms.close();near.disconnect();list.replaceChildren();posts.clear()});
   window.addEventListener('fotocom-cambio',()=>{if(sheet.open)posts.forEach(paintActions);if(coms.open)paintComments()});
   window.PUBLICACIONES_OPEN=open;
+  window.addEventListener('pub-guardadas',()=>{if(sheet.open)posts.forEach(paintActions)});
 })();

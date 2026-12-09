@@ -77,7 +77,7 @@
   .perfil-numeros dd{font-weight:800;font-variant-numeric:tabular-nums}
   .perfil-acciones{margin:20px 0 12px}
   .perfil-acciones .btn{margin:0;width:100%;padding:8px;min-height:44px}
-  .perfil-pestanas{display:grid;grid-template-columns:1fr 1fr;margin-inline:-20px;border-bottom:1px solid var(--borde)}
+  .perfil-pestanas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-inline:-20px;border-bottom:1px solid var(--borde)}
   .perfil-pestanas button{border-bottom:2px solid transparent;color:var(--texto-suave)}
   .perfil-pestanas button[aria-pressed="true"]{border-bottom-color:var(--texto);color:var(--texto)}
   .perfil-fotos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;margin-inline:-20px}
@@ -87,7 +87,10 @@
   }
   .perfil-fotos img{display:block;width:100%;height:100%;object-fit:cover}
   .perfil-fotos button:focus-visible{outline-offset:-3px}
-  :is(.config-detalle,.perfil-fotos,.perfil-foto button)[hidden]{display:none}
+  :is(.config-detalle,.perfil-fotos,.perfil-foto button,.perfil-vacio)[hidden]{display:none}
+  .perfil-vacio{text-align:center;padding:40px 12px}
+  .perfil-vacio strong{display:block;font-size:1.2rem}
+  .perfil-vacio p{margin:8px auto 0;max-width:30ch;color:var(--texto-suave);font-size:.95rem}
   .configuracion{min-height:calc(100dvh - var(--cabecera-contenido))}
   #configBuscar{
     width:100%;min-height:44px;padding:8px 12px;margin:10px 0 4px;background:var(--superficie-2);

@@ -223,6 +223,7 @@
     $('perfilRecibidos').hidden=view!=='recibidos';
     $('perfilVerRecibidos').setAttribute('aria-pressed',String(view==='recibidos'));
     $('perfilVerFotos').setAttribute('aria-pressed',String(view==='fotos'));
+    $('perfilVerGuardadas').setAttribute('aria-pressed',String(view==='guardadas'));
     document.querySelectorAll('#configDuo [data-duo-editor]').forEach(panel=>{panel.hidden=panel.dataset.duoEditor!==edit});
     if(view==='config'&&view!==renderedView)drawGroups();
     if(edit&&view!==renderedView){
@@ -253,6 +254,7 @@
   for(const [id,icon,action] of [
     ['perfilConfig','menu',()=>{search.value='';CONFIG_GO()}],['perfilCambiarFoto','agregar',null],
     ['perfilVerFotos','cuadricula',()=>PERFIL_GO('fotos')],['perfilVerRecibidos','cartas',()=>PERFIL_GO('recibidos')],
+    ['perfilVerGuardadas','guardar',()=>PERFIL_GO('guardadas')],
     ['configAtras','atras',()=>{if(!NAV_HISTORY.back())PERFIL_GO('fotos')}]
   ]){
     $(id).innerHTML=icoSVG(icon,24);

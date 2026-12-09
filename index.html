@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-B2zdAReIee/42KxhaTRv+hRg55eV1BXjjPVbyNUkM5I='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-4gqO/Q9Oj5L2JWVRI5fG2krT3riZuoguiGiERCUDTbw='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1457,6 +1457,7 @@
   .pub-acciones button:disabled{opacity:1;cursor:default}
   .pub-lk.on{color:#ff3040}
   .pub-n{font-weight:600;margin:0 8px 0 -4px}
+  .pub-acciones .pub-save{margin-left:auto;margin-right:-8px}
   .pub-gusta,.pub-com{margin:2px 0;font-size:.95rem;overflow-wrap:anywhere}
   .pub-fecha{margin:4px 0;font-size:.8rem;color:var(--texto-suave)}
   .pub-ver{display:block;margin:2px 0;padding:2px 0;border:0;background:none;color:var(--texto-suave);font:inherit;font-size:.95rem;text-align:left}
@@ -1570,7 +1571,7 @@
   .perfil-numeros dd{font-weight:800;font-variant-numeric:tabular-nums}
   .perfil-acciones{margin:20px 0 12px}
   .perfil-acciones .btn{margin:0;width:100%;padding:8px;min-height:44px}
-  .perfil-pestanas{display:grid;grid-template-columns:1fr 1fr;margin-inline:-20px;border-bottom:1px solid var(--borde)}
+  .perfil-pestanas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-inline:-20px;border-bottom:1px solid var(--borde)}
   .perfil-pestanas button{border-bottom:2px solid transparent;color:var(--texto-suave)}
   .perfil-pestanas button[aria-pressed="true"]{border-bottom-color:var(--texto);color:var(--texto)}
   .perfil-fotos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;margin-inline:-20px}
@@ -1580,7 +1581,10 @@
   }
   .perfil-fotos img{display:block;width:100%;height:100%;object-fit:cover}
   .perfil-fotos button:focus-visible{outline-offset:-3px}
-  :is(.config-detalle,.perfil-fotos,.perfil-foto button)[hidden]{display:none}
+  :is(.config-detalle,.perfil-fotos,.perfil-foto button,.perfil-vacio)[hidden]{display:none}
+  .perfil-vacio{text-align:center;padding:40px 12px}
+  .perfil-vacio strong{display:block;font-size:1.2rem}
+  .perfil-vacio p{margin:8px auto 0;max-width:30ch;color:var(--texto-suave);font-size:.95rem}
   .configuracion{min-height:calc(100dvh - var(--cabecera-contenido))}
   #configBuscar{
     width:100%;min-height:44px;padding:8px 12px;margin:10px 0 4px;background:var(--superficie-2);
@@ -3081,8 +3085,10 @@ document.body.dataset.t='negro';
     <div class="perfil-pestanas" role="group" aria-label="Contenido del perfil">
       <button type="button" id="perfilVerFotos" aria-label="Fotos" aria-pressed="true"></button>
       <button type="button" id="perfilVerRecibidos" aria-label="Lo que me dejaron" aria-pressed="false"></button>
+      <button type="button" id="perfilVerGuardadas" aria-label="Guardadas" aria-pressed="false"></button>
     </div>
     <div id="perfilFotos" class="perfil-fotos" role="group" aria-label="Fotos de la galería" hidden></div>
+    <div id="perfilGuardadasVacio" class="perfil-vacio" hidden><strong>Guarda tus favoritas</strong><p>Toca el ícono de guardar en una publicación y aparecerá aquí. Solo tú ves lo que guardas.</p></div>
     <div id="perfilRecibidos" class="config-lista" hidden></div>
   </section>
 
@@ -3165,6 +3171,7 @@ const ICO={mas:'<path d="M5 12h.01M12 12h.01M19 12h.01"/>',inicio:'<path d="M3 1
 Object.assign(ICO,{
   menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
   cuadricula:'<path d="M4 4h16v16H4zM4 9h16M4 15h16M9 4v16M15 4v16"/>',
+  guardar:'<path d="M6 3.5h12v17l-6-4.6-6 4.6Z"/>',
   atras:'<path d="m11 5-7 7 7 7M4 12h16"/>',
   candado:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
   check:'<path d="m5 12 4 4L19 6"/>',
@@ -9132,8 +9139,11 @@ const pendingSince=new Map();
     });
     if(abiertas.length)counts.push(['Cartas abiertas',abiertas.length]);
     perfilNumeros.replaceChildren(...counts.map(([label,count])=>h('div',null,h('dt',null,label),h('dd',null,String(count)))));
-    if(cur==='perfil'&&profileView==='fotos')paintProfilePhotos(photos);
+    // «Guardadas»: solo las fotos que quien mira guardó en Publicaciones (como Instagram).
+    const saved=profileView==='guardadas'?photos.filter(it=>window.PUB_GUARDADAS?.has(it.id)):null;
+    if(cur==='perfil'&&(profileView==='fotos'||saved))paintProfilePhotos(saved||photos);
     else perfilFotos.hidden=true;
+    document.getElementById('perfilGuardadasVacio').hidden=!(cur==='perfil'&&saved&&!saved.length);
   }
   let photoCells=new Map();
   function paintProfilePhotos(photos){
@@ -9146,7 +9156,7 @@ const pendingSince=new Map();
         const image=h('img',{src:it.src||null,alt:'',loading:'lazy',decoding:'async'});
         const button=h('button',{type:'button','aria-label':label,'data-foto-perfil':it.id,onclick:()=>{
           // Como Instagram: la foto abre la lista de «Publicaciones» desde esa foto.
-          if(window.PUBLICACIONES_OPEN)return PUBLICACIONES_OPEN(it.id);
+          if(window.PUBLICACIONES_OPEN)return PUBLICACIONES_OPEN(it.id,profileView==='guardadas');
           const index=GAL.items.findIndex(photo=>photo.id===it.id);
           if(index>=0)openLB(index,false,true);
         }},image);
@@ -9162,11 +9172,12 @@ const pendingSince=new Map();
       perfilFotos.replaceChildren(...cells);
       if(focused)next.get(focused)?.button.focus({preventScroll:true});
     }
-    perfilFotos.hidden=profileView!=='fotos'||!cells.length;
+    perfilFotos.hidden=!['fotos','guardadas'].includes(profileView)||!cells.length;
     photoCells=next;
   }
   window.addEventListener('viewerchange',paintProfile);
   window.addEventListener('foto-perfil',paintProfile);
+  window.addEventListener('pub-guardadas',()=>{if(cur==='perfil'&&profileView==='guardadas')paintProfile()});
   window.addEventListener('unlocked',paintProfile);
   for(const event of ['indice-fotos','foto-lista','cartas-abiertas'])window.addEventListener(event,()=>{if(cur==='perfil')paintProfile()});
   /* Conserva el indicador de página inactiva al editar. */
@@ -9342,7 +9353,7 @@ const pendingSince=new Map();
   function recordPage(){if(navStarted)NAV_HISTORY.page(route())}
   function showProfile(view){
     profileView=view||'fotos';
-    profilePage=['fotos','recibidos'].includes(profileView)?'perfil':'configuracion';
+    profilePage=['fotos','recibidos','guardadas'].includes(profileView)?'perfil':'configuracion';
     if(cur!=='perfil')setTab('perfil',true);
     else{apply();recordPage()}
     window.scrollTo(0,0);
@@ -9565,6 +9576,32 @@ const pendingSince=new Map();
   const SVG_HEART='<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 20.5s-8-4.9-8-10.6A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.9c0 5.7-8 10.6-8 10.6Z"/></svg>';
   const SVG_HEART_ON='<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24"><path fill="currentColor" d="M12 20.5s-8-4.9-8-10.6A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.9c0 5.7-8 10.6-8 10.6Z"/></svg>';
   const SVG_TALK='<svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M20.5 12a8.5 8.5 0 1 1-3.1-6.6A8.4 8.4 0 0 1 20.5 12Z"/><path d="m20.5 20.5-2-4"/></svg>';
+  const SVG_SEND='<svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M21 3 3 10.5l7.5 3L21 3Zm0 0-7.5 18-3-7.5"/></svg>';
+  const SVG_SAVE='<svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3.5h12v17l-6-4.6-6 4.6Z"/></svg>';
+  const SVG_SAVE_ON='<svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24"><path fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M6 3.5h12v17l-6-4.6-6 4.6Z"/></svg>';
+
+  /* Guardadas: privadas de quien mira y solo en este celular, como «Guardado» en Instagram. */
+  const savedKey=()=>'pub-guardadas:'+VIEWER();
+  const savedIds=()=>{try{const v=JSON.parse(localStorage.getItem(savedKey())||'[]');return Array.isArray(v)?v.filter(x=>typeof x==='string'):[]}catch{return []}};
+  window.PUB_GUARDADAS={
+    has:id=>savedIds().includes(id),
+    toggle(id){
+      if(PV_MODE)return;
+      const ids=savedIds(), i=ids.indexOf(id);
+      if(i>=0)ids.splice(i,1);else ids.unshift(id);
+      try{localStorage.setItem(savedKey(),JSON.stringify(ids.slice(0,500)))}catch{}
+      window.dispatchEvent(new Event('pub-guardadas'));
+    }
+  };
+  // Comparte la foto tal como se ve (se dibuja en un lienzo para mandarla como JPEG).
+  async function sharePhoto(img){
+    if(!img.complete||!img.naturalWidth||!window.SHARE)return;
+    const max=2048, k=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
+    const cv=document.createElement('canvas');cv.width=Math.round(img.naturalWidth*k);cv.height=Math.round(img.naturalHeight*k);
+    cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+    const blob=await new Promise(ok=>cv.toBlob(ok,'image/jpeg',.92));
+    if(blob)SHARE.blob(blob,'');
+  }
   const commentsOf=id=>(window.FOTOCOM?.of(id)||[]).filter(x=>x.k==='c').sort((a,b)=>a.a-b.a);
 
   /* Hoja de comentarios, como la de Instagram: sube desde abajo, sin comentarios muestra «Inicia la conversación». */
@@ -9623,8 +9660,14 @@ const pendingSince=new Map();
       'aria-label':mine?'Quitar corazón':'Dar corazón',disabled:!writable,
       html:mine?SVG_HEART_ON:SVG_HEART,onclick:()=>F.like(id)});
     const talk=h('button',{type:'button',class:'pub-talk','aria-label':'Ver comentarios',html:SVG_TALK,onclick:()=>openComments(id)});
+    const send=h('button',{type:'button',class:'pub-share','aria-label':'Compartir foto',html:SVG_SEND,
+      onclick:()=>sharePhoto(post.img)});
+    const saved=PUB_GUARDADAS.has(id);
+    const save=h('button',{type:'button',class:'pub-save'+(saved?' on':''),'aria-pressed':String(saved),
+      'aria-label':saved?'Quitar de guardadas':'Guardar',disabled:PV_MODE,html:saved?SVG_SAVE_ON:SVG_SAVE,
+      onclick:()=>PUB_GUARDADAS.toggle(id)});
     const row=h('div',{class:'pub-acciones'},heart,likes.length?h('span',{class:'pub-n'},String(likes.length)):null,
-      talk,comments.length?h('span',{class:'pub-n'},String(comments.length)):null);
+      talk,comments.length?h('span',{class:'pub-n'},String(comments.length)):null,send,save);
     const who=likes.map(x=>F.name(x.w));
     const parts=[row];
     if(who.length)parts.push(h('p',{class:'pub-gusta'},'Le gusta a ',h('b',null,who.join(' y '))));
@@ -9643,7 +9686,7 @@ const pendingSince=new Map();
     const frame=h('div',{class:'pub-foto'},img);
     const actions=h('div',{class:'pub-info'});
     const article=h('article',{class:'pub-post','data-id':it.id},header(),frame,actions);
-    const post={id:it.id,date:it.own?it.a:0,actions,article};
+    const post={id:it.id,date:it.own?it.a:0,actions,article,img};
     loaders.set(frame,async()=>{
       const src=await source(it).catch(()=>'');
       if(!src||!img.isConnected){frame.classList.add('pub-error');return}
@@ -9661,8 +9704,9 @@ const pendingSince=new Map();
     paintActions(post);
     return post;
   }
-  function open(id){
-    const all=photos();
+  function open(id,onlySaved){
+    const all=onlySaved?photos().filter(it=>PUB_GUARDADAS.has(it.id)):photos();
+    sheet.querySelector('#pubTitulo').textContent=onlySaved?'Guardado':'Publicaciones';
     if(!all.length)return;
     posts.clear();
     list.replaceChildren(...all.map((it,i)=>{const p=build(it,i);posts.set(it.id,p);return p.article}));
@@ -9672,9 +9716,11 @@ const pendingSince=new Map();
       if(target)list.scrollTop=target.offsetTop-list.offsetTop;
     });
   }
-  sheet.addEventListener('close',()=>{if(coms.open)coms.close();near.disconnect();list.replaceChildren();posts.clear()});
+  // El aviso de cierre llega después; si ya se volvió a abrir no debe vaciar la lista nueva.
+  sheet.addEventListener('close',()=>{if(sheet.open)return;if(coms.open)coms.close();near.disconnect();list.replaceChildren();posts.clear()});
   window.addEventListener('fotocom-cambio',()=>{if(sheet.open)posts.forEach(paintActions);if(coms.open)paintComments()});
   window.PUBLICACIONES_OPEN=open;
+  window.addEventListener('pub-guardadas',()=>{if(sheet.open)posts.forEach(paintActions)});
 })();
 /* Perfil y configuración */
 (function(){
@@ -9901,6 +9947,7 @@ const pendingSince=new Map();
     $('perfilRecibidos').hidden=view!=='recibidos';
     $('perfilVerRecibidos').setAttribute('aria-pressed',String(view==='recibidos'));
     $('perfilVerFotos').setAttribute('aria-pressed',String(view==='fotos'));
+    $('perfilVerGuardadas').setAttribute('aria-pressed',String(view==='guardadas'));
     document.querySelectorAll('#configDuo [data-duo-editor]').forEach(panel=>{panel.hidden=panel.dataset.duoEditor!==edit});
     if(view==='config'&&view!==renderedView)drawGroups();
     if(edit&&view!==renderedView){
@@ -9931,6 +9978,7 @@ const pendingSince=new Map();
   for(const [id,icon,action] of [
     ['perfilConfig','menu',()=>{search.value='';CONFIG_GO()}],['perfilCambiarFoto','agregar',null],
     ['perfilVerFotos','cuadricula',()=>PERFIL_GO('fotos')],['perfilVerRecibidos','cartas',()=>PERFIL_GO('recibidos')],
+    ['perfilVerGuardadas','guardar',()=>PERFIL_GO('guardadas')],
     ['configAtras','atras',()=>{if(!NAV_HISTORY.back())PERFIL_GO('fotos')}]
   ]){
     $(id).innerHTML=icoSVG(icon,24);

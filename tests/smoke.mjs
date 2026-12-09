@@ -1306,8 +1306,23 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await page.evaluate(() => history.back());
       await page.waitForSelector('#pubComentarios[open]', { hidden: true });
       await page.waitForFunction(() => document.querySelector('#publicaciones .pub-ver')?.textContent === 'Ver 1 comentario');
+      assert.ok(await page.$('#publicaciones .pub-post .pub-share'), 'Falta el botón de compartir');
+      await page.$eval('#publicaciones .pub-post .pub-save', button => button.click());
+      await page.waitForSelector('#publicaciones .pub-post .pub-save[aria-pressed="true"]');
       await page.evaluate(() => history.back());
       await page.waitForSelector('#publicaciones[open]', { hidden: true });
+      step = 'guardadas en el perfil';
+      await page.evaluate(() => PERFIL_GO('guardadas'));
+      await page.waitForFunction(() => document.querySelectorAll('#perfilFotos:not([hidden]) [data-foto-perfil]').length === 1);
+      await page.$eval('#perfilFotos [data-foto-perfil]', button => button.click());
+      await page.waitForSelector('#publicaciones[open] .pub-post', { visible: true });
+      assert.equal(await page.$eval('#pubTitulo', n => n.textContent), 'Guardado');
+      assert.equal(await page.$$eval('#publicaciones .pub-post', posts => posts.length), 1);
+      await page.$eval('#publicaciones .pub-post .pub-save', button => button.click());
+      await page.evaluate(() => history.back());
+      await page.waitForSelector('#publicaciones[open]', { hidden: true });
+      await page.waitForSelector('#perfilGuardadasVacio', { visible: true });
+      await page.evaluate(() => PERFIL_GO('fotos'));
 
       step = 'video en el chat desde la galería';
       await page.evaluate(() => GO_ANY('chat'));

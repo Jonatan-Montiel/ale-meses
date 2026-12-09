@@ -31,6 +31,7 @@ const ICO={mas:'<path d="M5 12h.01M12 12h.01M19 12h.01"/>',inicio:'<path d="M3 1
 Object.assign(ICO,{
   menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
   cuadricula:'<path d="M4 4h16v16H4zM4 9h16M4 15h16M9 4v16M15 4v16"/>',
+  guardar:'<path d="M6 3.5h12v17l-6-4.6-6 4.6Z"/>',
   atras:'<path d="m11 5-7 7 7 7M4 12h16"/>',
   candado:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
   check:'<path d="m5 12 4 4L19 6"/>',
