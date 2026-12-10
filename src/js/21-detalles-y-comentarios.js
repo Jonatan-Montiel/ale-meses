@@ -161,6 +161,19 @@ let corazonesGaleria=()=>[];
       if(on)notify('❤️ Le encantó una foto');
       window.dispatchEvent(new Event('fotocom-cambio'));
     },
+    // Cada quien borra sus comentarios; quien subió la publicación también puede borrar los del otro.
+    canRemove(x){
+      if(!canWriteProfile()||!x||x.x||x.k!=='c')return false;
+      const me=VIEWER();
+      return x.w===me||(window.PUBS?.recordById(x.f)||settings(x.f))?.w===me;
+    },
+    remove(id){
+      const x=S.all().find(c=>c.id===id&&!c.x);
+      if(!window.FOTOCOM.canRemove(x))return false;
+      Object.assign(x,{x:1,u:stamp(x)});S.save();
+      window.dispatchEvent(new Event('fotocom-cambio'));
+      return true;
+    },
     comment(f,t){
       t=String(t||'').trim();
       if(!canWriteProfile()||(window.PUBS?.recordById(f)||settings(f))?.nc||!t||t.length>140)return false;
@@ -192,11 +205,11 @@ let corazonesGaleria=()=>[];
     box.replaceChildren(h('div',{class:'fc-top'},heart,flags?.nc?null:h('span',{class:'fc-t'},'¿Qué te recuerda esta foto?')));
     if(comments.length)box.append(h('div',{class:'fc-l'},comments.map(x=>{
       const row=h('div',{class:'fc-c'},h('b',null,nm(x.w)),x.t);
-      if(writable&&x.w===me){
+      if(writable&&window.FOTOCOM.canRemove(x)){
         const remove=h('button',{class:'x',type:'button'});
         buttonIcon(remove,'trash','Borrar comentario');
         remove.onclick=()=>confirmAction(remove,'Borrar para los dos',()=>{
-          if(canWrite()&&x.w===VIEWER())deleteSharedItem(S,x.id);
+          if(canWrite())window.FOTOCOM.remove(x.id);
         });
         row.prepend(remove);
       }

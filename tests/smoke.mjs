@@ -1331,6 +1331,15 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await page.click('#pubComentarios .pub-coms-send');
       await page.waitForFunction(() => document.querySelector('#pubComentarios .pub-coms-texto')?.textContent === 'Qué bonita ❤️');
       assert.equal(await page.evaluate(id => FOTOCOM.of(id).find(item => item.k === 'c')?.t, publicacionHumo), 'Qué bonita ❤️');
+      await page.screenshot({ path: join(output, 'ale-comentario-eliminar.png') });
+      await page.click('#pubComentarios .pub-coms-item .pub-coms-quitar');
+      await page.waitForSelector('dialog.confirm-action[open]', { visible: true });
+      await page.click('dialog.confirm-action[open] .btn.small:not(.alt)');
+      await page.waitForSelector('#pubComentarios[open] .pub-coms-vacio', { visible: true });
+      assert.equal(await page.evaluate(id => FOTOCOM.of(id).filter(item => item.k === 'c').length, publicacionHumo), 0, 'El comentario no se eliminó');
+      await page.type('#pubComentarios .pub-coms-in', 'Qué bonita ❤️');
+      await page.click('#pubComentarios .pub-coms-send');
+      await page.waitForFunction(() => document.querySelector('#pubComentarios .pub-coms-texto')?.textContent === 'Qué bonita ❤️');
       await page.evaluate(() => history.back());
       await page.waitForSelector('#pubComentarios[open]', { hidden: true });
       await page.waitForFunction(() => document.querySelector('#publicaciones .pub-ver:not(.pub-mas)')?.textContent === 'Ver 1 comentario');

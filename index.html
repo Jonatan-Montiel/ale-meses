@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-wk16AflUcAhlgmAWkW4Ef0ptc5wNCT/c+gSmCiD2F8g='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-Voeccso7jw6SfmHkvY7smTGLFvIEWafoWvvhHxy5yu0='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1539,6 +1539,10 @@
   .pub-coms-quien{margin:0;font-size:.85rem}
   .pub-coms-quien span{color:var(--texto-suave)}
   .pub-coms-texto{margin:2px 0 0;font-size:.95rem;overflow-wrap:anywhere}
+  .pub-coms-cuerpo{flex:1;min-width:0}
+  .pub-coms-quitar{flex:none;width:40px;height:40px;margin:-4px -8px 0 0;display:grid;place-items:center;border:0;border-radius:50%;background:none;color:var(--texto-suave);cursor:pointer}
+  .pub-coms-quitar:hover{color:var(--texto)}
+  .pub-coms-quitar:focus-visible{outline:2px solid var(--texto);outline-offset:2px}
   .pub-coms-pie{flex:none;border-top:1px solid var(--borde,rgb(127 127 127 / .2));padding:8px 12px calc(env(safe-area-inset-bottom,0px) + 10px)}
   .pub-coms-pie[hidden]{display:none}
   .pub-coms-emojis{display:flex;justify-content:space-between;padding:2px 2px 8px}
@@ -6865,6 +6869,19 @@ let corazonesGaleria=()=>[];
       if(on)notify('❤️ Le encantó una foto');
       window.dispatchEvent(new Event('fotocom-cambio'));
     },
+    // Cada quien borra sus comentarios; quien subió la publicación también puede borrar los del otro.
+    canRemove(x){
+      if(!canWriteProfile()||!x||x.x||x.k!=='c')return false;
+      const me=VIEWER();
+      return x.w===me||(window.PUBS?.recordById(x.f)||settings(x.f))?.w===me;
+    },
+    remove(id){
+      const x=S.all().find(c=>c.id===id&&!c.x);
+      if(!window.FOTOCOM.canRemove(x))return false;
+      Object.assign(x,{x:1,u:stamp(x)});S.save();
+      window.dispatchEvent(new Event('fotocom-cambio'));
+      return true;
+    },
     comment(f,t){
       t=String(t||'').trim();
       if(!canWriteProfile()||(window.PUBS?.recordById(f)||settings(f))?.nc||!t||t.length>140)return false;
@@ -6896,11 +6913,11 @@ let corazonesGaleria=()=>[];
     box.replaceChildren(h('div',{class:'fc-top'},heart,flags?.nc?null:h('span',{class:'fc-t'},'¿Qué te recuerda esta foto?')));
     if(comments.length)box.append(h('div',{class:'fc-l'},comments.map(x=>{
       const row=h('div',{class:'fc-c'},h('b',null,nm(x.w)),x.t);
-      if(writable&&x.w===me){
+      if(writable&&window.FOTOCOM.canRemove(x)){
         const remove=h('button',{class:'x',type:'button'});
         buttonIcon(remove,'trash','Borrar comentario');
         remove.onclick=()=>confirmAction(remove,'Borrar para los dos',()=>{
-          if(canWrite()&&x.w===VIEWER())deleteSharedItem(S,x.id);
+          if(canWrite())window.FOTOCOM.remove(x.id);
         });
         row.prepend(remove);
       }
@@ -10234,6 +10251,8 @@ const pendingSince=new Map();
   const checkDialogs=new MutationObserver(checkPlayback);
   for(const dialog of [coms,composeSheet,options,deletion])checkDialogs.observe(dialog,{attributes:true,attributeFilter:['open']});
   coms.addEventListener('cancel',e=>{e.preventDefault();coms.close()});
+  // Si la hoja se cierra (Atrás, candado), la confirmación de borrar un comentario se cancela con ella.
+  coms.addEventListener('close',()=>document.querySelectorAll('dialog.confirm-action[open]').forEach(d=>d.close()));
   coms.addEventListener('click',e=>{if(e.target===coms)coms.close()});
   let comId=null;
   const commentsEnabled=id=>posts.has(id)&&!posts.get(id).record?.nc;
@@ -10248,9 +10267,16 @@ const pendingSince=new Map();
     else comList.replaceChildren(...items.map(c=>{
       const pic=h('span',{class:'tab-avatar pub-coms-av','aria-hidden':'true'});
       window.PERFIL_AVATAR?.(pic,c.w);
-      return h('div',{class:'pub-coms-item'},pic,h('div',null,
+      let quitar=null;
+      if(F.canRemove(c)){
+        quitar=h('button',{type:'button',class:'pub-coms-quitar'});
+        buttonIcon(quitar,'trash','Eliminar comentario');
+        quitar.onclick=()=>confirmAction(quitar,'Eliminar',()=>{if(window.FOTOCOM?.remove(c.id))paintComments()},
+          c.w===VIEWER()?'¿Eliminar tu comentario? Se borra para los dos.':'¿Eliminar el comentario de '+F.name(c.w)+'? Se borra para los dos.');
+      }
+      return h('div',{class:'pub-coms-item'},pic,h('div',{class:'pub-coms-cuerpo'},
         h('p',{class:'pub-coms-quien'},h('b',null,F.name(c.w)),' ',h('span',null,ago(c.a))),
-        h('p',{class:'pub-coms-texto'},c.t)));
+        h('p',{class:'pub-coms-texto'},c.t)),quitar);
     }));
     if(toEnd)comList.scrollTop=comList.scrollHeight;
   }

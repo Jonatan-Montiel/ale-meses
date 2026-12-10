@@ -315,6 +315,10 @@
   .pub-coms-quien{margin:0;font-size:.85rem}
   .pub-coms-quien span{color:var(--texto-suave)}
   .pub-coms-texto{margin:2px 0 0;font-size:.95rem;overflow-wrap:anywhere}
+  .pub-coms-cuerpo{flex:1;min-width:0}
+  .pub-coms-quitar{flex:none;width:40px;height:40px;margin:-4px -8px 0 0;display:grid;place-items:center;border:0;border-radius:50%;background:none;color:var(--texto-suave);cursor:pointer}
+  .pub-coms-quitar:hover{color:var(--texto)}
+  .pub-coms-quitar:focus-visible{outline:2px solid var(--texto);outline-offset:2px}
   .pub-coms-pie{flex:none;border-top:1px solid var(--borde,rgb(127 127 127 / .2));padding:8px 12px calc(env(safe-area-inset-bottom,0px) + 10px)}
   .pub-coms-pie[hidden]{display:none}
   .pub-coms-emojis{display:flex;justify-content:space-between;padding:2px 2px 8px}

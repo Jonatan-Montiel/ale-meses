@@ -436,6 +436,8 @@
   const checkDialogs=new MutationObserver(checkPlayback);
   for(const dialog of [coms,composeSheet,options,deletion])checkDialogs.observe(dialog,{attributes:true,attributeFilter:['open']});
   coms.addEventListener('cancel',e=>{e.preventDefault();coms.close()});
+  // Si la hoja se cierra (Atrás, candado), la confirmación de borrar un comentario se cancela con ella.
+  coms.addEventListener('close',()=>document.querySelectorAll('dialog.confirm-action[open]').forEach(d=>d.close()));
   coms.addEventListener('click',e=>{if(e.target===coms)coms.close()});
   let comId=null;
   const commentsEnabled=id=>posts.has(id)&&!posts.get(id).record?.nc;
@@ -450,9 +452,16 @@
     else comList.replaceChildren(...items.map(c=>{
       const pic=h('span',{class:'tab-avatar pub-coms-av','aria-hidden':'true'});
       window.PERFIL_AVATAR?.(pic,c.w);
-      return h('div',{class:'pub-coms-item'},pic,h('div',null,
+      let quitar=null;
+      if(F.canRemove(c)){
+        quitar=h('button',{type:'button',class:'pub-coms-quitar'});
+        buttonIcon(quitar,'trash','Eliminar comentario');
+        quitar.onclick=()=>confirmAction(quitar,'Eliminar',()=>{if(window.FOTOCOM?.remove(c.id))paintComments()},
+          c.w===VIEWER()?'¿Eliminar tu comentario? Se borra para los dos.':'¿Eliminar el comentario de '+F.name(c.w)+'? Se borra para los dos.');
+      }
+      return h('div',{class:'pub-coms-item'},pic,h('div',{class:'pub-coms-cuerpo'},
         h('p',{class:'pub-coms-quien'},h('b',null,F.name(c.w)),' ',h('span',null,ago(c.a))),
-        h('p',{class:'pub-coms-texto'},c.t)));
+        h('p',{class:'pub-coms-texto'},c.t)),quitar);
     }));
     if(toEnd)comList.scrollTop=comList.scrollHeight;
   }
