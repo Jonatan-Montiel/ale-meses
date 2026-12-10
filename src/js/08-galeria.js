@@ -225,14 +225,6 @@ LAZY('momentos',()=>{galMounted=true;galRender()});
     indexSync=job.catch(()=>{});
     return job;
   }
-  /* Comparte la misma secuencia con la recuperación de subidas pendientes. */
-  function pushIdx(){
-    return serializeIndex(async()=>{
-      if(cacheCerrada)return;
-      idx=(await GG.update('fotos.bin',r=>({fotos:merge(idx,r?.fotos||[])}))).fotos;
-      guardarIndice();
-    });
-  }
   async function savePending(item){
     const key=pendingPrefix+UID();
     const bytes=await encBuf(new TextEncoder().encode(JSON.stringify({gist:K.gist,item})));
@@ -363,13 +355,30 @@ LAZY('momentos',()=>{galMounted=true;galRender()});
     guardarIndice();apply();
     return true;
   });
-  GAL.remove=async id=>{
-    if(PV_MODE)return;
+  GAL.remove=id=>serializeIndex(async()=>{
+    if(PV_MODE||cacheCerrada)return false;
     const isRepo=String(id).startsWith('r:');
-    let x=idx.find(y=>y.id===id); if(!x){if(!isRepo)return; x={id,a:Date.now()}; idx.push(x)}
-    x.x=1;x.u=Date.now(); apply();
-    try{await pushIdx();st.textContent=esVideoMomento(x)?'Video quitado':'Foto quitada';if(!isRepo)GG.removePhoto(id).catch(()=>{})}catch(e){st.textContent='No se pudo quitar ahorita, intenta de nuevo'}
-  };
+    try{
+      if(!isRepo){
+        const removed=await GG.removePhoto(id);
+        if(!removed.ok&&removed.status!==404)throw new Error('No se pudo borrar el archivo');
+      }
+      let tombstone;
+      const written=await GG.update('fotos.bin',r=>{
+        const fotos=merge(idx,r?.fotos||[]), previous=fotos.find(item=>item.id===id), now=Date.now();
+        tombstone={a:now,...previous,id,x:1,u:Math.max(now,(+previous?.u||0)+1)};
+        return {fotos:merge(fotos,[tombstone])};
+      },(_,confirmed)=>GG.contains([tombstone],confirmed?.fotos,(_,item)=>item.x===1));
+      if(cacheCerrada)return false;
+      idx=merge(idx,written.fotos);
+      guardarIndice();apply();
+      st.textContent=esVideoMomento(tombstone)?'Video quitado':'Foto quitada';
+      return true;
+    }catch(e){
+      st.textContent='No se pudo quitar ahorita, intenta de nuevo';
+      return false;
+    }
+  });
   add.onclick=()=>file.click();
   file.onchange=()=>{const fs=[...file.files]; file.value='';window.PUBS?.compose(fs)};
   GAL.uploadPublication=(files,options)=>upFiles(files,files.length,0,[],options);
@@ -456,20 +465,24 @@ LAZY('momentos',()=>{galMounted=true;galRender()});
           if(e.message==='formato')notes.add('Si alguna foto tiene un formato incompatible, prueba con JPG.');
         }
       }
-      options.publish?.();
+      const publication=options.publish?.();
+      let publicationPending=Boolean(publication);
       if(batch.length){
         showProgress('Confirmando el registro de la subida…');
         await syncPending().catch(()=>{});
         if(cacheCerrada)return;
       }
-      let pending=batch;
+      let pending=batch, notified=false;
       const report=()=>{
-        const indexed=new Set(idx.map(x=>x.id));
+        const indexed=new Set(idx.filter(x=>!x.x).map(x=>x.id));
         const confirmed=pending.filter(item=>indexed.has(item.id));
         pending=pending.filter(item=>!indexed.has(item.id));
         done+=confirmed.length;
-        if(confirmed.length){
-          const okN=confirmed.length, huboVideo=confirmed.some(esVideoMomento);
+        const ready=!pending.length&&!publicationPending;
+        const uploaded=options.publish?(ready&&!notified?batch:[]):confirmed;
+        if(uploaded.length){
+          notified=true;
+          const okN=uploaded.length, huboVideo=uploaded.some(esVideoMomento);
           const autor=VIEWER()==='yo'?C.yo:C.ella;
           const medios=huboVideo?(okN===1?'un video':'nuevos momentos'):(okN===1?'una foto':okN+' fotos');
           avisar(`📷 ${autor} subió ${medios} al carrusel`,'foto');
@@ -477,19 +490,22 @@ LAZY('momentos',()=>{galMounted=true;galRender()});
         }
         const messages=[...notes];
         if(pending.length)messages.push('Falta confirmar el registro de la subida.');
-        else pendingReports.delete(report);
+        if(publicationPending)messages.push('Falta confirmar la publicación. Se reintentará automáticamente.');
+        if(!pending.length)pendingReports.delete(report);
         const retry=(files,total,done)=>{
           if(add.disabled)return;
           pendingReports.delete(report);
           return upFiles(files,total,done,pending,options);
         };
         const message=messages.join(' · '), status=options.status?.();
-        photoBatchResult(st,done,total,failed,retry,message);
-        if(status)photoBatchResult(status,done,total,failed,retry,message);
-        options.result?.(done===total);
+        const retryable=options.publish&&!ready?[]:failed;
+        photoBatchResult(st,done,total,retryable,retry,message);
+        if(status)photoBatchResult(status,done,total,retryable,retry,message);
+        options.result?.(ready&&done===total);
       };
       pendingReports.add(report);
       report();
+      publication?.then(()=>{publicationPending=false;if(!cacheCerrada)report()});
       if(pending.length)GG.retry('galeria:indice',retryPending);
     }finally{add.disabled=false;options.busy?.(false)}
   }

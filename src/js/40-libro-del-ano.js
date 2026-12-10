@@ -26,7 +26,11 @@
     }
     if(romance.visible('momentos')){
       const likes=new Map();
-      for(const x of corazonesGaleria())if(x.a&&!likes.has(x.f))likes.set(x.f,x.a);
+      const covers=new Map(window.PUBS?.lista('todas').map(post=>[post.id,post.media[0].id]));
+      for(const x of corazonesGaleria()){
+        const id=covers.get(x.f)||x.f;
+        if(x.a&&!likes.has(id))likes.set(id,x.a);
+      }
       const loaded=new Set([...document.images].filter(img=>img.complete&&img.naturalWidth).map(img=>img.getAttribute('src')));
       for(const x of GAL.items){
         if(!likes.has(x.id)||esVideoMomento(x))continue;

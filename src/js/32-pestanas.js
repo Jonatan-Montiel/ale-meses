@@ -139,31 +139,39 @@ const pendingSince=new Map();
     if(cur==='perfil'&&(profileView==='fotos'||saved))paintProfilePhotos(saved||posts);
     else perfilFotos.hidden=true;
     document.getElementById('perfilGuardadasVacio').hidden=!(cur==='perfil'&&saved&&!saved.length);
+    if(cur==='perfil'&&profileView==='archivo')paintProfilePhotos(PUBS.lista('archivo'),archivoFotos);
   }
-  let photoCells=new Map();
-  function paintProfilePhotos(posts){
-    const focused=document.activeElement?.dataset.fotoPerfil;
+  const archivoFotos=document.getElementById('archivoFotos');
+  const photoCells=new WeakMap();
+  function paintProfilePhotos(posts,grid=perfilFotos){
+    const previous=photoCells.get(grid);
+    const archive=grid===archivoFotos;
+    const focused=document.activeElement?.dataset.publicacionPerfil;
     const next=new Map();
     for(const [i,post] of posts.entries()){
       const [it]=post.media, count=post.media.length;
-      const label='Abrir publicación '+(i+1)+', '+(count>1?count+' archivos':PUBS.mediaType(it).toLowerCase());
-      let cell=photoCells.get(it.id);
-      if(!cell||cell.src!==it.src||cell.count!==count||cell.poster!==it.portada){
-        const button=h('button',{type:'button','data-foto-perfil':it.id,
-          onclick:()=>PUBLICACIONES_OPEN(it.id,profileView==='guardadas')});
+      const pinned=Boolean(post.record?.pin)&&!archive;
+      const label='Abrir publicación '+(i+1)+', '+(count>1?count+' archivos':PUBS.mediaType(it).toLowerCase())+
+        (pinned?', fijada':'');
+      let cell=previous?.get(post.id);
+      if(!cell||cell.coverId!==it.id||cell.src!==it.src||cell.count!==count||cell.poster!==it.portada||cell.pinned!==pinned){
+        const button=h('button',{type:'button','data-foto-perfil':it.id,'data-publicacion-perfil':post.id,
+          onclick:()=>PUBLICACIONES_OPEN(post.id,profileView)});
         PUBS.cover(button,post);
-        cell={src:it.src,count,poster:it.portada,button};
+        if(pinned)button.append(h('span',{class:'pub-portada-iconos pub-portada-pin',html:icoSVG('chincheta',20)}));
+        cell={coverId:it.id,src:it.src,count,poster:it.portada,pinned,button};
       }
       cell.button.setAttribute('aria-label',label);
-      next.set(it.id,cell);
+      next.set(post.id,cell);
     }
     const cells=[...next.values()].map(cell=>cell.button);
-    if(cells.length!==perfilFotos.children.length||cells.some((button,i)=>button!==perfilFotos.children[i])){
-      perfilFotos.replaceChildren(...cells);
+    if(cells.length!==grid.children.length||cells.some((button,i)=>button!==grid.children[i])){
+      grid.replaceChildren(...cells);
       if(focused)next.get(focused)?.button.focus({preventScroll:true});
     }
-    perfilFotos.hidden=!['fotos','guardadas'].includes(profileView)||!cells.length;
-    photoCells=next;
+    grid.hidden=!cells.length;
+    if(archive)document.getElementById('archivoVacio').hidden=!!cells.length;
+    photoCells.set(grid,next);
   }
   window.addEventListener('viewerchange',paintProfile);
   window.addEventListener('foto-perfil',paintProfile);

@@ -144,7 +144,8 @@
   // Solo secciones que los dos ven: «ella» la esconde a Ale (no la vería quien la recibe o escribe) y «dos» a ambos.
   const duoVisible=id=>!['ella','dos'].includes(C.ocultas?.[id]);
   const duoRows=()=>DUO.filter(([id])=>$(id)&&duoVisible(id)).map(([id])=>[duoTitle(id),()=>CONFIG_GO('duo:'+id),'cartas']);
-  const configTitles={config:'Configuración y actividad',foto:'Editar perfil',notificaciones:'Notificaciones',acerca:'Acerca de',orden:'Reordenar cuadrícula'};
+  const configTitles={config:'Configuración y actividad',foto:'Editar perfil',notificaciones:'Notificaciones',acerca:'Acerca de',
+    orden:'Reordenar cuadrícula',archivo:'Archivo'};
   const norm=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('es-MX');
   function row(label,action,icon){
     return h('button',{type:'button',onclick:action},h('span',{class:'config-icon',html:icoSVG(icon,20)}),h('span',null,label),h('span',{class:'config-chevron','aria-hidden':'true'},'›'));
@@ -199,6 +200,7 @@
       ]],
       ['Apariencia y accesibilidad', [['Tamaño de letra y modo ligero',()=>AJUSTES_OPEN('apariencia'),'ajustes']]],
       ['Actividad',[
+        ['Archivo',()=>CONFIG_GO('archivo'),'archivo'],
         ['Cómo vamos',()=>window.PR_OPEN?.(),'vamos'],['Buscar secciones',()=>window.IDX_OPEN?.(),'buscar'],
         ...(jon?[['Respaldo y tokens',()=>editor('Respaldo y tokens'),'planes']]:[]),
         ['Novedades',()=>window.NOVEDADES_OPEN?.(),'avisos']
@@ -227,6 +229,7 @@
     $('misavisos').hidden=view!=='notificaciones';
     $('configAcerca').hidden=view!=='acerca';
     $('configOrden').hidden=view!=='orden';
+    $('configArchivo').hidden=view!=='archivo';
     if(view==='orden'&&view!==renderedView)window.ORDEN_ABRIR?.();
     if(view==='acerca')$('configAcercaWeb').hidden=!!$('verBox')?.innerHTML.trim();
     $('perfilRecibidos').hidden=view!=='recibidos';
@@ -289,16 +292,16 @@
       const num=h('b'), button=h('button',{type:'button','data-orden':post.id});
       c={button,num};cells.set(post.id,c);
     }
-    if(c.src!==it.src||c.count!==count||c.poster!==it.portada){
+    if(c.coverId!==it.id||c.src!==it.src||c.count!==count||c.poster!==it.portada){
       c.button.replaceChildren();
       PUBS.cover(c.button,post);
       c.button.append(c.num);
-      Object.assign(c,{src:it.src,count,poster:it.portada});
+      Object.assign(c,{coverId:it.id,src:it.src,count,poster:it.portada});
     }
     return c;
   }
   function pintar(){
-    const byId=new Map(PUBS.lista().map(post=>[post.id,post]));
+    const byId=new Map(PUBS.lista('orden').map(post=>[post.id,post]));
     const nodes=orden.map((id,i)=>{const c=celda(byId.get(id));
       c.num.textContent=String(i+1);
       c.button.setAttribute('aria-label','Publicación '+(i+1)+' de '+orden.length+(sel===id?', elegida, toca otra para ponerla en su lugar':''));
@@ -316,14 +319,14 @@
   }
   window.ORDEN_ABRIR=()=>{
     sesion++;status.textContent='';sel=null;cells=new Map();
-    orden=PUBS.lista().map(post=>post.id);inicial=orden.join();
+    orden=PUBS.lista('orden').map(post=>post.id);inicial=orden.join();
     if(PV_MODE||VIEWER()!=='yo'||!GAL.reorder){orden=[];status.textContent='Solo Jon puede cambiar el orden.'}
     pintar();
   };
   // Conserva los movimientos locales si llegan cambios a la cuadrícula mientras se edita.
   for(const ev of ['indice-fotos','foto-lista','publicaciones-cambio'])window.addEventListener(ev,()=>{
     if(PERFIL_VIEW()!=='orden'||PV_MODE||VIEWER()!=='yo'||!GAL.reorder)return;
-    const vivas=PUBS.lista().map(post=>post.id), set=new Set(vivas);
+    const vivas=PUBS.lista('orden').map(post=>post.id), set=new Set(vivas);
     orden=orden.join()===inicial?vivas:[...vivas.filter(id=>!orden.includes(id)),...orden.filter(id=>set.has(id))];
     if(!set.has(sel))sel=null;
     inicial=vivas.join();pintar();
@@ -376,8 +379,9 @@
   document.getElementById('ordenCancelar').onclick=salir;
   save.onclick=async()=>{
     if(save.disabled)return;
-    const byId=new Map(PUBS.lista().map(post=>[post.id,post.media]));
-    const ids=orden.flatMap(id=>byId.get(id).map(it=>it.id));
+    const posts=PUBS.lista('todas'), byId=new Map(posts.map(post=>[post.id,post.media]));
+    const visible=orden.values();
+    const ids=posts.flatMap(post=>(post.record?.ar?post.media:byId.get(visible.next().value)).map(it=>it.id));
     const mia=sesion, sigue=()=>mia===sesion&&PERFIL_VIEW()==='orden';
     guardando=true;pintar();status.textContent='Guardando…';
     try{

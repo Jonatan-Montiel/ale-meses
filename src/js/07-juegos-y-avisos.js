@@ -236,7 +236,7 @@ const MXD=(()=>{let F=null;try{F=new Intl.DateTimeFormat('en-US',{timeZone:'Amer
 const DK=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const UID=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 /* lista compartida y cifrada en el gist (se combina por id) */
-function SHARED(file,field,LK,max,onChange,{readOnly=false,retain=null,encryptedCache=false,merge=GG.merge,verify=GG.contains}={}){
+function SHARED(file,field,LK,max,onChange,{readOnly=false,retain=null,encryptedCache=false,merge=GG.merge,verify=GG.contains,onSynced}={}){
   readOnly=readOnly||PV_MODE;
   let L=datosLocales(LK);
   let lastCached=encryptedCache?JSON.stringify(L):null;
@@ -269,7 +269,7 @@ function SHARED(file,field,LK,max,onChange,{readOnly=false,retain=null,encrypted
   const afterAdd=new Map(), added=new Set(), seen=new Set();
   let sync=async function(){ if(!GG.on)return; if(busy){again=true;return} busy=true;
     try{
-      let remote=[], submitted=[];
+      let remote=[], submitted=[], verified;
       await GG.update(file,r=>{
         remote=(r||{})[field]||[];
         L=merge(L,remote);keep();
@@ -284,11 +284,15 @@ function SHARED(file,field,LK,max,onChange,{readOnly=false,retain=null,encrypted
         }
         return {[field]:L};
       },(written,confirmed)=>{
-        if(verify(written[field],confirmed?.[field]))return true;
+        if(verify(written[field],confirmed?.[field])){
+          verified=confirmed?.[field];
+          return true;
+        }
         L=merge(L,confirmed?.[field]);keep();
         return false;
       });
       GG.ok('sh:'+file); if(!again)try{localStorage.removeItem(LK+'-pend')}catch(_){}
+      onSynced?.(verified||[]);
       for(const id of submitted){
         const fn=afterAdd.get(id);
         afterAdd.delete(id);seen.delete(id);

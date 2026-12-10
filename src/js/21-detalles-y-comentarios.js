@@ -138,6 +138,7 @@ let corazonesGaleria=()=>[];
   const S=SHARED('fotocom.bin','c','fotocom-cache',800,()=>{render();badges();pending();window.dispatchEvent(new Event('fotocom-cambio'))});
   corazonesGaleria=()=>S.all().filter(x=>!x.x&&x.k==='lk'&&x.on);
   const of=f=>S.all().filter(x=>!x.x&&x.f===f);
+  const settings=f=>window.PUBS?.recordsByMedia().get(f);
   const seen=()=>+LS.get('fc-visto')||0;
   const stamp=x=>Math.max(Date.now(),(+x?.u||0)+1);
   let lastF=null;
@@ -156,7 +157,7 @@ let corazonesGaleria=()=>[];
     },
     comment(f,t){
       t=String(t||'').trim();
-      if(!canWriteProfile()||!t||t.length>140)return false;
+      if(!canWriteProfile()||(window.PUBS?.recordById(f)||settings(f))?.nc||!t||t.length>140)return false;
       const me=VIEWER(), items=of(f).filter(x=>x.k==='c');
       const own=items.find(x=>x.id==='c:'+f+':'+me)||items.filter(x=>x.w===me).at(-1);
       if(t===own?.t)return false;
@@ -176,13 +177,13 @@ let corazonesGaleria=()=>[];
     const previous=lastF===f?box.querySelector('input'):null;
     const draft=previous&&previous.value!==previous.defaultValue?previous.value:null;
     lastF=f;
-    const items=of(f), likes=items.filter(x=>x.k==='lk'&&x.on);
-    const mine=likes.some(x=>x.w===me), comments=items.filter(x=>x.k==='c').sort((a,b)=>a.a-b.a);
+    const flags=settings(f), items=of(f), likes=items.filter(x=>x.k==='lk'&&x.on);
+    const mine=likes.some(x=>x.w===me), comments=flags?.nc?[]:items.filter(x=>x.k==='c').sort((a,b)=>a.a-b.a);
     const ownComment=comments.find(x=>x.id==='c:'+f+':'+me)||comments.filter(x=>x.w===me).at(-1);
     const heart=h(writable?'button':'span',{class:'fc-lk'+(mine?' on':''),type:writable?'button':null,
       'aria-label':writable?(mine?'Quitar corazón':'Dar corazón'):'Corazones',
-      'aria-pressed':writable?String(mine):null},(mine||likes.length?'❤️':'🤍')+(likes.length?' '+likes.length:''));
-    box.replaceChildren(h('div',{class:'fc-top'},heart,h('span',{class:'fc-t'},'¿Qué te recuerda esta foto?')));
+      'aria-pressed':writable?String(mine):null},(mine||(!flags?.hl&&likes.length)?'❤️':'🤍')+(!flags?.hl&&likes.length?' '+likes.length:''));
+    box.replaceChildren(h('div',{class:'fc-top'},heart,flags?.nc?null:h('span',{class:'fc-t'},'¿Qué te recuerda esta foto?')));
     if(comments.length)box.append(h('div',{class:'fc-l'},comments.map(x=>{
       const row=h('div',{class:'fc-c'},h('b',null,nm(x.w)),x.t);
       if(writable&&x.w===me){
@@ -204,6 +205,7 @@ let corazonesGaleria=()=>[];
       if(on)notify('❤️ Le encantó una foto');
       box.querySelector('button')?.focus({preventScroll:true});
     };
+    if(flags?.nc)return;
     const input=h('input',{class:'pq-in',maxlength:'140','aria-label':'Comentario de la foto',
       placeholder:'Deja un comentario…',required:true});
     input.defaultValue=ownComment?.t||'';
@@ -212,7 +214,7 @@ let corazonesGaleria=()=>[];
       h('button',{type:'submit','aria-label':ownComment?'Actualizar comentario':'Enviar comentario'},'✓'));
     form.onsubmit=e=>{
       e.preventDefault();
-      if(!canWrite()||VIEWER()!==me||curId()!==f)return;
+      if(!canWrite()||VIEWER()!==me||curId()!==f||settings(f)?.nc)return;
       const t=input.value.trim();
       if(!t||t.length>140||t===ownComment?.t)return;
       const id=ownComment?.id||'c:'+f+':'+me, old=S.all().find(x=>x.id===id), u=stamp(old);
@@ -224,18 +226,26 @@ let corazonesGaleria=()=>[];
     };
     box.append(form);
   }
-  function badges(){document.querySelectorAll('#car .slide').forEach(s=>{const id=s.dataset.id;let b=s.querySelector('.fc-n');const L=id?of(id):[];
-    const n=L.filter(x=>x.k==='c').length, lk=L.filter(x=>x.k==='lk'&&x.on).length;
+  function badges(){const byMedia=window.PUBS?.recordsByMedia();document.querySelectorAll('#car .slide').forEach(s=>{const id=s.dataset.id;let b=s.querySelector('.fc-n');const L=id?of(id):[],flags=byMedia?.get(id);
+    const n=flags?.nc?0:L.filter(x=>x.k==='c').length, lk=flags?.hl?0:L.filter(x=>x.k==='lk'&&x.on).length;
     if(!n&&!lk){if(b)b.remove();return} if(!b){b=document.createElement('span');b.className='fc-n';s.append(b)} b.textContent=(lk?'❤️'+(lk>1?lk:''):'')+(n?' 💬'+n:'')})}
   function pending(){
     const unseen=visible(VIEWER())?S.all().filter(x=>!x.x&&x.k==='c'&&x.w===other()&&(x.u||x.a)>seen()).sort((a,b)=>(b.u||b.a)-(a.u||a.a)):[];
     PEND.set('fotocom',{n:unseen.length,t:unseen.length===1?'💬 Tienes un comentario en una foto':'💬 Tienes '+unseen.length+' comentarios en fotos',go:()=>{
+      const id=unseen[0]?.f;
+      const view=window.PUBS?.recordById(id)?.ar?'archivo':'fotos';
+      if(window.PUBS?.lista(view).some(post=>post.record?.id===id)){
+        PERFIL_GO(view);
+        PUBLICACIONES_OPEN(id,view);
+        return;
+      }
       GOTO('momentos');
-      const i=GAL.items.findIndex(x=>x.id===unseen[0]?.f);
+      const i=GAL.items.findIndex(x=>x.id===id);
       if(i>=0&&galMounted)openLB(i,false);
     }});
   }
   window.addEventListener('carmove',()=>{if(curId()!==lastF)render();badges()});
+  window.addEventListener('publicaciones-cambio',()=>{render();badges()});
   window.addEventListener('visor-foto',()=>{
     if(viewing()&&box.parentNode!==lb)lb.append(box);
     if(!viewing()&&box.parentNode!==home)home.insertBefore(box,anchor);

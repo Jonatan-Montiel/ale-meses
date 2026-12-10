@@ -98,6 +98,7 @@
   }
   .perfil-fotos :is(img,video){display:block;width:100%;height:100%;object-fit:cover}
   .pub-portada-iconos{position:absolute;top:6px;right:6px;display:flex;gap:4px;padding:4px}
+  .pub-portada-pin{right:auto;left:6px}
   .perfil-fotos button:focus-visible{outline-offset:-3px}
   :is(.config-detalle,.perfil-fotos,.perfil-foto button,.perfil-vacio)[hidden]{display:none}
   .perfil-vacio{text-align:center;padding:40px 12px}

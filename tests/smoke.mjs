@@ -38,6 +38,7 @@ const today = new Intl.DateTimeFormat('sv-SE', {
 }).format(new Date());
 const chargeInTwoDays = new Date(Date.parse(today) + 2 * 864e5);
 const apellidosHumo = { yo: 'Apellidouno', ella: 'Apellidodos' };
+const publicacionHumo = 'publicacion-humo';
 const carruselHumo = fotosHumo.slice(0, 2).map(src => 'r:' + src);
 const descripcionHumo = 'Dos momentos en una publicación de prueba.';
 // El 29 de febrero necesita el último año con esa misma fecha.
@@ -1099,7 +1100,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
     }] });
     gists.get('gmain').set('tema.bin', oldSharedTheme);
     gists.get('gmain').set('publicaciones.bin', await encryptFixture(key, { p: [{
-      id: 'publicacion-humo', f: carruselHumo, c: descripcionHumo, w: 'ella', t: a, u: a,
+      id: publicacionHumo, f: carruselHumo, c: descripcionHumo, w: 'ella', t: a, u: a,
     }] }));
     if (scenario.name === 'ale') {
       const month=today.slice(0,7);
@@ -1317,12 +1318,14 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await page.click('#pubComentarios .pub-coms-emojis button');
       await page.click('#pubComentarios .pub-coms-send');
       await page.waitForFunction(() => document.querySelector('#pubComentarios .pub-coms-texto')?.textContent === 'Qué bonita ❤️');
+      assert.equal(await page.evaluate(id => FOTOCOM.of(id).find(item => item.k === 'c')?.t, publicacionHumo), 'Qué bonita ❤️');
       await page.evaluate(() => history.back());
       await page.waitForSelector('#pubComentarios[open]', { hidden: true });
       await page.waitForFunction(() => document.querySelector('#publicaciones .pub-ver:not(.pub-mas)')?.textContent === 'Ver 1 comentario');
       assert.ok(await page.$('#publicaciones .pub-post .pub-share'), 'Falta el botón de compartir');
       await page.$eval('#publicaciones .pub-post .pub-save', button => button.click());
       await page.waitForSelector('#publicaciones .pub-post .pub-save[aria-pressed="true"]');
+      assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('pub-guardadas:ella'))), [publicacionHumo]);
       await page.evaluate(() => history.back());
       await page.waitForSelector('#publicaciones[open]', { hidden: true });
       step = 'guardadas en el perfil';
@@ -1337,6 +1340,109 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await page.waitForSelector('#publicaciones[open]', { hidden: true });
       await page.waitForSelector('#perfilGuardadasVacio', { visible: true });
       await page.evaluate(() => PERFIL_GO('fotos'));
+
+      step = 'opciones de publicación, conteos y archivo';
+      const suelta = 'r:' + fotosHumo[2];
+      const abrirPublicacion = (grid, id) => page.$eval(grid, (node, id) => {
+        [...node.querySelectorAll('[data-foto-perfil]')].find(cell => cell.dataset.fotoPerfil === id).click();
+      }, id);
+      const abrirOpciones = async id => {
+        await page.$eval('#publicaciones[open]', (node, id) => {
+          [...node.querySelectorAll('.pub-post')].find(post => post.dataset.id === id).querySelector('.pub-menu').click();
+        }, id);
+        await page.waitForSelector('#pubOpciones[open]', { visible: true });
+        await page.waitForFunction(() => history.state?.nuestroLugar?.route.overlay === 'pubOpciones');
+      };
+      const cerrarHoja = async (id, siguiente) => {
+        await page.waitForSelector('#' + id + '[open]', { hidden: true });
+        await page.waitForFunction(siguiente => history.state?.nuestroLugar?.route.overlay === siguiente, {}, siguiente);
+      };
+      const opcion = texto => page.$eval('#pubOpciones[open]', (node, texto) => {
+        [...node.querySelectorAll('button')].find(button => button.textContent === texto).click();
+      }, texto);
+      await abrirPublicacion('#perfilFotos', carruselHumo[0]);
+      await abrirOpciones(publicacionHumo);
+      assert.deepEqual(await page.$$eval('#pubOpciones button', buttons => buttons.map(button => button.textContent)), [
+        'Guardar', 'Compartir', 'Archivar', 'Ocultar recuento de Me gusta', 'Desactivar comentarios',
+        'Editar', 'Fijar en la cuadrícula principal', 'Eliminar',
+      ]);
+      await page.screenshot({ path: join(output, 'ale-opciones-publicacion.png') });
+      await page.keyboard.press('Escape');
+      await cerrarHoja('pubOpciones', 'publicaciones');
+      await abrirOpciones(publicacionHumo);
+      await page.evaluate(() => history.back());
+      await cerrarHoja('pubOpciones', 'publicaciones');
+      await abrirOpciones(publicacionHumo);
+      await page.mouse.click(12, 12);
+      await cerrarHoja('pubOpciones', 'publicaciones');
+      await abrirOpciones(publicacionHumo);
+      await opcion('Guardar');
+      await cerrarHoja('pubOpciones', 'publicaciones');
+      await abrirOpciones(publicacionHumo);
+      await opcion('Quitar de guardados');
+      await cerrarHoja('pubOpciones', 'publicaciones');
+      await abrirOpciones(publicacionHumo);
+      await opcion('Editar');
+      await page.waitForSelector('#pubRedactar[open] textarea', { visible: true });
+      assert.equal(await page.$eval('#pubRedactar textarea', input => input.value), descripcionHumo);
+      await page.keyboard.press('Escape');
+      await cerrarHoja('pubRedactar', 'publicaciones');
+      await abrirOpciones(publicacionHumo);
+      await opcion('Eliminar');
+      await page.waitForSelector('#pubEliminar[open]', { visible: true });
+      assert.equal(await page.$eval('#pubEliminarDetalle', p => p.textContent), 'Se borrarán sus 2 fotos y videos para los dos.');
+      await page.$eval('#pubEliminar .alt', button => button.click());
+      await cerrarHoja('pubEliminar', 'publicaciones');
+
+      await abrirOpciones(suelta);
+      await opcion('Fijar en la cuadrícula principal');
+      await cerrarHoja('pubOpciones', 'publicaciones');
+      assert.equal(await page.$eval('#publicaciones .pub-post', post => post.dataset.id), suelta);
+      assert.equal(await page.$eval('#perfilFotos [data-foto-perfil]', cell => cell.dataset.fotoPerfil), suelta);
+      assert.ok(await page.$('#perfilFotos button:first-child .pub-portada-pin'));
+
+      await page.$eval('#publicaciones .pub-post:nth-child(2) .pub-lk', button => button.click());
+      await page.waitForSelector('#publicaciones .pub-gusta');
+      assert.ok(await page.evaluate(id => FOTOCOM.of(id).some(item => item.k === 'lk' && item.on), publicacionHumo));
+      await abrirOpciones(publicacionHumo);
+      await opcion('Ocultar recuento de Me gusta');
+      await cerrarHoja('pubOpciones', 'publicaciones');
+      assert.equal(await page.$('#publicaciones .pub-gusta, #publicaciones .pub-lk + .pub-n'), null);
+      assert.ok(await page.$('#publicaciones .pub-lk[aria-pressed="true"]'));
+      await abrirOpciones(publicacionHumo);
+      await opcion('Desactivar comentarios');
+      await cerrarHoja('pubOpciones', 'publicaciones');
+      assert.equal(await page.$('#publicaciones .pub-post:nth-child(2) .pub-talk, #publicaciones .pub-post:nth-child(2) .pub-ver:not(.pub-mas)'), null);
+
+      await abrirOpciones(publicacionHumo);
+      await opcion('Archivar');
+      await cerrarHoja('pubOpciones', 'publicaciones');
+      assert.equal(await page.$$eval('#publicaciones .pub-post', posts => posts.length), 1);
+      assert.equal(await page.$$eval('#perfilFotos button', buttons => buttons.length), 1);
+      await page.evaluate(() => history.back());
+      await cerrarHoja('publicaciones', undefined);
+      await openConfig(page);
+      await page.click('#configGrupos button::-p-text(Archivo)');
+      await page.waitForSelector('#archivoFotos button', { visible: true });
+      assert.equal(await page.$eval('#configTitulo', title => title.textContent), 'Archivo');
+      await abrirPublicacion('#archivoFotos', carruselHumo[0]);
+      assert.equal(await page.$eval('#pubTitulo', title => title.textContent), 'Archivo');
+      await abrirOpciones(publicacionHumo);
+      await opcion('Mostrar en el perfil');
+      await cerrarHoja('pubOpciones', 'publicaciones');
+      assert.equal(await page.$('#archivoFotos button'), null);
+      await page.evaluate(() => history.back());
+      await cerrarHoja('publicaciones', undefined);
+      await page.waitForSelector('#archivoVacio', { visible: true });
+      await page.evaluate(() => PERFIL_GO('fotos'));
+      await abrirPublicacion('#perfilFotos', carruselHumo[0]);
+      await abrirOpciones(publicacionHumo);
+      await opcion('Activar comentarios');
+      await cerrarHoja('pubOpciones', 'publicaciones');
+      await page.waitForFunction(() => document.querySelector('#publicaciones .pub-ver:not(.pub-mas)')?.textContent === 'Ver 1 comentario');
+      await page.evaluate(() => history.back());
+      await cerrarHoja('publicaciones', undefined);
+
       step = 'la barra del perfil se esconde al bajar y vuelve al subir';
       await page.evaluate(() => { document.getElementById('perfilFotos').style.paddingBottom = '2000px'; window.scrollTo(0, 0); });
       await page.mouse.move(195, 500);
@@ -1789,7 +1895,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       assert.equal(await page.$eval('#configTitulo', title => title.textContent), 'Reordenar cuadrícula');
       const ordenAntes = await page.$$eval('#ordenFotos [data-orden]', bs => bs.map(b => b.dataset.orden));
       assert.ok(ordenAntes.length >= 2, 'Hacen falta al menos dos publicaciones para reordenar');
-      assert.ok(ordenAntes.includes(carruselHumo[0]) && !ordenAntes.includes(carruselHumo[1]));
+      assert.ok(ordenAntes.includes(publicacionHumo) && !ordenAntes.includes(carruselHumo[1]));
       assert.equal(await page.$eval('#ordenGuardar', b => b.disabled), true);
       const celdas = await page.$$('#ordenFotos [data-orden]');
       await celdas[0].click();
@@ -1819,10 +1925,10 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await parcheOrden;
       const { fotos: ordenRemoto } = JSON.parse(await decrypt(key, gists.get('gmain').get('fotos.bin')));
       assert.deepEqual(ordenRemoto.toSorted((a, b) => a.o - b.o).map(foto => foto.id),
-        ordenNuevo.flatMap(id => id === carruselHumo[0] ? carruselHumo : [id]));
+        ordenNuevo.flatMap(id => id === publicacionHumo ? carruselHumo : [id]));
       await page.waitForSelector('#configFoto:not([hidden])', { visible: true });
       await page.evaluate(() => PERFIL_GO('fotos'));
-      await page.waitForFunction(esperado => JSON.stringify([...document.querySelectorAll('#perfilFotos [data-foto-perfil]')].map(b => b.dataset.fotoPerfil)) === esperado,
+      await page.waitForFunction(esperado => JSON.stringify([...document.querySelectorAll('#perfilFotos [data-foto-perfil]')].map(b => b.dataset.publicacionPerfil)) === esperado,
         {}, JSON.stringify(ordenNuevo));
       await page.evaluate(() => CONFIG_GO());
       await page.waitForSelector('#configBuscar', { visible: true });
