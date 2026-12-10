@@ -218,7 +218,8 @@ LAZY('momentos',()=>{galMounted=true;galRender()});
   async function pullIdx(force){const o=await GG.pull('fotos.bin',force);return (o&&o.fotos)||[]}
   const merge=(a,b)=>{const m={};[...a,...b].forEach(x=>{if(x&&x.id&&(!m[x.id]||(x.u||0)>(m[x.id].u||0)))m[x.id]=x});return Object.values(m)};
   const pendingPrefix='fotos-pend:';
-  let indexSync=Promise.resolve(), updateBatchStatus=null;
+  let indexSync=Promise.resolve();
+  const pendingReports=new Set();
   function serializeIndex(fn){
     const job=indexSync.then(fn);
     indexSync=job.catch(()=>{});
@@ -274,7 +275,7 @@ LAZY('momentos',()=>{galMounted=true;galRender()});
     if(PV_MODE||cacheCerrada||navigator.onLine===false)return;
     const retryKey='galeria:indice';
     return syncPending().then(remaining=>{
-      if(!cacheCerrada&&!add.disabled)updateBatchStatus?.();
+      if(!cacheCerrada&&!add.disabled)pendingReports.forEach(report=>report());
       if(!remaining)GG.ok(retryKey);
       else if(!cacheCerrada)GG.retry(retryKey,retryPending);
     }).catch(()=>{if(!cacheCerrada)GG.retry(retryKey,retryPending)});
@@ -370,7 +371,8 @@ LAZY('momentos',()=>{galMounted=true;galRender()});
     try{await pushIdx();st.textContent=esVideoMomento(x)?'Video quitado':'Foto quitada';if(!isRepo)GG.removePhoto(id).catch(()=>{})}catch(e){st.textContent='No se pudo quitar ahorita, intenta de nuevo'}
   };
   add.onclick=()=>file.click();
-  file.onchange=()=>{const fs=[...file.files]; file.value=''; upFiles(fs)};
+  file.onchange=()=>{const fs=[...file.files]; file.value='';window.PUBS?.compose(fs)};
+  GAL.uploadPublication=(files,options)=>upFiles(files,files.length,0,[],options);
   window.__sharePhotos=list=>{if(PV_MODE)return;const fs=(list||[]).map(d=>{const b=atob(String(d).split(',')[1]||'');const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new Blob([u],{type:'image/jpeg'})});if(!fs.length)return;GOTO('momentos');
     // otra app puede mandar fotos: se suben solo si tú confirmas
     const q=document.createElement('div');q.className='sh-ask';q.setAttribute('role','dialog');q.setAttribute('aria-label','Compartir fotos');const n=fs.length;
@@ -417,17 +419,22 @@ LAZY('momentos',()=>{galMounted=true;galRender()});
       video.src=url;
     });
   }
-  async function upFiles(fs,total=fs.length,done=0,older=[]){
+  async function upFiles(fs,total=fs.length,done=0,older=[],options={}){
     if(PV_MODE||cacheCerrada||add.disabled||!fs.length)return;
     add.disabled=true;
-    updateBatchStatus=null;
+    options.busy?.(true);
+    const showProgress=message=>{
+      st.textContent=message;
+      const status=options.status?.();
+      if(status)status.textContent=message;
+    };
     const failed=[], notes=new Set(), batch=[...older];
     try{
       await GAL.ready;
       for(const [i,file] of fs.entries()){
         if(cacheCerrada)return;
         const video=esVideoMomento({mt:file.type});
-        st.textContent=`Subiendo ${video?'video':'foto'} ${i+1} de ${fs.length}…`;
+        showProgress(`Subiendo ${video?'video':'foto'} ${i+1} de ${fs.length}…`);
         let id;
         try{
           const {note,portada}=video?await prepararVideo(file):{};
@@ -441,6 +448,7 @@ LAZY('momentos',()=>{galMounted=true;galRender()});
           if(portada)item.portada=portada;
           if(!await savePending(item))return;
           batch.push(item);
+          options.uploaded?.(file,id);
           if(cifrada)void fotosSinRed.save(id,cifrada);
         }catch(e){
           if(id)notes.add('El archivo subió, pero no se pudo guardar su registro en este dispositivo.');
@@ -448,8 +456,9 @@ LAZY('momentos',()=>{galMounted=true;galRender()});
           if(e.message==='formato')notes.add('Si alguna foto tiene un formato incompatible, prueba con JPG.');
         }
       }
+      options.publish?.();
       if(batch.length){
-        st.textContent='Confirmando el registro de la subida…';
+        showProgress('Confirmando el registro de la subida…');
         await syncPending().catch(()=>{});
         if(cacheCerrada)return;
       }
@@ -468,14 +477,21 @@ LAZY('momentos',()=>{galMounted=true;galRender()});
         }
         const messages=[...notes];
         if(pending.length)messages.push('Falta confirmar el registro de la subida.');
-        else updateBatchStatus=null;
-        photoBatchResult(st,done,total,failed,
-          (files,total,done)=>upFiles(files,total,done,pending),messages.join(' · '));
+        else pendingReports.delete(report);
+        const retry=(files,total,done)=>{
+          if(add.disabled)return;
+          pendingReports.delete(report);
+          return upFiles(files,total,done,pending,options);
+        };
+        const message=messages.join(' · '), status=options.status?.();
+        photoBatchResult(st,done,total,failed,retry,message);
+        if(status)photoBatchResult(status,done,total,failed,retry,message);
+        options.result?.(done===total);
       };
-      updateBatchStatus=report;
+      pendingReports.add(report);
       report();
       if(pending.length)GG.retry('galeria:indice',retryPending);
-    }finally{add.disabled=false}
+    }finally{add.disabled=false;options.busy?.(false)}
   }
   async function refreshIdx(force){
     const remote=await pullIdx(force);

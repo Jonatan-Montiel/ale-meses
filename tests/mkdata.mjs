@@ -1,6 +1,11 @@
 import { randomBytes, webcrypto } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 
+export const fotosHumo = ['#3a6ea5', '#a55a3a', '#52845a'].map(color =>
+  'data:image/svg+xml;base64,' + Buffer.from(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="750"><rect width="600" height="750" fill="' + color + '"/></svg>',
+  ).toString('base64'));
+
 export async function makeData(html, destination) {
   const defaults = html.match(/^const DEFAULTS = (.+);\s*$/m);
   if (!defaults) throw new Error('Falta la línea JSON de DEFAULTS en index.html');
@@ -15,8 +20,7 @@ export async function makeData(html, destination) {
     cumpleYo: '2027-08-20',
     pantallaDia: { ella: true, yo: true },
     // Fotos sintéticas (rectángulos de color) para el perfil y sus «Publicaciones».
-    fotos: ['#3a6ea5', '#a55a3a'].map(color => 'data:image/svg+xml;base64,' + Buffer.from(
-      '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="750"><rect width="600" height="750" fill="' + color + '"/></svg>').toString('base64')),
+    fotos: fotosHumo,
     // Secciones DUO ocultas: no deben aparecer en «Para…» de Configuración.
     // Nombre completo solo para Jon: Ale usa su nombre corto junto a la foto.
     nombreCompleto: { yo: 'Jon Sintético Prueba', ella: '' },

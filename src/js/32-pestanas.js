@@ -134,30 +134,25 @@ const pendingSince=new Map();
     });
     if(abiertas.length)counts.push(['Cartas abiertas',abiertas.length]);
     perfilNumeros.replaceChildren(...counts.map(([label,count])=>h('div',null,h('dt',null,label),h('dd',null,String(count)))));
-    // «Guardadas»: solo las fotos que quien mira guardó en Publicaciones (como Instagram).
-    const saved=profileView==='guardadas'?photos.filter(it=>window.PUB_GUARDADAS?.has(it.id)):null;
-    if(cur==='perfil'&&(profileView==='fotos'||saved))paintProfilePhotos(saved||photos);
+    const posts=PUBS.lista();
+    const saved=profileView==='guardadas'?posts.filter(post=>PUB_GUARDADAS.has(post.id)):null;
+    if(cur==='perfil'&&(profileView==='fotos'||saved))paintProfilePhotos(saved||posts);
     else perfilFotos.hidden=true;
     document.getElementById('perfilGuardadasVacio').hidden=!(cur==='perfil'&&saved&&!saved.length);
   }
   let photoCells=new Map();
-  function paintProfilePhotos(photos){
+  function paintProfilePhotos(posts){
     const focused=document.activeElement?.dataset.fotoPerfil;
     const next=new Map();
-    for(const [i,it] of photos.entries()){
-      const label='Abrir foto '+(i+1);
+    for(const [i,post] of posts.entries()){
+      const [it]=post.media, count=post.media.length;
+      const label='Abrir publicación '+(i+1)+', '+(count>1?count+' archivos':PUBS.mediaType(it).toLowerCase());
       let cell=photoCells.get(it.id);
-      if(!cell||cell.src!==it.src){
-        const image=h('img',{src:it.src||null,alt:'',loading:'lazy',decoding:'async'});
-        const button=h('button',{type:'button','aria-label':label,'data-foto-perfil':it.id,onclick:()=>{
-          // Como Instagram: la foto abre la lista de «Publicaciones» desde esa foto.
-          if(window.PUBLICACIONES_OPEN)return PUBLICACIONES_OPEN(it.id,profileView==='guardadas');
-          const index=GAL.items.findIndex(photo=>photo.id===it.id);
-          if(index>=0)openLB(index,false,true);
-        }},image);
-        if(repoPhotoStates.has(it.src))alAcercarseFoto(button,()=>loadRepoPhoto(it.src));
-        else if(it.own&&!it.src)alAcercarseFoto(button,()=>GAL.loadPhoto?.(it.id));
-        cell={src:it.src,button};
+      if(!cell||cell.src!==it.src||cell.count!==count||cell.poster!==it.portada){
+        const button=h('button',{type:'button','data-foto-perfil':it.id,
+          onclick:()=>PUBLICACIONES_OPEN(it.id,profileView==='guardadas')});
+        PUBS.cover(button,post);
+        cell={src:it.src,count,poster:it.portada,button};
       }
       cell.button.setAttribute('aria-label',label);
       next.set(it.id,cell);
@@ -174,7 +169,7 @@ const pendingSince=new Map();
   window.addEventListener('foto-perfil',paintProfile);
   window.addEventListener('pub-guardadas',()=>{if(cur==='perfil'&&profileView==='guardadas')paintProfile()});
   window.addEventListener('unlocked',paintProfile);
-  for(const event of ['indice-fotos','foto-lista','cartas-abiertas'])window.addEventListener(event,()=>{if(cur==='perfil')paintProfile()});
+  for(const event of ['indice-fotos','foto-lista','publicaciones-cambio','cartas-abiertas'])window.addEventListener(event,()=>{if(cur==='perfil')paintProfile()});
   /* Conserva el indicador de página inactiva al editar. */
   {const ina=h('button',{type:'button',class:'ina-b','aria-label':'Página inactiva para '+C.ella,html:icoSVG('pause',18),
       onclick:()=>{const d=h('div',{class:'ins-pop',role:'status'},'La página está inactiva para '+C.ella+'. Actívala en Perfil › Configuración › Página inactiva y toca «Publicar cambios».');

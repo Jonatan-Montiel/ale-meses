@@ -277,29 +277,31 @@
   if(!PV_MODE&&!GG.on)status.textContent='Activa el guardado compartido para cambiar tu foto.';
   paintUpload();
 })();
-/* Reordenar cuadrícula (solo Jon): mantener presionada y arrastrar, o tocar una foto y luego su nuevo lugar. */
+/* Reordenar cuadrícula (solo Jon): arrastrar una publicación o tocar su nuevo lugar. */
 {
   const grid=document.getElementById('ordenFotos'), save=document.getElementById('ordenGuardar'), status=document.getElementById('ordenEstado');
   let orden=[], inicial='', sel=null, cells=new Map(), sesion=0, guardando=false;
-  const esFoto=it=>!esVideoMomento(it);
   const salir=()=>{sesion++;if(!NAV_HISTORY.back())CONFIG_GO('foto')};
-  function celda(it){
-    let c=cells.get(it.id);
+  function celda(post){
+    const [it]=post.media, count=post.media.length;
+    let c=cells.get(post.id);
     if(!c){
-      const img=h('img',{alt:'',loading:'lazy',decoding:'async'}), num=h('b');
-      const button=h('button',{type:'button','data-orden':it.id},img,num);
-      if(repoPhotoStates.has(it.src))alAcercarseFoto(button,()=>loadRepoPhoto(it.src));
-      else if(it.own&&!it.src)alAcercarseFoto(button,()=>GAL.loadPhoto?.(it.id));
-      c={button,img,num};cells.set(it.id,c);
+      const num=h('b'), button=h('button',{type:'button','data-orden':post.id});
+      c={button,num};cells.set(post.id,c);
     }
-    if(it.src&&c.img.getAttribute('src')!==it.src)c.img.src=it.src;
+    if(c.src!==it.src||c.count!==count||c.poster!==it.portada){
+      c.button.replaceChildren();
+      PUBS.cover(c.button,post);
+      c.button.append(c.num);
+      Object.assign(c,{src:it.src,count,poster:it.portada});
+    }
     return c;
   }
   function pintar(){
-    const byId=new Map(GAL.items.map(it=>[it.id,it]));
-    const nodes=orden.map((id,i)=>{const it=byId.get(id), c=celda(it);
+    const byId=new Map(PUBS.lista().map(post=>[post.id,post]));
+    const nodes=orden.map((id,i)=>{const c=celda(byId.get(id));
       c.num.textContent=String(i+1);
-      c.button.setAttribute('aria-label','Foto '+(i+1)+' de '+orden.length+(sel===id?', elegida: toca otra para ponerla en su lugar':''));
+      c.button.setAttribute('aria-label','Publicación '+(i+1)+' de '+orden.length+(sel===id?', elegida, toca otra para ponerla en su lugar':''));
       c.button.setAttribute('aria-pressed',String(sel===id));
       c.button.classList.toggle('orden-sel',sel===id);
       return c.button});
@@ -313,16 +315,17 @@
     orden.splice(from,1);orden.splice(to,0,id);pintar();
   }
   window.ORDEN_ABRIR=()=>{
-    sesion++;status.textContent='';sel=null;
-    orden=GAL.items.filter(esFoto).map(it=>it.id);inicial=orden.join();
+    sesion++;status.textContent='';sel=null;cells=new Map();
+    orden=PUBS.lista().map(post=>post.id);inicial=orden.join();
     if(PV_MODE||VIEWER()!=='yo'||!GAL.reorder){orden=[];status.textContent='Solo Jon puede cambiar el orden.'}
     pintar();
   };
-  // Si llega una foto nueva o se borra una mientras se acomoda, la lista se ajusta sin perder lo que ya se movió.
-  for(const ev of ['indice-fotos','foto-lista'])window.addEventListener(ev,()=>{
-    if(PERFIL_VIEW()!=='orden'||!orden.length)return;
-    const vivas=GAL.items.filter(esFoto).map(it=>it.id), set=new Set(vivas);
-    orden=[...vivas.filter(id=>!orden.includes(id)),...orden.filter(id=>set.has(id))];
+  // Conserva los movimientos locales si llegan cambios a la cuadrícula mientras se edita.
+  for(const ev of ['indice-fotos','foto-lista','publicaciones-cambio'])window.addEventListener(ev,()=>{
+    if(PERFIL_VIEW()!=='orden'||PV_MODE||VIEWER()!=='yo'||!GAL.reorder)return;
+    const vivas=PUBS.lista().map(post=>post.id), set=new Set(vivas);
+    orden=orden.join()===inicial?vivas:[...vivas.filter(id=>!orden.includes(id)),...orden.filter(id=>set.has(id))];
+    if(!set.has(sel))sel=null;
     inicial=vivas.join();pintar();
   });
   // Tocar: elegir y luego tocar el lugar nuevo. Flechas del teclado: mover la elegida.
@@ -373,8 +376,8 @@
   document.getElementById('ordenCancelar').onclick=salir;
   save.onclick=async()=>{
     if(save.disabled)return;
-    // Los videos no salen en la cuadrícula: conservan su lugar y las fotos ocupan los demás en el orden nuevo.
-    const fotos=orden.slice(), ids=GAL.items.map(it=>esFoto(it)?fotos.shift():it.id).filter(Boolean);
+    const byId=new Map(PUBS.lista().map(post=>[post.id,post.media]));
+    const ids=orden.flatMap(id=>byId.get(id).map(it=>it.id));
     const mia=sesion, sigue=()=>mia===sesion&&PERFIL_VIEW()==='orden';
     guardando=true;pintar();status.textContent='Guardando…';
     try{

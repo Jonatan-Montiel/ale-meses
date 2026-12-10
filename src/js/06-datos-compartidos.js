@@ -72,11 +72,12 @@ const GG=(()=>{
     });
   }
   const shrink=(file,max=1200)=>jpegFoto(file,Math.min(max,1600));
-  const PC=lruBlobs(), attachmentTexts=new Map();
+  const PC=lruBlobs(), attachmentTexts=new Map(), videoBlobs=new Map();
   function cachePhoto(id,blob){
     if(PC.has(id))return PC.get(id);
     const url=PC.set(id,URL.createObjectURL(blob));
     if(blob.type==='text/plain')attachmentTexts.set(url,blob);
+    if(blob.type.startsWith('video/'))videoBlobs.set(id,blob);
     return url;
   }
   async function photoLocal(id){
@@ -127,5 +128,5 @@ const GG=(()=>{
   const removePhoto=id=>PV_MODE?Promise.resolve():fetch(`https://api.github.com/gists/${id}`,{method:'DELETE',headers:H()});
   const files=async()=>Object.keys((await gist()).files||{});
   return window.__GG={on,files,pull,push,update,pending,retry,ok,merge,contains,shrink,newPhoto,removePhoto,photo,photoLocal,media,
-    cachedPhoto:id=>PC.get(id),attachmentText:url=>attachmentTexts.get(url)};
+    cachedPhoto:id=>PC.get(id),attachmentText:url=>attachmentTexts.get(url),videoBlob:id=>videoBlobs.get(id)};
 })();

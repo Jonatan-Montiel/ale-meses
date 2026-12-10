@@ -9,7 +9,7 @@ import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { deflateRawSync } from 'node:zlib';
 import puppeteer from 'puppeteer-core';
-import { makeData } from './mkdata.mjs';
+import { fotosHumo, makeData } from './mkdata.mjs';
 import { installMocks } from './mocks.mjs';
 
 const repo = fileURLToPath(new URL('../', import.meta.url));
@@ -38,6 +38,8 @@ const today = new Intl.DateTimeFormat('sv-SE', {
 }).format(new Date());
 const chargeInTwoDays = new Date(Date.parse(today) + 2 * 864e5);
 const apellidosHumo = { yo: 'Apellidouno', ella: 'Apellidodos' };
+const carruselHumo = fotosHumo.slice(0, 2).map(src => 'r:' + src);
+const descripcionHumo = 'Dos momentos en una publicación de prueba.';
 // El 29 de febrero necesita el último año con esa misma fecha.
 let memoryYear = Number(today.slice(0, 4)) - 1;
 while (today.endsWith('-02-29') && new Date(Date.UTC(memoryYear, 1, 29)).getUTCMonth() !== 1) memoryYear--;
@@ -1096,6 +1098,9 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       id: 'tema', a, u: a, on: true, t: 'lavanda', par: true, w: scenario.viewer === 'yo' ? 'ella' : 'yo',
     }] });
     gists.get('gmain').set('tema.bin', oldSharedTheme);
+    gists.get('gmain').set('publicaciones.bin', await encryptFixture(key, { p: [{
+      id: 'publicacion-humo', f: carruselHumo, c: descripcionHumo, w: 'ella', t: a, u: a,
+    }] }));
     if (scenario.name === 'ale') {
       const month=today.slice(0,7);
       gists.get('gmain').set('chat-'+month+'.bin', await encryptFixture(key, {
@@ -1290,13 +1295,22 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await page.evaluate(() => localStorage.setItem('recuerdo-dia',
         new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(new Date())));
       await page.evaluate(() => GOTO('perfil'));
-      const celdas = await page.waitForSelector('[data-foto-perfil]', { visible: true }).then(() => page.$$('[data-foto-perfil]'));
-      await celdas[celdas.length - 1].click();
+      await page.waitForSelector('#perfilFotos .pub-portada-iconos', { visible: true });
+      assert.deepEqual(await page.$$eval('#perfilFotos [data-foto-perfil]', cells => cells.map(cell => cell.dataset.fotoPerfil)),
+        [carruselHumo[0], 'r:' + fotosHumo[2]]);
+      assert.equal(await page.$$eval('#perfilFotos .pub-portada-iconos svg', icons => icons.length), 1);
+      await page.click('#perfilFotos [data-foto-perfil]');
       await page.waitForSelector('#publicaciones[open] .pub-post img[src]', { visible: true });
       assert.equal(await page.$eval('#pubTitulo', n => n.textContent), 'Publicaciones');
-      assert.ok(await page.$$eval('#publicaciones .pub-post', posts => posts.length) >= 2);
+      assert.equal(await page.$$eval('#publicaciones .pub-post', posts => posts.length), 2);
+      assert.equal(await page.$eval('#publicaciones .pub-contador', n => n.textContent), '1/2');
+      assert.match(await page.$eval('#publicaciones .pub-caption-text', n => n.textContent), new RegExp(descripcionHumo));
       assert.ok(await page.$eval('#publicaciones .pub-foto', n => Math.abs(n.offsetWidth / n.offsetHeight - 0.8) < 0.02),
         'Las fotos verticales se recortan a 4:5');
+      await page.screenshot({ path: join(output, 'ale-publicacion-carrusel.png') });
+      await page.$eval('#publicaciones .pub-carrusel', track => track.focus());
+      await page.keyboard.press('ArrowRight');
+      await page.waitForFunction(() => document.querySelector('.pub-contador')?.textContent === '2/2');
       await page.$eval('#publicaciones .pub-post .pub-talk', button => button.click());
       await page.waitForSelector('#pubComentarios[open] .pub-coms-vacio', { visible: true });
       await page.type('#pubComentarios .pub-coms-in', 'Qué bonita ');
@@ -1305,7 +1319,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await page.waitForFunction(() => document.querySelector('#pubComentarios .pub-coms-texto')?.textContent === 'Qué bonita ❤️');
       await page.evaluate(() => history.back());
       await page.waitForSelector('#pubComentarios[open]', { hidden: true });
-      await page.waitForFunction(() => document.querySelector('#publicaciones .pub-ver')?.textContent === 'Ver 1 comentario');
+      await page.waitForFunction(() => document.querySelector('#publicaciones .pub-ver:not(.pub-mas)')?.textContent === 'Ver 1 comentario');
       assert.ok(await page.$('#publicaciones .pub-post .pub-share'), 'Falta el botón de compartir');
       await page.$eval('#publicaciones .pub-post .pub-save', button => button.click());
       await page.waitForSelector('#publicaciones .pub-post .pub-save[aria-pressed="true"]');
@@ -1774,7 +1788,8 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await page.waitForSelector('#configOrden:not([hidden]) #ordenFotos [data-orden]', { visible: true });
       assert.equal(await page.$eval('#configTitulo', title => title.textContent), 'Reordenar cuadrícula');
       const ordenAntes = await page.$$eval('#ordenFotos [data-orden]', bs => bs.map(b => b.dataset.orden));
-      assert.ok(ordenAntes.length >= 2, 'Hacen falta al menos dos fotos para reordenar');
+      assert.ok(ordenAntes.length >= 2, 'Hacen falta al menos dos publicaciones para reordenar');
+      assert.ok(ordenAntes.includes(carruselHumo[0]) && !ordenAntes.includes(carruselHumo[1]));
       assert.equal(await page.$eval('#ordenGuardar', b => b.disabled), true);
       const celdas = await page.$$('#ordenFotos [data-orden]');
       await celdas[0].click();
@@ -1798,9 +1813,13 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await celdas2[0].click();
       await celdas2[ordenAntes.length - 1].click();
       assert.deepEqual(await page.$$eval('#ordenFotos [data-orden]', bs => bs.map(b => b.dataset.orden)), ordenNuevo);
-      const parcheOrden = page.waitForResponse(r => r.request().method() === 'PATCH' && r.url().includes('/gists/') && r.ok());
+      const parcheOrden = page.waitForResponse(async r => r.request().method() === 'PATCH' &&
+        r.url().includes('/gists/') && r.ok() && Object.hasOwn(JSON.parse(await r.request().fetchPostData()).files, 'fotos.bin'));
       await page.click('#ordenGuardar');
       await parcheOrden;
+      const { fotos: ordenRemoto } = JSON.parse(await decrypt(key, gists.get('gmain').get('fotos.bin')));
+      assert.deepEqual(ordenRemoto.toSorted((a, b) => a.o - b.o).map(foto => foto.id),
+        ordenNuevo.flatMap(id => id === carruselHumo[0] ? carruselHumo : [id]));
       await page.waitForSelector('#configFoto:not([hidden])', { visible: true });
       await page.evaluate(() => PERFIL_GO('fotos'));
       await page.waitForFunction(esperado => JSON.stringify([...document.querySelectorAll('#perfilFotos [data-foto-perfil]')].map(b => b.dataset.fotoPerfil)) === esperado,
