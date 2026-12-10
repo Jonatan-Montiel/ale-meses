@@ -1,7 +1,7 @@
   /* El zoom recalcula el espacio del contenido en px. Los controles fijos
      de navegación conservan su tamaño y su posición respecto a la pantalla. */
   html[data-letra-grande] :is(main,#lock,.modal,.secret,.lb,.hoy-ov,.celebrate,.credits,
-    .th-sheet,.pr-sheet,.pend-ov,.idx-ov,.an-ov,.al-ov,.al-big,.sh-ask,.ed-panel,
+    .pr-sheet,.pend-ov,.idx-ov,.an-ov,.al-ov,.al-big,.sh-ask,.ed-panel,
     dialog:not(main dialog,.ed-panel dialog)){zoom:var(--escala-letra)}
 
   /* Las unidades de ventana y la cabecera fija se miden antes del zoom. */

@@ -393,7 +393,7 @@ const pendingSince=new Map();
   }
   const gestureMain=document.querySelector('main');
   const gestureControls='#momentos, #ordenFotos, .lb-frame, #calendario, .pend-i, .pend-ov, .subtabs, .ed-panel, #chat .chat-conversation, .ch-bubble, .ch-compose, .voice-note-editor, #voz, input, textarea, select, canvas, [contenteditable], [role="slider"]';
-  const gestureOverlays=overlaysCandado+', dialog[open], [aria-modal="true"], [role="dialog"].open, #hoyOv.open, .th-sheet.open, .pr-sheet.open, .pend-ov.open, .ed-panel.open, .idx-ov, .an-ov, .al-ov, .al-big, .celebrate.open, .sh-ask';
+  const gestureOverlays=overlaysCandado+', dialog[open], [aria-modal="true"], [role="dialog"].open, #hoyOv.open, .pr-sheet.open, .pend-ov.open, .ed-panel.open, .idx-ov, .an-ov, .al-ov, .al-big, .celebrate.open, .sh-ask';
   const gestureBlocked=()=>document.body.classList.contains('locked')||Boolean(window.getSelection()?.toString())||
     [...document.querySelectorAll(gestureOverlays)].some(el=>el.getClientRects().length&&getComputedStyle(el).visibility==='visible');
   let tabTouch=null;

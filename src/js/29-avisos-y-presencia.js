@@ -135,12 +135,16 @@ let ultimaPresenciaAle=()=>0, comparteVistoAle=()=>false, presenciaEnLinea=()=>f
 /* ====== Saber si el otro está usando la app (en línea, visto, ruta, resumen, días sin entrar) ====== */
 (function(){
   const sec=document.getElementById('presencia'); if(!sec)return;
-  // La hoja se abre desde Actividad en Configuración o desde un pendiente.
+  // Los pendientes conservan su hoja y Configuración reutiliza el contenido.
   const sheet=document.createElement('div'); sheet.className='pr-sheet'; const sbox=document.createElement('div'); sbox.className='pr-sbox'; sbox.setAttribute('role','dialog'); sbox.setAttribute('aria-label','Cómo vamos');
   const x=document.createElement('button'); x.className='pend-x pr-x'; x.setAttribute('aria-label','Cerrar'); x.textContent='×'; sbox.append(x,sec); sheet.append(sbox); document.body.append(sheet);
-  const isOpen=()=>sheet.classList.contains('open');
-  const show=()=>{render();sheet.classList.add('open');poll()};
-  const hide=()=>sheet.classList.remove('open');
+  const config=document.getElementById('configComoVamos'),box=document.getElementById('prBox');
+  const info=h('p',{class:'sub'},'No hay actividad compartida para mostrar.');
+  const inConfig=()=>window.PERFIL_VIEW?.()==='comovamos';
+  const isOpen=()=>sheet.classList.contains('open')||inConfig();
+  window.PR_CONFIG=()=>{config.replaceChildren(info,box);render();poll()};
+  const show=()=>{sec.append(box);render();sheet.classList.add('open');poll()};
+  const hide=()=>{sheet.classList.remove('open');if(inConfig())config.append(box)};
   NAV_HISTORY.overlay('como-vamos',show,hide);
   window.PR_OPEN=()=>{show();NAV_HISTORY.open('como-vamos')};
   const prClose=()=>{hide();NAV_HISTORY.close('como-vamos')}; x.onclick=prClose; sheet.addEventListener('click',e=>{if(e.target===sheet)prClose()});
@@ -220,10 +224,10 @@ let ultimaPresenciaAle=()=>0, comparteVistoAle=()=>false, presenciaEnLinea=()=>f
   const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
   const fmtMs=ms=>{const m=Math.round(ms/6e4);return m<1?'<1 min':m<60?m+' min':Math.floor(m/60)+' h '+(m%60?m%60+' min':'')};
   function render(){
-    const any=FEATS.some(veo); window.PR_ON=any; sec.hidden=!any;
+    const any=FEATS.some(veo); window.PR_ON=any; sec.hidden=!any;info.hidden=any;
     {const on=any&&veo('online')&&enLinea(); if(on!==window.PR_LIVE){window.PR_LIVE=on;window.TABNAV&&TABNAV.refresh();window.dispatchEvent(new Event('presencia-en-linea'))}}
     if(!any)return;
-    const box=$('prBox'); box.innerHTML='';
+    box.replaceChildren();
     // en línea / última vez
     const lv=visto(), sinDatos=!lv;
     if(veo('online')||veo('inactiva')){const c=mk('div','pr-card pr-on');

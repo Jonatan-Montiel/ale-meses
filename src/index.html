@@ -985,6 +985,7 @@
     <div id="configIndice">
       <input type="search" id="configBuscar" aria-label="Buscar en Configuración" placeholder="Buscar en Configuración">
       <div id="configGrupos"></div>
+      <button class="logout config-fila" id="logoutBtn" type="button" hidden>Cerrar sesión en este dispositivo</button>
     </div>
     <div id="configFoto" class="config-detalle" hidden>
       <div class="perfil-avatar" id="configAvatar" aria-hidden="true"></div>
@@ -999,6 +1000,18 @@
       <button type="button" class="config-fila" id="configReordenar" hidden>Reordenar cuadrícula</button>
     </div>
     <div id="configDuo" class="config-detalle" hidden></div>
+    <div id="configCandado" class="config-detalle" hidden>
+      <label class="th-lite th-tamano th-entrar" hidden><span><b>Entrar a la app</b><small>solo en este celular</small></span><select></select></label>
+      <p class="sub" id="configCandadoInfo">El modo de entrada se puede cambiar en celulares compatibles con huella.</p>
+    </div>
+    <div id="configApariencia" class="config-detalle" hidden>
+      <label class="th-lite"><span><b>Modo ligero</b><small>Más rápido en celulares sencillos, con menos efectos y animaciones</small></span><input class="th-ligero" type="checkbox" role="switch"></label>
+      <label class="th-lite th-tamano"><b>Tamaño de letra</b><select></select></label>
+    </div>
+    <div id="configComoVamos" class="config-detalle" hidden></div>
+    <div id="configBuscarSecciones" class="config-detalle" hidden></div>
+    <div id="configNovedades" class="config-detalle" hidden></div>
+    <div id="configRecuerdos" class="config-detalle" hidden></div>
     <div id="misavisos" class="config-detalle" hidden>
       <p class="sub">Elige cómo te llegan las notificaciones.</p>
       <div class="ma" id="maBox"></div>
@@ -1036,7 +1049,6 @@
       </details>
     </div>
     <div class="ver-w" id="verBox"></div>
-    <div><button class="logout" id="logoutBtn" style="display:none"></button></div>
   </section>
 </main>
 

@@ -140,13 +140,19 @@ let corazonesGaleria=()=>[];
   const of=f=>S.all().filter(x=>!x.x&&x.f===f);
   const settings=f=>window.PUBS?.recordsByMedia().get(f);
   const seen=()=>+LS.get('fc-visto')||0;
+  function markSeen(id){
+    if(PV_MODE||document.hidden||document.body.classList.contains('locked'))return;
+    if(id&&!of(id).some(x=>x.k==='c'&&x.w===other()&&(x.u||x.a)>seen()))return;
+    LS.set('fc-visto',String(Date.now()));
+    pending();
+  }
   const stamp=x=>Math.max(Date.now(),(+x?.u||0)+1);
   let lastF=null;
   // Lo usa el visor de «Publicaciones» del perfil: mismos datos y mismas reglas que el visor de Momentos.
   // Desde el perfil se puede comentar aunque «Nuestros momentos» esté oculta.
   const canWriteProfile=()=>!PV_MODE&&GG.on;
   window.FOTOCOM={
-    of,visible,canWrite:canWriteProfile,name:nm,
+    of,visible,canWrite:canWriteProfile,name:nm,markSeen,
     like(f){
       if(!canWriteProfile())return;
       const me=VIEWER(), id='lk:'+f+':'+me, old=S.all().find(x=>x.id===id), on=!(old&&!old.x&&old.on), u=stamp(old);
@@ -256,11 +262,7 @@ let corazonesGaleria=()=>[];
     let seenTimer;
     new IntersectionObserver(([entry])=>{
       clearTimeout(seenTimer);
-      if(entry.isIntersecting&&!document.body.classList.contains('locked'))seenTimer=setTimeout(()=>{
-        if(document.hidden||document.body.classList.contains('locked'))return;
-        LS.set('fc-visto',String(Date.now()));
-        pending();
-      },2000);
+      if(entry.isIntersecting&&!document.body.classList.contains('locked'))seenTimer=setTimeout(markSeen,2000);
     },{threshold:.4}).observe(box);
   }
   render();badges();pending();

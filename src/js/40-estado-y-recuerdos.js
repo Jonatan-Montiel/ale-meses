@@ -168,12 +168,12 @@ function abrirEstado(versionAle,{ask,askTick}){
   const enabled=()=>LS.get(pref)!=='0';
   check.checked=enabled();
   check.onchange=()=>LS.set(pref,check.checked?'1':'0');
-  document.querySelector('.th-sheet .th-out')?.before(
+  document.getElementById('configRecuerdos')?.append(
     h('label',{class:'th-lite'},h('b',null,'Recuerdos de hace un año'),check)
   );
 
   if(EDIT)return;
-  const abiertos=overlaysCandado+', dialog[open], [role="dialog"].open, #hoyOv.open, .th-sheet.open, .pr-sheet.open, .pend-ov.open, .idx-ov, .an-ov, .al-ov, .al-big, .celebrate.open, .sh-ask';
+  const abiertos=overlaysCandado+', dialog[open], [role="dialog"].open, #hoyOv.open, .pr-sheet.open, .pend-ov.open, .idx-ov, .an-ov, .al-ov, .al-big, .celebrate.open, .sh-ask';
   const locked=()=>document.body.classList.contains('locked');
   const visible=id=>{
     const sec=document.getElementById(id), flag=C.ocultas?.[id];

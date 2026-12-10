@@ -45,7 +45,9 @@
       const record=byMedia.get(it.id);
       if(!record){if(view!=='archivo')result.push({id:it.id,media:[it]});continue}
       if(seen.has(record.id))continue;
-      if(record.x||(view!=='todas'&&Boolean(record.ar)!==(view==='archivo'))||
+      // Una publicación quitada vuelve a salir si sus fotos se restauraron después (desde el editor).
+      const restored=record.x&&record.f.some(id=>items.has(id)&&(GAL.mediaU?.(id)||0)>(+record.u||0));
+      if((record.x&&!restored)||(view!=='todas'&&Boolean(record.ar)!==(view==='archivo'))||
         (view==='archivo'&&!owns({record})))continue;
       const media=[...new Set(record.f)].filter(id=>byMedia.get(id)===record&&items.has(id)).map(id=>items.get(id));
       seen.add(record.id);
@@ -72,6 +74,24 @@
   const mediaType=it=>esVideoMomento(it)?'Video':'Foto';
   const description=value=>value.trim().slice(0,2200);
   const writable=()=>!PV_MODE&&!cacheCerrada&&GG.on&&!document.body.classList.contains('locked');
+  async function restoreMedia(ids){
+    if(!writable()||VIEWER()!=='yo')throw new Error('Abre la app como Jon con el guardado compartido activo.');
+    const restored=new Set(ids);
+    const includesRestored=post=>restored.has(postId(post))||
+      (Array.isArray(post.f)&&post.f.some(id=>restored.has(id)));
+    await GG.update('publicaciones.bin',remote=>{
+      const records=remote?.p||[];
+      let changed=false;
+      for(const post of records){
+        if(!post.x||!includesRestored(post))continue;
+        post.x=0;post.u=Math.max(Date.now(),(+post.u||0)+1);
+        changed=true;
+      }
+      if(changed)return {...remote,p:records};
+    },(written,confirmed)=>GG.contains(written.p.filter(post=>includesRestored(post)&&!post.x),confirmed?.p,
+      (_post,current)=>!current.x));
+    await store.refresh(true);
+  }
   function updatePost(post,fields){
     if(!writable()||!owns(post))return;
     const t=Date.now(), record=post.record&&recordById(post.record.id);
@@ -179,7 +199,7 @@
       result:complete=>{if(complete&&isOpen())composeSheet.close()}
     });
   };
-  window.PUBS={lista:publicaciones,recordsByMedia,recordById,cover,compose,mediaType};
+  window.PUBS={lista:publicaciones,recordsByMedia,recordById,cover,compose,mediaType,restoreMedia};
 
   const sheet=h('dialog',{id:'publicaciones',class:'pub','aria-labelledby':'pubTitulo'});
   const back=h('button',{type:'button',class:'pub-back','aria-label':'Volver al perfil',html:icoSVG('atras',26)});
@@ -443,6 +463,7 @@
     window.PERFIL_AVATAR?.(comMe,VIEWER());
     paintComments(true);
     if(!coms.open)coms.showModal();
+    window.FOTOCOM?.markSeen(id);
     if(!comFoot.hidden)setTimeout(()=>comIn.focus(),60);
   }
 

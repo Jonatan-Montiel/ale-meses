@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-U0P/hHVRCwsRcpFAlLtAadbp5Qc/u1ZBkmxoY+jwxq4='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-SFAHC1P1joMYAtxGDW/+o5tQzKkenTubYi+lc9DAC+E='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -906,7 +906,6 @@
   .ver-k{font-size:13.5px;opacity:.7}.ver-v{display:flex;align-items:center;justify-content:flex-end;gap:8px;font-size:14.5px;min-width:0}.ver-row small{grid-column:1/-1;text-align:right;font-size:12px;opacity:.6;line-height:1.35}
   .ver-pill{font:700 11.5px var(--f-body);font-style:normal;padding:3px 9px;border-radius:999px;white-space:nowrap}.ver-pill.ok{background:var(--superficie-2);color:var(--texto)}.ver-pill.new{background:var(--acento-fondo);color:var(--acento-texto)}
   .ver-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.ver-btns>button{margin-top:0;flex:1 1 auto;justify-self:auto}.ver-upd{display:block;margin-top:8px;font-weight:800;text-align:center}.ver-msg:not(:empty){margin-top:8px;text-align:center}.ver-last{text-align:center;margin-top:6px}
-  .th-out .logout{display:block;width:100%;margin:10px 0 0;text-align:center;padding:12px 14px;border-radius:var(--radio-tarjeta);background:var(--superficie-2);border:0;color:var(--texto);font:800 14px var(--f-body);cursor:pointer}
   .th-lite{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding:12px 14px;border-radius:14px;background:var(--superficie-2);text-align:left;cursor:pointer}.th-lite small{display:block;font-size:12px;opacity:.7;margin-top:2px}.th-lite input{width:22px;height:22px;accent-color:var(--texto);flex:none}
   .tab-off{content-visibility:auto;contain-intrinsic-size:auto 0;position:absolute!important;left:-10000px!important;top:0!important;width:100%!important;height:0!important;padding:0!important;overflow:hidden!important;visibility:hidden!important;pointer-events:none!important}
   /* Pendientes */
@@ -1398,13 +1397,10 @@
   @media (prefers-reduced-motion:reduce){.wa-fast{transition:none}}
   .capsule,.card{border-radius:var(--radio-seccion)}
   /* Ajustes */
-  .th-sheet{position:fixed;inset:0;z-index:40;background:var(--velo);display:none;align-items:flex-end;justify-content:center}
-  .th-sheet.open{display:flex;animation:fadeIn .25s}
   .th-box{width:100%;max-width:520px;background:var(--superficie);color:var(--texto);border-radius:var(--radio-seccion) var(--radio-seccion) 0 0;padding:20px 18px 28px;text-align:center;border:1px solid var(--borde)}
   .th-box h3{font-family:var(--f-body);font-weight:700;font-size:22px;margin-bottom:4px}
   .th-box:focus{outline:none}
   .th-lite[hidden]{display:none}
-  .th-listo{position:sticky;bottom:-28px;z-index:1;background:var(--superficie);padding:12px 0 calc(28px + env(safe-area-inset-bottom,0px));margin:6px 0 -28px}
 .sh-ask{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:9000;background:var(--superficie);color:var(--texto);font:700 14px var(--f-body);border-radius:var(--radio-tarjeta);padding:14px;box-shadow:none;text-align:center}.sh-th{display:flex;gap:6px;justify-content:center;margin:10px 0;flex-wrap:wrap}.sh-th img{width:54px;height:54px;object-fit:cover;border-radius:10px}.sh-b{display:flex;gap:10px;justify-content:center}.sh-b button{border:0;border-radius:var(--radio-chip);padding:10px 20px;font-weight:700;font-family:inherit}.sh-b .si{background:var(--acento-fondo);color:var(--acento-texto)}.sh-b .no{background:var(--superficie-2);color:var(--texto)}
 
   #novedades{position:fixed;inset:auto 0 0;margin:0 auto;border:1px solid var(--borde);
@@ -1588,7 +1584,7 @@
   .top-actions .ina-b{color:var(--texto);background:var(--superficie-2)}
   .top-actions .bell b{top:0;right:0}
   .top-actions[hidden],.top-actions button[hidden],nav.tabbar[hidden],body.locked :is(.top-actions,nav.tabbar),
-  body:has(:is(#hoyOv.open,.th-sheet.open,.pr-sheet.open,.pend-ov.open,.an-ov,.idx-ov,.lb.open,.al-ov,.al-big,#memoM.open,.ed-panel.open,dialog[open])) .top-actions{display:none}
+  body:has(:is(#hoyOv.open,.pr-sheet.open,.pend-ov.open,.an-ov,.idx-ov,.lb.open,.al-ov,.al-big,#memoM.open,.ed-panel.open,dialog[open])) .top-actions{display:none}
 
   nav.tabbar{
     position:fixed;z-index:5;inset:auto 14px calc(12px + env(safe-area-inset-bottom,0px));display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);
@@ -1675,7 +1671,6 @@
   }
   .perfil-otro{display:flex;align-items:center;gap:8px;padding:14px 0 4px}
   .perfil-otro h3{font-size:.9rem;color:var(--texto-suave)}
-  .ed-panel.ed-nombre .ed-destino [data-ed-path]:not([data-ed-path="yo"],[data-ed-path^="nombreCompleto."]){display:none}
   .config-grupo{padding:16px 0 4px;border-bottom:1px solid var(--borde)}
   .config-grupo h3{margin:0 0 4px;color:var(--texto-suave);font-size:.85rem;text-align:left}
   :is(.config-grupo,.config-lista,.nav-menu-list) button{
@@ -1701,6 +1696,11 @@
   .config-fila{display:block;width:100%;margin-top:18px;padding:12px 2px;border:0;background:none;color:var(--texto);text-align:left;font:500 1rem var(--f-body);cursor:pointer}
   .config-fila[hidden]{display:none}
   .config-fila:focus-visible{outline:2px solid var(--acento);outline-offset:2px}
+  #logoutBtn{color:var(--peligro-texto);border:0;padding-inline:0}
+  .config-detalle .th-lite{min-height:44px;margin-top:0;margin-bottom:12px;border:1px solid var(--borde);background:transparent}
+  .config-detalle .th-lite b{font-size:.9rem}
+  #configNovedades ul{margin:0;padding-inline-start:1.3em}
+  #configNovedades li+li{margin-top:12px}
   /* Reordenar cuadrícula */
   .orden-ayuda{margin:0 0 12px;font-size:.88rem;color:var(--texto-suave)}
   .orden-fotos{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -1716,12 +1716,39 @@
   #ordenEstado{margin:0 0 12px;color:var(--texto-suave)}
   #perfilEstado{min-height:1.4em;margin:12px 0;color:var(--texto-suave)}
   #perfilEstado:empty{min-height:0;margin:4px 0}
-  .th-sheet[data-ajuste="apariencia"] .th-entrar,
-  .th-sheet[data-ajuste="candado"] :is(.th-lite:not(.th-entrar),#verBox,.th-out){display:none}
   .ed-panel.open{width:min(520px,100%)}
+  body:has(.ed-panel.open.ed-enfocado){overflow:hidden}
+  .ed-panel.ed-enfocado{
+    inset:0;width:100%;border:0;background:var(--fondo)!important;transition:none;
+    padding-top:max(var(--sat,0px),env(safe-area-inset-top))
+  }
+  .ed-panel.ed-enfocado .config-barra{
+    position:static;display:grid;flex:none;align-items:center;margin:0;border:0!important;
+    padding:0 max(20px,env(safe-area-inset-right)) 0 max(20px,env(safe-area-inset-left))
+  }
+  .ed-panel .config-barra::before{content:none}
+  .ed-enfocado .ed-intro,.ed-enfocado .ed-sec-h,.ed-vacia-titulo,.ed-vacia-mensaje{display:none}
+  .ed-enfocado .ed-body,.ed-enfocado .ed-foot{
+    padding-inline:max(20px,env(safe-area-inset-left)) max(20px,env(safe-area-inset-right))
+  }
+  .ed-enfocado .ed-body{padding-top:16px;overscroll-behavior:contain}
+  .ed-enfocado .ed-foot{flex:none;background:var(--fondo)!important}
+  .ed-enfocado .ed-status:empty{display:none}
+  .ed-enfocado .ed-save:disabled{opacity:.5;cursor:default}
+  .ed-enfocado .ed-sec{border:0!important;margin:0;padding:0;background:none}
+  .ed-enfocado :is(.ed-destino,.ed-vacia)>.ed-sec-body,.ed-vacias :is(.ed-vacia-titulo,.ed-vacia-mensaje){display:block}
+  .ed-vacia-titulo{margin:0 0 12px;font-size:1rem;text-align:left}
+  .ed-panel.ed-enfocado .ed-in{border-radius:14px;background:var(--fondo)!important}
+  .ed-enfocado :is(.ed-lab>span,.ed-flab){font-size:.8rem}
+  .ed-enfocado .pv-b{border:0;background:none;color:var(--acento);padding-inline:0}
   .ed-panel.ed-enfocado .ed-body>:not(.ed-contenido):not(.ed-destino),
   .ed-panel.ed-enfocado:not(.ed-vacias) .ed-contenido>:not(.ed-destino),
-  .ed-panel.ed-vacias .ed-contenido>:not(.ed-vacia,.ed-destino){display:none}
+  .ed-panel.ed-vacias .ed-contenido>:not(.ed-vacia),
+  .ed-panel[data-editor-fields="nombre"] .ed-destino [data-ed-path]:not([data-ed-path="yo"],[data-ed-path^="nombreCompleto."]),
+  .ed-panel[data-editor-fields="juntos"] .ed-destino [data-ed-path]:not([data-ed-path="inicio"]),
+  .ed-panel[data-editor-fields="codigo"] .ed-destino [data-ed-path]:not([data-ed-path="inicio"],[data-ed-path="pin"]),
+  .ed-panel[data-editor-fields="fechas"] .ed-destino :is(.ed-ocultar,.ed-visibilidad:not(.ed-por-fecha),.ed-flab),
+  .ed-panel[data-editor-fields="visibilidad"] .ed-fecha{display:none!important}
   .nav-menu{
     position:fixed;inset:calc(var(--cabecera-fin) + 8px) auto auto max(12px,calc((100% - 496px)/2));
     width:min(300px,calc(100vw - 24px));max-height:calc(100dvh - var(--cabecera-fin) - 24px);
@@ -1775,7 +1802,8 @@
 
   .idx-ov{position:fixed;inset:0;z-index:9500;background:var(--velo);display:flex;align-items:flex-end;justify-content:center}
   .idx-p{background:var(--superficie);color:var(--texto);width:min(520px,100%);max-height:82vh;border-radius:24px 24px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
-  .idx-p input{width:100%;border-radius:14px;border:1px solid var(--borde);background:var(--superficie);color:inherit;padding:12px 14px;font:600 15px var(--f-body)}
+  :is(.idx-p,#configBuscarSecciones) input{width:100%;border-radius:14px;border:1px solid var(--borde);background:var(--superficie);color:inherit;padding:12px 14px;font:600 15px var(--f-body)}
+  #configBuscarSecciones .idx-l button{border-bottom:1px solid var(--borde);border-radius:0;background:none}
   .idx-l{overflow-y:auto;display:flex;flex-direction:column;gap:4px}
   .idx-g{font:800 12px var(--f-body);opacity:.6;margin:10px 4px 2px}
   .idx-l button{text-align:left;background:var(--superficie);border:0;color:inherit;border-radius:12px;padding:11px 12px;font:700 15px var(--f-body);cursor:pointer}
@@ -2045,7 +2073,7 @@
   body.scrolled #inicio .scrollhint{opacity:0}
   #inicio .beat{font-size:26px;margin-top:20px}
   #inicio .cu-banner{font-size:12px;background:none;padding:0;color:var(--texto);opacity:.8}
-  body:has(:is(.th-sheet.open,.pr-sheet.open,.idx-ov,.lb.open,.al-ov,.al-big,#memoM.open,dialog[open])) .sync-pill{display:none}
+  body:has(:is(.pr-sheet.open,.idx-ov,.lb.open,.al-ov,.al-big,#memoM.open,dialog[open])) .sync-pill{display:none}
   .offline{top:auto;bottom:calc(var(--navH,64px) + env(safe-area-inset-bottom,0px) + 10px);white-space:normal;width:max-content;max-width:calc(100vw - 24px);text-align:center}
   body:has(.sync-pill:not([hidden])) .offline{display:none}
   .sync-pill{position:fixed;z-index:43;top:calc(21px + var(--sat,0px));left:62px;max-width:calc(100vw - 230px);padding:3px 7px;border:1px solid var(--borde);border-radius:var(--radio-chip);background:var(--superficie);color:var(--texto);font-size:11px;text-align:center}
@@ -2080,7 +2108,7 @@
   /* El zoom recalcula el espacio del contenido en px. Los controles fijos
      de navegación conservan su tamaño y su posición respecto a la pantalla. */
   html[data-letra-grande] :is(main,#lock,.modal,.secret,.lb,.hoy-ov,.celebrate,.credits,
-    .th-sheet,.pr-sheet,.pend-ov,.idx-ov,.an-ov,.al-ov,.al-big,.sh-ask,.ed-panel,
+    .pr-sheet,.pend-ov,.idx-ov,.an-ov,.al-ov,.al-big,.sh-ask,.ed-panel,
     dialog:not(main dialog,.ed-panel dialog)){zoom:var(--escala-letra)}
 
   /* Las unidades de ventana y la cabecera fija se miden antes del zoom. */
@@ -3222,6 +3250,7 @@ document.body.dataset.t='negro';
     <div id="configIndice">
       <input type="search" id="configBuscar" aria-label="Buscar en Configuración" placeholder="Buscar en Configuración">
       <div id="configGrupos"></div>
+      <button class="logout config-fila" id="logoutBtn" type="button" hidden>Cerrar sesión en este dispositivo</button>
     </div>
     <div id="configFoto" class="config-detalle" hidden>
       <div class="perfil-avatar" id="configAvatar" aria-hidden="true"></div>
@@ -3236,6 +3265,18 @@ document.body.dataset.t='negro';
       <button type="button" class="config-fila" id="configReordenar" hidden>Reordenar cuadrícula</button>
     </div>
     <div id="configDuo" class="config-detalle" hidden></div>
+    <div id="configCandado" class="config-detalle" hidden>
+      <label class="th-lite th-tamano th-entrar" hidden><span><b>Entrar a la app</b><small>solo en este celular</small></span><select></select></label>
+      <p class="sub" id="configCandadoInfo">El modo de entrada se puede cambiar en celulares compatibles con huella.</p>
+    </div>
+    <div id="configApariencia" class="config-detalle" hidden>
+      <label class="th-lite"><span><b>Modo ligero</b><small>Más rápido en celulares sencillos, con menos efectos y animaciones</small></span><input class="th-ligero" type="checkbox" role="switch"></label>
+      <label class="th-lite th-tamano"><b>Tamaño de letra</b><select></select></label>
+    </div>
+    <div id="configComoVamos" class="config-detalle" hidden></div>
+    <div id="configBuscarSecciones" class="config-detalle" hidden></div>
+    <div id="configNovedades" class="config-detalle" hidden></div>
+    <div id="configRecuerdos" class="config-detalle" hidden></div>
     <div id="misavisos" class="config-detalle" hidden>
       <p class="sub">Elige cómo te llegan las notificaciones.</p>
       <div class="ma" id="maBox"></div>
@@ -3273,7 +3314,6 @@ document.body.dataset.t='negro';
       </details>
     </div>
     <div class="ver-w" id="verBox"></div>
-    <div><button class="logout" id="logoutBtn" style="display:none"></button></div>
   </section>
 </main>
 
@@ -4466,6 +4506,8 @@ LAZY('momentos',()=>{galMounted=true;galRender()});
     return null;
   }
   const photoLoads=new Map();
+  // Última revisión de cada foto en el índice: «Mostrar de nuevo las fotos ocultas» la sube al restaurar.
+  GAL.mediaU=id=>+(idx.find(x=>x.id===id)?.u)||0;
   function apply(){
     const own=idx.filter(x=>!x.x&&!String(x.id).startsWith('r:')).sort((a,b)=>b.a-a.a);
     const hid=new Set(idx.filter(x=>x.x&&String(x.id).startsWith('r:')).map(x=>x.id));
@@ -4978,7 +5020,9 @@ const overlaysCandado='.lb.open,.modal.open,.secret.open,.credits.open';
 
 /* ====== Cerrar sesión en este dispositivo ====== */
 (function(){
-  const b=document.getElementById('logoutBtn'); b.style.display=''; b.textContent='Cerrar sesión en este dispositivo';
+  const b=document.getElementById('logoutBtn');
+  if(PV_MODE)return;
+  b.hidden=false;
   b.onclick=()=>{
     confirmAction(b,'Cerrar sesión',async()=>{
       cacheCerrada=true;
@@ -6804,13 +6848,19 @@ let corazonesGaleria=()=>[];
   const of=f=>S.all().filter(x=>!x.x&&x.f===f);
   const settings=f=>window.PUBS?.recordsByMedia().get(f);
   const seen=()=>+LS.get('fc-visto')||0;
+  function markSeen(id){
+    if(PV_MODE||document.hidden||document.body.classList.contains('locked'))return;
+    if(id&&!of(id).some(x=>x.k==='c'&&x.w===other()&&(x.u||x.a)>seen()))return;
+    LS.set('fc-visto',String(Date.now()));
+    pending();
+  }
   const stamp=x=>Math.max(Date.now(),(+x?.u||0)+1);
   let lastF=null;
   // Lo usa el visor de «Publicaciones» del perfil: mismos datos y mismas reglas que el visor de Momentos.
   // Desde el perfil se puede comentar aunque «Nuestros momentos» esté oculta.
   const canWriteProfile=()=>!PV_MODE&&GG.on;
   window.FOTOCOM={
-    of,visible,canWrite:canWriteProfile,name:nm,
+    of,visible,canWrite:canWriteProfile,name:nm,markSeen,
     like(f){
       if(!canWriteProfile())return;
       const me=VIEWER(), id='lk:'+f+':'+me, old=S.all().find(x=>x.id===id), on=!(old&&!old.x&&old.on), u=stamp(old);
@@ -6920,11 +6970,7 @@ let corazonesGaleria=()=>[];
     let seenTimer;
     new IntersectionObserver(([entry])=>{
       clearTimeout(seenTimer);
-      if(entry.isIntersecting&&!document.body.classList.contains('locked'))seenTimer=setTimeout(()=>{
-        if(document.hidden||document.body.classList.contains('locked'))return;
-        LS.set('fc-visto',String(Date.now()));
-        pending();
-      },2000);
+      if(entry.isIntersecting&&!document.body.classList.contains('locked'))seenTimer=setTimeout(markSeen,2000);
     },{threshold:.4}).observe(box);
   }
   render();badges();pending();
@@ -7446,54 +7492,22 @@ let corazonesGaleria=()=>[];
   // ya no hay tema compartido: se retira el envío pendiente que pudo dejar la versión anterior (el gist no se toca)
   if(!PV_MODE)try{localStorage.removeItem('gg-pend:tema.bin');localStorage.removeItem('tema-cache-pend')}catch(e){}
   if(!document.getElementById('inicio'))return;
-  const sh=document.createElement('div'); sh.className='th-sheet';
-  sh.innerHTML=`<div class="th-box" role="dialog" aria-label="Ajustes">
-    <h3>Ajustes</h3>
-    <label class="th-lite"><span><b>Modo ligero</b><small>más rápido en celulares sencillos: menos efectos y animaciones</small></span><input class="th-ligero" type="checkbox"></label>
-    <label class="th-lite th-tamano"><b>Tamaño de letra</b><select></select></label>
-    <label class="th-lite th-tamano th-entrar" hidden><span><b>Entrar a la app</b><small>solo en este celular</small></span><select></select></label>
-    <div class="th-out"></div>
-    <div class="th-listo"><button class="btn small" type="button">Listo</button></div>
-  </div>`;
+  const apariencia=document.getElementById('configApariencia'),candado=document.getElementById('configCandado');
   {const vb=document.getElementById('verBox'),w=document.getElementById('configAcerca');if(vb&&w&&!vb.classList.contains('oculta'))w.append(vb)}
-  {const lb=document.getElementById('logoutBtn'),w=sh.querySelector('.th-out');if(lb&&w){const p=lb.parentNode;w.append(lb);if(p&&!p.children.length)p.remove()}}
-  {const lc=sh.querySelector('.th-ligero');const sync=()=>{lc.checked=document.documentElement.classList.contains('lite')};sync();window.addEventListener('lite',sync);
+  {const lc=apariencia.querySelector('.th-ligero');const sync=()=>{lc.checked=document.documentElement.classList.contains('lite')};sync();window.addEventListener('lite',sync);
    lc.disabled=PV_MODE;lc.onchange=()=>{if(PV_MODE)return;try{localStorage.setItem('modo-ligero',lc.checked?'1':'0')}catch(e){}window.LITE=lc.checked;document.documentElement.classList.toggle('lite',lc.checked)}}
-  const letra=sh.querySelector('.th-tamano select');
+  const letra=apariencia.querySelector('.th-tamano select');
   for(const [valor,nombre] of Object.entries(tamanosLetra))letra.add(new Option(nombre,valor));
   letra.value=tamanoLetra;
   letra.disabled=PV_MODE;
   letra.onchange=()=>guardarTamanoLetra(letra.value);
-  {const cm=window.CANDADO_MODO,lab=sh.querySelector('.th-entrar'),sel=lab.querySelector('select'),nota=lab.querySelector('small');
-   if(cm?.disponible()){lab.hidden=false;
+  {const cm=window.CANDADO_MODO,lab=candado.querySelector('.th-entrar'),sel=lab.querySelector('select'),nota=lab.querySelector('small');
+   if(cm?.disponible()){lab.hidden=false;document.getElementById('configCandadoInfo').hidden=true;
      [['huella','Con huella'],...(cm.conCodigo()?[['codigo','Con el código de 4 números']]:[]),['directo','Directo, sin pedir nada']].forEach(([v,n])=>sel.add(new Option(n,v)));
      const pinta=()=>{sel.value=cm.get();nota.textContent=sel.value==='directo'?'cualquiera con tu celular desbloqueado podrá entrar':'solo en este celular'};pinta();
      sel.onchange=()=>{const quiere=sel.value;if(quiere!=='huella')nota.textContent='Confirma con tu huella para cambiarlo…';
        cm.set(quiere,ok=>{pinta();if(!ok&&quiere!=='huella')nota.textContent='No se cambió: hay que confirmar con tu huella'})}}}
-  document.body.append(sh);
-  function abrir(modo){
-    sh.dataset.ajuste=typeof modo==='string'?modo:'todos';
-    sh.classList.add('open');
-    const box=sh.querySelector('.th-box');
-    box.scrollTop=0;
-    box.tabIndex=-1;
-    box.focus({preventScroll:true});
-  }
-  function salir(){
-    sh.classList.remove('open');
-    if(history.state?.hojaTema)history.back();
-  }
-  window.AJUSTES_OPEN=modo=>{
-    if(sh.classList.contains('open'))return;
-    if(!history.state?.hojaTema)history.pushState({...history.state,hojaTema:typeof modo==='string'?modo:true},'');
-    abrir(modo);
-  };
-  window.addEventListener('popstate',e=>{if(e.state?.hojaTema)abrir(e.state.hojaTema);else sh.classList.remove('open')});
-  document.addEventListener('keydown',e=>{
-    if(e.key==='Escape'&&sh.classList.contains('open')&&!e.defaultPrevented){e.preventDefault();salir()}
-  });
-  sh.addEventListener('click',e=>{if(e.target===sh)salir()});
-  sh.querySelector('.th-listo button').onclick=salir;
+  window.AJUSTES_OPEN=modo=>window.CONFIG_GO(modo==='candado'?'candado':'apariencia');
 })();
 
 /* ====== App de Android: recibe su nombre secreto de avisos ====== */
@@ -8651,12 +8665,16 @@ let ultimaPresenciaAle=()=>0, comparteVistoAle=()=>false, presenciaEnLinea=()=>f
 /* ====== Saber si el otro está usando la app (en línea, visto, ruta, resumen, días sin entrar) ====== */
 (function(){
   const sec=document.getElementById('presencia'); if(!sec)return;
-  // La hoja se abre desde Actividad en Configuración o desde un pendiente.
+  // Los pendientes conservan su hoja y Configuración reutiliza el contenido.
   const sheet=document.createElement('div'); sheet.className='pr-sheet'; const sbox=document.createElement('div'); sbox.className='pr-sbox'; sbox.setAttribute('role','dialog'); sbox.setAttribute('aria-label','Cómo vamos');
   const x=document.createElement('button'); x.className='pend-x pr-x'; x.setAttribute('aria-label','Cerrar'); x.textContent='×'; sbox.append(x,sec); sheet.append(sbox); document.body.append(sheet);
-  const isOpen=()=>sheet.classList.contains('open');
-  const show=()=>{render();sheet.classList.add('open');poll()};
-  const hide=()=>sheet.classList.remove('open');
+  const config=document.getElementById('configComoVamos'),box=document.getElementById('prBox');
+  const info=h('p',{class:'sub'},'No hay actividad compartida para mostrar.');
+  const inConfig=()=>window.PERFIL_VIEW?.()==='comovamos';
+  const isOpen=()=>sheet.classList.contains('open')||inConfig();
+  window.PR_CONFIG=()=>{config.replaceChildren(info,box);render();poll()};
+  const show=()=>{sec.append(box);render();sheet.classList.add('open');poll()};
+  const hide=()=>{sheet.classList.remove('open');if(inConfig())config.append(box)};
   NAV_HISTORY.overlay('como-vamos',show,hide);
   window.PR_OPEN=()=>{show();NAV_HISTORY.open('como-vamos')};
   const prClose=()=>{hide();NAV_HISTORY.close('como-vamos')}; x.onclick=prClose; sheet.addEventListener('click',e=>{if(e.target===sheet)prClose()});
@@ -8736,10 +8754,10 @@ let ultimaPresenciaAle=()=>0, comparteVistoAle=()=>false, presenciaEnLinea=()=>f
   const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
   const fmtMs=ms=>{const m=Math.round(ms/6e4);return m<1?'<1 min':m<60?m+' min':Math.floor(m/60)+' h '+(m%60?m%60+' min':'')};
   function render(){
-    const any=FEATS.some(veo); window.PR_ON=any; sec.hidden=!any;
+    const any=FEATS.some(veo); window.PR_ON=any; sec.hidden=!any;info.hidden=any;
     {const on=any&&veo('online')&&enLinea(); if(on!==window.PR_LIVE){window.PR_LIVE=on;window.TABNAV&&TABNAV.refresh();window.dispatchEvent(new Event('presencia-en-linea'))}}
     if(!any)return;
-    const box=$('prBox'); box.innerHTML='';
+    box.replaceChildren();
     // en línea / última vez
     const lv=visto(), sinDatos=!lv;
     if(veo('online')||veo('inactiva')){const c=mk('div','pr-card pr-on');
@@ -9642,7 +9660,7 @@ const pendingSince=new Map();
   }
   const gestureMain=document.querySelector('main');
   const gestureControls='#momentos, #ordenFotos, .lb-frame, #calendario, .pend-i, .pend-ov, .subtabs, .ed-panel, #chat .chat-conversation, .ch-bubble, .ch-compose, .voice-note-editor, #voz, input, textarea, select, canvas, [contenteditable], [role="slider"]';
-  const gestureOverlays=overlaysCandado+', dialog[open], [aria-modal="true"], [role="dialog"].open, #hoyOv.open, .th-sheet.open, .pr-sheet.open, .pend-ov.open, .ed-panel.open, .idx-ov, .an-ov, .al-ov, .al-big, .celebrate.open, .sh-ask';
+  const gestureOverlays=overlaysCandado+', dialog[open], [aria-modal="true"], [role="dialog"].open, #hoyOv.open, .pr-sheet.open, .pend-ov.open, .ed-panel.open, .idx-ov, .an-ov, .al-ov, .al-big, .celebrate.open, .sh-ask';
   const gestureBlocked=()=>document.body.classList.contains('locked')||Boolean(window.getSelection()?.toString())||
     [...document.querySelectorAll(gestureOverlays)].some(el=>el.getClientRects().length&&getComputedStyle(el).visibility==='visible');
   let tabTouch=null;
@@ -9828,7 +9846,9 @@ const pendingSince=new Map();
       const record=byMedia.get(it.id);
       if(!record){if(view!=='archivo')result.push({id:it.id,media:[it]});continue}
       if(seen.has(record.id))continue;
-      if(record.x||(view!=='todas'&&Boolean(record.ar)!==(view==='archivo'))||
+      // Una publicación quitada vuelve a salir si sus fotos se restauraron después (desde el editor).
+      const restored=record.x&&record.f.some(id=>items.has(id)&&(GAL.mediaU?.(id)||0)>(+record.u||0));
+      if((record.x&&!restored)||(view!=='todas'&&Boolean(record.ar)!==(view==='archivo'))||
         (view==='archivo'&&!owns({record})))continue;
       const media=[...new Set(record.f)].filter(id=>byMedia.get(id)===record&&items.has(id)).map(id=>items.get(id));
       seen.add(record.id);
@@ -9855,6 +9875,24 @@ const pendingSince=new Map();
   const mediaType=it=>esVideoMomento(it)?'Video':'Foto';
   const description=value=>value.trim().slice(0,2200);
   const writable=()=>!PV_MODE&&!cacheCerrada&&GG.on&&!document.body.classList.contains('locked');
+  async function restoreMedia(ids){
+    if(!writable()||VIEWER()!=='yo')throw new Error('Abre la app como Jon con el guardado compartido activo.');
+    const restored=new Set(ids);
+    const includesRestored=post=>restored.has(postId(post))||
+      (Array.isArray(post.f)&&post.f.some(id=>restored.has(id)));
+    await GG.update('publicaciones.bin',remote=>{
+      const records=remote?.p||[];
+      let changed=false;
+      for(const post of records){
+        if(!post.x||!includesRestored(post))continue;
+        post.x=0;post.u=Math.max(Date.now(),(+post.u||0)+1);
+        changed=true;
+      }
+      if(changed)return {...remote,p:records};
+    },(written,confirmed)=>GG.contains(written.p.filter(post=>includesRestored(post)&&!post.x),confirmed?.p,
+      (_post,current)=>!current.x));
+    await store.refresh(true);
+  }
   function updatePost(post,fields){
     if(!writable()||!owns(post))return;
     const t=Date.now(), record=post.record&&recordById(post.record.id);
@@ -9962,7 +10000,7 @@ const pendingSince=new Map();
       result:complete=>{if(complete&&isOpen())composeSheet.close()}
     });
   };
-  window.PUBS={lista:publicaciones,recordsByMedia,recordById,cover,compose,mediaType};
+  window.PUBS={lista:publicaciones,recordsByMedia,recordById,cover,compose,mediaType,restoreMedia};
 
   const sheet=h('dialog',{id:'publicaciones',class:'pub','aria-labelledby':'pubTitulo'});
   const back=h('button',{type:'button',class:'pub-back','aria-label':'Volver al perfil',html:icoSVG('atras',26)});
@@ -10226,6 +10264,7 @@ const pendingSince=new Map();
     window.PERFIL_AVATAR?.(comMe,VIEWER());
     paintComments(true);
     if(!coms.open)coms.showModal();
+    window.FOTOCOM?.markSeen(id);
     if(!comFoot.hidden)setTimeout(()=>comIn.focus(),60);
   }
 
@@ -10608,7 +10647,8 @@ const pendingSince=new Map();
   const duoVisible=id=>!['ella','dos'].includes(C.ocultas?.[id]);
   const duoRows=()=>DUO.filter(([id])=>$(id)&&duoVisible(id)).map(([id])=>[duoTitle(id),()=>CONFIG_GO('duo:'+id),'cartas']);
   const configTitles={config:'Configuración y actividad',foto:'Editar perfil',notificaciones:'Notificaciones',acerca:'Acerca de',
-    orden:'Reordenar cuadrícula',archivo:'Archivo'};
+    orden:'Reordenar cuadrícula',archivo:'Archivo',candado:'Candado y huella',apariencia:'Tamaño de letra y modo ligero',
+    comovamos:'Cómo vamos',buscarsecciones:'Buscar secciones',novedades:'Novedades',recuerdos:'Recuerdos de hace un año'};
   const norm=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('es-MX');
   function row(label,action,icon){
     return h('button',{type:'button',onclick:action},h('span',{class:'config-icon',html:icoSVG(icon,20)}),h('span',null,label),h('span',{class:'config-chevron','aria-hidden':'true'},'›'));
@@ -10622,7 +10662,7 @@ const pendingSince=new Map();
     const pairs=[
       ['Tu cuenta',[
         ['Foto y nombre',()=>CONFIG_GO('foto'),'editar'],
-        ['Candado y huella',()=>AJUSTES_OPEN('candado'),'candado'],
+        ['Candado y huella',()=>CONFIG_GO('candado'),'candado'],
         ...(jon?[['Página inactiva',()=>editor('Página inactiva'),'pause']]:[])
       ]],
       ['Para '+name(VIEWER()==='yo'?'ella':'yo'),duoRows()],
@@ -10637,22 +10677,23 @@ const pendingSince=new Map();
           fallback=({Inicio:'inicio',Nosotros:'recuerdos',Cartas:'recuerdos',Juegos:'juntos',Planes:'juntos'})[sec.g];
           continue;
         }
-        if(special.has(sec.t))continue;
+        if(special.has(sec.t)||sec.special==='ocultas')continue;
         // Las secciones ocultas (para Ale o para los dos) no salen aquí: se vuelven a mostrar en «Ocultar secciones».
         const pieza={'Frase final y mensajitos':'p-frase','WhatsApp':'p-wa','Créditos de película':'p-creditos','Mensaje secreto (easter egg)':'p-secreto'}[sec.t];
         const secId=sec.sec||(sec.special==='kanban'?'planes':null);
         if([secId,pieza].some(id=>id&&!duoVisible(id)))continue;
         const tab=$(sec.sec)?.dataset.tab||fallback;
         const entry=[sec.label||sec.t,()=>editor(sec.t),'editar'];
-        if(!titles.has(tab)||sec.special==='ocultas'){other.push(entry);continue}
+        if(!titles.has(tab)){other.push(entry);continue}
         if(!byTab.has(tab))byTab.set(tab,[]);
         byTab.get(tab).push(entry);
       }
       for(const [tab,label] of titles)if(byTab.has(tab))pairs.push(['Secciones · '+label,byTab.get(tab)]);
       pairs.push(['Administrar secciones',[
         ['Secciones vacías',()=>editor('vacias'),'recuerdos'],
-        ['Fechas de las secciones',()=>editor('Ocultar secciones'),'planes'],
-        ['Fecha de inicio y código',()=>editor('Nombres, fecha y candado'),'candado'],
+        ['Fechas de las secciones',()=>editor('Fechas de las secciones'),'planes'],
+        ['Ocultar secciones',()=>editor('Ocultar secciones'),'ajustes'],
+        ['Fecha de inicio y código',()=>editor('Fecha de inicio y código'),'candado'],
         ...other,['Publicar cambios',()=>editor(),'editar']
       ]]);
     }
@@ -10661,12 +10702,13 @@ const pendingSince=new Map();
         ['Preferencias de avisos',()=>CONFIG_GO('notificaciones'),'avisos'],
         ...(jon?[['Avisos a tu celular',()=>editor('Avisos a tu celular'),'avisos']]:[])
       ]],
-      ['Apariencia y accesibilidad', [['Tamaño de letra y modo ligero',()=>AJUSTES_OPEN('apariencia'),'ajustes']]],
+      ['Apariencia y accesibilidad', [['Tamaño de letra y modo ligero',()=>CONFIG_GO('apariencia'),'ajustes']]],
       ['Actividad',[
         ['Archivo',()=>CONFIG_GO('archivo'),'archivo'],
-        ['Cómo vamos',()=>window.PR_OPEN?.(),'vamos'],['Buscar secciones',()=>window.IDX_OPEN?.(),'buscar'],
+        ['Cómo vamos',()=>CONFIG_GO('comovamos'),'vamos'],['Buscar secciones',()=>CONFIG_GO('buscarsecciones'),'buscar'],
         ...(jon?[['Respaldo y tokens',()=>editor('Respaldo y tokens'),'planes']]:[]),
-        ['Novedades',()=>window.NOVEDADES_OPEN?.(),'avisos']
+        ...(!PV_MODE?[['Recuerdos de hace un año',()=>CONFIG_GO('recuerdos'),'recuerdos']]:[]),
+        ['Novedades',()=>CONFIG_GO('novedades'),'avisos']
       ]],
       ...($('configAcerca').contains($('verBox'))?[['Acerca de',[['Versión de la app',()=>CONFIG_GO('acerca'),'ajustes']]]]:[])
     );
@@ -10693,6 +10735,17 @@ const pendingSince=new Map();
     $('configAcerca').hidden=view!=='acerca';
     $('configOrden').hidden=view!=='orden';
     $('configArchivo').hidden=view!=='archivo';
+    $('configCandado').hidden=view!=='candado';
+    $('configApariencia').hidden=view!=='apariencia';
+    $('configComoVamos').hidden=view!=='comovamos';
+    $('configBuscarSecciones').hidden=view!=='buscarsecciones';
+    $('configNovedades').hidden=view!=='novedades';
+    $('configRecuerdos').hidden=view!=='recuerdos';
+    if(view!==renderedView){
+      if(view==='comovamos')window.PR_CONFIG?.();
+      if(view==='buscarsecciones')window.IDX_CONFIG?.();
+      if(view==='novedades')window.NOVEDADES_CONFIG?.();
+    }
     if(view==='orden'&&view!==renderedView)window.ORDEN_ABRIR?.();
     if(view==='acerca')$('configAcercaWeb').hidden=!!$('verBox')?.innerHTML.trim();
     $('perfilRecibidos').hidden=view!=='recibidos';
@@ -10720,7 +10773,7 @@ const pendingSince=new Map();
       // Como Instagram: los datos van en recuadros; solo Jon (fuera de la vista previa) los puede tocar para editarlos.
       const jon=!PV_MODE&&VIEWER()==='yo';
       $('configJuntos').textContent=CAL.valid(C.inicio)?fdate(C.inicio):'—';
-      for(const [id,title] of [['configCampoNombre','Nombre visible'],['configCampoJuntos','Nombres, fecha y candado']]){
+      for(const [id,title] of [['configCampoNombre','Nombre visible'],['configCampoJuntos','Juntos desde']]){
         $(id).disabled=!jon;$(id).onclick=jon?()=>editor(title):null;
       }
       $('configReordenar').hidden=!(jon&&GAL.reorder);
@@ -13938,12 +13991,12 @@ function abrirEstado(versionAle,{ask,askTick}){
   const enabled=()=>LS.get(pref)!=='0';
   check.checked=enabled();
   check.onchange=()=>LS.set(pref,check.checked?'1':'0');
-  document.querySelector('.th-sheet .th-out')?.before(
+  document.getElementById('configRecuerdos')?.append(
     h('label',{class:'th-lite'},h('b',null,'Recuerdos de hace un año'),check)
   );
 
   if(EDIT)return;
-  const abiertos=overlaysCandado+', dialog[open], [role="dialog"].open, #hoyOv.open, .th-sheet.open, .pr-sheet.open, .pend-ov.open, .idx-ov, .an-ov, .al-ov, .al-big, .celebrate.open, .sh-ask';
+  const abiertos=overlaysCandado+', dialog[open], [role="dialog"].open, #hoyOv.open, .pr-sheet.open, .pend-ov.open, .idx-ov, .an-ov, .al-ov, .al-big, .celebrate.open, .sh-ask';
   const locked=()=>document.body.classList.contains('locked');
   const visible=id=>{
     const sec=document.getElementById(id), flag=C.ocultas?.[id];
@@ -15808,7 +15861,7 @@ function ventanaGenerador(disponible,usar,copiar){
       out.push({id:'sanvalentin',t:FILL(C.cartaSanValentin),a:now.getTime()});
     return out;
   }
-  function openIndex(record=true){
+  function openIndex(record=true,host){
     const locked=()=>document.body.classList.contains('locked');
     if(locked())return;
     const ov=h('div',{class:'idx-ov'}), panel=h('div',{class:'idx-p',role:'dialog','aria-label':'Todas las secciones'});
@@ -15820,15 +15873,14 @@ function ventanaGenerador(disponible,usar,copiar){
       ov.remove();
     }
     function close(){hide();NAV_HISTORY.close('buscador',locked())}
-    NAV_HISTORY.overlay('buscador',()=>openIndex(false),hide);
+    if(!host)NAV_HISTORY.overlay('buscador',()=>openIndex(false),hide);
     const visible=s=>{
       if(!s||s.hidden||s.classList.contains('fuera')||s.classList.contains('oculta'))return false;
       const flag=C.ocultas?.[s.id];
       return flag!=='dos'&&(flag!=='ella'||VIEWER()!=='ella');
     };
     function select(item){
-      hide();
-      NAV_HISTORY.close('buscador',true);
+      if(!host){hide();NAV_HISTORY.close('buscador',true)}
       if(!locked())GOTO(item.id);
     }
     function group(name,rows,q){
@@ -15843,7 +15895,7 @@ function ventanaGenerador(disponible,usar,copiar){
       });
     }
     function draw(){
-      if(locked()){close();return}
+      if(locked()){if(!host)close();return}
       list.replaceChildren();
       const q=norm(clean(input.value));
       const matches=t=>norm(t).includes(q);
@@ -15869,6 +15921,11 @@ function ventanaGenerador(disponible,usar,copiar){
       if(!list.children.length)list.append(h('div',{class:'idx-g'},'No encontré nada con eso'));
     }
     input.oninput=draw;
+    if(host){
+      host.replaceChildren(input,list);
+      draw();
+      return;
+    }
     input.onkeydown=e=>{if(e.key==='Escape')close()};
     ov.onclick=e=>{if(e.target===ov)close()};
     panel.append(input,list);ov.append(panel);document.body.append(ov);
@@ -15877,6 +15934,7 @@ function ventanaGenerador(disponible,usar,copiar){
     if(record)NAV_HISTORY.open('buscador');
   }
   window.IDX_OPEN=()=>openIndex();
+  window.IDX_CONFIG=()=>openIndex(false,document.getElementById('configBuscarSecciones'));
 })();
 /* ====== Novedades después de la bienvenida ====== */
 (function(){
@@ -15914,12 +15972,17 @@ function ventanaGenerador(disponible,usar,copiar){
   const NOVEDADES_V=Math.max(...NOVEDADES.map(({v})=>v));
   const marcar=()=>LS.set('novedades-v',String(NOVEDADES_V));
   const nombre=jon?C.yo:C.ella;
-  const abiertos=overlaysCandado+', dialog[open], [role="dialog"].open, #hoyOv.open, .th-sheet.open, .pr-sheet.open, .pend-ov.open, .idx-ov, .an-ov, .al-ov, .al-big, .celebrate.open';
+  const abiertos=overlaysCandado+', dialog[open], [role="dialog"].open, #hoyOv.open, .pr-sheet.open, .pend-ov.open, .idx-ov, .an-ov, .al-ov, .al-big, .celebrate.open';
   let reintentos=0;
+  const recientes=visto=>NOVEDADES.filter(({v})=>v>visto).sort((a,b)=>b.v-a.v)
+    .flatMap(({items})=>items).filter(Boolean).slice(0,6);
+  const lista=novedades=>h('ul',null,novedades.map(texto=>h('li',null,texto)));
+  window.NOVEDADES_CONFIG=()=>{
+    document.getElementById('configNovedades').replaceChildren(lista(recientes(0)));
+    if(!PV_MODE)marcar();
+  };
   function mostrar(manual=false){
-    const visto=manual?0:Number(LS.get('novedades-v'))||0;
-    const novedades=NOVEDADES.filter(({v})=>v>visto).sort((a,b)=>b.v-a.v)
-      .flatMap(({items})=>items).filter(Boolean).slice(0,6);
+    const novedades=recientes(manual?0:Number(LS.get('novedades-v'))||0);
     if(!novedades.length)return;
     if(document.hidden||document.body.classList.contains('locked')||document.querySelector(abiertos)){
       if(!manual&&reintentos++<10)setTimeout(mostrar,3000);
@@ -15929,7 +15992,7 @@ function ventanaGenerador(disponible,usar,copiar){
     const boton=h('button',{type:'button',class:'btn small',autofocus:true},'Entendido');
     const hoja=h('dialog',{id:'novedades',class:'th-box',role:'dialog','aria-modal':'true','aria-labelledby':'novedades-titulo'},
       h('h3',{id:'novedades-titulo'},nombre?'Novedades, '+nombre:'Novedades'),
-      h('ul',null,novedades.map(texto=>h('li',null,texto))),boton);
+      lista(novedades),boton);
     const candado=new MutationObserver(()=>{
       if(document.body.classList.contains('locked'))aceptar();
     });
@@ -17208,8 +17271,8 @@ function claimSongAudio(stop){
 }
 function makeLetraSync(ta,getAudioURL,onChange,{shared=false}={}){
   const missingAudio=shared?'Primero elige un archivo de audio.':'Primero sube la canción (MP3).';
-  const saveHint=shared?'Toca «Guardar» para compartirla.':'Toca «Publicar cambios».';
-  const complete='Letra sincronizada. '+(shared?saveHint:'Toca «Publicar cambios» para que aparezca en la app.');
+  const saveHint=shared?'Toca «Guardar» para compartirla.':'Publica los cambios.';
+  const complete='Letra sincronizada. '+(shared?saveHint:'Publica los cambios para que aparezca en la app.');
   const msg=h('div',{class:'ed-note',role:'status'}), box=h('div',{style:'display:none;margin-top:10px;border:1.5px dashed var(--borde);border-radius:14px;padding:12px'});
   const au=h('audio',{controls:true,preload:'none',style:'width:100%'});
   const now=h('div',{style:'margin:10px 0 6px;font-weight:700;text-align:center;min-height:2.6em'}), nxt=h('div',{style:'opacity:.6;text-align:center;font-size:13px;min-height:1.4em'});
@@ -17339,7 +17402,7 @@ function initEditor(){
   function grpShown(i){for(let j=i+1;j<SCHEMA.length&&!SCHEMA[j].g;j++){if(!emptyEnt(SCHEMA[j]))return true}return false}
   let published=JSON.parse(JSON.stringify(CUR));
   let D=JSON.parse(JSON.stringify(published)), dirty=false, draftRevision=0;
-  const markDirty=()=>{dirty=true;draftRevision++;saveBtn.textContent='Publicar cambios •'};
+  const markDirty=()=>{dirty=true;draftRevision++;syncPublishButtons()};
   let loadingVersion=false,contentEvents;
   document.body.classList.add('editing');
   document.body.append(h('div',{class:'ed-bar'},'Modo edición. Toca «Publicar cambios» para actualizar la página'));
@@ -17348,35 +17411,48 @@ function initEditor(){
   if(String(CUR.pin||'').padStart(4,'0')==='0000'){
     const message=h('span',null,'El código del candado sigue siendo 0000. Cámbialo en Perfil › Configuración › Fecha de inicio y código.');
     keyboardClick(message,'Abrir el editor. '+message.textContent);
-    const pw=h('div',{class:'pin-warn',role:'alert',onclick:()=>{pw.remove();window.CONFIG_GO?.();window.EDITOR_OPEN?.('Nombres, fecha y candado')}},message,h('button',{'aria-label':'Cerrar',onclick:e=>{e.stopPropagation();pw.remove()}},'×'));
+    const pw=h('div',{class:'pin-warn',role:'alert',onclick:()=>{pw.remove();window.CONFIG_GO?.();window.EDITOR_OPEN?.('Fecha de inicio y código')}},message,h('button',{'aria-label':'Cerrar',onclick:e=>{e.stopPropagation();pw.remove()}},'×'));
     document.body.append(pw);
   }
   const status=h('div',{class:'ed-status'});
   const saveBtn=h('button',{class:'ed-save',onclick:()=>save()},'Publicar cambios');
   const body=h('div',{class:'ed-body'});
+  const focusedTitle=h('h2',{id:'editorTitulo',hidden:true});
+  const header=h('div',{class:'ed-head'},
+    h('div',{class:'ed-intro'},h('div',{class:'ed-title'},'Editar tu página'),h('div',{class:'ed-subt'},'Después de publicar, Ale ve los cambios cuando abre o recarga la app.'),
+      h('button',{class:'ed-btn pv-all',type:'button',onclick:()=>openPV(null,'toda la app')},'Ver toda la app como la ve '+(CUR.ella||'Ale'))),
+    h('button',{class:'ed-x',type:'button',onclick:()=>{if(!window.NAV_HISTORY.close('editor'))openPanel(false)},'aria-label':'Atrás',html:icoSVG('atras',24)}),
+    focusedTitle);
   const panel=h('aside',{class:'ed-panel',inert:'',role:'dialog','aria-label':'Editar Nuestro lugar'},
-    h('div',{class:'ed-head'},h('div',null,h('div',{class:'ed-title'},'Editar tu página'),h('div',{class:'ed-subt'},'Después de publicar, Ale ve los cambios cuando abre o recarga la app.'),
-        h('button',{class:'ed-btn pv-all',type:'button',onclick:()=>openPV(null,'toda la app')},'Ver toda la app como la ve '+(CUR.ella||'Ale'))),
-      h('button',{class:'ed-x',onclick:()=>{if(!window.NAV_HISTORY.close('editor'))openPanel(false)},'aria-label':'Atrás',html:icoSVG('atras',20)})),
-    body, h('div',{class:'ed-foot'},status,saveBtn));
+    header,body,h('div',{class:'ed-foot'},status,saveBtn));
   document.body.append(panel);
   let editorTarget='';
+  const editorViews={
+    vacias:['Secciones vacías'],
+    'Nombre visible':['Nombre','Nombres, fecha y candado','nombre'],
+    'Juntos desde':['Juntos desde','Nombres, fecha y candado','juntos'],
+    'Fecha de inicio y código':['Fecha de inicio y código','Nombres, fecha y candado','codigo'],
+    'Fechas de las secciones':['Fechas de las secciones','Ocultar secciones','fechas'],
+    'Ocultar secciones':['Ocultar secciones','Ocultar secciones','visibilidad'],
+  };
   function showEditorTarget(title){
-    editorTarget=title||'';
-    const onlyName=title==='Nombre visible';
-    if(onlyName)title='Nombres, fecha y candado';
-    panel.classList.toggle('ed-nombre',onlyName);
-    panel.classList.toggle('ed-enfocado',!!title);
-    for(const card of body.querySelectorAll('.ed-sec[data-editor-title]')){
-      if(card.dataset.editorTitle===title)card.classList.add('open');
-    }
-    const cards=[...body.querySelectorAll('.ed-sec[data-editor-title]')];
-    for(const card of cards)card.classList.toggle('ed-destino',card.dataset.editorTitle===title);
-    const marker=document.getElementById('edg-vacias');
-    if(marker)marker.classList.toggle('ed-destino',title==='vacias');
+    const sec=SCHEMA.find(item=>item.t===title);
+    const [label,target=title,fields='']=Object.hasOwn(editorViews,title)?editorViews[title]:[sec?.label||title];
+    const cards=body.querySelectorAll('.ed-sec[data-editor-title]');
+    const focused=title==='vacias'||[...cards].some(card=>card.dataset.editorTitle===target);
+    editorTarget=focused?title:'';
+    panel.dataset.editorFields=fields;
+    panel.classList.toggle('ed-enfocado',focused);
     panel.classList.toggle('ed-vacias',title==='vacias');
+    header.classList.toggle('config-barra',focused);
+    focusedTitle.hidden=!focused;
+    focusedTitle.textContent=focused?label:'';
+    if(focused)panel.setAttribute('aria-labelledby',focusedTitle.id);
+    else panel.removeAttribute('aria-labelledby');
+    for(const card of cards)card.classList.toggle('ed-destino',focused&&card.dataset.editorTitle===target);
+    syncPublishButtons();
     body.scrollTop=0;
-    requestAnimationFrame(()=>body.querySelectorAll('.ed-sec.open textarea').forEach(autosize));
+    requestAnimationFrame(()=>body.querySelectorAll('.ed-sec textarea').forEach(input=>{if(input.offsetWidth)autosize(input)}));
   }
   const launchEditor=title=>{
     if(PV_MODE||VIEWER()!=='yo')return;
@@ -17423,8 +17499,9 @@ function initEditor(){
   let publishing=false;
   function syncPublishButtons(){
     const pending=voicePending();
-    saveBtn.disabled=publishing||pending;
-    inBtn.forEach(b=>b.disabled=saveBtn.disabled);
+    saveBtn.textContent=editorTarget?'Guardar':dirty?'Publicar cambios •':'Publicar cambios';
+    saveBtn.disabled=publishing||pending||Boolean(editorTarget&&!dirty);
+    inBtn.forEach(b=>b.disabled=publishing||pending);
     if(pending)say(voiceWait,'bad');
     else if(status.textContent===voiceWait)say('');
   }
@@ -17513,7 +17590,7 @@ function initEditor(){
         const date=formatVersionDate(commit.committer.date);
         const btn=h('button',{class:'ed-btn',type:'button'},'Cargar en el editor');
         btn.onclick=()=>{
-          if(loadingVersion||saveBtn.disabled||backupBusy)return;
+          if(loadingVersion||publishing||voicePending()||backupBusy)return;
           confirmAction(btn,'Cargar en el editor',()=>loadVersion(base,branch,sha,date),
             `¿Cargar la versión del ${date}? Reemplazará el contenido que tienes en el editor, incluidos los cambios sin publicar.`);
         };
@@ -17525,7 +17602,7 @@ function initEditor(){
     finally{listBtn.disabled=false}
   }
   async function loadVersion(base,branch,sha,date){
-    if(PV_MODE||VIEWER()!=='yo'||loadingVersion||saveBtn.disabled||backupBusy)return;
+    if(PV_MODE||VIEWER()!=='yo'||loadingVersion||publishing||voicePending()||backupBusy)return;
     loadingVersion=true;
     const revision=draftRevision;
     listBtn.disabled=true;
@@ -17597,7 +17674,7 @@ function initEditor(){
               markDirty();
               entrada.value='';autosize(entrada);
               estado.className='ed-note ok';
-              estado.textContent='Listas reemplazadas en el borrador. Toca «Publicar cambios» para aplicarlas.';
+              estado.textContent='Listas reemplazadas en el borrador. Publica los cambios para aplicarlas.';
             },resumen);
           }catch(error){estado.className='ed-note bad';estado.textContent=error.message}
         };
@@ -17615,7 +17692,7 @@ function initEditor(){
           desinstalar.disabled=!D.inactiva;
           desinstalar.checked=!!(D.inactiva&&D.inactivaDesinstalar);
           document.body.classList.toggle('ed-inactiva',!!D.inactiva)};
-        const changed=()=>{markDirty();paint();st.textContent+=' Se aplica cuando toques «Publicar cambios».'};
+        const changed=()=>{markDirty();paint();st.textContent+=' Se aplica al publicar los cambios.'};
         tg.onclick=()=>{D.inactiva=!D.inactiva;if(!D.inactiva)D.inactivaDesinstalar=false;changed()};
         desinstalar.onchange=()=>{if(!D.inactiva)return;D.inactivaDesinstalar=desinstalar.checked;changed()};
         const t1=h('input',{class:'ed-in',value:D.inactivaTitulo||'Página inactiva'});t1.addEventListener('input',()=>{D.inactivaTitulo=t1.value;markDirty()});
@@ -17634,7 +17711,7 @@ function initEditor(){
         const cb=(f,w)=>{const c=h('input',{type:'checkbox'});const o=A[f]||{};c.checked=w==='yo'?o.yo!==false:o.ella===true;c.addEventListener('change',()=>{A[f]=A[f]||{};A[f][w]=c.checked;markDirty()});return h('label',{style:'display:flex;gap:6px;align-items:center;font-size:13px;font-weight:600'},c,w==='yo'?'Yo veo lo de '+E:E+' ve lo mío')};
         const list=h('div',null); rows.forEach(([f,t,d])=>list.append(h('div',{style:'padding:10px 0;border-top:1px solid var(--borde)'},h('div',{style:'font-weight:800;font-size:14.5px'},t),h('div',{class:'ed-note',style:'margin:2px 0 6px'},d),h('div',{style:'display:flex;flex-wrap:wrap;gap:6px 16px'},cb(f,'yo'),cb(f,'ella')))));
         const di=h('input',{class:'ed-in',type:'number',min:'1',max:'30',value:String((A.inactiva||{}).dias||3),style:'max-width:90px'}); di.addEventListener('input',()=>{A.inactiva=A.inactiva||{};A.inactiva.dias=Math.max(1,Math.min(30,parseInt(di.value)||3));markDirty()});
-        content.append(section(sec.t,[h('div',{class:'ed-note'},'Activa o apaga cada cosa por separado. «Yo veo lo de '+E+'» es lo que tú ves de ella; «'+E+' ve lo mío» es lo que ella ve de ti. Lo de cada quien solo se guarda si al otro le toca verlo, y todo va cifrado. Se aplica cuando toques «Publicar cambios».'),list,
+        content.append(section(sec.t,[h('div',{class:'ed-note'},'Activa o apaga cada cosa por separado. «Yo veo lo de '+E+'» es lo que tú ves de ella; «'+E+' ve lo mío» es lo que ella ve de ti. Lo de cada quien solo se guarda si al otro le toca verlo, y todo va cifrado. Se aplica al publicar los cambios.'),list,
           h('div',{style:'display:flex;align-items:center;gap:10px;margin-top:8px'},h('span',{style:'font-weight:700;font-size:14px'},'Avisar cuando lleve estos días sin entrar:'),di)]));
         return;
       }
@@ -17646,26 +17723,27 @@ function initEditor(){
         D.fechasVer=(D.fechasVer&&typeof D.fechasVer==='object'&&!Array.isArray(D.fechasVer))?D.fechasVer:{};
         const FECHAS=['cumple','cumpleyo','aniversario','sanvalentin','luna'];
         const cnt=h('div',{class:'ed-note'}), list=h('div',null);
-        const paintC=ch=>{const n=Object.values(D.ocultas).filter(Boolean).length;cnt.textContent=(n?('Tienes '+n+(n===1?' sección oculta.':' secciones ocultas.')):'Todas las secciones están visibles.')+(ch?' Se aplica cuando toques «Publicar cambios».':'')};
+        const paintC=ch=>{const n=Object.values(D.ocultas).filter(Boolean).length;cnt.textContent=(n?('Tienes '+n+(n===1?' sección oculta.':' secciones ocultas.')):'Todas las secciones están visibles.')+(ch?' Se aplica al publicar los cambios.':'')};
         let last='';
         const rows=secs.map(x=>({id:x.id,t:x.dataset.tab||'inicio',n:x.id==='tablero'?'Hoy (tablero y «Hoy te falta»)':x.querySelector(':scope>h2').textContent.trim()}));
         const hoyI=rows.findIndex(r=>r.t==='inicio'); rows.splice(Math.max(0,hoyI),0,{id:'hoy',t:'inicio',n:'Mensaje del día'});
         const finI=rows.map(r=>r.t).lastIndexOf('inicio')+1;
         rows.splice(finI,0,{id:'p-frase',t:'inicio',n:'Frase final y «un poquito más de amor»'},{id:'p-creditos',t:'inicio',n:'Ver los créditos'},{id:'p-wa',t:'inicio',n:'Estoy pensando en ti (WhatsApp)'},{id:'p-ver',t:'inicio',n:'Versiones de la app'},{id:'p-vernos',t:'inicio',n:'Ganas de vernos'},{id:'p-secreto',t:'inicio',n:'Mensaje secreto al tocar los meses'});
         rows.forEach(x=>{const t=x.t;if(t!==last){last=t;list.append(h('div',{class:'ed-flab',style:'margin-top:12px'},TN[t]||t))}
-          const sel=h('select',{class:'ed-in',style:'max-width:150px;padding:6px 8px'});
+          const sel=h('select',{class:'ed-in ed-ocultar','aria-label':'Visibilidad de '+x.n,style:'max-width:150px;padding:6px 8px'});
           [['','Visible'],['ella','Ocultar a '+(D.ella||'Ale')],['dos','Ocultar a los dos']].forEach(([v,l])=>{const o=h('option',{value:v},l);if((D.ocultas[x.id]||'')===v)o.selected=true;sel.append(o)});
           sel.addEventListener('change',()=>{if(sel.value)D.ocultas[x.id]=sel.value;else delete D.ocultas[x.id];markDirty();paintC(true)});
           let ctl=sel;
           if(FECHAS.includes(x.id)){
-            const fs=h('select',{class:'ed-in',style:'max-width:190px;padding:6px 8px;font-size:12px'});
+            const fs=h('select',{class:'ed-in ed-fecha','aria-label':'Cuándo mostrar '+x.n,style:'max-width:190px;padding:6px 8px;font-size:12px'});
             [['auto',x.id==='luna'?'Solo de noche':'Solo cerca de su fecha'],['siempre','Mostrar siempre']].forEach(([v,l])=>{const o=h('option',{value:v},l);if((D.fechasVer[x.id]||'auto')===v)o.selected=true;fs.append(o)});
             fs.addEventListener('change',()=>{if(fs.value==='siempre')D.fechasVer[x.id]='siempre';else delete D.fechasVer[x.id];markDirty();paintC(true)});
             ctl=h('div',{style:'display:flex;flex-direction:column;gap:4px;align-items:flex-end'},sel,fs);
           }
-          list.append(h('div',{style:'display:flex;align-items:center;gap:8px;justify-content:space-between;padding:6px 0;border-top:1px solid var(--borde)'},h('span',{style:'font-weight:700;font-size:14px'},x.n),ctl))});
+          list.append(h('div',{class:'ed-visibilidad'+(FECHAS.includes(x.id)?' ed-por-fecha':''),style:'display:flex;align-items:center;gap:8px;justify-content:space-between;padding:6px 0;border-top:1px solid var(--borde)'},h('span',{style:'font-weight:700;font-size:14px'},x.n),ctl))});
         paintC();
-        content.append(section(sec.t,[h('div',{class:'ed-note'},'Elige qué secciones no se ven. «Ocultar a '+(D.ella||'Ale')+'» la quita solo de su app; «Ocultar a los dos» la quita también de la tuya. Nada se borra: si la vuelves a poner visible, todo sigue ahí.'),h('div',{class:'ed-note'},'Cumpleaños, aniversario y San Valentín solo se ven cerca de su fecha. Si quieres que se vean todo el año, elige «Mostrar siempre» en su fila.'),cnt,list]));
+        cnt.classList.add('ed-ocultar');
+        content.append(section(sec.t,[h('div',{class:'ed-note ed-ocultar'},'Elige qué secciones no se ven. «Ocultar a '+(D.ella||'Ale')+'» la quita solo de su app; «Ocultar a los dos» la quita también de la tuya. Nada se borra: si la vuelves a poner visible, todo sigue ahí.'),h('div',{class:'ed-note ed-fecha'},'Cumpleaños, aniversario y San Valentín solo se ven cerca de su fecha. Si quieres que se vean todo el año, elige «Mostrar siempre» en su fila.'),cnt,list]));
         return;
       }
       if(sec.special==='avisos'){
@@ -17684,12 +17762,12 @@ function initEditor(){
           }finally{boton.disabled=false}
         }
         content.append(section(sec.t,[
-          h('div',{class:'ed-note',html:'Cuando Ale use la app (canjea un vale, gira la ruleta, te deja una notita…) te llega un aviso automático, sin que ella haga nada. Abajo eliges de qué cosas. Te llega como <b>notificación en tu celular</b> con la app gratuita <b>ntfy</b>. Toca «Publicar cambios» y luego «Enviar prueba».'}),
+          h('div',{class:'ed-note',html:'Cuando Ale use la app (canjea un vale, gira la ruleta, te deja una notita…) te llega un aviso automático, sin que ella haga nada. Abajo eliges de qué cosas. Te llega como <b>notificación en tu celular</b> con la app gratuita <b>ntfy</b>. Publica los cambios y luego toca «Enviar prueba».'}),
           (()=>{const t=inp('ntfy','Toca «Generar nombre secreto»');
             const gen=h('button',{class:'ed-btn',style:'background:var(--superficie-2)',onclick:()=>{const r=[...crypto.getRandomValues(new Uint8Array(15))].map(x=>'abcdefghijkmnpqrstuvwxyz23456789'[x%32]).join('');t.value='nl-'+r;A.ntfy=t.value;markDirty()}},'Generar nombre secreto');
             return h('div',null,h('label',{class:'ed-lab'},h('span',null,'Nombre secreto para la notificación en tu celular (app ntfy)'),t),gen,
               h('details',{class:'ed-how',open:!A.ntfy},h('summary',null,'¿Cómo activo las notificaciones?'),h('ol',{html:
-                '<li>Toca <b>Generar nombre secreto</b> y luego <b>Publicar cambios</b>.</li>'+
+                '<li>Toca <b>Generar nombre secreto</b> y publica los cambios.</li>'+
                 '<li>Instala la app <b>ntfy</b> en tu celular (Play Store o App Store, es gratis y no pide cuenta).</li>'+
                 '<li>En ntfy toca <b>＋</b> (Subscribe to topic) y escribe <b>exactamente</b> el nombre secreto de arriba. Deja el servidor como viene (ntfy.sh).</li>'+
                 '<li>Regresa aquí y toca <b>Enviar prueba</b>: te debe llegar una notificación.</li>'+
@@ -17704,7 +17782,7 @@ function initEditor(){
           h('div',{class:'ed-note',html:'Los avisos normales se envían cifrados cuando la otra app lo admite. En versiones anteriores llega un aviso genérico. La prueba de tus avisos también se envía cifrada.'}),
           (()=>{const t=inp('ntfyElla','Toca «Generar»'); const m2=h('div',{class:'ed-note'});
             const ok=(x,good)=>{m2.textContent=x;m2.className='ed-note '+(good?'ok':'bad')};
-            const gen=h('button',{class:'ed-btn',style:'background:var(--superficie-2)',onclick:()=>{const r=[...crypto.getRandomValues(new Uint8Array(15))].map(x=>'abcdefghijkmnpqrstuvwxyz23456789'[x%32]).join('');t.value='al-'+r;A.ntfyElla=t.value;markDirty();ok('Listo. Toca «Publicar cambios»: su app lo toma sola la próxima vez que la abra.',true)}},'Generar');
+            const gen=h('button',{class:'ed-btn',style:'background:var(--superficie-2)',onclick:()=>{const r=[...crypto.getRandomValues(new Uint8Array(15))].map(x=>'abcdefghijkmnpqrstuvwxyz23456789'[x%32]).join('');t.value='al-'+r;A.ntfyElla=t.value;markDirty();ok('Listo. Publica los cambios. Su app los toma sola la próxima vez que la abra.',true)}},'Generar');
             const send=async(title,message)=>{if(!A.ntfyElla){ok('Primero toca «Generar» para crear su nombre secreto.',false);return}
               try{const r=await NTFY({topic:A.ntfyElla,title,message,tags:['love_letter'],priority:4,claro:true});ok(r.ok?'Enviado a su celular.':'No se pudo enviar.',r.ok)}catch(e){ok('No se pudo enviar.',false)}};
             const cm=h('input',{class:'ed-in',placeholder:'Ej. Te dejé algo en nuestro lugar',maxlength:200});
@@ -17728,7 +17806,10 @@ function initEditor(){
         const tk=h('input',{class:'ed-in',type:'password',placeholder:'github_pat_… (solo con permiso de Gists)',value:D.kanban.token||'',autocomplete:'off'});
         const msg=h('div',{class:'ed-note'},D.kanban.gist?('Activado. Los planes y fotos que agregue Ale se guardan cifrados y tú también los ves.'):'Sin activar: lo que escriba Ale solo se queda en su celular.');
         const restMsg=h('div',{class:'ed-note'});
-        async function restore(){
+        async function restore(e){
+          if(PV_MODE||VIEWER()!=='yo')return;
+          const button=e.currentTarget;
+          button.disabled=true;
           restMsg.textContent='Revisando…';restMsg.className='ed-note';
           try{
             const K=D.kanban, H={Authorization:'Bearer '+K.token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'};
@@ -17738,12 +17819,14 @@ function initEditor(){
             const list=JSON.parse(new TextDecoder().decode(await decBuf(u.buffer))).fotos||[];
             const hidden=list.filter(x=>x.x&&String(x.id).startsWith('r:'));
             if(!hidden.length){restMsg.textContent='No hay fotos tuyas ocultas.';restMsg.className='ed-note ok';return}
-            hidden.forEach(x=>{x.x=0;x.u=Date.now()});
+            // Al subir u, la app vuelve a mostrar también las publicaciones de estas fotos.
+            hidden.forEach(x=>{x.x=0;x.u=Math.max(Date.now(),(+x.u||0)+1)});
             const enc=await encBuf(new TextEncoder().encode(JSON.stringify({fotos:list})));
             const r=await fetch('https://api.github.com/gists/'+K.gist,{method:'PATCH',headers:H,body:JSON.stringify({files:{'fotos.bin':{content:b64buf(enc.buffer)}}})});
             if(!r.ok)throw new Error('GitHub respondió '+r.status);
             restMsg.textContent='Se volvieron a mostrar '+hidden.length+' foto(s). Recarga la página para verlas.';restMsg.className='ed-note ok';
           }catch(e){restMsg.textContent='No se pudo: '+e.message;restMsg.className='ed-note bad'}
+          finally{button.disabled=false}
         }
         async function activate(){
           const t=tk.value.trim(); if(!t){msg.textContent='Pega el token en «Token solo de Gists».';msg.className='ed-note bad';return}
@@ -17761,7 +17844,7 @@ function initEditor(){
               gist=(await r.json()).id;
             }
             D.kanban={gist,token:t};if(prevVence)D.kanban.vence=prevVence;markDirty();
-            msg.textContent='Listo. Toca «Publicar cambios» para activarlo en el celular de Ale.';msg.className='ed-note ok';
+            msg.textContent='Listo. Publica los cambios para activarlo en el celular de Ale.';msg.className='ed-note ok';
           }catch(e){msg.textContent='No se pudo activar: '+e.message+'.';msg.className='ed-note bad'}
         }
         content.append(section(sec.t,[
@@ -17840,7 +17923,7 @@ function initEditor(){
       if(sec.special==='reset'){
         const E=D.ella||'Ale', Y=D.yo||'Jon';
         const msg=h('div',{class:'ed-note'});
-        const done=(wrap,note)=>{markDirty();msg.textContent='Listo: '+note+' Se aplicará cuando toques «Publicar cambios».';msg.className='ed-note ok';wrap.after(msg)};
+        const done=(wrap,note)=>{markDirty();msg.textContent='Listo: '+note+' Se aplicará al publicar los cambios.';msg.className='ed-note ok';wrap.after(msg)};
         const item=(b,note)=>h('div',{class:'rs-i'},b,h('div',{class:'rs-n'},note));
         const bt=(label,fn,note)=>{let w;const b=h('button',{class:'ed-btn rs-b',onclick:()=>{fn();done(w,note)}},label);w=item(b,note);return w};
         const btD=(label,fn,note,cls)=>{const b=h('button',{class:'ed-btn rs-b del'+(cls?' '+cls:'')},label),w=item(b,note);
@@ -17904,7 +17987,7 @@ function initEditor(){
           h('div',{class:'ed-flab'},'Reiniciar todo'),
           btD('Reiniciar todo',()=>{D.reinicio=String(Date.now());D.rpev=D.rper=D.rpec=Date.now()},'vales sin usar, cartas sin abrir, rasca y gana, ruleta y «¿Cómo te sientes hoy?» listos para usarse otra vez (planes, notitas, eventos y fotos no se borran).','all'));
         content.append(section(sec.t,[
-          h('div',{class:'ed-note'},'Los botones con ↺ reinician el progreso (por ejemplo, vuelven a cerrar cartas). Los botones «Borrar…» piden confirmación. Toca «Publicar cambios» para aplicar lo que elegiste.'),
+          h('div',{class:'ed-note'},'Los botones con ↺ reinician el progreso (por ejemplo, vuelven a cerrar cartas). Los botones «Borrar…» piden confirmación. Publica los cambios para aplicar lo que elegiste.'),
           ...groups,danger]));
         return;
       }
@@ -17912,13 +17995,15 @@ function initEditor(){
     });
     if(emptyEnts.length){
       content.append(h('div',{class:'ed-group',id:'edg-vacias'},'Secciones vacías'),
-        h('div',{class:'ed-note'},'Agrega contenido y toca «Publicar cambios» para que aparezca en la app.'));
+        h('div',{class:'ed-note'},'Agrega contenido y publica los cambios para que aparezca en la app.'));
       emptyEnts.forEach(sec=>{
         const card=section(sec.t,[...sec.f.map(fd=>draftField(fd,false)),previewButton(sec)],false,sec.label);
-        card.classList.add('ed-vacia');content.append(card);
+        card.classList.add('ed-vacia');
+        card.prepend(h('h3',{class:'ed-vacia-titulo'},sec.label||sec.t));
+        content.append(card);
       });
       jumpBox.append(h('button',{onclick:()=>{const e=document.getElementById('edg-vacias');if(e)body.scrollTo({top:e.offsetTop-8,behavior:'smooth'})}},'Vacías'));
-    }
+    }else content.append(h('p',{class:'ed-note ed-vacia ed-vacia-mensaje'},'No hay secciones vacías.'));
     if(editorTarget)showEditorTarget(editorTarget);
   }
   renderContent(D);
@@ -18144,7 +18229,7 @@ function initEditor(){
           if(!r.ok)throw new Error('GitHub respondió '+r.status);
           const u=URL.createObjectURL(new Blob([bytes],{type:'audio/mpeg'}));PHOTO_CACHE.set(name,u);clearPrev();prev.src=u;prev.hidden=false;
           setP(D,path,name);markDirty();render();
-          msg.textContent='Canción subida. Toca «Publicar cambios» para que aparezca en la app.';msg.className='ed-note ok';
+          msg.textContent='Canción subida. Publica los cambios para que aparezca en la app.';msg.className='ed-note ok';
         }catch(e){msg.textContent='No pude subir la canción: '+e.message;msg.className='ed-note bad'}
       });
       render(); wrap.append(row,prev,file,msg);
@@ -18183,7 +18268,7 @@ function initEditor(){
         }
         uploading=file.disabled=false;
         msg.className='ed-note '+(failed.length?'bad':'ok');
-        const note=done?'Toca «Publicar cambios» para mostrar las fotos subidas.':'Si alguna foto está en HEIC, conviértela a JPG.';
+        const note=done?'Publica los cambios para mostrar las fotos subidas.':'Si alguna foto está en HEIC, conviértela a JPG.';
         photoBatchResult(msg,done,total,failed,uploadPhotos,note);
       }
       render(); wrap.append(grid,file,msg);
@@ -18263,7 +18348,7 @@ function initEditor(){
   }
   let publicationDialog;
   function save(back){
-    if(PV_MODE||VIEWER()!=='yo'||loadingVersion||saveBtn.disabled||publicationDialog?.open)return;
+    if(PV_MODE||VIEWER()!=='yo'||loadingVersion||publishing||voicePending()||publicationDialog?.open)return;
     const snapshot=JSON.parse(JSON.stringify(D));
     if(snapshot.programados.some(x=>!/^\d{4}-\d{2}-\d{2}$/.test(x.desde)||!x.t.trim())){
       const message='Completa el texto y la fecha de cada mensaje en «Programados».';
@@ -18300,9 +18385,9 @@ function initEditor(){
     syncPublishButtons();
   }
   async function publish(back,snapshot,revision){
-    if(PV_MODE||VIEWER()!=='yo'||loadingVersion||saveBtn.disabled)return;
+    if(PV_MODE||VIEWER()!=='yo'||loadingVersion||publishing||voicePending())return;
     const R=ghRepo(),t=ghToken();
-    if(!R||!t){say('Primero conecta GitHub en «Conexión con GitHub».','bad');showEditorTarget();conSec.classList.add('open');conSec.scrollIntoView({behavior:'smooth'});return}
+    if(!R||!t){say('Primero conecta GitHub en «Conexión con GitHub».','bad');if(!editorTarget){conSec.classList.add('open');conSec.scrollIntoView({behavior:'smooth'})}return}
     if(!/^\d{4}-\d{2}-\d{2}$/.test(snapshot.inicio||'')){say('Revisa la fecha en que empezó todo.','bad');return}
     if(snapshot.cancion&&snapshot.cancion.link&&!/^https:\/\//.test(snapshot.cancion.link)){say('El link de la canción debe empezar con https://','bad');return}
     publishing=true;
@@ -18336,7 +18421,10 @@ function initEditor(){
     const title=paramsEditor.get('entrada')||(panelInicial==='respaldo'?'Respaldo y tokens':undefined);
     url.searchParams.delete('panel');url.searchParams.delete('entrada');
     history.replaceState(history.state,'',url);
-    window.addEventListener('unlocked',()=>{window.CONFIG_GO?.();launchEditor(title)},{once:true});
+    window.addEventListener('unlocked',()=>{
+      window.CONFIG_GO?.(['Nombre visible','Juntos desde'].includes(title)?'foto':undefined);
+      launchEditor(title);
+    },{once:true});
   }else try{if(sessionStorage.getItem('ed-open')==='1'){
     window.addEventListener('unlocked',()=>{window.CONFIG_GO?.();launchEditor()},{once:true});
   }}catch(e){}

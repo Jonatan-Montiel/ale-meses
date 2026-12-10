@@ -98,54 +98,22 @@
   // ya no hay tema compartido: se retira el envío pendiente que pudo dejar la versión anterior (el gist no se toca)
   if(!PV_MODE)try{localStorage.removeItem('gg-pend:tema.bin');localStorage.removeItem('tema-cache-pend')}catch(e){}
   if(!document.getElementById('inicio'))return;
-  const sh=document.createElement('div'); sh.className='th-sheet';
-  sh.innerHTML=`<div class="th-box" role="dialog" aria-label="Ajustes">
-    <h3>Ajustes</h3>
-    <label class="th-lite"><span><b>Modo ligero</b><small>más rápido en celulares sencillos: menos efectos y animaciones</small></span><input class="th-ligero" type="checkbox"></label>
-    <label class="th-lite th-tamano"><b>Tamaño de letra</b><select></select></label>
-    <label class="th-lite th-tamano th-entrar" hidden><span><b>Entrar a la app</b><small>solo en este celular</small></span><select></select></label>
-    <div class="th-out"></div>
-    <div class="th-listo"><button class="btn small" type="button">Listo</button></div>
-  </div>`;
+  const apariencia=document.getElementById('configApariencia'),candado=document.getElementById('configCandado');
   {const vb=document.getElementById('verBox'),w=document.getElementById('configAcerca');if(vb&&w&&!vb.classList.contains('oculta'))w.append(vb)}
-  {const lb=document.getElementById('logoutBtn'),w=sh.querySelector('.th-out');if(lb&&w){const p=lb.parentNode;w.append(lb);if(p&&!p.children.length)p.remove()}}
-  {const lc=sh.querySelector('.th-ligero');const sync=()=>{lc.checked=document.documentElement.classList.contains('lite')};sync();window.addEventListener('lite',sync);
+  {const lc=apariencia.querySelector('.th-ligero');const sync=()=>{lc.checked=document.documentElement.classList.contains('lite')};sync();window.addEventListener('lite',sync);
    lc.disabled=PV_MODE;lc.onchange=()=>{if(PV_MODE)return;try{localStorage.setItem('modo-ligero',lc.checked?'1':'0')}catch(e){}window.LITE=lc.checked;document.documentElement.classList.toggle('lite',lc.checked)}}
-  const letra=sh.querySelector('.th-tamano select');
+  const letra=apariencia.querySelector('.th-tamano select');
   for(const [valor,nombre] of Object.entries(tamanosLetra))letra.add(new Option(nombre,valor));
   letra.value=tamanoLetra;
   letra.disabled=PV_MODE;
   letra.onchange=()=>guardarTamanoLetra(letra.value);
-  {const cm=window.CANDADO_MODO,lab=sh.querySelector('.th-entrar'),sel=lab.querySelector('select'),nota=lab.querySelector('small');
-   if(cm?.disponible()){lab.hidden=false;
+  {const cm=window.CANDADO_MODO,lab=candado.querySelector('.th-entrar'),sel=lab.querySelector('select'),nota=lab.querySelector('small');
+   if(cm?.disponible()){lab.hidden=false;document.getElementById('configCandadoInfo').hidden=true;
      [['huella','Con huella'],...(cm.conCodigo()?[['codigo','Con el código de 4 números']]:[]),['directo','Directo, sin pedir nada']].forEach(([v,n])=>sel.add(new Option(n,v)));
      const pinta=()=>{sel.value=cm.get();nota.textContent=sel.value==='directo'?'cualquiera con tu celular desbloqueado podrá entrar':'solo en este celular'};pinta();
      sel.onchange=()=>{const quiere=sel.value;if(quiere!=='huella')nota.textContent='Confirma con tu huella para cambiarlo…';
        cm.set(quiere,ok=>{pinta();if(!ok&&quiere!=='huella')nota.textContent='No se cambió: hay que confirmar con tu huella'})}}}
-  document.body.append(sh);
-  function abrir(modo){
-    sh.dataset.ajuste=typeof modo==='string'?modo:'todos';
-    sh.classList.add('open');
-    const box=sh.querySelector('.th-box');
-    box.scrollTop=0;
-    box.tabIndex=-1;
-    box.focus({preventScroll:true});
-  }
-  function salir(){
-    sh.classList.remove('open');
-    if(history.state?.hojaTema)history.back();
-  }
-  window.AJUSTES_OPEN=modo=>{
-    if(sh.classList.contains('open'))return;
-    if(!history.state?.hojaTema)history.pushState({...history.state,hojaTema:typeof modo==='string'?modo:true},'');
-    abrir(modo);
-  };
-  window.addEventListener('popstate',e=>{if(e.state?.hojaTema)abrir(e.state.hojaTema);else sh.classList.remove('open')});
-  document.addEventListener('keydown',e=>{
-    if(e.key==='Escape'&&sh.classList.contains('open')&&!e.defaultPrevented){e.preventDefault();salir()}
-  });
-  sh.addEventListener('click',e=>{if(e.target===sh)salir()});
-  sh.querySelector('.th-listo button').onclick=salir;
+  window.AJUSTES_OPEN=modo=>window.CONFIG_GO(modo==='candado'?'candado':'apariencia');
 })();
 
 /* ====== App de Android: recibe su nombre secreto de avisos ====== */

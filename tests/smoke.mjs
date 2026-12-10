@@ -127,10 +127,16 @@ async function openConfig(page) {
 
 async function openEditorFromConfig(page, title = 'Publicar cambios') {
   await openConfig(page);
+  await page.waitForFunction(label => [...document.querySelectorAll('#configGrupos button')].some(button => button.children[1]?.textContent === label), {}, title);
   await page.$$eval('#configGrupos button', (buttons, label) => {
     buttons.find(button => button.children[1].textContent === label).click();
   }, title);
-  await page.waitForSelector('.ed-panel.open');
+  const panel = await page.waitForSelector('.ed-panel.open');
+  if (title === 'Publicar cambios') return;
+  const heading = await panel.waitForSelector('.config-barra h2', { visible: true });
+  assert.equal(await heading.evaluate(node => node.textContent), title);
+  assert.equal(await panel.$eval('.config-barra .ed-x', button => button.getAttribute('aria-label')), 'Atrás');
+  assert.equal(await panel.$eval('.ed-save', button => button.textContent), 'Guardar');
 }
 
 async function checkOffline(page) {
@@ -1102,6 +1108,12 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
     gists.get('gmain').set('publicaciones.bin', await encryptFixture(key, { p: [{
       id: publicacionHumo, f: carruselHumo, c: descripcionHumo, w: 'ella', t: a, u: a,
     }] }));
+    if (scenario.name === 'jon' || scenario.name === 'editar') {
+      gists.get('gmain').set('fotocom.bin', await encryptFixture(key, { c: [{
+        id: 'comentario-carrusel-humo', k: 'c', f: publicacionHumo, w: 'ella',
+        t: 'Comentario sintético en el carrusel', a, u: a,
+      }] }));
+    }
     if (scenario.name === 'ale') {
       const month=today.slice(0,7);
       gists.get('gmain').set('chat-'+month+'.bin', await encryptFixture(key, {
@@ -1540,6 +1552,19 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       step = 'foto de perfil cifrada';
       await page.click('#perfilEditar');
       await page.waitForSelector('#configCambiarFoto', { visible: true });
+      for (const [selector, title, fields] of [
+        ['#configCampoNombre', 'Nombre', ['yo', 'nombreCompleto.yo', 'nombreCompleto.ella']],
+        ['#configCampoJuntos', 'Juntos desde', ['inicio']],
+      ]) {
+        await page.click(selector);
+        const panel = await page.waitForSelector('.ed-panel.open.ed-enfocado');
+        assert.equal(await panel.$eval('.config-barra h2', node => node.textContent), title);
+        assert.deepEqual(await panel.$$eval('[data-ed-path]', nodes =>
+          nodes.filter(node => node.checkVisibility()).map(node => node.dataset.edPath)), fields);
+        await panel.$eval('.ed-x', button => button.click());
+        await page.waitForSelector('.ed-panel.open', { hidden: true });
+        await page.waitForSelector('#configFoto', { visible: true });
+      }
       await page.waitForFunction(id => document.getElementById('configAvatar').dataset.fotoAvatar === id, {}, profileFixture.legacyId);
       const uploaded = page.waitForResponse(response =>
         response.request().method() === 'PATCH' && response.url().endsWith('/gists/gmain')
@@ -1770,10 +1795,10 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       step = 'buscador de cartas';
       await openConfig(page);
       await page.click('#configGrupos button::-p-text(Buscar secciones)');
-      await page.type('.idx-ov input[type="search"]', 'záfiro');
-      await page.waitForFunction(() => document.querySelector('.idx-l button mark')?.textContent === 'zafiro');
-      await page.keyboard.press('Escape');
-      await page.waitForSelector('.idx-ov', { hidden: true });
+      await page.type('#configBuscarSecciones input[type="search"]', 'záfiro');
+      await page.waitForFunction(() => document.querySelector('#configBuscarSecciones .idx-l button mark')?.textContent === 'zafiro');
+      await page.click('#configAtras');
+      await page.waitForSelector('#configBuscar', { visible: true });
     }
     if (scenario.name === 'ale' || scenario.name === 'jon') {
       step = 'franja sin internet';
@@ -1807,6 +1832,36 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       const prefs = JSON.parse(await decrypt(key, sharedPrefs.ciphertext));
       assert.equal(prefs.p.find(item => item.id === 'jon-control')?.lock?.entrada, 'off');
       await page.$eval('.uxa[open] button::-p-text(Listo)', button => button.click());
+
+      step = 'leer el aviso de comentario de una publicación agrupada';
+      await page.evaluate(() => {
+        localStorage.removeItem('fc-visto');
+        window.dispatchEvent(new Event('viewerchange'));
+      });
+      await page.waitForFunction(() => PEND.all().some(item => item.k === 'fotocom'));
+      await page.evaluate(() => PEND.all().find(item => item.k === 'fotocom').go());
+      await page.waitForSelector('#publicaciones[open] .pub-post');
+      assert.equal(await page.evaluate(() => PEND.all().some(item => item.k === 'fotocom')), true);
+      await page.$eval(`#publicaciones .pub-post[data-id="${publicacionHumo}"] .pub-talk`, button => button.click());
+      assert.equal(await page.$eval('#pubComentarios[open] .pub-coms-texto', node => node.textContent), 'Comentario sintético en el carrusel');
+      assert.equal(await page.evaluate(() => PEND.all().some(item => item.k === 'fotocom')), false);
+      for (const id of ['pubComentarios', 'publicaciones']) {
+        await page.evaluate(id => document.getElementById(id).close(), id);
+        await page.waitForSelector(`#${id}[open]`, { hidden: true });
+        await page.waitForFunction(id => history.state?.nuestroLugar?.route.overlay !== id, {}, id);
+      }
+
+      step = 'editor enfocado de Buenas noches';
+      await openEditorFromConfig(page, 'Buenas noches (11 pm – 5 am)');
+      const focused = await page.waitForSelector('.ed-panel.open.ed-enfocado');
+      assert.ok(await focused.evaluate(panel => panel.getBoundingClientRect().width === document.documentElement.clientWidth));
+      assert.equal(await focused.$eval('.ed-save', button => button.disabled), true);
+      assert.deepEqual(await focused.$$eval('.ed-intro, .ed-sec-h', nodes => nodes.filter(node => node.checkVisibility()).map(node => node.textContent)), []);
+      assert.ok(await focused.$eval('[data-ed-path="modoNoche.on"]', field => field.checkVisibility()));
+      await page.screenshot({ path: join(output, 'jon-config-buenas-noches.png') });
+      await focused.$eval('.config-barra .ed-x', button => button.click());
+      await page.waitForSelector('#configBuscar', { visible: true });
+      await page.waitForSelector('.ed-panel.open', { hidden: true });
 
       step = 'publicar sin cambios';
       const writeCount = githubWrites.length;
@@ -1866,28 +1921,35 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       }
     }
 
-    step = 'ajustes';
+    step = 'Candado y huella';
     const openSettings = '#configGrupos button::-p-text(Tamaño de letra y modo ligero)';
     await openConfig(page);
-    assert.match(await page.$eval(openSettings, button => button.textContent), /Tamaño de letra/);
-    await page.$eval(openSettings, button => button.click());
-    const settings = await page.waitForSelector('.th-sheet.open [role="dialog"][aria-label="Ajustes"]', { visible: true });
-    assert.equal(await settings.$eval('h3', heading => heading.textContent), 'Ajustes');
-    assert.equal(await settings.$('.th-grid, .th-op, .th-color, .th-par, .th-hora, .th-compartir, input[type=color]'), null);
-    const settingsText = await settings.evaluate(panel => panel.textContent);
-    assert.doesNotMatch(settingsText, /Elige un tema|Automático|Tu color|Según la hora|Usar el mismo tema/);
-    for (const label of ['Modo ligero', 'Tamaño de letra', 'Entrar a la app', 'Listo']) {
-      assert.ok(settingsText.includes(label), `Falta «${label}» en Ajustes`);
-    }
-    assert.equal(await settings.$('#verBox'), null, 'Las versiones ya no van en Ajustes');
+    await page.click('#configGrupos button::-p-text(Candado y huella)');
+    await page.waitForSelector('#configCandado:not([hidden])', { visible: true });
+    assert.equal(await page.$eval('#configTitulo', node => node.textContent), 'Candado y huella');
+    assert.equal(await page.$eval('#configApariencia', node => node.hidden), true);
+    assert.ok(await page.$eval('#configCandado .th-entrar', label => label.innerHTML.includes('Entrar a la app')));
+    await page.click('#configAtras');
+    await page.waitForSelector('#configBuscar', { visible: true });
+
+    step = 'Tamaño de letra y modo ligero';
+    await page.click(openSettings);
+    const settings = await page.waitForSelector('#configApariencia:not([hidden])', { visible: true });
+    assert.equal(await page.$eval('#configTitulo', node => node.textContent), 'Tamaño de letra y modo ligero');
+    assert.deepEqual(await settings.$$eval('label b', labels => labels.map(label => label.textContent)), ['Modo ligero', 'Tamaño de letra']);
+    assert.equal(await settings.$eval('.th-ligero', toggle => toggle.disabled), Boolean(scenario.preview));
+    assert.equal(await settings.$eval('select', select => select.disabled), Boolean(scenario.preview));
+    assert.equal(await page.$eval('#configCandado', node => node.hidden), true);
+    assert.equal(await page.$eval('#logoutBtn', button => button.hidden), Boolean(scenario.preview));
+    await page.screenshot({ path: join(output, `${scenario.name}-ajustes.png`) });
+    await page.goBack();
+    await page.waitForSelector('#configBuscar', { visible: true });
     if (scenario.name === 'jon') {
       step = 'secciones ocultas fuera de Configuración';
       const etiquetas = await page.$$eval('#configGrupos button', buttons => buttons.map(b => b.textContent));
       assert.ok(!etiquetas.some(t => t.includes('Bingo de citas')), 'Una sección oculta sigue en Configuración');
       assert.ok(etiquetas.some(t => t.includes('Ruleta de citas')), 'Las secciones visibles siguen en Configuración');
       step = 'reordenar cuadrícula';
-      await page.click('.th-sheet.open .th-listo button');
-      await page.waitForSelector('.th-sheet.open', { hidden: true });
       await page.evaluate(() => CONFIG_GO('foto'));
       await page.waitForSelector('#configReordenar', { visible: true });
       await page.$eval('#configReordenar', button => button.click());
@@ -1932,11 +1994,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
         {}, JSON.stringify(ordenNuevo));
       await page.evaluate(() => CONFIG_GO());
       await page.waitForSelector('#configBuscar', { visible: true });
-      await page.$eval(openSettings, button => button.click());
-      await page.waitForSelector('.th-sheet.open', { visible: true });
       step = 'acerca de';
-      await page.click('.th-sheet.open .th-listo button');
-      await page.waitForSelector('.th-sheet.open', { hidden: true });
       await page.$eval('#configGrupos button::-p-text(Versión de la app)', button => button.click());
       await page.waitForSelector('#configAcerca:not([hidden]) #verBox .ver-h', { visible: true });
       assert.equal(await page.$eval('#configTitulo', title => title.textContent), 'Acerca de');
@@ -1953,15 +2011,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       }
       await sheet.$eval('button::-p-text(Cerrar)', close => close.click());
       await page.waitForFunction(() => !document.querySelector('#estado-app') && !history.state?.hojaLocal);
-      step = 'ajustes';
     }
-    await page.goBack();
-    await page.waitForSelector('.th-sheet.open', { hidden: true });
-    await page.$eval(openSettings, button => button.click());
-    await page.waitForSelector('.th-sheet.open', { visible: true });
-    await page.screenshot({ path: join(output, `${scenario.name}-ajustes.png`) });
-    await page.click('.th-sheet.open .th-listo button');
-    await page.waitForSelector('.th-sheet.open', { hidden: true });
     assert.equal(await page.$eval('body', body => body.dataset.t), 'negro');
     assert.deepEqual(await page.evaluate(() =>
       ['tema', 'tema-hora', 'tema-par', 'tema-color'].map(key => localStorage.getItem(key))),
@@ -1976,6 +2026,41 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
     assert.ok(await page.$eval('#vernos', node => node.classList.contains('oculta')), '«Ganas de vernos» sigue visible');
     await page.$eval('#big8', node => { for (let i = 0; i < 40; i++) node.click(); });
     assert.equal(await page.$eval('#secret', node => node.classList.contains('open')), false, 'El mensaje secreto se abrió estando oculto');
+    if (scenario.name === 'editar') {
+      step = 'restaurar fotos ocultas y sus publicaciones';
+      const gist = gists.get('gmain');
+      const { fotos } = gist.get('fotos.bin') ? JSON.parse(await decrypt(key, gist.get('fotos.bin')))
+        : { fotos: [...carruselHumo, 'r:' + fotosHumo[2]].map(id => ({ id, a: 1, u: 1 })) };
+      const ids = fotos.map(foto => foto.id).filter(id => !carruselHumo.includes(id));
+      const [suelta, ajena] = ids;
+      assert.ok(suelta, 'Falta una foto suelta en el fixture');
+      const revision = Date.now() + 1000;
+      for (const foto of fotos) {
+        if (carruselHumo.includes(foto.id) || foto.id === suelta) Object.assign(foto, { x: 1, u: revision });
+      }
+      const solo = 'suelta:' + suelta;
+      const intacta = { id: 'publicacion-oculta-distinta', f: [ajena || 'foto-sintetica-distinta'], x: 1, t: revision, u: revision };
+      gist.set('fotos.bin', await encryptFixture(key, { fotos }));
+      gist.set('publicaciones.bin', await encryptFixture(key, { p: [
+        { id: publicacionHumo, f: carruselHumo, x: 1, t: revision, u: revision },
+        { id: solo, f: [suelta], x: 1, t: revision, u: revision },
+        intacta,
+      ] }));
+      await openEditorFromConfig(page, 'Planes, fotos, vales, notitas y eventos de Ale');
+      await page.click('.ed-destino button::-p-text(Mostrar de nuevo las fotos ocultas)');
+      await page.waitForFunction(() => [...document.querySelectorAll('.ed-destino .ed-note.ok')]
+        .some(note => note.textContent.includes('Se volvieron a mostrar')));
+      // El editor solo escribe fotos.bin; la app vuelve a mostrar las publicaciones porque sus fotos son más recientes.
+      const restored = JSON.parse(await decrypt(key, gist.get('publicaciones.bin'))).p;
+      assert.ok(restored.every(post => post.x === 1 && post.u === revision), 'El editor no debe reescribir publicaciones.bin');
+      const restoredPhotos = JSON.parse(await decrypt(key, gist.get('fotos.bin'))).fotos;
+      for (const id of [...carruselHumo, suelta]) {
+        const foto = restoredPhotos.find(item => item.id === id);
+        assert.equal(foto.x, 0);
+        assert.ok(foto.u > revision);
+      }
+      await page.$eval('.ed-panel.open .ed-x', button => button.click());
+    }
     if (scenario.name === 'editar') {
       step = 'importar listas en el borrador';
       const save = '.ed-panel.open .ed-save';
@@ -2099,7 +2184,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
         .filter(key => /^(cuentas|bebes)-cache|^gg-pend:(cuentas|bebes)\.bin|^cuenta-(cobro|prueba-antes|prueba-hoy):/.test(key))), []);
       assert.equal(await page.$('.pj-import, button::-p-text(Importar cartas)'), null);
       assert.equal(await page.$('.ver-estado, #estado-app, #recuerdo-hoja, .ed-save, .ed-publish'), null);
-      assert.equal(await page.$('.th-sheet label::-p-text(Recuerdos de hace un año)'), null);
+      assert.equal(await page.$('#configRecuerdos label'), null);
       assert.equal(await page.evaluate(() => localStorage.getItem('recuerdo-dia')), null);
       assert.deepEqual(await page.evaluate(() => {
         const heart = document.querySelector('#pense button');

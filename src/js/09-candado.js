@@ -262,7 +262,9 @@ const overlaysCandado='.lb.open,.modal.open,.secret.open,.credits.open';
 
 /* ====== Cerrar sesión en este dispositivo ====== */
 (function(){
-  const b=document.getElementById('logoutBtn'); b.style.display=''; b.textContent='Cerrar sesión en este dispositivo';
+  const b=document.getElementById('logoutBtn');
+  if(PV_MODE)return;
+  b.hidden=false;
   b.onclick=()=>{
     confirmAction(b,'Cerrar sesión',async()=>{
       cacheCerrada=true;

@@ -292,6 +292,8 @@ LAZY('momentos',()=>{galMounted=true;galRender()});
     return null;
   }
   const photoLoads=new Map();
+  // Última revisión de cada foto en el índice: «Mostrar de nuevo las fotos ocultas» la sube al restaurar.
+  GAL.mediaU=id=>+(idx.find(x=>x.id===id)?.u)||0;
   function apply(){
     const own=idx.filter(x=>!x.x&&!String(x.id).startsWith('r:')).sort((a,b)=>b.a-a.a);
     const hid=new Set(idx.filter(x=>x.x&&String(x.id).startsWith('r:')).map(x=>x.id));
