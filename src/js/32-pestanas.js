@@ -354,7 +354,8 @@ const pendingSince=new Map();
     profilePage=['fotos','recibidos','guardadas'].includes(profileView)?'perfil':'configuracion';
     if(cur!=='perfil')setTab('perfil',true);
     else{apply();recordPage()}
-    window.scrollTo(0,0);
+    // Cada pantalla de Configuración abre desde arriba, aunque la fila tocada estuviera más abajo.
+    window.scrollTo({top:0,left:0,behavior:'instant'});
   }
   window.PERFIL_GO=showProfile;
   window.CONFIG_GO=view=>showProfile(view||'config');

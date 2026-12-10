@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-SFAHC1P1joMYAtxGDW/+o5tQzKkenTubYi+lc9DAC+E='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-wk16AflUcAhlgmAWkW4Ef0ptc5wNCT/c+gSmCiD2F8g='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9621,7 +9621,8 @@ const pendingSince=new Map();
     profilePage=['fotos','recibidos','guardadas'].includes(profileView)?'perfil':'configuracion';
     if(cur!=='perfil')setTab('perfil',true);
     else{apply();recordPage()}
-    window.scrollTo(0,0);
+    // Cada pantalla de Configuración abre desde arriba, aunque la fila tocada estuviera más abajo.
+    window.scrollTo({top:0,left:0,behavior:'instant'});
   }
   window.PERFIL_GO=showProfile;
   window.CONFIG_GO=view=>showProfile(view||'config');

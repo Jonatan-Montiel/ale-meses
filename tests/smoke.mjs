@@ -1378,6 +1378,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
         'Guardar', 'Compartir', 'Archivar', 'Ocultar recuento de Me gusta', 'Desactivar comentarios',
         'Editar', 'Fijar en la cuadrícula principal', 'Eliminar',
       ]);
+      await new Promise(resolve => setTimeout(resolve, 600)); // la hoja termina de subir
       await page.screenshot({ path: join(output, 'ale-opciones-publicacion.png') });
       await page.keyboard.press('Escape');
       await cerrarHoja('pubOpciones', 'publicaciones');
@@ -1941,6 +1942,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
     assert.equal(await settings.$eval('select', select => select.disabled), Boolean(scenario.preview));
     assert.equal(await page.$eval('#configCandado', node => node.hidden), true);
     assert.equal(await page.$eval('#logoutBtn', button => button.hidden), Boolean(scenario.preview));
+    assert.ok(await page.$eval('#configApariencia', node => node.getBoundingClientRect().top >= document.querySelector('.config-barra').getBoundingClientRect().bottom - 1), 'La vista abre desde arriba');
     await page.screenshot({ path: join(output, `${scenario.name}-ajustes.png`) });
     await page.goBack();
     await page.waitForSelector('#configBuscar', { visible: true });
