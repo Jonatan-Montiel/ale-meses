@@ -996,12 +996,22 @@
         <button type="button" class="config-campo" id="configCampoNombre"><span>Nombre</span><strong id="configNombre"></strong></button>
         <button type="button" class="config-campo" id="configCampoJuntos"><span>Juntos desde</span><strong id="configJuntos"></strong></button>
       </div>
+      <button type="button" class="config-fila" id="configReordenar" hidden>Reordenar cuadrícula</button>
     </div>
     <div id="configDuo" class="config-detalle" hidden></div>
     <div id="misavisos" class="config-detalle" hidden>
       <p class="sub">Elige cómo te llegan las notificaciones.</p>
       <div class="ma" id="maBox"></div>
       <div id="configPausa"></div>
+    </div>
+    <div id="configOrden" class="config-detalle" hidden>
+      <p class="orden-ayuda">Mantén presionada una foto y arrástrala, o tócala y luego toca el lugar donde la quieres. Ale verá el mismo orden.</p>
+      <div id="ordenFotos" class="perfil-fotos orden-fotos" role="group" aria-label="Fotos en orden"></div>
+      <div class="orden-acciones">
+        <button type="button" class="btn small alt" id="ordenCancelar">Cancelar</button>
+        <button type="button" class="btn small" id="ordenGuardar" disabled>Guardar orden</button>
+      </div>
+      <p id="ordenEstado" role="status"></p>
     </div>
     <div id="configAcerca" class="config-detalle" hidden>
       <div class="acerca-app"><strong>Nuestro lugar</strong><p id="configAcercaWeb" hidden>Estás usando la página web: se actualiza sola.</p></div>

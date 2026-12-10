@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-Ijea818GkThEn2epqgnu/cq0YMkI8Bd8Gfm7C8MbukY='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-4TFtxsgM8gmkwezrx/QCtja+MjJwbDm2DI+GyOqiNVI='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1625,6 +1625,21 @@
   .config-campo:disabled{cursor:default;opacity:1;color:var(--texto)}
   .config-campo span{font-size:.8rem;color:var(--texto-suave)}
   .config-campo strong{font:500 1rem var(--f-body);min-height:1.3em}
+  .config-fila{display:block;width:100%;margin-top:18px;padding:12px 2px;border:0;background:none;color:var(--texto);text-align:left;font:500 1rem var(--f-body);cursor:pointer}
+  .config-fila[hidden]{display:none}
+  .config-fila:focus-visible{outline:2px solid var(--acento);outline-offset:2px}
+  /* Reordenar cuadrícula */
+  .orden-ayuda{margin:0 0 12px;font-size:.88rem;color:var(--texto-suave)}
+  .orden-fotos{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  .orden-fotos button{position:relative;aspect-ratio:3/4;padding:0;border:0;background:var(--superficie-2);cursor:grab;touch-action:manipulation}
+  .orden-fotos img{pointer-events:none;-webkit-user-drag:none}
+  .orden-fotos b{position:absolute;top:6px;left:6px;min-width:22px;padding:1px 6px;border-radius:999px;background:var(--velo);color:#fff;font:700 .75rem var(--f-body);text-align:center}
+  .orden-fotos .orden-sel{outline:3px solid var(--acento);outline-offset:-3px}
+  .orden-fotos .orden-arrastre{opacity:.55;transform:scale(.94);z-index:1}
+  @media (prefers-reduced-motion:no-preference){.orden-fotos button{transition:transform .12s ease,opacity .12s ease}}
+  .orden-acciones{position:sticky;bottom:0;display:flex;gap:10px;justify-content:flex-end;padding:12px 0 calc(12px + env(safe-area-inset-bottom));background:var(--fondo)}
+  #ordenEstado:empty{display:none}
+  #ordenEstado{margin:0 0 12px;color:var(--texto-suave)}
   #perfilEstado{min-height:1.4em;margin:12px 0;color:var(--texto-suave)}
   #perfilEstado:empty{min-height:0;margin:4px 0}
   .th-sheet[data-ajuste="apariencia"] .th-entrar,
@@ -3144,12 +3159,22 @@ document.body.dataset.t='negro';
         <button type="button" class="config-campo" id="configCampoNombre"><span>Nombre</span><strong id="configNombre"></strong></button>
         <button type="button" class="config-campo" id="configCampoJuntos"><span>Juntos desde</span><strong id="configJuntos"></strong></button>
       </div>
+      <button type="button" class="config-fila" id="configReordenar" hidden>Reordenar cuadrícula</button>
     </div>
     <div id="configDuo" class="config-detalle" hidden></div>
     <div id="misavisos" class="config-detalle" hidden>
       <p class="sub">Elige cómo te llegan las notificaciones.</p>
       <div class="ma" id="maBox"></div>
       <div id="configPausa"></div>
+    </div>
+    <div id="configOrden" class="config-detalle" hidden>
+      <p class="orden-ayuda">Mantén presionada una foto y arrástrala, o tócala y luego toca el lugar donde la quieres. Ale verá el mismo orden.</p>
+      <div id="ordenFotos" class="perfil-fotos orden-fotos" role="group" aria-label="Fotos en orden"></div>
+      <div class="orden-acciones">
+        <button type="button" class="btn small alt" id="ordenCancelar">Cancelar</button>
+        <button type="button" class="btn small" id="ordenGuardar" disabled>Guardar orden</button>
+      </div>
+      <p id="ordenEstado" role="status"></p>
     </div>
     <div id="configAcerca" class="config-detalle" hidden>
       <div class="acerca-app"><strong>Nuestro lugar</strong><p id="configAcercaWeb" hidden>Estás usando la página web: se actualiza sola.</p></div>
@@ -4360,7 +4385,10 @@ LAZY('momentos',()=>{galMounted=true;galRender()});
     const own=idx.filter(x=>!x.x&&!String(x.id).startsWith('r:')).sort((a,b)=>b.a-a.a);
     const hid=new Set(idx.filter(x=>x.x&&String(x.id).startsWith('r:')).map(x=>x.id));
     const old={}; GAL.items.filter(x=>x.own).forEach(x=>old[x.id]=x.src);
-    GAL.items=[...own.map(x=>({...x,own:true,src:old[x.id]||''})),...GAL.repo.filter(x=>!hid.has(x.id))];
+    const base=[...own.map(x=>({...x,own:true,src:old[x.id]||''})),...GAL.repo.filter(x=>!hid.has(x.id))];
+    // «Reordenar cuadrícula»: las fotos con orden elegido (o) van en ese orden; las nuevas, sin orden, quedan arriba.
+    const ord=new Map(idx.filter(x=>!x.x&&Number.isFinite(x.o)).map(x=>[x.id,x.o]));
+    GAL.items=ord.size?[...base.filter(x=>!ord.has(x.id)),...base.filter(x=>ord.has(x.id)).sort((a,b)=>ord.get(a.id)-ord.get(b.id))]:base;
     actualizarCacheGaleria();
     carIdx=Math.min(carIdx,Math.max(0,GAL.items.length-1));
     galRender(true);
@@ -4396,6 +4424,15 @@ LAZY('momentos',()=>{galMounted=true;galRender()});
     paintPhotoStatus(status,photoLoads.get(id)==='failed'?()=>{
       paintPhotoStatus(status);load(id,true);
     }:null);
+  };
+  /* Guarda el orden de la cuadrícula para los dos (solo Jon). ids: todas las fotos y videos en el orden nuevo. */
+  GAL.reorder=async ids=>{
+    if(PV_MODE||VIEWER()!=='yo'||cacheCerrada)return false;
+    const t=Date.now();
+    ids.forEach((id,i)=>{let x=idx.find(y=>y.id===id);if(!x){x={id,a:t};idx.push(x)}x.o=i;x.u=t});
+    apply();guardarIndice();
+    await pushIdx();
+    return true;
   };
   GAL.remove=async id=>{
     if(PV_MODE)return;
@@ -9909,7 +9946,7 @@ const pendingSince=new Map();
   // Solo secciones que los dos ven: «ella» la esconde a Ale (no la vería quien la recibe o escribe) y «dos» a ambos.
   const duoVisible=id=>!['ella','dos'].includes(C.ocultas?.[id]);
   const duoRows=()=>DUO.filter(([id])=>$(id)&&duoVisible(id)).map(([id])=>[duoTitle(id),()=>CONFIG_GO('duo:'+id),'cartas']);
-  const configTitles={config:'Configuración y actividad',foto:'Editar perfil',notificaciones:'Notificaciones',acerca:'Acerca de'};
+  const configTitles={config:'Configuración y actividad',foto:'Editar perfil',notificaciones:'Notificaciones',acerca:'Acerca de',orden:'Reordenar cuadrícula'};
   const norm=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('es-MX');
   function row(label,action,icon){
     return h('button',{type:'button',onclick:action},h('span',{class:'config-icon',html:icoSVG(icon,20)}),h('span',null,label),h('span',{class:'config-chevron','aria-hidden':'true'},'›'));
@@ -9991,6 +10028,8 @@ const pendingSince=new Map();
     $('configDuo').hidden=!edit;
     $('misavisos').hidden=view!=='notificaciones';
     $('configAcerca').hidden=view!=='acerca';
+    $('configOrden').hidden=view!=='orden';
+    if(view==='orden'&&view!==renderedView)window.ORDEN_ABRIR?.();
     if(view==='acerca')$('configAcercaWeb').hidden=!!$('verBox')?.innerHTML.trim();
     $('perfilRecibidos').hidden=view!=='recibidos';
     $('perfilVerRecibidos').setAttribute('aria-pressed',String(view==='recibidos'));
@@ -10020,6 +10059,8 @@ const pendingSince=new Map();
       for(const [id,title] of [['configCampoNombre','Nombre visible'],['configCampoJuntos','Nombres, fecha y candado']]){
         $(id).disabled=!jon;$(id).onclick=jon?()=>editor(title):null;
       }
+      $('configReordenar').hidden=!(jon&&GAL.reorder);
+      $('configReordenar').onclick=()=>CONFIG_GO('orden');
     }
     paintUpload();
     renderedView=view;
@@ -10038,6 +10079,108 @@ const pendingSince=new Map();
   if(!PV_MODE&&!GG.on)status.textContent='Activa el guardado compartido para cambiar tu foto.';
   paintUpload();
 })();
+/* Reordenar cuadrícula (solo Jon): mantener presionada y arrastrar, o tocar una foto y luego su nuevo lugar. */
+{
+  const grid=document.getElementById('ordenFotos'), save=document.getElementById('ordenGuardar'), status=document.getElementById('ordenEstado');
+  let orden=[], inicial='', sel=null, cells=new Map();
+  const esFoto=it=>!esVideoMomento(it);
+  const salir=()=>{if(!NAV_HISTORY.back())CONFIG_GO('foto')};
+  function celda(it){
+    let c=cells.get(it.id);
+    if(!c){
+      const img=h('img',{alt:'',loading:'lazy',decoding:'async'}), num=h('b');
+      const button=h('button',{type:'button','data-orden':it.id},img,num);
+      if(repoPhotoStates.has(it.src))alAcercarseFoto(button,()=>loadRepoPhoto(it.src));
+      else if(it.own&&!it.src)alAcercarseFoto(button,()=>GAL.loadPhoto?.(it.id));
+      c={button,img,num};cells.set(it.id,c);
+    }
+    if(it.src&&c.img.getAttribute('src')!==it.src)c.img.src=it.src;
+    return c;
+  }
+  function pintar(){
+    const byId=new Map(GAL.items.map(it=>[it.id,it]));
+    const nodes=orden.map((id,i)=>{const it=byId.get(id), c=celda(it);
+      c.num.textContent=String(i+1);
+      c.button.setAttribute('aria-label','Foto '+(i+1)+' de '+orden.length+(sel===id?', elegida: toca otra para ponerla en su lugar':''));
+      c.button.setAttribute('aria-pressed',String(sel===id));
+      c.button.classList.toggle('orden-sel',sel===id);
+      return c.button});
+    if(nodes.some((n,i)=>grid.children[i]!==n)||grid.children.length!==nodes.length)grid.replaceChildren(...nodes);
+    save.disabled=orden.join()===inicial;
+  }
+  function mover(id,to){
+    const from=orden.indexOf(id);
+    if(from<0||to<0||to>=orden.length||from===to)return;
+    orden.splice(from,1);orden.splice(to,0,id);pintar();
+  }
+  window.ORDEN_ABRIR=()=>{
+    status.textContent='';sel=null;
+    orden=GAL.items.filter(esFoto).map(it=>it.id);inicial=orden.join();
+    if(PV_MODE||VIEWER()!=='yo'||!GAL.reorder){orden=[];status.textContent='Solo Jon puede cambiar el orden.'}
+    pintar();
+  };
+  // Si llega una foto nueva o se borra una mientras se acomoda, la lista se ajusta sin perder lo que ya se movió.
+  for(const ev of ['indice-fotos','foto-lista'])window.addEventListener(ev,()=>{
+    if(PERFIL_VIEW()!=='orden'||!orden.length)return;
+    const vivas=GAL.items.filter(esFoto).map(it=>it.id), set=new Set(vivas);
+    orden=[...vivas.filter(id=>!orden.includes(id)),...orden.filter(id=>set.has(id))];
+    inicial=vivas.join();pintar();
+  });
+  // Tocar: elegir y luego tocar el lugar nuevo. Flechas del teclado: mover la elegida.
+  let sinClic=false;
+  grid.addEventListener('click',e=>{
+    const b=e.target.closest('[data-orden]');if(!b)return;
+    if(sinClic){sinClic=false;return}
+    const id=b.dataset.orden;
+    if(sel===null||sel===id){sel=sel===id?null:id;pintar();return}
+    mover(sel,orden.indexOf(id));sel=null;pintar();
+  });
+  grid.addEventListener('keydown',e=>{
+    if(sel===null)return;
+    const d={ArrowLeft:-1,ArrowUp:-3,ArrowRight:1,ArrowDown:3}[e.key];if(!d)return;
+    e.preventDefault();mover(sel,Math.max(0,Math.min(orden.length-1,orden.indexOf(sel)+d)));
+    cells.get(sel)?.button.focus();
+  });
+  // Mantener presionada y arrastrar (como Instagram). Si el dedo se mueve antes, es scroll normal.
+  let drag=null, timer=null, start=null, last=null, raf=0;
+  const fin=()=>{clearTimeout(timer);timer=null;cancelAnimationFrame(raf);
+    if(drag){cells.get(drag)?.button.classList.remove('orden-arrastre');sinClic=true;setTimeout(()=>{sinClic=false},400)}
+    drag=null;start=null};
+  grid.addEventListener('pointerdown',e=>{
+    const b=e.target.closest('[data-orden]');if(!b||e.button>0)return;
+    start={x:e.clientX,y:e.clientY,id:b.dataset.orden,pid:e.pointerId};last={x:e.clientX,y:e.clientY};
+    clearTimeout(timer);
+    timer=setTimeout(()=>{
+      drag=start.id;sel=null;pintar();
+      const btn=cells.get(drag)?.button;btn?.classList.add('orden-arrastre');
+      try{grid.setPointerCapture(start.pid)}catch(err){}
+      try{navigator.vibrate?.(15)}catch(err){}
+      const paso=()=>{if(!drag)return;
+        const y=last.y, m=90;
+        if(y<m)window.scrollBy(0,-12);else if(y>innerHeight-m)window.scrollBy(0,12);
+        raf=requestAnimationFrame(paso)};
+      raf=requestAnimationFrame(paso);
+    },320);
+  });
+  grid.addEventListener('pointermove',e=>{
+    if(!start)return;last={x:e.clientX,y:e.clientY};
+    if(!drag){if(Math.hypot(e.clientX-start.x,e.clientY-start.y)>8){clearTimeout(timer);timer=null;start=null}return}
+    const over=document.elementFromPoint(e.clientX,e.clientY)?.closest('#ordenFotos [data-orden]');
+    if(over&&over.dataset.orden!==drag)mover(drag,orden.indexOf(over.dataset.orden));
+  });
+  for(const ev of ['pointerup','pointercancel','lostpointercapture'])grid.addEventListener(ev,fin);
+  document.addEventListener('touchmove',e=>{if(drag)e.preventDefault()},{passive:false});
+  grid.addEventListener('contextmenu',e=>{if(start||drag)e.preventDefault()});
+  document.getElementById('ordenCancelar').onclick=salir;
+  save.onclick=async()=>{
+    if(save.disabled)return;
+    // Los videos no salen en la cuadrícula: conservan su lugar y las fotos ocupan los demás en el orden nuevo.
+    const fotos=orden.slice(), ids=GAL.items.map(it=>esFoto(it)?fotos.shift():it.id).filter(Boolean);
+    save.disabled=true;status.textContent='Guardando…';
+    try{await GAL.reorder(ids);inicial=orden.join();status.textContent='Orden guardado';setTimeout(salir,500)}
+    catch(e){status.textContent='No se pudo guardar ahorita. Revisa tu internet e intenta de nuevo.';save.disabled=false}
+  };
+}
 /* Como Instagram: al bajar en el perfil se esconden la barra de arriba y las pestañas; al subir un poco vuelven. */
 {
   const body=document.body, bar=document.querySelector('#perfil .perfil-barra'), before=document.querySelector('#perfil .perfil-acciones');

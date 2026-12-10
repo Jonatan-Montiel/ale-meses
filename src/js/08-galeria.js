@@ -302,7 +302,10 @@ LAZY('momentos',()=>{galMounted=true;galRender()});
     const own=idx.filter(x=>!x.x&&!String(x.id).startsWith('r:')).sort((a,b)=>b.a-a.a);
     const hid=new Set(idx.filter(x=>x.x&&String(x.id).startsWith('r:')).map(x=>x.id));
     const old={}; GAL.items.filter(x=>x.own).forEach(x=>old[x.id]=x.src);
-    GAL.items=[...own.map(x=>({...x,own:true,src:old[x.id]||''})),...GAL.repo.filter(x=>!hid.has(x.id))];
+    const base=[...own.map(x=>({...x,own:true,src:old[x.id]||''})),...GAL.repo.filter(x=>!hid.has(x.id))];
+    // «Reordenar cuadrícula»: las fotos con orden elegido (o) van en ese orden; las nuevas, sin orden, quedan arriba.
+    const ord=new Map(idx.filter(x=>!x.x&&Number.isFinite(x.o)).map(x=>[x.id,x.o]));
+    GAL.items=ord.size?[...base.filter(x=>!ord.has(x.id)),...base.filter(x=>ord.has(x.id)).sort((a,b)=>ord.get(a.id)-ord.get(b.id))]:base;
     actualizarCacheGaleria();
     carIdx=Math.min(carIdx,Math.max(0,GAL.items.length-1));
     galRender(true);
@@ -338,6 +341,15 @@ LAZY('momentos',()=>{galMounted=true;galRender()});
     paintPhotoStatus(status,photoLoads.get(id)==='failed'?()=>{
       paintPhotoStatus(status);load(id,true);
     }:null);
+  };
+  /* Guarda el orden de la cuadrícula para los dos (solo Jon). ids: todas las fotos y videos en el orden nuevo. */
+  GAL.reorder=async ids=>{
+    if(PV_MODE||VIEWER()!=='yo'||cacheCerrada)return false;
+    const t=Date.now();
+    ids.forEach((id,i)=>{let x=idx.find(y=>y.id===id);if(!x){x={id,a:t};idx.push(x)}x.o=i;x.u=t});
+    apply();guardarIndice();
+    await pushIdx();
+    return true;
   };
   GAL.remove=async id=>{
     if(PV_MODE)return;

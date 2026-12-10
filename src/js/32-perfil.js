@@ -144,7 +144,7 @@
   // Solo secciones que los dos ven: «ella» la esconde a Ale (no la vería quien la recibe o escribe) y «dos» a ambos.
   const duoVisible=id=>!['ella','dos'].includes(C.ocultas?.[id]);
   const duoRows=()=>DUO.filter(([id])=>$(id)&&duoVisible(id)).map(([id])=>[duoTitle(id),()=>CONFIG_GO('duo:'+id),'cartas']);
-  const configTitles={config:'Configuración y actividad',foto:'Editar perfil',notificaciones:'Notificaciones',acerca:'Acerca de'};
+  const configTitles={config:'Configuración y actividad',foto:'Editar perfil',notificaciones:'Notificaciones',acerca:'Acerca de',orden:'Reordenar cuadrícula'};
   const norm=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('es-MX');
   function row(label,action,icon){
     return h('button',{type:'button',onclick:action},h('span',{class:'config-icon',html:icoSVG(icon,20)}),h('span',null,label),h('span',{class:'config-chevron','aria-hidden':'true'},'›'));
@@ -226,6 +226,8 @@
     $('configDuo').hidden=!edit;
     $('misavisos').hidden=view!=='notificaciones';
     $('configAcerca').hidden=view!=='acerca';
+    $('configOrden').hidden=view!=='orden';
+    if(view==='orden'&&view!==renderedView)window.ORDEN_ABRIR?.();
     if(view==='acerca')$('configAcercaWeb').hidden=!!$('verBox')?.innerHTML.trim();
     $('perfilRecibidos').hidden=view!=='recibidos';
     $('perfilVerRecibidos').setAttribute('aria-pressed',String(view==='recibidos'));
@@ -255,6 +257,8 @@
       for(const [id,title] of [['configCampoNombre','Nombre visible'],['configCampoJuntos','Nombres, fecha y candado']]){
         $(id).disabled=!jon;$(id).onclick=jon?()=>editor(title):null;
       }
+      $('configReordenar').hidden=!(jon&&GAL.reorder);
+      $('configReordenar').onclick=()=>CONFIG_GO('orden');
     }
     paintUpload();
     renderedView=view;
@@ -273,6 +277,108 @@
   if(!PV_MODE&&!GG.on)status.textContent='Activa el guardado compartido para cambiar tu foto.';
   paintUpload();
 })();
+/* Reordenar cuadrícula (solo Jon): mantener presionada y arrastrar, o tocar una foto y luego su nuevo lugar. */
+{
+  const grid=document.getElementById('ordenFotos'), save=document.getElementById('ordenGuardar'), status=document.getElementById('ordenEstado');
+  let orden=[], inicial='', sel=null, cells=new Map();
+  const esFoto=it=>!esVideoMomento(it);
+  const salir=()=>{if(!NAV_HISTORY.back())CONFIG_GO('foto')};
+  function celda(it){
+    let c=cells.get(it.id);
+    if(!c){
+      const img=h('img',{alt:'',loading:'lazy',decoding:'async'}), num=h('b');
+      const button=h('button',{type:'button','data-orden':it.id},img,num);
+      if(repoPhotoStates.has(it.src))alAcercarseFoto(button,()=>loadRepoPhoto(it.src));
+      else if(it.own&&!it.src)alAcercarseFoto(button,()=>GAL.loadPhoto?.(it.id));
+      c={button,img,num};cells.set(it.id,c);
+    }
+    if(it.src&&c.img.getAttribute('src')!==it.src)c.img.src=it.src;
+    return c;
+  }
+  function pintar(){
+    const byId=new Map(GAL.items.map(it=>[it.id,it]));
+    const nodes=orden.map((id,i)=>{const it=byId.get(id), c=celda(it);
+      c.num.textContent=String(i+1);
+      c.button.setAttribute('aria-label','Foto '+(i+1)+' de '+orden.length+(sel===id?', elegida: toca otra para ponerla en su lugar':''));
+      c.button.setAttribute('aria-pressed',String(sel===id));
+      c.button.classList.toggle('orden-sel',sel===id);
+      return c.button});
+    if(nodes.some((n,i)=>grid.children[i]!==n)||grid.children.length!==nodes.length)grid.replaceChildren(...nodes);
+    save.disabled=orden.join()===inicial;
+  }
+  function mover(id,to){
+    const from=orden.indexOf(id);
+    if(from<0||to<0||to>=orden.length||from===to)return;
+    orden.splice(from,1);orden.splice(to,0,id);pintar();
+  }
+  window.ORDEN_ABRIR=()=>{
+    status.textContent='';sel=null;
+    orden=GAL.items.filter(esFoto).map(it=>it.id);inicial=orden.join();
+    if(PV_MODE||VIEWER()!=='yo'||!GAL.reorder){orden=[];status.textContent='Solo Jon puede cambiar el orden.'}
+    pintar();
+  };
+  // Si llega una foto nueva o se borra una mientras se acomoda, la lista se ajusta sin perder lo que ya se movió.
+  for(const ev of ['indice-fotos','foto-lista'])window.addEventListener(ev,()=>{
+    if(PERFIL_VIEW()!=='orden'||!orden.length)return;
+    const vivas=GAL.items.filter(esFoto).map(it=>it.id), set=new Set(vivas);
+    orden=[...vivas.filter(id=>!orden.includes(id)),...orden.filter(id=>set.has(id))];
+    inicial=vivas.join();pintar();
+  });
+  // Tocar: elegir y luego tocar el lugar nuevo. Flechas del teclado: mover la elegida.
+  let sinClic=false;
+  grid.addEventListener('click',e=>{
+    const b=e.target.closest('[data-orden]');if(!b)return;
+    if(sinClic){sinClic=false;return}
+    const id=b.dataset.orden;
+    if(sel===null||sel===id){sel=sel===id?null:id;pintar();return}
+    mover(sel,orden.indexOf(id));sel=null;pintar();
+  });
+  grid.addEventListener('keydown',e=>{
+    if(sel===null)return;
+    const d={ArrowLeft:-1,ArrowUp:-3,ArrowRight:1,ArrowDown:3}[e.key];if(!d)return;
+    e.preventDefault();mover(sel,Math.max(0,Math.min(orden.length-1,orden.indexOf(sel)+d)));
+    cells.get(sel)?.button.focus();
+  });
+  // Mantener presionada y arrastrar (como Instagram). Si el dedo se mueve antes, es scroll normal.
+  let drag=null, timer=null, start=null, last=null, raf=0;
+  const fin=()=>{clearTimeout(timer);timer=null;cancelAnimationFrame(raf);
+    if(drag){cells.get(drag)?.button.classList.remove('orden-arrastre');sinClic=true;setTimeout(()=>{sinClic=false},400)}
+    drag=null;start=null};
+  grid.addEventListener('pointerdown',e=>{
+    const b=e.target.closest('[data-orden]');if(!b||e.button>0)return;
+    start={x:e.clientX,y:e.clientY,id:b.dataset.orden,pid:e.pointerId};last={x:e.clientX,y:e.clientY};
+    clearTimeout(timer);
+    timer=setTimeout(()=>{
+      drag=start.id;sel=null;pintar();
+      const btn=cells.get(drag)?.button;btn?.classList.add('orden-arrastre');
+      try{grid.setPointerCapture(start.pid)}catch(err){}
+      try{navigator.vibrate?.(15)}catch(err){}
+      const paso=()=>{if(!drag)return;
+        const y=last.y, m=90;
+        if(y<m)window.scrollBy(0,-12);else if(y>innerHeight-m)window.scrollBy(0,12);
+        raf=requestAnimationFrame(paso)};
+      raf=requestAnimationFrame(paso);
+    },320);
+  });
+  grid.addEventListener('pointermove',e=>{
+    if(!start)return;last={x:e.clientX,y:e.clientY};
+    if(!drag){if(Math.hypot(e.clientX-start.x,e.clientY-start.y)>8){clearTimeout(timer);timer=null;start=null}return}
+    const over=document.elementFromPoint(e.clientX,e.clientY)?.closest('#ordenFotos [data-orden]');
+    if(over&&over.dataset.orden!==drag)mover(drag,orden.indexOf(over.dataset.orden));
+  });
+  for(const ev of ['pointerup','pointercancel','lostpointercapture'])grid.addEventListener(ev,fin);
+  document.addEventListener('touchmove',e=>{if(drag)e.preventDefault()},{passive:false});
+  grid.addEventListener('contextmenu',e=>{if(start||drag)e.preventDefault()});
+  document.getElementById('ordenCancelar').onclick=salir;
+  save.onclick=async()=>{
+    if(save.disabled)return;
+    // Los videos no salen en la cuadrícula: conservan su lugar y las fotos ocupan los demás en el orden nuevo.
+    const fotos=orden.slice(), ids=GAL.items.map(it=>esFoto(it)?fotos.shift():it.id).filter(Boolean);
+    save.disabled=true;status.textContent='Guardando…';
+    try{await GAL.reorder(ids);inicial=orden.join();status.textContent='Orden guardado';setTimeout(salir,500)}
+    catch(e){status.textContent='No se pudo guardar ahorita. Revisa tu internet e intenta de nuevo.';save.disabled=false}
+  };
+}
 /* Como Instagram: al bajar en el perfil se esconden la barra de arriba y las pestañas; al subir un poco vuelven. */
 {
   const body=document.body, bar=document.querySelector('#perfil .perfil-barra'), before=document.querySelector('#perfil .perfil-acciones');
