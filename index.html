@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-JGEFi+WX/kHCcvfW/XBYhIxMkLf8/8Rxv+/r19+hKSs='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-4+vqI4ZtYLcalC7yiKyzwcfM3BFPu6Prylm7g2zr63c='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -4097,7 +4097,8 @@ function diaFotoGaleria(photo){
 function actualizarCacheGaleria(){
   const subidas=GAL.items.filter(it=>it.own&&!esVideoMomento(it)).sort((a,b)=>b.a-a.a);
   // El editor agrega las fotos del repo al final de C.fotos.
-  const repo=GAL.items.filter(it=>!it.own).reverse();
+  const visibles=new Set(GAL.items.map(it=>it.id));
+  const repo=(GAL.repo||[]).filter(it=>visibles.has(it.id)).reverse();
   fotosSinRed.conservar([...subidas,...repo].map(it=>it.id));
 }
 if(!PV_MODE){
@@ -4429,14 +4430,24 @@ LAZY('momentos',()=>{galMounted=true;galRender()});
     }:null);
   };
   /* Guarda el orden de la cuadrícula para los dos (solo Jon). ids: todas las fotos y videos en el orden nuevo. */
-  GAL.reorder=async ids=>{
+  GAL.reorder=ids=>serializeIndex(async()=>{
     if(PV_MODE||VIEWER()!=='yo'||cacheCerrada)return false;
     const t=Date.now();
-    ids.forEach((id,i)=>{let x=idx.find(y=>y.id===id);if(!x){x={id,a:t};idx.push(x)}x.o=i;x.u=t});
-    apply();guardarIndice();
-    await pushIdx();
+    // Solo se cambia «o» sobre lo que hay en GitHub: un borrado que llegó mientras se acomodaba sigue borrado.
+    const written=await GG.update('fotos.bin',r=>{
+      const fotos=(r?.fotos||[]).map(x=>({...x})), byId=new Map(fotos.map(x=>[x.id,x]));
+      ids.forEach((id,i)=>{
+        const x=byId.get(id);
+        if(x){if(!x.x){x.o=i;x.u=Math.max(t,(+x.u||0)+1)}}
+        else if(String(id).startsWith('r:'))fotos.push({id,a:t,o:i,u:t});
+      });
+      return {fotos};
+    });
+    if(cacheCerrada)return false;
+    idx=merge(idx,written?.fotos||[]);
+    guardarIndice();apply();
     return true;
-  };
+  });
   GAL.remove=async id=>{
     if(PV_MODE)return;
     const isRepo=String(id).startsWith('r:');
@@ -9495,7 +9506,7 @@ const pendingSince=new Map();
     dots();
   }
   const gestureMain=document.querySelector('main');
-  const gestureControls='#momentos, .lb-frame, #calendario, .pend-i, .pend-ov, .subtabs, .ed-panel, #chat .chat-conversation, .ch-bubble, .ch-compose, .voice-note-editor, #voz, input, textarea, select, canvas, [contenteditable], [role="slider"]';
+  const gestureControls='#momentos, #ordenFotos, .lb-frame, #calendario, .pend-i, .pend-ov, .subtabs, .ed-panel, #chat .chat-conversation, .ch-bubble, .ch-compose, .voice-note-editor, #voz, input, textarea, select, canvas, [contenteditable], [role="slider"]';
   const gestureOverlays=overlaysCandado+', dialog[open], [aria-modal="true"], [role="dialog"].open, #hoyOv.open, .th-sheet.open, .pr-sheet.open, .pend-ov.open, .ed-panel.open, .idx-ov, .an-ov, .al-ov, .al-big, .celebrate.open, .sh-ask';
   const gestureBlocked=()=>document.body.classList.contains('locked')||Boolean(window.getSelection()?.toString())||
     [...document.querySelectorAll(gestureOverlays)].some(el=>el.getClientRects().length&&getComputedStyle(el).visibility==='visible');
@@ -10105,9 +10116,9 @@ const pendingSince=new Map();
 /* Reordenar cuadrícula (solo Jon): mantener presionada y arrastrar, o tocar una foto y luego su nuevo lugar. */
 {
   const grid=document.getElementById('ordenFotos'), save=document.getElementById('ordenGuardar'), status=document.getElementById('ordenEstado');
-  let orden=[], inicial='', sel=null, cells=new Map();
+  let orden=[], inicial='', sel=null, cells=new Map(), sesion=0, guardando=false;
   const esFoto=it=>!esVideoMomento(it);
-  const salir=()=>{if(!NAV_HISTORY.back())CONFIG_GO('foto')};
+  const salir=()=>{sesion++;if(!NAV_HISTORY.back())CONFIG_GO('foto')};
   function celda(it){
     let c=cells.get(it.id);
     if(!c){
@@ -10129,7 +10140,8 @@ const pendingSince=new Map();
       c.button.classList.toggle('orden-sel',sel===id);
       return c.button});
     if(nodes.some((n,i)=>grid.children[i]!==n)||grid.children.length!==nodes.length)grid.replaceChildren(...nodes);
-    save.disabled=orden.join()===inicial;
+    save.disabled=guardando||orden.join()===inicial;
+    grid.setAttribute('aria-busy',String(guardando));
   }
   function mover(id,to){
     const from=orden.indexOf(id);
@@ -10137,7 +10149,7 @@ const pendingSince=new Map();
     orden.splice(from,1);orden.splice(to,0,id);pintar();
   }
   window.ORDEN_ABRIR=()=>{
-    status.textContent='';sel=null;
+    sesion++;status.textContent='';sel=null;
     orden=GAL.items.filter(esFoto).map(it=>it.id);inicial=orden.join();
     if(PV_MODE||VIEWER()!=='yo'||!GAL.reorder){orden=[];status.textContent='Solo Jon puede cambiar el orden.'}
     pintar();
@@ -10152,14 +10164,14 @@ const pendingSince=new Map();
   // Tocar: elegir y luego tocar el lugar nuevo. Flechas del teclado: mover la elegida.
   let sinClic=false;
   grid.addEventListener('click',e=>{
-    const b=e.target.closest('[data-orden]');if(!b)return;
+    const b=e.target.closest('[data-orden]');if(!b||guardando)return;
     if(sinClic){sinClic=false;return}
     const id=b.dataset.orden;
     if(sel===null||sel===id){sel=sel===id?null:id;pintar();return}
     mover(sel,orden.indexOf(id));sel=null;pintar();
   });
   grid.addEventListener('keydown',e=>{
-    if(sel===null)return;
+    if(sel===null||guardando)return;
     const d={ArrowLeft:-1,ArrowUp:-3,ArrowRight:1,ArrowDown:3}[e.key];if(!d)return;
     e.preventDefault();mover(sel,Math.max(0,Math.min(orden.length-1,orden.indexOf(sel)+d)));
     cells.get(sel)?.button.focus();
@@ -10170,7 +10182,7 @@ const pendingSince=new Map();
     if(drag){cells.get(drag)?.button.classList.remove('orden-arrastre');sinClic=true;setTimeout(()=>{sinClic=false},400)}
     drag=null;start=null};
   grid.addEventListener('pointerdown',e=>{
-    const b=e.target.closest('[data-orden]');if(!b||e.button>0)return;
+    const b=e.target.closest('[data-orden]');if(!b||e.button>0||guardando)return;
     start={x:e.clientX,y:e.clientY,id:b.dataset.orden,pid:e.pointerId};last={x:e.clientX,y:e.clientY};
     clearTimeout(timer);
     timer=setTimeout(()=>{
@@ -10199,9 +10211,17 @@ const pendingSince=new Map();
     if(save.disabled)return;
     // Los videos no salen en la cuadrícula: conservan su lugar y las fotos ocupan los demás en el orden nuevo.
     const fotos=orden.slice(), ids=GAL.items.map(it=>esFoto(it)?fotos.shift():it.id).filter(Boolean);
-    save.disabled=true;status.textContent='Guardando…';
-    try{await GAL.reorder(ids);inicial=orden.join();status.textContent='Orden guardado';setTimeout(salir,500)}
-    catch(e){status.textContent='No se pudo guardar ahorita. Revisa tu internet e intenta de nuevo.';save.disabled=false}
+    const mia=sesion, sigue=()=>mia===sesion&&PERFIL_VIEW()==='orden';
+    guardando=true;pintar();status.textContent='Guardando…';
+    try{
+      if(!await GAL.reorder(ids))throw new Error('sin guardar');
+      if(!sigue()){guardando=false;return}
+      inicial=orden.join();status.textContent='Orden guardado';
+      // Sigue bloqueada hasta cerrar: nada se mueve después de anunciar «Orden guardado».
+      setTimeout(()=>{guardando=false;if(sigue())salir()},500);
+      return;
+    }catch(e){if(sigue())status.textContent='No se pudo guardar ahorita. Revisa tu internet e intenta de nuevo.'}
+    guardando=false;if(mia===sesion)pintar();
   };
 }
 /* Como Instagram: al bajar en el perfil se esconden la barra de arriba y las pestañas; al subir un poco vuelven. */

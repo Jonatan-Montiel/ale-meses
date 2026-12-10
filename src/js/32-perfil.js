@@ -280,9 +280,9 @@
 /* Reordenar cuadrícula (solo Jon): mantener presionada y arrastrar, o tocar una foto y luego su nuevo lugar. */
 {
   const grid=document.getElementById('ordenFotos'), save=document.getElementById('ordenGuardar'), status=document.getElementById('ordenEstado');
-  let orden=[], inicial='', sel=null, cells=new Map();
+  let orden=[], inicial='', sel=null, cells=new Map(), sesion=0, guardando=false;
   const esFoto=it=>!esVideoMomento(it);
-  const salir=()=>{if(!NAV_HISTORY.back())CONFIG_GO('foto')};
+  const salir=()=>{sesion++;if(!NAV_HISTORY.back())CONFIG_GO('foto')};
   function celda(it){
     let c=cells.get(it.id);
     if(!c){
@@ -304,7 +304,8 @@
       c.button.classList.toggle('orden-sel',sel===id);
       return c.button});
     if(nodes.some((n,i)=>grid.children[i]!==n)||grid.children.length!==nodes.length)grid.replaceChildren(...nodes);
-    save.disabled=orden.join()===inicial;
+    save.disabled=guardando||orden.join()===inicial;
+    grid.setAttribute('aria-busy',String(guardando));
   }
   function mover(id,to){
     const from=orden.indexOf(id);
@@ -312,7 +313,7 @@
     orden.splice(from,1);orden.splice(to,0,id);pintar();
   }
   window.ORDEN_ABRIR=()=>{
-    status.textContent='';sel=null;
+    sesion++;status.textContent='';sel=null;
     orden=GAL.items.filter(esFoto).map(it=>it.id);inicial=orden.join();
     if(PV_MODE||VIEWER()!=='yo'||!GAL.reorder){orden=[];status.textContent='Solo Jon puede cambiar el orden.'}
     pintar();
@@ -327,14 +328,14 @@
   // Tocar: elegir y luego tocar el lugar nuevo. Flechas del teclado: mover la elegida.
   let sinClic=false;
   grid.addEventListener('click',e=>{
-    const b=e.target.closest('[data-orden]');if(!b)return;
+    const b=e.target.closest('[data-orden]');if(!b||guardando)return;
     if(sinClic){sinClic=false;return}
     const id=b.dataset.orden;
     if(sel===null||sel===id){sel=sel===id?null:id;pintar();return}
     mover(sel,orden.indexOf(id));sel=null;pintar();
   });
   grid.addEventListener('keydown',e=>{
-    if(sel===null)return;
+    if(sel===null||guardando)return;
     const d={ArrowLeft:-1,ArrowUp:-3,ArrowRight:1,ArrowDown:3}[e.key];if(!d)return;
     e.preventDefault();mover(sel,Math.max(0,Math.min(orden.length-1,orden.indexOf(sel)+d)));
     cells.get(sel)?.button.focus();
@@ -345,7 +346,7 @@
     if(drag){cells.get(drag)?.button.classList.remove('orden-arrastre');sinClic=true;setTimeout(()=>{sinClic=false},400)}
     drag=null;start=null};
   grid.addEventListener('pointerdown',e=>{
-    const b=e.target.closest('[data-orden]');if(!b||e.button>0)return;
+    const b=e.target.closest('[data-orden]');if(!b||e.button>0||guardando)return;
     start={x:e.clientX,y:e.clientY,id:b.dataset.orden,pid:e.pointerId};last={x:e.clientX,y:e.clientY};
     clearTimeout(timer);
     timer=setTimeout(()=>{
@@ -374,9 +375,17 @@
     if(save.disabled)return;
     // Los videos no salen en la cuadrícula: conservan su lugar y las fotos ocupan los demás en el orden nuevo.
     const fotos=orden.slice(), ids=GAL.items.map(it=>esFoto(it)?fotos.shift():it.id).filter(Boolean);
-    save.disabled=true;status.textContent='Guardando…';
-    try{await GAL.reorder(ids);inicial=orden.join();status.textContent='Orden guardado';setTimeout(salir,500)}
-    catch(e){status.textContent='No se pudo guardar ahorita. Revisa tu internet e intenta de nuevo.';save.disabled=false}
+    const mia=sesion, sigue=()=>mia===sesion&&PERFIL_VIEW()==='orden';
+    guardando=true;pintar();status.textContent='Guardando…';
+    try{
+      if(!await GAL.reorder(ids))throw new Error('sin guardar');
+      if(!sigue()){guardando=false;return}
+      inicial=orden.join();status.textContent='Orden guardado';
+      // Sigue bloqueada hasta cerrar: nada se mueve después de anunciar «Orden guardado».
+      setTimeout(()=>{guardando=false;if(sigue())salir()},500);
+      return;
+    }catch(e){if(sigue())status.textContent='No se pudo guardar ahorita. Revisa tu internet e intenta de nuevo.'}
+    guardando=false;if(mia===sesion)pintar();
   };
 }
 /* Como Instagram: al bajar en el perfil se esconden la barra de arriba y las pestañas; al subir un poco vuelven. */

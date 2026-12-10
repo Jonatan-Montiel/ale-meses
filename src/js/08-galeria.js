@@ -11,7 +11,8 @@ function diaFotoGaleria(photo){
 function actualizarCacheGaleria(){
   const subidas=GAL.items.filter(it=>it.own&&!esVideoMomento(it)).sort((a,b)=>b.a-a.a);
   // El editor agrega las fotos del repo al final de C.fotos.
-  const repo=GAL.items.filter(it=>!it.own).reverse();
+  const visibles=new Set(GAL.items.map(it=>it.id));
+  const repo=(GAL.repo||[]).filter(it=>visibles.has(it.id)).reverse();
   fotosSinRed.conservar([...subidas,...repo].map(it=>it.id));
 }
 if(!PV_MODE){
@@ -343,14 +344,24 @@ LAZY('momentos',()=>{galMounted=true;galRender()});
     }:null);
   };
   /* Guarda el orden de la cuadrícula para los dos (solo Jon). ids: todas las fotos y videos en el orden nuevo. */
-  GAL.reorder=async ids=>{
+  GAL.reorder=ids=>serializeIndex(async()=>{
     if(PV_MODE||VIEWER()!=='yo'||cacheCerrada)return false;
     const t=Date.now();
-    ids.forEach((id,i)=>{let x=idx.find(y=>y.id===id);if(!x){x={id,a:t};idx.push(x)}x.o=i;x.u=t});
-    apply();guardarIndice();
-    await pushIdx();
+    // Solo se cambia «o» sobre lo que hay en GitHub: un borrado que llegó mientras se acomodaba sigue borrado.
+    const written=await GG.update('fotos.bin',r=>{
+      const fotos=(r?.fotos||[]).map(x=>({...x})), byId=new Map(fotos.map(x=>[x.id,x]));
+      ids.forEach((id,i)=>{
+        const x=byId.get(id);
+        if(x){if(!x.x){x.o=i;x.u=Math.max(t,(+x.u||0)+1)}}
+        else if(String(id).startsWith('r:'))fotos.push({id,a:t,o:i,u:t});
+      });
+      return {fotos};
+    });
+    if(cacheCerrada)return false;
+    idx=merge(idx,written?.fotos||[]);
+    guardarIndice();apply();
     return true;
-  };
+  });
   GAL.remove=async id=>{
     if(PV_MODE)return;
     const isRepo=String(id).startsWith('r:');
