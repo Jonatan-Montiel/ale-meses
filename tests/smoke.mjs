@@ -1372,7 +1372,9 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
     await page.evaluate(() => GOTO('perfil'));
     await page.waitForSelector('#perfilEditar', { visible: true });
     assert.equal(await page.$eval('#perfilEditar', button => button.textContent), 'Editar perfil');
-    assert.equal(await page.$eval('#perfilNombre', heading => heading.textContent), pareja[scenario.viewer]);
+    assert.equal(await page.$eval('#perfilNombre', heading => heading.textContent),
+      scenario.viewer === 'yo' ? 'Jon Sintético Prueba' : pareja[scenario.viewer]);
+    assert.equal(await page.$eval('#perfilUsuario', title => title.textContent), pareja[scenario.viewer]);
     assert.equal(await page.$eval('#navAgregar', button => button.hidden), !!scenario.preview);
     assert.equal(await page.evaluate(() => {
       PEND.set('smoke-punto', { n: 1, sid: 'planes', t: 'Aviso sintético' });

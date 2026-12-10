@@ -7,7 +7,7 @@ const SCHEMA=[
   {t:'Ocultar secciones',special:'ocultas'},
   {t:'Importar listas',special:'importarListas'},
   {t:'Saber si usa la app',special:'actividad'},
-  {t:'Nombres, fecha y candado',f:[['ella','Su nombre','text'],['yo','Tu nombre (firma)','text'],['inicio','Fecha en que empezó todo','date'],['pin','Código del candado (4 números)','text']]},
+  {t:'Nombres, fecha y candado',f:[['ella','Su nombre','text'],['yo','Tu nombre (firma)','text'],['nombreCompleto.yo','Tu nombre completo (sale junto a tu foto de perfil)','text'],['nombreCompleto.ella','Nombre completo de {ella} (sale junto a su foto de perfil)','text'],['inicio','Fecha en que empezó todo','date'],['pin','Código del candado (4 números)','text']]},
   {g:'Inicio'},
   {t:'Mensaje del día',sec:'hoy',f:[['pantallaDia.ella','Mostrar a {ella} el mensaje de hoy en grande la primera vez que desbloquee cada día','switch'],['pantallaDia.yo','Mostrarme el mensaje de hoy en grande la primera vez que desbloquee cada día','switch'],['mensajeFijo','Texto debajo del mensaje en la pantalla del día','textarea',2],['mensajesDia','Mensajes del día','list']]},
   {t:'Programados',f:[['programados','','programados']]},
@@ -949,7 +949,7 @@ function initEditor(){
   }
 
   function field([path,label,type,extra],inl,D,markDirty,renderLists){
-    if(path==='apellidos.ella')label=label.replace('{ella}',()=>D.ella||'tu pareja');
+    if(path==='apellidos.ella'||path==='nombreCompleto.ella')label=label.replace('{ella}',()=>D.ella||'tu pareja');
     const wrap=h('div',{class:'ed-field'});
     const lab=h('div',{class:'ed-flab'},label);
     if(type==='text'||type==='date'||type==='time'||type==='number'){

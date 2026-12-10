@@ -115,7 +115,8 @@ const pendingSince=new Map();
   let perfilReady=false;
   function paintProfile(){
     if(!perfilReady)return;
-    perfilNombre.textContent=nombreActual();
+    // Junto a la foto va el nombre completo; en el resto de la app sigue el nombre corto (Jon / Ale).
+    perfilNombre.textContent=String(C.nombreCompleto?.[VIEWER()]||'').trim()||nombreActual();
     document.getElementById('perfilUsuario').textContent=nombreActual();
     const avatar=nav.querySelector('.tab-avatar');
     if(window.PERFIL_AVATAR){

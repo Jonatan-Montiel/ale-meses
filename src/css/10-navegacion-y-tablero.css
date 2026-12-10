@@ -108,7 +108,7 @@
   }
   .perfil-otro{display:flex;align-items:center;gap:8px;padding:14px 0 4px}
   .perfil-otro h3{font-size:.9rem;color:var(--texto-suave)}
-  .ed-panel.ed-nombre .ed-destino [data-ed-path]:not([data-ed-path="yo"]){display:none}
+  .ed-panel.ed-nombre .ed-destino [data-ed-path]:not([data-ed-path="yo"],[data-ed-path^="nombreCompleto."]){display:none}
   .config-grupo{padding:16px 0 4px;border-bottom:1px solid var(--borde)}
   .config-grupo h3{margin:0 0 4px;color:var(--texto-suave);font-size:.85rem;text-align:left}
   :is(.config-grupo,.config-lista,.nav-menu-list) button{
