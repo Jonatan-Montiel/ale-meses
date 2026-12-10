@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-4TFtxsgM8gmkwezrx/QCtja+MjJwbDm2DI+GyOqiNVI='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-XnSbntXFAUhk2KkPRzmLOu6Fk7pe3/OsWgV6famFQOw='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -541,9 +541,11 @@
   .ins .pb i{display:block;height:100%;background:var(--texto);border-radius:4px}
   .ins-pop{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:46;background:var(--superficie);color:var(--texto);border-radius:var(--radio-tarjeta);padding:14px 18px;text-align:center;box-shadow:none;font:700 14px var(--f-body);width:min(320px,88vw);animation:fadeIn .3s}
   .ins-pop .e{font-size:38px;display:block}
-  .nite{margin:0 auto 14px;max-width:340px;background:var(--superficie);border:1px solid var(--borde);border-radius:var(--radio-tarjeta);padding:12px 16px}
-  .nite b{font-family:var(--f-body);font-weight:700;font-size:18px;display:block}
-  .nite p{font-size:14px;opacity:.9;margin-top:4px}
+  .nite{display:flex;align-items:flex-start;gap:12px;margin:0 auto 18px;width:min(360px,100%);text-align:left;background:var(--superficie);border-radius:20px;padding:12px 16px 12px 12px}
+  .nite[hidden]{display:none}
+  .nite-ico{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:50%;background:var(--superficie-2);color:var(--texto)}
+  .nite b{font-family:var(--f-body);font-weight:700;font-size:15px;display:block;line-height:1.3}
+  .nite p{font-size:13.5px;color:var(--texto-suave);margin-top:2px;line-height:1.35}
   .tm{text-align:center;padding:18px 18px 14px;border:1px solid var(--borde)!important}
   .tm-h,.tm-o .tm-h{font:800 11.5px var(--f-body);opacity:.85;margin-bottom:8px}
   .tm-h i,.dt-tag i{font-style:normal;opacity:.75;font-weight:600}
@@ -2245,7 +2247,7 @@ document.body.dataset.t='negro';
 <main>
   <!-- PORTADA -->
   <section class="hero" id="inicio">
-    <div class="nite" id="nite" hidden><b id="niteT"></b><p id="niteM"></p></div>
+    <div class="nite" id="nite" hidden><span class="nite-ico" id="niteIco" aria-hidden="true"></span><div><b id="niteT"></b><p id="niteM"></p></div></div>
     <div class="couple"><span id="heroName"></span> <i>&amp;</i> <span id="heroMe"></span></div>
     <div class="together"><span class="big8" id="big8">8</span><span class="meses" id="mesesTxt">meses juntos</span></div>
     <div class="since" id="since"></div>
@@ -6468,6 +6470,7 @@ let indexNotes=()=>[];
 /* ====== Mensaje de buenas noches (11 pm – 5 am) ====== */
 (function(){
   const box=document.getElementById('nite'), ella=VIEWER()==='ella';
+  document.getElementById('niteIco').innerHTML=icoSVG('noches',20);
   if(C.modoNoche?.on===false)return;
   function mostrar(){
     const d=MXD(), hora=d.getHours();
@@ -6476,7 +6479,7 @@ let indexNotes=()=>[];
     if(hora<5)d.setDate(d.getDate()-1);
     const doy=Math.floor((d-new Date(d.getFullYear(),0,0))/864e5);
     const L=(C.buenasNoches||[]).filter(Boolean);
-    document.getElementById('niteT').textContent=`🌙 Buenas noches, ${ella?C.ella:C.yo}`;
+    document.getElementById('niteT').textContent=`Buenas noches, ${ella?C.ella:C.yo}`;
     document.getElementById('niteM').textContent=ella?(L.length?FILL(L[doy%L.length]):'Descansa mucho, mi amor 💤'):`Descansa mucho, ${C.yo}. Mañana es otro día bonito 💙`;
   }
   mostrar(); pollVisible(mostrar,60000);
@@ -6507,6 +6510,24 @@ let indexNotes=()=>[];
   window.addEventListener('detalles',render); render(); everyVis(render,60000);
 })();
 
+
+/* ====== Inicio llena la pantalla: la sección de abajo no se asoma detrás de la barra de pestañas ====== */
+(function(){
+  const hero=document.getElementById('inicio'), main=document.querySelector('main');
+  if(!hero||!main)return;
+  let q=0;
+  function ajustar(){
+    q=0;
+    if(!hero.getClientRects().length)return;
+    const top=hero.getBoundingClientRect().top+window.scrollY, zoom=parseFloat(getComputedStyle(main).zoom)||1;
+    const alto=Math.round((window.innerHeight-top)/zoom);
+    if(alto>200)hero.style.minHeight=alto+'px';
+  }
+  const pedir=()=>{if(!q)q=requestAnimationFrame(ajustar)};
+  for(const ev of ['load','resize','orientationchange','secciones-visibles','unlocked','pageshow'])window.addEventListener(ev,pedir);
+  new ResizeObserver(pedir).observe(document.body);
+  pedir();
+})();
 /* ====== Detalles el uno para el otro: playlist, retos, fotos favoritas y antojos ====== */
 let corazonesGaleria=()=>[];
 (function(){

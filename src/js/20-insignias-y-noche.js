@@ -72,6 +72,7 @@
 /* ====== Mensaje de buenas noches (11 pm – 5 am) ====== */
 (function(){
   const box=document.getElementById('nite'), ella=VIEWER()==='ella';
+  document.getElementById('niteIco').innerHTML=icoSVG('noches',20);
   if(C.modoNoche?.on===false)return;
   function mostrar(){
     const d=MXD(), hora=d.getHours();
@@ -80,7 +81,7 @@
     if(hora<5)d.setDate(d.getDate()-1);
     const doy=Math.floor((d-new Date(d.getFullYear(),0,0))/864e5);
     const L=(C.buenasNoches||[]).filter(Boolean);
-    document.getElementById('niteT').textContent=`🌙 Buenas noches, ${ella?C.ella:C.yo}`;
+    document.getElementById('niteT').textContent=`Buenas noches, ${ella?C.ella:C.yo}`;
     document.getElementById('niteM').textContent=ella?(L.length?FILL(L[doy%L.length]):'Descansa mucho, mi amor 💤'):`Descansa mucho, ${C.yo}. Mañana es otro día bonito 💙`;
   }
   mostrar(); pollVisible(mostrar,60000);
@@ -111,3 +112,21 @@
   window.addEventListener('detalles',render); render(); everyVis(render,60000);
 })();
 
+
+/* ====== Inicio llena la pantalla: la sección de abajo no se asoma detrás de la barra de pestañas ====== */
+(function(){
+  const hero=document.getElementById('inicio'), main=document.querySelector('main');
+  if(!hero||!main)return;
+  let q=0;
+  function ajustar(){
+    q=0;
+    if(!hero.getClientRects().length)return;
+    const top=hero.getBoundingClientRect().top+window.scrollY, zoom=parseFloat(getComputedStyle(main).zoom)||1;
+    const alto=Math.round((window.innerHeight-top)/zoom);
+    if(alto>200)hero.style.minHeight=alto+'px';
+  }
+  const pedir=()=>{if(!q)q=requestAnimationFrame(ajustar)};
+  for(const ev of ['load','resize','orientationchange','secciones-visibles','unlocked','pageshow'])window.addEventListener(ev,pedir);
+  new ResizeObserver(pedir).observe(document.body);
+  pedir();
+})();
