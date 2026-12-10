@@ -143,7 +143,8 @@
   .orden-fotos .orden-sel{outline:3px solid var(--acento);outline-offset:-3px}
   .orden-fotos .orden-arrastre{opacity:.55;transform:scale(.94);z-index:1}
   @media (prefers-reduced-motion:no-preference){.orden-fotos button{transition:transform .12s ease,opacity .12s ease}}
-  .orden-acciones{position:sticky;bottom:0;display:flex;gap:10px;justify-content:flex-end;padding:12px 0 calc(12px + env(safe-area-inset-bottom));background:var(--fondo)}
+  .orden-acciones{position:sticky;bottom:0;z-index:2;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-inline:-20px;padding:10px 20px calc(10px + env(safe-area-inset-bottom));background:var(--fondo);border-top:1px solid var(--borde)}
+  .orden-acciones .btn{margin:0;width:100%;min-height:44px;padding:8px}
   #ordenEstado:empty{display:none}
   #ordenEstado{margin:0 0 12px;color:var(--texto-suave)}
   #perfilEstado{min-height:1.4em;margin:12px 0;color:var(--texto-suave)}
