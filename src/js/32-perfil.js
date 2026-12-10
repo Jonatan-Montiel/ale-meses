@@ -175,7 +175,7 @@
         }
         if(special.has(sec.t))continue;
         // Las secciones ocultas (para Ale o para los dos) no salen aquí: se vuelven a mostrar en «Ocultar secciones».
-        const pieza={'Frase final y mensajitos':'p-frase','WhatsApp':'p-wa','Créditos de película':'p-creditos'}[sec.t];
+        const pieza={'Frase final y mensajitos':'p-frase','WhatsApp':'p-wa','Créditos de película':'p-creditos','Mensaje secreto (easter egg)':'p-secreto'}[sec.t];
         const secId=sec.sec||(sec.special==='kanban'?'planes':null);
         if([secId,pieza].some(id=>id&&!duoVisible(id)))continue;
         const tab=$(sec.sec)?.dataset.tab||fallback;

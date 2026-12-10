@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-haC0lRD5a5tOu22dEn/7WUt5BM1vipMI/4bokvyr2tg='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-Ll6+5LEjzj7EntaelwaRnL3nR0v7g9YZA86maY0hiOc='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -5300,7 +5300,9 @@ const bienvenidaLista=new Promise(resolve=>{terminarBienvenida=resolve});
   document.getElementById('mesesTxt').textContent=MONTHS<12?(MESES+' juntos'):((YRS===1?'año':'años')+(REM?` y ${REM} ${REM===1?'mes':'meses'}`:'')+' juntos');
   const TAPS=SHOW;
   keyboardClick(e,'Tocar el contador: '+SHOW+' '+(MONTHS<12?MESES:YRS===1?'año':'años'));
+  const secretoOculto=()=>{const v=C.ocultas?.['p-secreto'];return v==='dos'||(v==='ella'&&VIEWER()==='ella')};
   e.addEventListener('click',()=>{
+    if(secretoOculto())return;
     n++; clearTimeout(t); t=setTimeout(()=>n=0,2500);
     e.classList.remove('boing'); void e.offsetWidth; e.classList.add('boing');
     if(n>=TAPS){n=0;avisar(`🤫 ${C.ella} encontró el mensaje secreto`,'secreto');document.getElementById('secret').classList.add('open');burst(90)}
@@ -9199,7 +9201,7 @@ const pendingSince=new Map();
   TABS.forEach(([k,,,ids])=>ids.forEach(id=>{const s=document.getElementById(id);if(s)s.dataset.tab=k}));
   document.querySelectorAll('main section').forEach(s=>{if(!s.dataset.tab)s.dataset.tab='inicio'});
   {const O=(C.ocultas&&typeof C.ocultas==='object')?C.ocultas:{}, E=VIEWER()==='ella';
-    const PZ={'p-frase':['#finalQ','#moreLove','#loveMsg'],'p-creditos':['#crBtn'],'p-wa':['#wa'],'p-ver':['#verBox']};
+    const PZ={'p-frase':['#finalQ','#moreLove','#loveMsg'],'p-creditos':['#crBtn'],'p-wa':['#wa'],'p-ver':['#verBox'],'p-vernos':['#vernos'],'p-secreto':['#secret']};
     const box=el=>el&&(el.id==='crBtn'?el.parentNode:el.id==='wa'?el.closest('details'):el);
     Object.entries(O).forEach(([id,v])=>{if(!(v==='dos'||(v==='ella'&&E)))return;
       if(PZ[id])PZ[id].forEach(q=>{const e=box(document.querySelector(q));if(e)e.classList.add('oculta')});
@@ -10391,7 +10393,7 @@ const pendingSince=new Map();
         }
         if(special.has(sec.t))continue;
         // Las secciones ocultas (para Ale o para los dos) no salen aquí: se vuelven a mostrar en «Ocultar secciones».
-        const pieza={'Frase final y mensajitos':'p-frase','WhatsApp':'p-wa','Créditos de película':'p-creditos'}[sec.t];
+        const pieza={'Frase final y mensajitos':'p-frase','WhatsApp':'p-wa','Créditos de película':'p-creditos','Mensaje secreto (easter egg)':'p-secreto'}[sec.t];
         const secId=sec.sec||(sec.special==='kanban'?'planes':null);
         if([secId,pieza].some(id=>id&&!duoVisible(id)))continue;
         const tab=$(sec.sec)?.dataset.tab||fallback;
@@ -17396,7 +17398,7 @@ function initEditor(){
         const rows=secs.map(x=>({id:x.id,t:x.dataset.tab||'inicio',n:x.id==='tablero'?'Hoy (tablero y «Hoy te falta»)':x.querySelector(':scope>h2').textContent.trim()}));
         const hoyI=rows.findIndex(r=>r.t==='inicio'); rows.splice(Math.max(0,hoyI),0,{id:'hoy',t:'inicio',n:'Mensaje del día'});
         const finI=rows.map(r=>r.t).lastIndexOf('inicio')+1;
-        rows.splice(finI,0,{id:'p-frase',t:'inicio',n:'Frase final y «un poquito más de amor»'},{id:'p-creditos',t:'inicio',n:'Ver los créditos'},{id:'p-wa',t:'inicio',n:'Estoy pensando en ti (WhatsApp)'},{id:'p-ver',t:'inicio',n:'Versiones de la app'});
+        rows.splice(finI,0,{id:'p-frase',t:'inicio',n:'Frase final y «un poquito más de amor»'},{id:'p-creditos',t:'inicio',n:'Ver los créditos'},{id:'p-wa',t:'inicio',n:'Estoy pensando en ti (WhatsApp)'},{id:'p-ver',t:'inicio',n:'Versiones de la app'},{id:'p-vernos',t:'inicio',n:'Ganas de vernos'},{id:'p-secreto',t:'inicio',n:'Mensaje secreto al tocar los meses'});
         rows.forEach(x=>{const t=x.t;if(t!==last){last=t;list.append(h('div',{class:'ed-flab',style:'margin-top:12px'},TN[t]||t))}
           const sel=h('select',{class:'ed-in',style:'max-width:150px;padding:6px 8px'});
           [['','Visible'],['ella','Ocultar a '+(D.ella||'Ale')],['dos','Ocultar a los dos']].forEach(([v,l])=>{const o=h('option',{value:v},l);if((D.ocultas[x.id]||'')===v)o.selected=true;sel.append(o)});

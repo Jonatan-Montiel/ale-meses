@@ -24,7 +24,7 @@ export async function makeData(html, destination) {
     // Secciones DUO ocultas: no deben aparecer en «Para…» de Configuración.
     // Nombre completo solo para Jon: Ale usa su nombre corto junto a la foto.
     nombreCompleto: { yo: 'Jon Sintético Prueba', ella: '' },
-    ocultas: { ...(data.ocultas || {}), cartames: 'ella', capsula: 'dos', bingo: 'dos' },
+    ocultas: { ...(data.ocultas || {}), cartames: 'ella', capsula: 'dos', bingo: 'dos', 'p-vernos': 'dos', 'p-secreto': 'dos' },
     // Sin modo noche: entre 11 pm y 5 am cambiaría el tema y la prueba dependería de la hora.
     modoNoche: { ...(data.modoNoche || {}), on: false },
     mensajesDia: ['Mensaje de humo en formato original'],

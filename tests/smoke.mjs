@@ -1866,6 +1866,10 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
     await page.$eval('nav.tabbar button[data-k="inicio"]', button => button.click());
     await page.waitForNetworkIdle({ idleTime: 300, timeout: 8000, concurrency: idleSlack });
     await page.screenshot({ path: join(output, `${scenario.name}-inicio.png`) });
+    // «Ganas de vernos» y el mensaje secreto ocultos desde «Ocultar secciones».
+    assert.ok(await page.$eval('#vernos', node => node.classList.contains('oculta')), '«Ganas de vernos» sigue visible');
+    await page.$eval('#big8', node => { for (let i = 0; i < 40; i++) node.click(); });
+    assert.equal(await page.$eval('#secret', node => node.classList.contains('open')), false, 'El mensaje secreto se abrió estando oculto');
     if (scenario.name === 'editar') {
       step = 'importar listas en el borrador';
       const save = '.ed-panel.open .ed-save';

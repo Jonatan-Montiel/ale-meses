@@ -40,7 +40,9 @@ const bienvenidaLista=new Promise(resolve=>{terminarBienvenida=resolve});
   document.getElementById('mesesTxt').textContent=MONTHS<12?(MESES+' juntos'):((YRS===1?'año':'años')+(REM?` y ${REM} ${REM===1?'mes':'meses'}`:'')+' juntos');
   const TAPS=SHOW;
   keyboardClick(e,'Tocar el contador: '+SHOW+' '+(MONTHS<12?MESES:YRS===1?'año':'años'));
+  const secretoOculto=()=>{const v=C.ocultas?.['p-secreto'];return v==='dos'||(v==='ella'&&VIEWER()==='ella')};
   e.addEventListener('click',()=>{
+    if(secretoOculto())return;
     n++; clearTimeout(t); t=setTimeout(()=>n=0,2500);
     e.classList.remove('boing'); void e.offsetWidth; e.classList.add('boing');
     if(n>=TAPS){n=0;avisar(`🤫 ${C.ella} encontró el mensaje secreto`,'secreto');document.getElementById('secret').classList.add('open');burst(90)}
