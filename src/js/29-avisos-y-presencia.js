@@ -1,7 +1,4 @@
 /* ====== Avisos que Ale quiere recibir ====== */
-const TIPOS_AVISO=[['entrada','Entra a la app'],['cancion','Sube una canción'],['chat','Te escribe en el chat'],['nota','Te deja una notita'],['voz','Te manda un mensaje de voz'],['like','Le da like a lo tuyo'],['extrano','Te dice que te extraña'],['pregunta','Contesta la pregunta del día'],
-    ['animo','Dice cómo se siente'],['diario','Guarda un momento en el diario'],['plan','Agrega o cumple un plan'],['aprender','Cosas que aprender'],['peli','Pelis y series'],
-    ['evento','Agrega algo a «Lo que viene»'],['deseo','Lista de deseos'],['receta','Agrega una receta'],['reto','Reto de la semana'],['insignia','Desbloquean una insignia'],['probable','Vota en «¿Quién es más probable?»'],['botella','Encuentra tu mensaje en una botella'],['debo','Anota o paga algo en «Me debes…»'],['dibujo','Te manda un dibujito'],['fotoreto','Sube su foto del reto de la semana'],['sello','Elige el sello de su día'],['fotocom','Comenta o le da a una foto'],['detalle','Te deja un detalle (canción, reto, foto o antojo)'],['termo','Te dice cuánto te extraña'],['foto','Sube fotos'],['recuerdo','Guarda un recuerdo'],['parajon','Usa lo que le dejas en «Para ti»'],['zumbido','Te manda un zumbido'],['noches','Te manda las buenas noches'],['tregua','Usa el botón de tregua'],['lista','Agrega algo a «Nuestra lista»'],['bingo','Marca algo en el bingo de citas'],['historia','Agrega un momento a «Nuestra historia»'],...AV_ROMANTICOS];
 if(!PV_MODE&&VIEWER()==='yo'&&typeof window.AndroidApp?.setLocks==='function'){
   function sincronizarCandadosAndroid(){
     if(PV_MODE||VIEWER()!=='yo')return;
@@ -23,10 +20,9 @@ if(!PV_MODE&&VIEWER()==='yo'&&typeof window.AndroidApp?.setLocks==='function'){
     return;
   }
   /* solo las opciones de secciones que Ale sí ve */
-  const SEC={cuentas:AV_SEC.cuentas,bebes:AV_SEC.bebes,juntos:['juntos'],promesa:['promesa'],pense:['pense'],profunda:['profunda'],vernos:['contador'],cancion:['cancion'],chat:['chat'],nota:['buzon'],voz:['voz'],like:['buzon'],extrano:['extrano'],pregunta:['pregunta'],animo:['animo'],diario:['diario'],plan:['planes'],aprender:['aprender'],peli:['pelis'],evento:['viene'],deseo:['deseos'],receta:['recetas'],reto:['reto'],insignia:['insignias'],probable:['probable'],botella:['botella'],debo:['debo'],dibujo:['pizarra'],fotoreto:['fotoreto'],sello:['sello'],fotocom:['momentos','albumes'],detalle:['detalles'],termo:['termo'],foto:['momentos','albumes','polaroid'],recuerdo:['momentos','albumes','diario'],parajon:['vales','rasca','carta','cartames','abrela','razones','galleta','sorpresas','capsula'],zumbido:['buzon'],noches:['noches'],tregua:['tregua'],lista:['lista'],bingo:['bingo'],historia:['historia']};
   const O=(C.ocultas&&typeof C.ocultas==='object')?C.ocultas:{};
   const ve=id=>{const e=document.getElementById(id);return !!e&&!e.hidden&&O[id]!=='ella'&&O[id]!=='dos'};
-  const visible=k=>!SEC[k]||SEC[k].some(ve);
+  const visible=k=>{const ids=seccionesAvisosAle(k);return !ids||ids.some(ve)};
   if(!juntos&&!silencio&&!TIPOS_AVISO.some(([k])=>visible(k))){box.hidden=true;return}
   function render(){
     const off=ELLA_PREF.off(), lock=ELLA_PREF.lock(); box.innerHTML='';

@@ -60,15 +60,23 @@
 })();
 
 /* ====== Polaroid que se revela (foto al azar de la galería) ====== */
-(function(){
+const initialPolaroid=PHOTOS.length?Math.floor(Math.random()*PHOTOS.length):-1;
+LAZY('polaroid',()=>{
   const p=document.getElementById('pola'), img=document.getElementById('polaImg'), cap=document.getElementById('polaCap'), sub=document.getElementById('polaSub');
-  let last=-1, busy=false;
+  let last=initialPolaroid, busy=false;
   const pool=()=>{const g=(typeof galShown==='function')?galShown().map(x=>x.src):[];return g.length?g:PHOTOS};
-  function pick(){const L=pool();if(!L.length)return;let k;do{k=Math.floor(Math.random()*L.length)}while(L.length>1&&k===last);last=k;const src=L[k];img.style.backgroundImage=cssUrl(src);
+  function show(src){
+    img.style.backgroundImage=cssUrl(src);
     p.querySelector('.photo-status')?.remove();
     if(repoPhotoStates.has(src))p.append(repoPhotoStatus(src))
   }
-  pick();
+  function pick(){
+    const L=pool();if(!L.length)return;
+    let k;do{k=Math.floor(Math.random()*L.length)}while(L.length>1&&k===last);
+    last=k;show(L[k]);
+  }
+  if(last>=0)show(PHOTOS[last]);
+  const later=sectionTimeout('polaroid');
   keyboardClick(cap,'Revelar foto');
   p.addEventListener('click',()=>{
     if(busy)return;
@@ -77,7 +85,7 @@
       cap.textContent='toca para revelar'; sub.textContent='tócala y espera un poquito…'; return;
     }
     busy=true; p.classList.add('dev'); cap.textContent='revelando…';
-    setTimeout(()=>{cap.textContent=FILL(C.polaroidTexto);sub.textContent='tócala otra vez para revelar otra foto';burst(20);busy=false},6500);
+    later(()=>{cap.textContent=FILL(C.polaroidTexto);sub.textContent='tócala otra vez para revelar otra foto';burst(20);busy=false},6500);
   });
-})();
+});
 

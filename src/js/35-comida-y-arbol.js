@@ -1,5 +1,5 @@
 /* ====== Rueda de la comida ====== */
-(function(){
+LAZY('comida',()=>{
   const P=((C.comida||[]).length?C.comida:['🌮 Tacos']).slice(0,12).map(FILL);
   const WC=['#e9b872','#fbe3d6','#e85d84','#ffd9e3','#b3204f','#f7c6d3','#8e1f45','#ffb3c6'];
   const cv=document.getElementById('fdWheel'), x=cv.getContext('2d'), n=P.length, a=2*Math.PI/n;
@@ -19,10 +19,10 @@
     setTimeout(()=>{busy=false;btn.disabled=false;btn.textContent='Girar otra vez';res.textContent='Hoy toca: '+P[k];burst(14);
       avisar(`🍽️ ${C.ella} giró la rueda de la comida: hoy toca ${P[k]}`,'comida')},4600);
   };
-})();
+});
 
 /* ====== Nuestro árbol (crece cada mes y florece al año) ====== */
-(function(){
+LAZY('arbol',()=>{
   const svg=document.getElementById('treeSvg'), btn=document.getElementById('tree');
   let seed=7; const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
   const g=Math.min(MONTHS,12)/12, sc=.62+.38*g;
@@ -45,5 +45,5 @@
   document.getElementById('arTxt').textContent=MONTHS>=12?'¡Nuestro árbol ya floreció! Cada mes le salen flores nuevas':
     `Cada mes le salen hojitas nuevas. ${falt===1?'Falta 1 mes':'Faltan '+falt+' meses'} para que florezca, el ${anniv.getDate()} de ${MESN[anniv.getMonth()]} de ${anniv.getFullYear()}`;
   btn.onclick=()=>{btn.classList.remove('shake');void btn.offsetWidth;btn.classList.add('shake');burst(10);setTimeout(()=>btn.classList.remove('shake'),750)};
-})();
+});
 

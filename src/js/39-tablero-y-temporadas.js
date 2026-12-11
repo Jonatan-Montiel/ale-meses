@@ -64,6 +64,7 @@ let eventosHistoria=()=>[];
     const P=[['entrar','👋','Entrar',()=>true],['animo','🌤️','Ánimo',()=>!!lastBy('animo-cache',ME())],['termo','🌡️','Termómetro',()=>!!tm(ME())],
       ['sello','🗓️','Sello',()=>!!sl(ME())],['pregunta','💭','Pregunta',()=>!!pq(ME())],['buzon','💌','Notita o voz',notaHoy]];
     function render(){
+      if(!sectionActive(tb))return;
       const g=$('tbGrid'); g.innerHTML='';
       D.forEach(([id,ic,tt])=>{const s=$(id);if(!s||s.hidden||s.classList.contains('oculta'))return;let r=['',''];try{r=ST[id]()}catch(e){}
         const b=mk('button','tb-t'+(r[1]?' '+r[1]:''));b.type='button';const icon=mk('span','tb-i');icon.innerHTML=icoSVG(ic,18);b.append(icon,mk('b',null,tt),mk('small',null,r[0]));b.onclick=()=>DASH_OPEN(id);g.append(b)});
@@ -74,9 +75,8 @@ let eventosHistoria=()=>[];
       r.append(mk('div','tb-h',left===0?'¡Todo listo por hoy!':left===1?'Te falta 1 por hoy':`Te faltan ${left} por hoy`));
       pr.append(ring,r);
     }
-    render(); window.TB_RENDER=render;
-    setInterval(()=>{if(!document.hidden&&!tb.classList.contains('tab-off'))render()},4000);
-    document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+    window.TB_RENDER=render;
+    sectionInterval('tablero',render,4000,{immediate:true});
     window.addEventListener('detalles',()=>setTimeout(render,50));
   });
 
@@ -204,8 +204,8 @@ let eventosHistoria=()=>[];
     }
     LAZY('mapa',()=>{
       render(true);
-      const renderCurrent=()=>{if(!$('mapa').classList.contains('tab-off'))render()};
-      pollVisible(renderCurrent,20000);
+      const renderCurrent=()=>{if(sectionActive($('mapa')))render()};
+      sectionInterval('mapa',renderCurrent,20000);
       window.addEventListener('resize',renderCurrent);
     });
   });

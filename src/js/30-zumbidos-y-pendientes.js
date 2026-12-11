@@ -34,7 +34,11 @@
   window.addEventListener('viewerchange',()=>show());
   // lo que ya tiene su propio pendiente en la campana no se repite
   const DUP=x=>x.k==='probable'||x.k==='dibujo'||x.k==='fotoreto'||(x.k==='fotocom'&&/comentó/.test(x.t||''))||(x.k==='detalle'&&/te dejó un reto|te propone/.test(x.t||''))||x.k==='nota'||x.k==='voz'||x.k==='pregunta'||(x.k==='parajon'&&/te dejó una carta: «Ábrela|te escribió una carta$|te regaló un vale|te regaló un rasca/.test(x.t||''))||(x.k==='like'&&/notita/.test(x.t||'')&&/like/.test(x.t||''));
-  const SEC={chat:'chat',juntos:'juntos',promesa:'promesa',pense:'pense',profunda:'profunda',vernos:'contador',cancion:'cancion',noches:'noches',tregua:'tregua',lista:'lista',bingo:'bingo',historia:'historia',plan:'planes',aprender:'aprender',peli:'pelis',evento:'viene',foto:'momentos',recuerdo:'planes',deseo:'deseos',diario:'diario',reto:'reto',extrano:'extrano',receta:'recetas',animo:'animo',insignia:'insignias',abrazo:'abrazo',racha:'racha',cartames:'cartames',comida:'comida',adivina:'adivina',cumple:ELLA?'cumpleyo':'cumple',especial:'sanvalentin',parajon:'parajon',vale:'vales',ruleta:'ruleta',abrela:'abrela',rasca:'rasca',sorpresa:'sorpresas',capsula:'capsula',like:'voz',secreto:'final',entrada:'inicio',voz:'voz',pregunta:'pregunta',detalle:'detalles',termo:'termo',probable:'probable',fotocom:'momentos',fotoreto:'fotoreto',sello:'sello',dibujo:'pizarra',botella:'botella',debo:'debo'};
+  const seccion=x=>{
+    if(x.k==='cumple'&&ELLA)return 'cumpleyo';
+    if(['zumbido','cuentas','bebes'].includes(x.k))return;
+    return seccionAviso(x.k);
+  };
   let seen=new Set(); try{seen=new Set(JSON.parse(localStorage.getItem('act-visto')||'[]'))}catch(e){}
   let since=+(localStorage.getItem('act-desde')||0); if(!since){since=PV_MODE?0:Date.now();if(!PV_MODE)try{localStorage.setItem('act-desde',String(since))}catch(e){}}
   const save=()=>{if(PV_MODE)return;try{localStorage.setItem('act-visto',JSON.stringify([...seen].slice(-300)))}catch(e){}};
@@ -50,7 +54,7 @@
     if(reply)t=t.slice(reply[0].length+1); // los repetidos ya los descarta Android
     ir({k,t});
   };
-  const sidA=x=>{const t=x.t||'';if(x.k==='entrada')return null;if(x.k==='like')return /notita/.test(t)?'buzon':'voz';if(x.k==='nota')return 'buzon';if(x.k==='detalle')return 'detalles';if(x.k==='parajon')return /cumpleaños/.test(t)?'cumpleyo':'parajon';if(x.k==='especial')return /año en números/.test(t)?'aniversario':'sanvalentin';return SEC[x.k]||null};
+  const sidA=x=>{const t=x.t||'';if(x.k==='entrada')return null;if(x.k==='like')return /notita/.test(t)?'buzon':'voz';if(x.k==='nota')return 'buzon';if(x.k==='detalle')return 'detalles';if(x.k==='parajon')return /cumpleaños/.test(t)?'cumpleyo':'parajon';if(x.k==='especial')return /año en números/.test(t)?'aniversario':'sanvalentin';return seccion(x)||null};
   function ir(x){const t=x.t||'';
     if(x.k==='like')return GOTO(/notita/.test(t)?'buzon':'voz');
     if(x.k==='nota')return GOTO('buzon');
@@ -59,7 +63,7 @@
     if(x.k==='parajon'){const tb=/cumpleaños/.test(t)?null:/carta de los \d+ meses/.test(t)?'mes':/Ábrela cuando/.test(t)?'carta':/escribió una carta|abrió la carta que le/.test(t)?'cartaj':/vale/.test(t)?'vale':/rasca/.test(t)?'rasca':/razón|frasco/.test(t)?'razon':'msg';
       if(!tb)return GOTO('cumpleyo'); if(window.PJ_GO)return PJ_GO(tb)}
     if(x.k==='especial')return GOTO(/año en números/.test(t)?'aniversario':'sanvalentin');
-    GOTO(SEC[x.k]||(window.TABNAV?.legacyTabs.has(x.k)?x.k:'inicio'))}
+    GOTO(seccion(x)||(window.TABNAV?.legacyTabs.has(x.k)?x.k:'inicio'))}
   const hora=t=>new Date(t).toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit',timeZone:'America/Mexico_City'});
   const txt=x=>x.k==='entrada'?`👀 ${x.w==='ella'?C.ella:C.yo} entró a la app${x.n>1?' '+x.n+' veces hoy. La última fue':''} a las ${hora(x.a)}`:x.t;
   let shown=[], shownKey, expiry;
@@ -277,14 +281,13 @@ function avisosUnoPorUno(){
     }},nombre)));
   const registro=h('div',{class:'uxa-registro'});
   const historial=h('details',{class:'uxa-grupo'},h('summary',null,'Lo que se le mandó'),registro);
-  const etiquetas=new Map([...AV_TIPOS,...TIPOS_AVISO]);
   const resultados={enviado:'Enviado',diferido:'Programado',candado:'Bloqueado',pausa:'Avisos en pausa',fallo:'No se pudo mandar',
     'ella-lo-apago':C.ella+' lo apagó','sin-topic':'Canal de avisos sin configurar'};
   function pintarHistorial(){
     if(!historial.open)return;
     const visto=comparteVistoAle()?ultimaPresenciaAle():0;
     const filas=datosLocales(AVISOS_ELLA_LOG).map(({t,tipo,r,e})=>h('div',{class:'uxa-r'},
-      h('div',null,h('b',null,etiquetas.get(tipo)||tipo),h('small',null,fmtDia(t)+' · '+fmtHora(t))),
+      h('div',null,h('b',null,AV_ETIQUETAS.get(tipo)||tipo),h('small',null,fmtDia(t)+' · '+fmtHora(t))),
       h('div',null,resultados[r],(r==='enviado'||(r==='diferido'&&e))&&visto>Math.max(t,e||0)?h('small',null,'Entró después'):null)));
     registro.replaceChildren(...(filas.length?filas:[h('p',{class:'uxa-n'},'Todavía no hay avisos registrados.')]));
   }

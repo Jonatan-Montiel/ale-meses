@@ -288,6 +288,7 @@ const pendingSince=new Map();
     sections.forEach(s=>s.classList.toggle('tab-off',s.dataset.tab!==cur||
       (cur==='perfil'&&s.id!==profilePage)||Boolean(g&&s.dataset.grp&&s.dataset.grp!==g)));
     sections.forEach(initVisibleSection);
+    updateSectionEffects();
     renderSub();renderEmpty();
     if(cur==='perfil')paintProfile();
   }

@@ -76,7 +76,7 @@ function tick(){
     ? `¡Hoy cumplimos <strong>${k} meses</strong>!`
     : `Faltan <strong>${days} ${days===1?'día':'días'}</strong> para nuestros ${k} meses`;
 }
-tick(); everyVis(tick,1000);
+sectionInterval('contador',tick,1000,{immediate:true});
 
 /* ====== Corazones flotantes ====== */
 const H = document.getElementById('hearts');

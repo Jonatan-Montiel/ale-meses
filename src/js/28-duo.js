@@ -153,7 +153,20 @@ let openedDuoLetters=()=>[];
   }
   const OPEN={}, SCP={};
   function scUpd(sc){sc.classList.toggle('more',sc.scrollHeight-sc.scrollTop-sc.clientHeight>6)}
-  function scrollBox(node,cls){const sc=document.createElement('div');sc.className='pj-sc'+(cls?' '+cls:'');sc.append(node);sc.addEventListener('scroll',()=>scUpd(sc),{passive:true});requestAnimationFrame(()=>{scUpd(sc);setTimeout(()=>scUpd(sc),250)});return sc}
+  const slotObservers=new WeakMap();
+  function observeSlot(callback){
+    const observer=new ResizeObserver(callback);
+    slotObservers.get(box).push(observer);
+    return observer;
+  }
+  function scrollBox(node,cls){
+    const sc=document.createElement('div');sc.className='pj-sc'+(cls?' '+cls:'');sc.append(node);
+    sc.addEventListener('scroll',()=>scUpd(sc),{passive:true});
+    const observer=observeSlot(()=>{if(sc.clientHeight)scUpd(sc)});
+    observer.observe(sc);
+    observer.observe(node);
+    return sc;
+  }
   function fold(f,btnTxt,k=box.dataset.k||'x'){
     const w=document.createElement('div');w.className='pj-fw'+(OPEN[k]?' open':'');
     const o=document.createElement('button');o.type='button';o.className='pj-open';o.textContent=String(btnTxt).replace(/^[^\p{L}\p{N}]+/u,'');
@@ -262,6 +275,27 @@ let openedDuoLetters=()=>[];
   function putVals(m){[...SLOTS(),cb].forEach(r=>r.querySelectorAll('input,textarea').forEach(i=>{if(m[i.placeholder]!=null&&!i.dataset.fresh)i.value=m[i.placeholder]}))}
   function modeBar(k){const d=el(`<div class="pj-mode"><button class="${pvm[k]?'':'cur'}">Editar</button><button class="${pvm[k]?'cur':''}">Ver como lo ve ${esc(OTN())}</button></div>`),b=d.querySelectorAll('button');
     b[0].onclick=()=>{pvm[k]=false;render()};b[1].onclick=()=>{pvm[k]=true;render()};return d}
+  const mountedSlots=new WeakSet();
+  function renderSlot(sl){
+    const k=sl.dataset.k, mine=!sl.closest('[data-duo-editor]'), r=mine?ME():RC(),s=sl.closest('section');
+    sl.dataset.r=r;
+    if(mine&&!mountedSlots.has(sl))return;
+    slotObservers.get(sl)?.forEach(observer=>observer.disconnect());
+    slotObservers.set(sl,[]);
+    box=sl; SCP[k+r]=[...sl.querySelectorAll('.pj-sc')].map(e=>e.scrollTop); sl.innerHTML='';
+    const legacy=mine?s.querySelector('.dp-legacy'):null;
+    if(legacy&&r==='ella'){
+      const respaldo=!live(k,r).length&&(
+        (k==='cartaj'&&String(C.carta||'').trim())||
+        (k==='mes'&&C.cartasMes?.some(x=>parseInt(x?.mes)>0&&String(x.texto||'').trim()))||
+        (k==='carta'&&C.abrela?.length));
+      legacy.hidden=!respaldo;
+      legacy.style.display=respaldo?'':'none';
+      if(respaldo)return;
+    }
+    try{if(mine){RV=ME();PV=false;JON[k]()}else{box.append(modeBar(k));if(pvm[k]){RV=RC();PV=true;box.append(el(`<div class="pj-note">Vista previa: así lo ve ${esc(OTN())}. Nada de lo que hagas aquí cuenta ni se le avisa.</div>`));try{JON[k]()}finally{PV=false;RV=ME()}}else ALE[k]()}}catch(e){console.error(e)}
+    const sv=SCP[k+r]||[];sl.querySelectorAll('.pj-sc').forEach((e,i)=>{if(sv[i]){e.scrollTop=sv[i];scUpd(e)}});
+  }
   let rend=false;
   function render(){
     if(rend)return; rend=true; try{
@@ -269,21 +303,7 @@ let openedDuoLetters=()=>[];
     try{pjReset()}catch(e){}
     const kv=keepVals();
     myDaily(); cumple();
-    SLOTS().forEach(sl=>{const k=sl.dataset.k, mine=!sl.closest('[data-duo-editor]'), r=mine?ME():RC(),s=sl.closest('section');
-      sl.dataset.r=r;
-      box=sl; SCP[k+r]=[...sl.querySelectorAll('.pj-sc')].map(e=>e.scrollTop); sl.innerHTML='';
-      const legacy=mine?s.querySelector('.dp-legacy'):null;
-      if(legacy&&r==='ella'){
-        const respaldo=!live(k,r).length&&(
-          (k==='cartaj'&&String(C.carta||'').trim())||
-          (k==='mes'&&C.cartasMes?.some(x=>parseInt(x?.mes)>0&&String(x.texto||'').trim()))||
-          (k==='carta'&&C.abrela?.length));
-        legacy.hidden=!respaldo;
-        legacy.style.display=respaldo?'':'none';
-        if(respaldo)return;
-      }
-      try{if(mine){RV=ME();PV=false;JON[k]()}else{box.append(modeBar(k));if(pvm[k]){RV=RC();PV=true;box.append(el(`<div class="pj-note">Vista previa: así lo ve ${esc(OTN())}. Nada de lo que hagas aquí cuenta ni se le avisa.</div>`));try{JON[k]()}finally{PV=false;RV=ME()}}else ALE[k]()}}catch(e){console.error(e)}
-      const sv=SCP[k+r]||[];sl.querySelectorAll('.pj-sc').forEach((e,i)=>{if(sv[i]){e.scrollTop=sv[i];scUpd(e)}})});
+    SLOTS().forEach(renderSlot);
     putVals(kv);
     window.dispatchEvent(new Event('cartas-abiertas'));
     }finally{rend=false}
@@ -681,7 +701,11 @@ let openedDuoLetters=()=>[];
       box.append(el(paper(x.t,'Cápsula del tiempo')));if(PV&&!(x.f&&x.f<=td))box.append(peek(()=>{s.capOpen=false;render()},'ocultar'))}
   };
   function scratch(cv,done){
-    const go=()=>{if(!cv.isConnected)return;const r=cv.getBoundingClientRect(); if(r.width<2||r.height<2){setTimeout(go,400);return} /* oculto: reintenta hasta que tenga tamaño */
+    const observer=observeSlot(()=>{
+      if(!cv.isConnected)return;
+      const r=cv.getBoundingClientRect();
+      if(r.width<2||r.height<2)return;
+      observer.disconnect();
       const dpr=window.devicePixelRatio||1; cv.width=r.width*dpr; cv.height=r.height*dpr; const x=cv.getContext('2d'); x.scale(dpr,dpr);
       const g=x.createLinearGradient(0,0,r.width,r.height); g.addColorStop(0,'#e9b872'); g.addColorStop(.5,'#f7dca8'); g.addColorStop(1,'#c99550');
       x.fillStyle=g; x.fillRect(0,0,r.width,r.height); x.fillStyle='rgba(90,40,10,.7)'; x.font='700 22px Nunito,sans-serif'; x.textAlign='center'; x.fillText('Raspa aquí',r.width/2,r.height/2+8);
@@ -691,8 +715,9 @@ let openedDuoLetters=()=>[];
         if(c/(d.length/64)>.45){fin=true;cv.style.transition='opacity .6s';cv.style.opacity=0;setTimeout(()=>{scratching=false;done()},700)}};
       const paint=e=>{if(!down||fin)return;const [px,py]=at(e);x.beginPath();x.moveTo(lx,ly);x.lineTo(px,py);x.stroke();lx=px;ly=py;if(++n%10===0)check()};
       cv.addEventListener('pointerdown',e=>{down=true;scratching=true;cv.setPointerCapture(e.pointerId);[lx,ly]=at(e);paint(e)}); cv.addEventListener('pointermove',paint); cv.addEventListener('pointerup',()=>{down=false;if(!fin)check();setTimeout(()=>{if(!fin)scratching=false},4000)});
-      cv.style.touchAction='none'; if(cv.parentElement)cv.parentElement.classList.add('ready');};
-    requestAnimationFrame(go);
+      cv.style.touchAction='none'; cv.parentElement.classList.add('ready');
+    });
+    observer.observe(cv);
   }
   /* ---- Cumpleaños de Jon ---- */
   let cyOpen=false, cyBanner=false;
@@ -701,9 +726,7 @@ let openedDuoLetters=()=>[];
     cs.querySelector('h2').textContent=soyJon()?'Tu cumpleaños':'El cumpleaños de '+C.yo;
     if(!mm||!dd){cs.hidden=true;cb.innerHTML='';return}
     cs.hidden=false;
-    const now=MXD(), today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
-    let next=new Date(now.getFullYear(),mm-1,dd); if(next<today)next=new Date(now.getFullYear()+1,mm-1,dd);
-    const days=Math.round((next-today)/864e5), isB=days===0, fecha=`${dd} de ${MESN[mm-1]}`;
+    const now=MXD(), days=diasParaCumple(now,mm,dd), isB=days===0, fecha=`${dd} de ${MESN[mm-1]}`;
     const L=S.all().find(x=>x.id==='cumpleyo'&&!x.x&&NEWER(x,'rpj'));
     if(isB&&!cyBanner){cyBanner=true;const h=$('inicio'),bn=document.createElement('div');bn.className='cu-banner';bn.textContent=soyJon()?'¡Feliz cumpleaños, '+C.yo+'!':'Hoy es el cumpleaños de '+C.yo+'';bn.textContent=sinEmoji(bn.textContent);h.prepend(bn);
       window.addEventListener('hoyClosed',()=>setTimeout(()=>{if(window.confetti)confetti(120);burst(40)},300))}
@@ -725,6 +748,13 @@ let openedDuoLetters=()=>[];
       LS.set(seenKey,'1');
       if(!seen)avisar(`🎂 ${C.ella} abrió la carta de cumpleaños que le escribiste`,'parajon')}};
   }
+  SLOTS().filter(sl=>!sl.closest('[data-duo-editor]')).forEach(sl=>{
+    LAZY(sl.closest('section').id,()=>{
+      mountedSlots.add(sl);
+      const previousBox=box, previousViewer=RV, previousPreview=PV;
+      try{renderSlot(sl)}finally{box=previousBox;RV=previousViewer;PV=previousPreview}
+    });
+  });
   window.addEventListener('viewerchange',render);
   render();
   /* ---- Migración única (solo en el cel de Jon, modo editar): lo que Jon le dejaba a Ale en el editor pasa a la app ---- */

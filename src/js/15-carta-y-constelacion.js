@@ -2,6 +2,7 @@
 LAZY('escribir',()=>{
   const T=FILL(C.cartaSola), el=document.getElementById('tw'), btn=document.getElementById('twBtn');
   let ac=null, busy=false;
+  const later=sectionTimeout('escribir');
   function click(){
     try{ if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();
       const o=ac.createOscillator(), g=ac.createGain(); o.type='square'; o.frequency.value=900+Math.random()*500;
@@ -15,7 +16,7 @@ LAZY('escribir',()=>{
     (function step(){
       if(i>=T.length){busy=false;btn.textContent='Escribir otra vez';burst(20);return}
       const ch=T[i++]; txt.data+=ch; if(ch.trim())click();
-      setTimeout(step, ch==='\n'?380:(/[.,:]/.test(ch)?260:55+Math.random()*45));
+      later(step,ch==='\n'?380:(/[.,:]/.test(ch)?260:55+Math.random()*45));
     })();
   };
 });

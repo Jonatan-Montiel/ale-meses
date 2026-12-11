@@ -74,8 +74,8 @@
     LAZY('albumes',()=>{
       started=true;
       render(true);
-      const renderCurrent=()=>{if(!$('albumes').classList.contains('tab-off'))render()};
-      pollVisible(renderCurrent,8000);
+      const renderCurrent=()=>{if(sectionActive($('albumes')))render()};
+      sectionInterval('albumes',renderCurrent,8000);
       window.addEventListener('resize',renderCurrent);
       window.addEventListener('foto-lista',renderCurrent);
       window.addEventListener('indice-fotos',renderCurrent);
@@ -119,8 +119,8 @@
     LAZY('historia',()=>{
       started=true;
       render(true);
-      const renderCurrent=()=>{if(!$('historia').classList.contains('tab-off'))render()};
-      pollVisible(renderCurrent,15000);
+      const renderCurrent=()=>{if(sectionActive($('historia')))render()};
+      sectionInterval('historia',renderCurrent,15000);
       window.addEventListener('resize',renderCurrent);
     });
   });

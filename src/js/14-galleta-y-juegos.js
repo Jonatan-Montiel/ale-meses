@@ -1,21 +1,23 @@
 /* ====== Galleta de la fortuna ====== */
-(function(){
+LAZY('galleta',()=>{
   const F=(C.fortunas.length?C.fortunas:['Te quiero']).map(FILL), c=document.getElementById('cookie'), f=document.getElementById('fortune');
   let deck=[];
+  const later=sectionTimeout('galleta');
   c.addEventListener('click',()=>{
     if(c.classList.contains('open')){c.classList.remove('open');f.classList.remove('show');document.getElementById('cookieHint').textContent='toca la galleta';return}
     if(!deck.length)deck=F.map((_,i)=>i).sort(()=>Math.random()-.5);
     c.classList.remove('wobble'); void c.offsetWidth; c.classList.add('wobble');
-    setTimeout(()=>{c.classList.add('open');f.textContent=F[deck.pop()];f.classList.add('show');burst(10);
+    later(()=>{c.classList.add('open');f.textContent=F[deck.pop()];f.classList.add('show');burst(10);
       document.getElementById('cookieHint').textContent='tócala otra vez para otra galleta'},450);
   });
-})();
+});
 
 /* ====== Memorama ====== */
 LAZY('memorama',()=>{
   const m=document.getElementById('memo'), info=document.getElementById('memoInfo');
   const pool=PHOTOS.map((_,i)=>i); const PAIRS=Math.min(6,pool.length);
   let first=null, lock=false, found=0, tries=0;
+  const later=sectionTimeout('memorama');
   function deal(){
     m.innerHTML=''; first=null; lock=false; found=0; tries=0; info.textContent='Intentos: 0';
     const pick=pool.slice().sort(()=>Math.random()-.5).slice(0,PAIRS);
@@ -36,7 +38,7 @@ LAZY('memorama',()=>{
       if(found===PAIRS){info.textContent=`¡Lo lograste en ${tries} intentos! Tienes la mejor memoria… y los mejores recuerdos conmigo`;burst(50)}
     }else{
       lock=true; const a=first; first=null;
-      setTimeout(()=>{a.classList.remove('f');c.classList.remove('f');lock=false},900);
+      later(()=>{if(a.parentNode!==m)return;a.classList.remove('f');c.classList.remove('f');lock=false},900);
     }
   }
   document.getElementById('memoAgain').onclick=deal; deal();

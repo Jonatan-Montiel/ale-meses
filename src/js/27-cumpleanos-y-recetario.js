@@ -4,9 +4,7 @@
   if(VIEWER()==='yo')sec.querySelector('h2').textContent='El cumpleaños de '+C.ella;
   const raw=String(C.cumple||''), mm=+raw.slice(5,7), dd=+raw.slice(8,10);
   if(!mm||!dd){ sec.hidden=true; return; }
-  const now=MXD(), today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
-  let next=new Date(now.getFullYear(),mm-1,dd); if(next<today)next=new Date(now.getFullYear()+1,mm-1,dd);
-  const days=Math.round((next-today)/864e5), isB=days===0, ella=VIEWER()==='ella';
+  const now=MXD(), days=diasParaCumple(now,mm,dd), isB=days===0, ella=VIEWER()==='ella';
   const fecha=`${dd} de ${MESN[mm-1]}`;
   if(!isB){
     box.innerHTML=`<div class="card cu"><div class="daily-l">${ella?'Tu cumpleaños':'El cumpleaños de '+esc(C.ella)} el ${fecha}</div>

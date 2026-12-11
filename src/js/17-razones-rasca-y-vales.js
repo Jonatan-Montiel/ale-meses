@@ -1,32 +1,39 @@
 /* ====== Frasco de razones ====== */
-const REASONS = (C.razones.length?C.razones:['Porque sí']).map(FILL);
-const papers=document.getElementById('jarPapers');
-const pc=['#ffd1dc','#fff3c4','#d6f0ff','#e8dcff','#ffe0c7'];
-for(let i=0;i<22;i++){
-  const r=document.createElementNS('http://www.w3.org/2000/svg','rect');
-  const px=52+Math.random()*74, py=122+Math.random()*90;
-  r.setAttribute('x',px);r.setAttribute('y',py);
-  r.setAttribute('width',22);r.setAttribute('height',12);r.setAttribute('rx',2);
-  r.setAttribute('fill',pc[i%pc.length]);
-  r.setAttribute('transform',`rotate(${Math.random()*80-40} ${px+11} ${py+6})`);
-  papers.appendChild(r);
+function llenarPapeles(papers){
+  if(papers.childElementCount)return;
+  const pc=['#ffd1dc','#fff3c4','#d6f0ff','#e8dcff','#ffe0c7'];
+  for(let i=0;i<22;i++){
+    const r=document.createElementNS('http://www.w3.org/2000/svg','rect');
+    const px=52+Math.random()*74, py=122+Math.random()*90;
+    r.setAttribute('x',px);r.setAttribute('y',py);
+    r.setAttribute('width',22);r.setAttribute('height',12);r.setAttribute('rx',2);
+    r.setAttribute('fill',pc[i%pc.length]);
+    r.setAttribute('transform',`rotate(${Math.random()*80-40} ${px+11} ${py+6})`);
+    papers.appendChild(r);
+  }
 }
-let deck=[], seen=0;
-document.getElementById('jar').addEventListener('click',()=>{
-  if(!deck.length){deck=REASONS.map((_,i)=>i).sort(()=>Math.random()-.5)}
-  const jar=document.getElementById('jar'); jar.classList.remove('shake'); void jar.offsetWidth; jar.classList.add('shake');
-  const note=document.getElementById('note');
-  setTimeout(()=>{
-    document.getElementById('noteText').textContent=REASONS[deck.pop()];
-    note.classList.remove('pop'); void note.offsetWidth; note.classList.add('pop');
-    seen=Math.min(seen+1,REASONS.length);
-    document.getElementById('noteCount').textContent=`${seen} de ${REASONS.length} razones (y contando)`;
-  },350);
+LAZY('razones',()=>{
+  llenarPapeles(document.getElementById('jarPapers'));
+  const REASONS = (C.razones.length?C.razones:['Porque sí']).map(FILL);
+  let deck=[], seen=0;
+  const later=sectionTimeout('razones');
+  document.getElementById('jar').addEventListener('click',()=>{
+    if(!deck.length){deck=REASONS.map((_,i)=>i).sort(()=>Math.random()-.5)}
+    const jar=document.getElementById('jar'); jar.classList.remove('shake'); void jar.offsetWidth; jar.classList.add('shake');
+    const note=document.getElementById('note');
+    later(()=>{
+      document.getElementById('noteText').textContent=REASONS[deck.pop()];
+      note.classList.remove('pop'); void note.offsetWidth; note.classList.add('pop');
+      seen=Math.min(seen+1,REASONS.length);
+      document.getElementById('noteCount').textContent=`${seen} de ${REASONS.length} razones (y contando)`;
+    },350);
+  });
 });
 
 /* el mismo frasco, para los papelitos que Ale le deja a Jon */
 let JAR_N=0;
 function JARBOX(items){
+  llenarPapeles(document.getElementById('jarPapers'));
   const w=document.createElement('div'), b=document.getElementById('jar').cloneNode(true), gid='glassJ'+(++JAR_N);
   b.removeAttribute('id'); b.classList.remove('shake');
   b.querySelectorAll('[id]').forEach(e=>{if(e.id==='glass')e.id=gid;else e.removeAttribute('id')});
@@ -42,7 +49,7 @@ function JARBOX(items){
 }
 
 /* ====== Rasca y gana ====== */
-(function(){
+LAZY('rasca',()=>{
   const cv=document.getElementById('scratchCv'), ctx=cv.getContext('2d');
   let done=false, moves=0;
   function setup(){
@@ -90,9 +97,10 @@ function JARBOX(items){
   cv.addEventListener('pointermove',e=>{if(down)scratch(e)});
   window.addEventListener('pointerup',()=>down=false);
   function paint(){ctx.setTransform(1,0,0,1,0,0);ctx.globalCompositeOperation='source-over';setup()}
-  paint();
-  if(document.fonts&&document.fonts.ready){document.fonts.ready.then(()=>{if(moves===0&&!down)paint()})}
-})();
+  const repaint=()=>{if(!done&&moves===0&&!down&&cv.getBoundingClientRect().width>=2)paint()};
+  onSectionActive('rasca',active=>{if(active)repaint()});
+  document.fonts?.ready.then(repaint);
+});
 
 /* ====== Vales (sincronizados y con aviso) ====== */
 const COUPONS=C.vales.map(o=>[o.emoji,FILL(o.titulo),FILL(o.detalle)]);
@@ -102,23 +110,27 @@ const COUPONS=C.vales.map(o=>[o.emoji,FILL(o.titulo),FILL(o.detalle)]);
   if(Object.keys(st).some(k=>/^\d+$/.test(k))){const n={};Object.keys(st).forEach(k=>{if(/^\d+$/.test(k)&&st[k]&&COUPONS[k])n[key(COUPONS[k])]={on:1,t:Date.now(),u:Date.now()}});st=n}
   const save=()=>{try{localStorage.setItem(LK,JSON.stringify(st))}catch(e){}};
   const cwrap=document.getElementById('coupons'), els={};
-  function paint(){COUPONS.forEach(c=>{const k=key(c),el=els[k],x=st[k],on=!!(x&&x.on);
+  let mounted=false;
+  function paint(){if(!mounted)return;COUPONS.forEach(c=>{const k=key(c),el=els[k],x=st[k],on=!!(x&&x.on);
     el.classList.toggle('used',on); el.querySelector('.c-btn').textContent=on?'Usado':'Canjear';
     el.querySelector('.c-when').textContent=on&&x.t?('Canjeado el '+fmtDia(x.t)):''})}
   const mergeSt=(a,b)=>{const m=Object.assign({},a);Object.keys(b||{}).forEach(k=>{if(!m[k]||(b[k].u||0)>(m[k].u||0))m[k]=b[k]});return m};
   async function sync(){ if(!GG.on)return; try{await GG.update('vales.bin',r=>{st=mergeSt(st,(r&&r.rk===VK)?r.v:{});save();return {rk:VK,v:st}}); paint(); GG.ok('vales')}catch(e){GG.retry('vales',sync)} }
   GG.pending('vales.bin',sync,1800);
   async function refresh(){ if(!GG.on)return; try{const r=await GG.pull('vales.bin'); if(r&&r.rk===VK){st=mergeSt(st,r.v);save();paint()}}catch(e){} }
-  COUPONS.forEach(c=>{
-    const k=key(c), el=document.createElement('div'); el.className='coupon'; els[k]=el;
-    el.innerHTML=`<div class="c-emoji">${esc(c[0])}</div><div class="c-body"><div class="c-title">Vale por: ${esc(c[1])}</div><div class="c-sub">${esc(c[2])}</div><div class="c-when"></div></div><button class="c-btn">Canjear</button><div class="stamp">CANJEADO ♥</div>`;
-    el.querySelector('.c-btn').addEventListener('click',()=>{
-      const on=!(st[k]&&st[k].on); st[k]={on:on?1:0,t:on?Date.now():0,u:Date.now()}; save(); paint();
-      if(on){burst(15); avisar(`🎟️ ${C.ella} canjeó un vale: ${c[1]} ${c[0]}`,'vale')}
-      sync();
+  LAZY('vales',()=>{
+    COUPONS.forEach(c=>{
+      const k=key(c), el=document.createElement('div'); el.className='coupon'; els[k]=el;
+      el.innerHTML=`<div class="c-emoji">${esc(c[0])}</div><div class="c-body"><div class="c-title">Vale por: ${esc(c[1])}</div><div class="c-sub">${esc(c[2])}</div><div class="c-when"></div></div><button class="c-btn">Canjear</button><div class="stamp">CANJEADO ♥</div>`;
+      el.querySelector('.c-btn').addEventListener('click',()=>{
+        const on=!(st[k]&&st[k].on); st[k]={on:on?1:0,t:on?Date.now():0,u:Date.now()}; save(); paint();
+        if(on){burst(15); avisar(`🎟️ ${C.ella} canjeó un vale: ${c[1]} ${c[0]}`,'vale')}
+        sync();
+      });
+      cwrap.appendChild(el);
     });
-    cwrap.appendChild(el);
+    mounted=true;paint();
   });
-  paint(); refresh(); document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+  refresh(); document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
 })();
 

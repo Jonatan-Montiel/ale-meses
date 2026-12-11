@@ -63,7 +63,9 @@
   const Q=[['😘','beso'],['🤗','abrazo'],['💆','masaje'],['🍽️','cena'],['🍦','helado'],['🎬','peli'],['☕','café']];
   let who=oth, pick=0;
   const pl=(n,w)=>n===1?w:(/[aeiouáéíóú]$/.test(w)?w+'s':w+'es');
+  let mounted=false;
   function render(){
+    if(!mounted)return;
     const L=S.all().filter(x=>!x.x&&(x.n-(x.p||0))>0);
     const col=(debtor,el,title)=>{const it=L.filter(x=>x.d===debtor).sort((a,b)=>b.a-a.a);el.innerHTML=`<div class="db-h">${title}</div>`;
       if(!it.length)el.innerHTML+='<div class="db-e">nada pendiente</div>';
@@ -75,10 +77,13 @@
     const w=$('dbWho');w.innerHTML='';[[oth,'Me debe'],[me,'Le debo']].forEach(([k,l])=>{const b=document.createElement('button');b.textContent=l;b.className=who===k?'cur':'';b.onclick=()=>{who=k;render()};w.append(b)});
     const q=$('dbQ');q.innerHTML='';Q.forEach(([e,t],i)=>{const b=document.createElement('button');b.textContent=e+' '+t;b.className=pick===i?'cur':'';b.onclick=()=>{pick=i;$('dbOtro').value='';render()};q.append(b)});
   }
-  $('dbForm').onsubmit=e=>{e.preventDefault();const n=Math.max(1,Math.min(99,+$('dbN').value||1)),otro=$('dbOtro').value.trim();const [e0,t0]=otro?['💗',otro]:Q[pick];
-    S.add({id:UID(),d:who,by:me,e:e0,t:t0,n,p:0,a:Date.now(),u:Date.now()});burst(8);$('dbN').value='1';$('dbOtro').value='';
-    avisar(who===oth?`${e0} ${C.ella} anotó que le debes ${n} ${pl(n,t0)} 😘`:`${e0} ${C.ella} anotó que te debe ${n} ${pl(n,t0)} 😘`,'debo');render()};
-  render();
+  LAZY('debo',()=>{
+    mounted=true;
+    $('dbForm').onsubmit=e=>{e.preventDefault();const n=Math.max(1,Math.min(99,+$('dbN').value||1)),otro=$('dbOtro').value.trim();const [e0,t0]=otro?['💗',otro]:Q[pick];
+      S.add({id:UID(),d:who,by:me,e:e0,t:t0,n,p:0,a:Date.now(),u:Date.now()});burst(8);$('dbN').value='1';$('dbOtro').value='';
+      avisar(who===oth?`${e0} ${C.ella} anotó que le debes ${n} ${pl(n,t0)} 😘`:`${e0} ${C.ella} anotó que te debe ${n} ${pl(n,t0)} 😘`,'debo');render()};
+    render();
+  });
 })();
 
 /* ====== ¿Quién elige hoy? ====== */
@@ -86,7 +91,9 @@
   const $=id=>document.getElementById(id), me=VIEWER(), oth=me==='yo'?'ella':'yo', nm=w=>w==='yo'?C.yo:C.ella;
   const CATS=[['peli','peli','La peli'],['comida','comida','Dónde comer'],['musica','musica','La música'],['plan','planes','El plan'],['serie','serie','La serie']];
   const S=SHARED('elige.bin','e','elige-cache',400,render);
+  let mounted=false;
   function render(){
+    if(!mounted)return;
     const box=$('qeBox'), open=new Set([...box.querySelectorAll('details[open]')].map(d=>d.dataset.cat));
     box.replaceChildren();
     CATS.forEach(([k,e,t])=>{const L=S.all().filter(x=>!x.x&&x.c===k).sort((a,b)=>b.a-a.a), na=L.filter(x=>x.w==='ella').length, nj=L.filter(x=>x.w==='yo').length, last=L[0];
@@ -103,7 +110,10 @@
       btn(bb,(turn===oth?'Ya eligió ':turn?'Mejor eligió ':'Eligió ')+nm(oth),()=>add(oth));
       box.append(d)});
   }
-  render();
+  LAZY('elige',()=>{
+    mounted=true;
+    render();
+  });
 })();
 
 /* ====== Horóscopo del amor ====== */
@@ -115,7 +125,7 @@
     let s=n*2654435761>>>0; const r=()=>{s=(s*1103515245+12345)>>>0;return s/4294967296};
     const a=L[Math.floor(r()*L.length)]; let b=L[Math.floor(r()*L.length)]; if(L.length>1)while(b===a)b=L[Math.floor(r()*L.length)];
     box.innerHTML=`<div class="card ho"><div class="daily-l">${esc(MXD().toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'}))}</div><p>🔮 ${esc(FILL(a))}</p><p>✨ ${esc(FILL(b))}</p><div class="ho-x"><span>🍀 número de la suerte: <b>${1+Math.floor(r()*99)}</b></span><span>🎨 color del día: <b>${COL[Math.floor(r()*COL.length)]}</b></span><span>💞 compatibilidad hoy: <b>${85+Math.floor(r()*16)}%</b></span></div></div>`}
-  render(); pollVisible(render,600000);
+  LAZY('horoscopo',()=>sectionInterval('horoscopo',render,600000,{immediate:true}));
 })();
 
 

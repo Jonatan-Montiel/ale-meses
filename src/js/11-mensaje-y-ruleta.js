@@ -51,7 +51,7 @@ const bienvenidaLista=new Promise(resolve=>{terminarBienvenida=resolve});
 })();
 
 /* ====== ¿Cuánto te quiero? ====== */
-(function(){
+LAZY('medidor',()=>{
   const r=document.getElementById('meter'), v=document.getElementById('meterVal');
   const L=[[0,'Desliza para saber 👉'],[1,'Mucho 🙂'],[25,'Muchísimo 😊'],[45,'Hasta la luna 🌙'],[65,'Hasta la luna y de regreso 🚀'],[85,'Más que todas las estrellas ✨'],[99,'']];
   let boomed=false;
@@ -63,10 +63,10 @@ const bienvenidaLista=new Promise(resolve=>{terminarBienvenida=resolve});
     }
     boomed=false; let t=L[0][1]; L.forEach(([k,s])=>{if(x>=k&&s)t=s}); v.textContent=t;
   });
-})();
+});
 
 /* ====== Ruleta de citas (cada opción que sale se desactiva hasta reiniciar) ====== */
-(function(){
+LAZY('ruleta',()=>{
   const P=(C.ruleta.length?C.ruleta:['💗 Sorpresa']).slice(0,12).map(FILL);
   const WC=['#e85d84','#f7c6d3','#b3204f','#ffd9e3','#e9b872','#fbe3d6','#8e1f45','#ffb3c6'];
   const cv=document.getElementById('wheel'), x=cv.getContext('2d'), n=P.length, a=2*Math.PI/n;
@@ -109,5 +109,5 @@ const bienvenidaLista=new Promise(resolve=>{terminarBienvenida=resolve});
       busy=false; paint(); avisar(`🎡 ${C.ella} giró la ruleta de citas: ${P[k]}`,'ruleta'); burst(20);
     },4600);
   };
-})();
+});
 

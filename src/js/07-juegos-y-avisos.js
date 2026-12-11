@@ -20,25 +20,89 @@ const JUEGOS=(()=>{
 })();
 /* ---- Avisos a Jon (notificación con ntfy) ---- */
 const AV=C.avisos||{};
-const AV_ROMANTICOS=[
-  ['juntos','Carta para abrir juntos'],['promesa','Nuestras promesas'],
-  ['pense','Pensé en ti hoy'],['profunda','Pregunta profunda de la semana'],
-  ['cuentas','Nuestras cuentas'],['bebes','Nombres para bebé']
+/* Tipo, etiqueta de Jon y secciones para envío. Las columnas opcionales conservan
+   la etiqueta y las secciones de Ale cuando difieren.
+   La última columna es el destino de la campana si difiere de la primera sección. */
+const AV_CATALOGO=[
+  ['cancion', 'Sube una canción', ['cancion']],
+  ['chat', 'Te escribe en el chat', ['chat']],
+  ['vale', 'Canjea un vale', ['vales']],
+  ['nota', 'Te deja una notita en el buzón', ['buzon'], 'Te deja una notita'],
+  ['ruleta', 'Gira la ruleta de citas', ['ruleta']],
+  ['abrela', 'Abre una carta «Ábrela cuando…»', ['abrela']],
+  ['abrazo', 'Te manda un abrazo (corazón presionado)', ['abrazo']],
+  ['rasca', 'Raspa el rasca y gana', ['rasca']],
+  ['plan', 'Agrega o cumple un plan', ['planes']],
+  ['aprender', 'Agrega o aprende algo nuevo', ['aprender'], 'Cosas que aprender'],
+  ['vernos', 'Pone la fecha para vernos', ['contador']],
+  ['evento', 'Agrega algo a «Lo que viene»', ['viene']],
+  ['foto', 'Sube fotos al carrusel', ['momentos', 'albumes', 'polaroid'], 'Sube fotos'],
+  ['recuerdo', 'Guarda un recuerdo de algo que hicieron', ['momentos', 'albumes', 'diario', 'planes'], 'Guarda un recuerdo', ['momentos', 'albumes', 'diario'], 'planes'],
+  ['sorpresa', 'Abre la sorpresa del mes', ['sorpresas']],
+  ['capsula', 'Abre la cápsula del tiempo', ['capsula']],
+  ['racha', 'Desbloquea un premio de su racha', ['racha']],
+  ['insignia', 'Desbloquean una insignia', ['insignias']],
+  ['probable', 'Vota en «¿Quién es más probable?»', ['probable']],
+  ['botella', 'Encuentra tu mensaje en una botella', ['botella']],
+  ['debo', 'Anota o paga algo en «Me debes…»', ['debo']],
+  ['dibujo', 'Te manda un dibujito', ['pizarra']],
+  ['fotoreto', 'Sube su foto del reto de la semana', ['fotoreto']],
+  ['sello', 'Elige el sello de su día', ['sello']],
+  ['fotocom', 'Comenta o le da like a una foto', ['momentos', 'albumes'], 'Comenta o le da a una foto'],
+  ['detalle', 'Te deja un detalle (canción, reto, foto o antojo)', ['detalles']],
+  ['termo', 'Te dice cuánto te extraña', ['termo']],
+  ['animo', 'Dice cómo se siente', ['animo']],
+  ['voz', 'Te manda un mensaje de voz', ['voz']],
+  ['cartames', 'Abre la carta del mes', ['cartames']],
+  ['comida', 'Gira la rueda de la comida', ['comida']],
+  ['pregunta', 'Responde la pregunta del día', ['pregunta'], 'Contesta la pregunta del día'],
+  ['deseo', 'Agrega algo a su lista de deseos', ['deseos'], 'Lista de deseos'],
+  ['diario', 'Guarda un momento en el diario', ['diario']],
+  ['reto', 'Cumplen el reto de la semana', ['reto'], 'Reto de la semana'],
+  ['extrano', 'Te dice que te extraña', ['extrano']],
+  ['receta', 'Agrega una receta', ['recetas']],
+  ['adivina', 'Adivina una foto', ['adivina']],
+  ['like', 'Le da like a tus notitas o audios', ['buzon', 'voz'], 'Le da like a lo tuyo', ['buzon'], 'voz'],
+  ['cumple', 'Abre su carta de cumpleaños', null, null, null, 'cumple'],
+  ['especial', 'Fechas especiales (San Valentín, aniversario)', ['sanvalentin', 'aniversario']],
+  ['parajon', 'Te deja algo en «Para ti» (vales, cartas, rasca…)', ['vales', 'rasca', 'carta', 'cartames', 'abrela', 'razones', 'galleta', 'sorpresas', 'capsula'], 'Usa lo que le dejas en «Para ti»', null, 'parajon'],
+  ['peli', 'Agrega, ve o califica una peli o serie', ['pelis'], 'Pelis y series'],
+  ['secreto', 'Encuentra el mensaje secreto', null, null, null, 'final'],
+  ['noches', 'Te da las buenas noches', ['noches'], 'Te manda las buenas noches'],
+  ['tregua', 'Usa el botón de tregua', ['tregua']],
+  ['lista', 'Agrega algo a la lista', ['lista'], 'Agrega algo a «Nuestra lista»'],
+  ['bingo', 'Marca una cita del bingo', ['bingo'], 'Marca algo en el bingo de citas'],
+  ['historia', 'Agrega un momento a nuestra historia', ['historia'], 'Agrega un momento a «Nuestra historia»'],
+  ['entrada', 'Entra a la app (cada vez que entra)', null, 'Entra a la app', null, 'inicio'],
+  ['juntos', 'Carta para abrir juntos', ['juntos']],
+  ['promesa', 'Nuestras promesas', ['promesa']],
+  ['pense', 'Pensé en ti hoy', ['pense']],
+  ['profunda', 'Pregunta profunda de la semana', ['profunda']],
+  ['cuentas', 'Nuestras cuentas', ['cuentas']],
+  ['bebes', 'Nombres para bebé', ['bebes']],
+  ['zumbido', null, ['buzon'], 'Te manda un zumbido']
 ];
+const AV_ROMANTICOS=AV_CATALOGO.filter(([tipo])=>['juntos','promesa','pense','profunda','cuentas','bebes'].includes(tipo))
+  .map(([tipo,etiqueta])=>[tipo,etiqueta]);
 const AV_TITULOS_ROMANTICOS=Object.fromEntries(AV_ROMANTICOS);
-const AV_TIPOS=window.AV_TIPOS=[['cancion','Sube una canción'],['chat','Te escribe en el chat'],['vale','Canjea un vale'],['nota','Te deja una notita en el buzón'],['ruleta','Gira la ruleta de citas'],['abrela','Abre una carta «Ábrela cuando…»'],
-  ['abrazo','Te manda un abrazo (corazón presionado)'],['rasca','Raspa el rasca y gana'],['plan','Agrega o cumple un plan'],['aprender','Agrega o aprende algo nuevo'],
-  ['vernos','Pone la fecha para vernos'],['evento','Agrega algo a «Lo que viene»'],['foto','Sube fotos al carrusel'],['recuerdo','Guarda un recuerdo de algo que hicieron'],['sorpresa','Abre la sorpresa del mes'],
-  ['capsula','Abre la cápsula del tiempo'],['racha','Desbloquea un premio de su racha'],['insignia','Desbloquean una insignia'],['probable','Vota en «¿Quién es más probable?»'],['botella','Encuentra tu mensaje en una botella'],['debo','Anota o paga algo en «Me debes…»'],['dibujo','Te manda un dibujito'],['fotoreto','Sube su foto del reto de la semana'],['sello','Elige el sello de su día'],['fotocom','Comenta o le da like a una foto'],['detalle','Te deja un detalle (canción, reto, foto o antojo)'],['termo','Te dice cuánto te extraña'],['animo','Dice cómo se siente'],['voz','Te manda un mensaje de voz'],['cartames','Abre la carta del mes'],['comida','Gira la rueda de la comida'],['pregunta','Responde la pregunta del día'],['deseo','Agrega algo a su lista de deseos'],['diario','Guarda un momento en el diario'],['reto','Cumplen el reto de la semana'],['extrano','Te dice que te extraña'],['receta','Agrega una receta'],['adivina','Adivina una foto'],['like','Le da like a tus notitas o audios'],['cumple','Abre su carta de cumpleaños'],['especial','Fechas especiales (San Valentín, aniversario)'],['parajon','Te deja algo en «Para ti» (vales, cartas, rasca…)'],['peli','Agrega, ve o califica una peli o serie'],['secreto','Encuentra el mensaje secreto'],['noches','Te da las buenas noches'],['tregua','Usa el botón de tregua'],['lista','Agrega algo a la lista'],['bingo','Marca una cita del bingo'],['historia','Agrega un momento a nuestra historia'],['entrada','Entra a la app (cada vez que entra)'],...AV_ROMANTICOS];
+const AV_TIPOS=window.AV_TIPOS=AV_CATALOGO.filter(([,etiqueta])=>etiqueta).map(([tipo,etiqueta])=>[tipo,etiqueta]);
+/* El orden de Ale también se usa para los candados y los avisos recibidos. */
+const AV_ORDEN_ELLA=[
+  'entrada', 'cancion', 'chat', 'nota', 'voz', 'like', 'extrano', 'pregunta', 'animo',
+  'diario', 'plan', 'aprender', 'peli', 'evento', 'deseo', 'receta', 'reto', 'insignia',
+  'probable', 'botella', 'debo', 'dibujo', 'fotoreto', 'sello', 'fotocom', 'detalle', 'termo',
+  'foto', 'recuerdo', 'parajon', 'zumbido', 'noches', 'tregua', 'lista', 'bingo', 'historia',
+  ...AV_ROMANTICOS.map(([tipo])=>tipo)
+];
+const AV_POR_TIPO=new Map(AV_CATALOGO.map(fila=>[fila[0],fila]));
+const TIPOS_AVISO=AV_ORDEN_ELLA.map(tipo=>{const [,jon,,ella]=AV_POR_TIPO.get(tipo);return [tipo,ella??jon]});
+const AV_SEC=window.AV_SEC=Object.fromEntries(AV_CATALOGO.filter(([, ,secciones])=>secciones)
+  .map(([tipo,,secciones])=>[tipo,secciones]));
+const seccionesAvisosAle=tipo=>AV_POR_TIPO.get(tipo)?.[4]??AV_SEC[tipo];
+const seccionAviso=tipo=>AV_POR_TIPO.get(tipo)?.[5]??AV_SEC[tipo]?.[0];
+const AV_ETIQUETAS=new Map([...AV_TIPOS,...TIPOS_AVISO]);
 const AV_OFF_DEF=window.AV_OFF_DEF={};
 const avOn=t=>{const off=Object.assign({},AV_OFF_DEF,(AV.off||{}));if(t==='nota'&&AV.notas===false)return false;return !off[t]};
-/* sección de cada tipo de aviso: si quien recibe no ve ninguna (C.ocultas: 'ella' = oculta para Ale, 'dos' = para los dos), no se le manda notificación */
-const AV_SEC=window.AV_SEC={juntos:['juntos'],promesa:['promesa'],pense:['pense'],profunda:['profunda'],cancion:['cancion'],chat:['chat'],nota:['buzon'],voz:['voz'],like:['buzon','voz'],extrano:['extrano'],pregunta:['pregunta'],animo:['animo'],diario:['diario'],
-  cuentas:['cuentas'],bebes:['bebes'],plan:['planes'],aprender:['aprender'],peli:['pelis'],vernos:['contador'],evento:['viene'],deseo:['deseos'],receta:['recetas'],reto:['reto'],insignia:['insignias'],probable:['probable'],botella:['botella'],
-  debo:['debo'],dibujo:['pizarra'],fotoreto:['fotoreto'],sello:['sello'],fotocom:['momentos','albumes'],detalle:['detalles'],termo:['termo'],
-  foto:['momentos','albumes','polaroid'],recuerdo:['momentos','albumes','diario','planes'],parajon:['vales','rasca','carta','cartames','abrela','razones','galleta','sorpresas','capsula'],
-  zumbido:['buzon'],noches:['noches'],tregua:['tregua'],lista:['lista'],bingo:['bingo'],historia:['historia'],racha:['racha'],abrazo:['abrazo'],cartames:['cartames'],comida:['comida'],
-  adivina:['adivina'],especial:['sanvalentin','aniversario'],vale:['vales'],ruleta:['ruleta'],abrela:['abrela'],rasca:['rasca'],sorpresa:['sorpresas'],capsula:['capsula']};
 const AV_VE=window.AV_VE=(t,w)=>{const ids=AV_SEC[t];if(!ids)return true;const O=(C.ocultas&&typeof C.ocultas==='object')?C.ocultas:{};
   return ids.some(id=>O[id]!=='dos'&&(w!=='ella'||O[id]!=='ella'))};
 const AV_LAST={};
@@ -227,6 +291,12 @@ const MASC=(()=>{const W={divertida:'divertido',pensativa:'pensativo',enamorada:
   return t=>String(t||'').replace(re,m=>{const r=W[m.toLowerCase()];return m[0]===m[0].toUpperCase()?r[0].toUpperCase()+r.slice(1):r})})();
 const GEN=(t,w)=>(w||VIEWER())==='yo'?MASC(t):String(t||'');
 /* texto de cuenta regresiva de cumpleaños según los días que falten */
+function diasParaCumple(now,mm,dd){
+  const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  let next=new Date(now.getFullYear(),mm-1,dd);
+  if(next<today)next=new Date(now.getFullYear()+1,mm-1,dd);
+  return Math.round((next-today)/864e5);
+}
 const CUMPLE_TXT=(days,propio,heart)=>propio
   ?(days===1?'¡Mañana es tu gran día!':days<=7?'¡Ya casi! esta semana es tu cumpleaños':days<=31?'falta menos de un mes para celebrarte':days<=90?'faltan unos meses, pero ya se siente cerca':'todavía falta, pero ya cuento los días '+heart)
   :(days===1?'¡Mañana es su cumpleaños! ten todo listo':days<=7?'¡Ya casi! prepárale algo bonito':days<=31?'falta menos de un mes, ve pensando en su regalo':days<=90?'faltan unos meses, hay tiempo de planear algo especial':'todavía falta mucho, pero que no se te olvide');
