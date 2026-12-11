@@ -50,6 +50,7 @@ Commits en español, descriptivos.
 - Actions fijadas por SHA. No publiques logs del emulador en ramas públicas.
 
 ## Arquitectura (index.html)
+- Mapa de archivos y orden de armado: [`src/js/README.md`](src/js/README.md). El orden lo pone `src/index.html` (`//@include`), no el número del archivo.
 - `C`: contenido descifrado de `data.bin`. `DEFAULTS` define la forma.
 - **GG** (gists compartidos, token en `C.kanban.token`): `GG.update(archivo, fn)` = GET fresco → `fn(remoto)` → PATCH **sin If-Match**. `GG.retry` con backoff (15 s → 5 min); solo 401 / 403 de credenciales detienen los reintentos. Marcadores `gg-pend:<archivo>` reintentan al arrancar.
 - `SHARED(file, field, cache, max, onChange)`: listas compartidas con merge por `id` y `u` (gana el más reciente).
@@ -59,6 +60,12 @@ Commits en español, descriptivos.
 - Secciones DUO (vales, rasca, carta, cartames, abrela, razones, galleta, sorpresas, cápsula, mensaje del día): «Para ti» / «Para el otro», datos en `parajon.bin` (`para:'yo'|'ella'`), con ✏️ Editar en «Lo que le dejaste…».
 - Ocultar secciones: `C.ocultas[id]` = `'ella'` | `'dos'`; fechas: `C.fechasVer[id]` = `'auto'` | `'siempre'`. Cada sección se edita dentro de sí misma solo cuando está visible; las vacías aparecen en el panel ✏️ Editar → «Secciones vacías».
 - Vista previa (`PV_MODE`, `?ver=ella&pv=1`) nunca debe escribir ni avisar.
+- **Ciclo de las secciones** (`04-boot.js`): una sección está activa si se ve y la página no está oculta.
+  - `LAZY(id, init)`: prepara la sección la primera vez que se abre (no al arrancar).
+  - `sectionInterval(id, fn, ms, {immediate})`: intervalo que solo corre con la sección activa.
+  - `const later = sectionTimeout(id); later(fn, ms)`: espera que se pausa al salir y sigue con el tiempo que faltaba.
+  - `onSectionActive(id, activo => …)`: para animaciones propias (pausar CSS, `requestAnimationFrame`).
+  - `pollVisible(fn, ms)` para lo que debe seguir aunque la sección no se vea (sincronización, avisos). En código nuevo no uses `setInterval` ni `setTimeout` largos sueltos.
 
 ## Android
 - Puente JS solo responde a nuestro origen (`fromOurPage()`); llave con Keystore (`SecureKey.java`).
