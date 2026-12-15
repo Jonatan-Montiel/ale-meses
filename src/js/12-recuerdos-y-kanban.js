@@ -1,27 +1,74 @@
-/* ====== Recuerdos (foto + nota) para lo que ya hicimos ====== */
+/* ====== Recuerdos (fotos + nota) para lo que ya hicimos ====== */
+const memoOwners=[['ella','ph',C.ella],['yo','phy',C.yo]];
 const MEMO=(()=>{
-  const m=document.getElementById('memoM'), img=document.getElementById('memoImg'), N=document.getElementById('memoN'), ed=document.getElementById('memoEdit'),
-    file=document.getElementById('memoFile'), txt=document.getElementById('memoTxt'), st=document.getElementById('memoSt'), save=document.getElementById('memoSave'), pick=document.getElementById('memoPickTxt');
-  let cur=null, cb=null, blob=null;
-  document.getElementById('memoX').onclick=()=>m.classList.remove('open'); m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open')});
-  file.onchange=async()=>{const f=file.files[0];file.value='';if(!f)return;st.textContent='Preparando foto…';
-    try{blob=await GG.shrink(f);img._photoStatus?.remove();img._photoStatus=null;img.style.display='block';blobBg(img,blob);pick.textContent='Cambiar foto';st.textContent=''}catch(e){st.textContent='No pude leer esa foto, prueba con otra'}};
-  save.onclick=async()=>{
-    if(!cur)return; save.disabled=true; st.textContent='Guardando…';
-    try{ avisar(`📷 ${C.ella} guardó un recuerdo de: ${cur.t}`,'recuerdo'); if(blob)cur.ph=await GG.newPhoto(blob); cur.n=txt.value.trim().slice(0,300); cur.u=Date.now(); m.classList.remove('open'); burst(25); cb&&cb(); }
-    catch(e){st.textContent='No se pudo guardar, intenta de nuevo'}
-    save.disabled=false;
-  };
-  function open(x,changed,editNow){
-    cur=x; cb=changed; blob=null; st.textContent=''; pick.textContent=x.ph?'Cambiar foto':'Elegir foto';
-    document.getElementById('memoT').textContent=x.t+(x.d?' ('+fmtDia(x.d)+')':'');
-    txt.value=x.n||''; N.textContent=x.n?'“'+x.n+'”':''; img.style.display=x.ph?'block':'none'; img.style.backgroundImage='';
-    img._photoStatus?.remove();img._photoStatus=null;
-    if(x.ph)loadPhotoInto(img,()=>GG.photo(x.ph));
-    const eb=document.getElementById('memoEditBtn');
-    ed.style.display=editNow?'block':'none'; N.style.display=editNow?'none':'block'; eb.style.display=editNow?'none':'';
-    eb.onclick=()=>{ed.style.display='block';N.style.display='none';eb.style.display='none'};
+  const $=id=>document.getElementById(id);
+  const m=$('memoM'), read=$('memoRead'), photos=$('memoPhotos'), slots=$('memoSlots'),
+    N=$('memoN'), ed=$('memoEdit'), txt=$('memoTxt'), st=$('memoSt'), save=$('memoSave'), eb=$('memoEditBtn');
+  const close=()=>m.classList.remove('open');
+  $('memoX').onclick=close; m.addEventListener('click',e=>{if(e.target===m)close()});
+  function photo(id,label){
+    const img=h('div',{class:'memo-img',role:'group','aria-label':label,hidden:!id});
+    if(id)loadPhotoInto(img,()=>GG.photo(id));
+    return img;
+  }
+  function open(x,update,editNow,twoPhotos){
+    const owners=twoPhotos?memoOwners:memoOwners.slice(0,1);
+    const field=twoPhotos?owners.find(([viewer])=>viewer===VIEWER())[1]:'ph';
+    const shown=owners.filter(([,key])=>x[key]);
+    const label=name=>twoPhotos?'Foto de '+name:'Foto del recuerdo';
+    photos.classList.toggle('memo-grid',shown.length===2);
+    photos.replaceChildren(...shown.map(([,key,name])=>h('div',null,photo(x[key],label(name)),
+      shown.length===2?h('small',{class:'memo-name'},name):null)));
+    slots.querySelectorAll('.memo-img').forEach(img=>{if(img._bu)URL.revokeObjectURL(img._bu)});
+    slots.replaceChildren(); slots.classList.toggle('memo-grid',twoPhotos);
+    st.textContent=''; save.disabled=PV_MODE;
+    $('memoT').textContent=x.t+(x.d?' ('+fmtDia(x.d)+')':'');
+    txt.value=x.n||''; N.textContent=x.n?'“'+x.n+'”':'';
+    read.hidden=false; ed.hidden=true; eb.hidden=PV_MODE;
+    eb.onclick=()=>{
+      if(PV_MODE)return;
+      let blob=null, pick;
+      slots.replaceChildren(...owners.map(([,key,name])=>{
+        const title=label(name), own=key===field;
+        const img=photo(x[key],title);
+        const slot=h('div',{class:'memo-slot',role:'group','aria-label':title},
+          twoPhotos?h('div',{class:'memo-name'},title):null,img);
+        if(!own){
+          if(!x[key])slot.append(h('div',{class:'memo-empty'},'Todavía no sube su foto'));
+          return slot;
+        }
+        const file=h('input',{type:'file',accept:'image/*',hidden:true,'aria-label':title});
+        pick=h('button',{type:'button',class:'memo-pick',onclick:()=>file.click()},x[key]?'Cambiar tu foto':'Elegir tu foto');
+        file.onchange=async()=>{
+          const f=file.files[0]; file.value=''; if(!f)return;
+          save.disabled=pick.disabled=true; st.textContent='Preparando foto…';
+          try{
+            const next=await GG.shrink(f); if(!slot.isConnected)return;
+            blob=next; img._photoStatus?.remove(); img._photoStatus=null; img.hidden=false; blobBg(img,blob);
+            pick.textContent='Cambiar tu foto'; st.textContent='';
+          }catch(e){if(slot.isConnected)st.textContent='No pude leer esa foto, prueba con otra'}
+          finally{if(slot.isConnected)save.disabled=pick.disabled=false}
+        };
+        slot.append(file,pick); return slot;
+      }));
+      save.onclick=async()=>{
+        if(PV_MODE||save.disabled)return;
+        const note=txt.value.trim().slice(0,300), editing=save.onclick;
+        save.disabled=pick.disabled=true; st.textContent='Guardando…';
+        try{
+          avisar(`📷 ${C.ella} guardó un recuerdo de: ${x.t}`,'recuerdo');
+          const id=blob?await GG.newPhoto(blob):null;
+          update(field,id,note);
+          if(save.onclick===editing)close();
+          burst(25);
+        }catch(e){if(save.onclick===editing)st.textContent='No se pudo guardar, intenta de nuevo'}
+        finally{if(save.onclick===editing)save.disabled=pick.disabled=false}
+      };
+      read.hidden=true; ed.hidden=false; pick.focus();
+    };
+    save.onclick=null;
     m.classList.add('open');
+    if(editNow&&!PV_MODE)eb.onclick();
   }
   return {open};
 })();
@@ -37,7 +84,26 @@ function makeBoard(B){
   const remote=!!(CFG.gist&&CFG.token);
   const say=t=>st.textContent=t;
   const keep=()=>{if(PV_MODE)return;try{localStorage.setItem(CACHE,JSON.stringify(cards));if(CACHE==='planes-cache')window.dispatchEvent(new Event('cache-recuerdos'))}catch(e){}};
-  function merge(a,b){const m={};[...a,...b].forEach(x=>{if(!m[x.id]||(x.u||0)>(m[x.id].u||0))m[x.id]=x});return Object.values(m)}
+  const pendingMemos=new Map();
+  function merge(a,b){
+    const byId=new Map(a.map(x=>[x.id,x]));
+    for(const remote of b){
+      const local=byId.get(remote.id);
+      const latest=!local||(remote.u||0)>(local.u||0)?remote:local;
+      if(!B.twoPhotos||!local||latest.x){byId.set(remote.id,latest);continue}
+      const card={...latest};
+      const pending=pendingMemos.get(remote.id);
+      // Un guardado de recuerdo conserva las fotos que ya están en el gist y aplica solo la foto elegida.
+      for(const [,field] of memoOwners){
+        const edited=pending?.field===field?pending.id:null;
+        const stored=pending?remote[field]:card[field];
+        const id=edited||stored||card[field]||local[field]||remote[field];
+        if(id)card[field]=id;
+      }
+      byId.set(remote.id,card);
+    }
+    return [...byId.values()];
+  }
   function render(){
     const live=cards.filter(x=>!x.x&&NEWER(x,B.cut));
     const pend=live.filter(x=>x.c==='p').sort((a,b)=>a.a-b.a), done=live.filter(x=>x.c==='d').sort((a,b)=>(b.d||0)-(a.d||0));
@@ -70,10 +136,32 @@ function makeBoard(B){
           if(w===vw)sb.onclick=()=>{x.r=Object.assign({},x.r,{[w]:i});x.u=nowT();avisar(`⭐ ${C.ella} calificó «${x.t}» con ${i} de 5 estrellas`,B.avTipo);changed()};else sb.disabled=true;row.append(sb)}
         box.append(row)}); el.append(box)}
     if(x.c==='d'&&GG.on&&!B.noMemo){
-      if(x.ph||x.n){
-        if(x.ph){const im=document.createElement('div');im.className='kb-mem';loadPhotoInto(im,async()=>{const url=await GG.photo(x.ph);if(url)keyboardClick(im,'Ver foto del recuerdo');return url});im.onclick=()=>MEMO.open(x,changed);el.append(im)}
-        if(x.n){const n=document.createElement('div');n.className='kb-memn';n.textContent='“'+x.n+'”';keyboardClick(n,'Ver recuerdo: '+x.n);n.onclick=()=>MEMO.open(x,changed);el.append(n)}
-      }else{const r=document.createElement('button');buttonIcon(r,'camera','Agregar recuerdo');r.title='Agregar recuerdo';r.onclick=()=>MEMO.open(x,changed,true);b.prepend(r)}
+      const openMemo=editNow=>MEMO.open(x,(field,id,note)=>{
+        const cur=cards.find(y=>y.id===x.id);
+        if(!cur||cur.x)return;
+        if(id)cur[field]=id;
+        if(B.twoPhotos)pendingMemos.set(cur.id,id?{field,id}:{...pendingMemos.get(cur.id)});
+        cur.n=note; cur.u=Date.now(); changed();
+      },editNow,B.twoPhotos);
+      const photos=(B.twoPhotos?memoOwners:memoOwners.slice(0,1)).filter(([,field])=>x[field]);
+      if(photos.length||x.n){
+        if(photos.length){
+          const pair=photos.length===2;
+          const mem=h('div',{class:'kb-mem'+(pair?' kb-mem-pair':'')});
+          photos.forEach(([,field,name])=>{
+            const im=pair?h('div',{class:'kb-mem-photo'}):mem;
+            if(pair)mem.append(im);
+            loadPhotoInto(im,async()=>{
+              const url=await GG.photo(x[field]);
+              if(url)keyboardClick(im,pair?'Ver foto de '+name+' en el recuerdo':'Ver foto del recuerdo');
+              return url;
+            });
+            im.onclick=()=>openMemo(false);
+          });
+          el.append(mem);
+        }
+        if(x.n){const n=document.createElement('div');n.className='kb-memn';n.textContent='“'+x.n+'”';keyboardClick(n,'Ver recuerdo: '+x.n);n.onclick=()=>openMemo(false);el.append(n)}
+      }else if(!PV_MODE){const r=document.createElement('button');buttonIcon(r,'camera','Agregar recuerdo');r.title='Agregar recuerdo';r.onclick=()=>openMemo(true);b.prepend(r)}
     }
     el.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',x.id);e.dataTransfer.effectAllowed='move'});
     return el;
@@ -93,10 +181,15 @@ function makeBoard(B){
   const pull=async()=>{const r=await GG.pull(FILE);return (r&&r.cards)||[]};
   let timer=null, busy=false, again=false;
   async function sync(){
-    if(!remote)return; if(busy){again=true;return} busy=true; say(navigator.onLine===false?PENDIENTE_SIN_RED:'Guardando…');
+    if(PV_MODE||!remote)return; if(busy){again=true;return} busy=true; say(navigator.onLine===false?PENDIENTE_SIN_RED:'Guardando…');
+    let memos;
     try{
-      await GG.update(FILE,r=>{cards=merge(cards,r?.cards||[]);return {cards}},
-        (written,remote)=>GG.contains(written.cards,remote?.cards));
+      await GG.update(FILE,r=>{memos=new Map(pendingMemos);cards=merge(cards,r?.cards||[]);return {cards}},
+        (written,remote)=>GG.contains(written.cards,remote?.cards,(x,y)=>{
+          const pending=memos.get(x.id);
+          return !pending?.id||y.x||x[pending.field]===y[pending.field];
+        }));
+      for(const [id,pending] of memos)if(pendingMemos.get(id)===pending)pendingMemos.delete(id);
       GG.ok('kb:'+FILE);keep();render();say('Guardado. '+C.yo+' también lo ve');
     }
     catch(e){say(navigator.onLine===false?PENDIENTE_SIN_RED:'No se pudo guardar ahorita, lo intento de nuevo en un momento');GG.retry('kb:'+FILE,sync)}
@@ -110,7 +203,7 @@ function makeBoard(B){
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
     window.addEventListener('online',sync);}
 }
-makeBoard({avTipo:'plan',avNew:'📝 '+C.ella+' agregó un plan:',avDone:'🎉 ¡Lo logramos! '+C.ella+' marcó como hecho:',sec:'planes',p:'kb',cut:'rpl',file:'planes.bin',cache:'planes-cache',seed:C.lista,emptyP:'¿qué hacemos? escríbelo arriba',emptyD:'aquí irán nuestros recuerdos',doneTitle:'¡Lo hicimos!'});
+makeBoard({avTipo:'plan',avNew:'📝 '+C.ella+' agregó un plan:',avDone:'🎉 ¡Lo logramos! '+C.ella+' marcó como hecho:',sec:'planes',p:'kb',cut:'rpl',file:'planes.bin',cache:'planes-cache',seed:C.lista,emptyP:'¿qué hacemos? escríbelo arriba',emptyD:'aquí irán nuestros recuerdos',doneTitle:'¡Lo hicimos!',twoPhotos:true});
 makeBoard({avTipo:'peli',avNew:'🍿 '+C.ella+' quiere que veamos:',avDone:'✅ Ya la vimos: '+C.ella+' marcó',sec:'pelis',p:'pl',cut:'rpe',file:'pelis.bin',cache:'pelis-cache',seed:[],emptyP:'¿qué vemos? escríbelo arriba',emptyD:'aquí irá todo lo que ya vimos juntos',doneTitle:'¡Ya la vimos!',rate:true,noMemo:true});
 makeBoard({avTipo:'aprender',avNew:'📚 '+C.ella+' quiere que aprendamos:',avDone:'🎓 ¡Ya lo aprendimos! '+C.ella+' marcó:',sec:'aprender',p:'ap',cut:'rap',file:'aprender.bin',cache:'aprender-cache',seed:[],emptyP:'¿qué aprendemos? escríbelo arriba',emptyD:'aquí irá todo lo que ya aprendimos juntos',doneTitle:'¡Ya lo aprendimos!'});
 

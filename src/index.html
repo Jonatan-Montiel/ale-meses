@@ -58,10 +58,11 @@
   <button class="btn" id="hoyBtn">Continuar</button>
 </div></div>
 <div class="modal" id="memoM"><div class="paper memo-p"><button class="x" id="memoX" aria-label="Cerrar">×</button>
-  <div class="when-t" id="memoT"></div><div class="memo-img" id="memoImg"></div><p id="memoN"></p><div style="text-align:center"><button class="btn small" id="memoEditBtn">Editar recuerdo</button></div>
-  <div id="memoEdit"><label class="memo-pick"><input type="file" id="memoFile" accept="image/*" hidden><span id="memoPickTxt">Elegir foto</span></label>
-  <textarea id="memoTxt" maxlength="300" rows="3" placeholder="¿Cómo nos fue?"></textarea>
-  <button class="btn small" id="memoSave">Guardar recuerdo</button><div class="memo-st" id="memoSt"></div></div>
+  <div class="when-t" id="memoT"></div>
+  <div id="memoRead"><div id="memoPhotos"></div><p id="memoN"></p><div style="text-align:center"><button class="btn small" id="memoEditBtn">Editar recuerdo</button></div></div>
+  <div id="memoEdit" hidden><div id="memoSlots"></div>
+  <textarea id="memoTxt" maxlength="300" rows="3" aria-label="Nota del recuerdo" placeholder="¿Cómo nos fue?"></textarea>
+  <button class="btn small" id="memoSave">Guardar recuerdo</button><div class="memo-st" id="memoSt" role="status"></div></div>
 </div></div>
 <button class="nb-pill" id="nbPill" hidden></button>
 <div class="celebrate" id="celebrate" role="dialog" aria-label="Celebración"><div class="cel-t">¡Feliz</div><div class="cel-n" id="celN">8</div><div class="cel-t" id="celT">meses, mi amor!</div><button class="btn" id="celBtn" style="margin-top:26px">Continuar</button></div>

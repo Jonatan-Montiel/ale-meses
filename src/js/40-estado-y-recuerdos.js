@@ -198,9 +198,10 @@ function abrirEstado(versionAle,{ask,askTick}){
     for(const item of datosLocales('diario-cache')){
       if(item&&NEWER(item,'rdi'))add('diario',item,item.d||item.a,item.t,item.ph?()=>GG.photo(item.ph):null);
     }
-    for(const [cache,field] of [['planes-cache','ph'],['fotoreto-cache','g'],['bingo-cache','g']]){
+    for(const cache of ['planes-cache','fotoreto-cache','bingo-cache']){
       for(const item of datosLocales(cache)){
-        if(item?.[field])add('albumes',item,item.d||item.a,item.n||item.t||'Una foto de nuestros álbumes',()=>GG.photo(item[field]));
+        const photo=cache==='planes-cache'?(item?.ph||item?.phy):item?.g;
+        if(photo)add('albumes',item,item.d||item.a,item.n||item.t||'Una foto de nuestros álbumes',()=>GG.photo(photo));
       }
     }
     for(const item of indexChat())add('chat',item,item.a,item.t);

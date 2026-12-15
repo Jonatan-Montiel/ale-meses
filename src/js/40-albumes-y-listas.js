@@ -12,7 +12,10 @@
         if(x.src||x.own)add(day?day.slice(0,7):'siempre',{g:x.own?x.id:null,src:x.src,a:x.a||0,day,own:x.own});
       });
       LSA('diario-cache').filter(x=>!x.x&&x.ph).forEach(x=>add((x.d||dayOf(x.a)).slice(0,7),{g:x.ph,a:x.a}));
-      LSA('planes-cache').filter(x=>!x.x&&x.ph).forEach(x=>add(dayOf(x.d||x.a).slice(0,7),{g:x.ph,a:x.d||x.a}));
+      LSA('planes-cache').filter(x=>!x.x&&(x.ph||x.phy)).forEach(x=>{
+        const a=x.d||x.a, k=dayOf(a).slice(0,7);
+        [x.ph,x.phy].forEach(g=>add(k,{g,a}));
+      });
       LSA('fotoreto-cache').filter(x=>!x.x&&x.g&&x.a).forEach(x=>add(dayOf(x.a).slice(0,7),{g:x.g,a:x.a}));
       LSA('bingo-cache').filter(x=>!x.x&&x.g&&x.a).forEach(x=>add(dayOf(x.a).slice(0,7),{g:x.g,a:x.a}));
       return P.filter(x=>x.k==='siempre'||/^\d{4}-\d\d$/.test(x.k));
@@ -92,7 +95,7 @@
       const E=[], st=new Date(C.inicio+'T12:00:00'), now=MXD();
       if(isDK(C.inicio))E.push({d:C.inicio,e:'💞',t:'El día que empezó todo'});
       for(let m=1;m<600;m++){const d=new Date(st.getFullYear(),st.getMonth()+m,st.getDate(),12);if(d>now)break;E.push({d:DK(d),e:m%12===0?'🥂':'🌙',t:m%12===0?'¡'+(m/12)+(m===12?' año':' años')+' juntos!':m+(m===1?' mes':' meses')+' juntos',sm:m%12!==0})}
-      LSA('planes-cache').filter(x=>!x.x&&x.c==='d'&&x.d).forEach(x=>E.push({d:dayOf(x.d),e:'🎉',t:'Cumplimos un plan: '+x.t,g:x.ph,section:'planes'}));
+      LSA('planes-cache').filter(x=>!x.x&&x.c==='d'&&x.d).forEach(x=>E.push({d:dayOf(x.d),e:'🎉',t:'Cumplimos un plan: '+x.t,g:x.ph||x.phy,section:'planes'}));
       LSA('eventos-cache').filter(x=>!x.x&&isDK(x.f)&&x.f<=TODAY()).forEach(x=>E.push({d:x.f,e:'🗓️',t:String(x.t||''),section:'viene'}));
       S.all().filter(x=>!x.x&&isDK(x.d)).forEach(x=>E.push({d:x.d,e:x.e||'⭐',t:x.t,g:x.g,own:x}));
       return E.filter(x=>isDK(x.d)).sort((a,b)=>b.d.localeCompare(a.d)||(a.sm?1:0)-(b.sm?1:0));
@@ -100,7 +103,7 @@
     eventosHistoria=events;
     const EM=['⭐','💋','✈️','🏠','🎂','💍','🍽️','🎬','🌊','⛰️','🎶','🐶','🎁'];
     function render(force){
-      const E=events(), sig=JSON.stringify([all,E.map(x=>[x.d,x.t])]); if(!force&&sig===key)return; key=sig;
+      const E=events(), sig=JSON.stringify([all,E.map(x=>[x.d,x.t,x.g])]); if(!force&&sig===key)return; key=sig;
       box.innerHTML='';
       const l=mk('div','hi-l'); (all?E:E.slice(0,10)).forEach(x=>{
         const r=mk('div','hi-e'+(x.sm?' sm':'')), c=mk('div','card');

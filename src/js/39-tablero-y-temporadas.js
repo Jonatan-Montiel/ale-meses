@@ -112,7 +112,7 @@ let eventosHistoria=()=>[];
       const out=[];
       if(k===C.inicio)out.push(['💞','El día que empezó todo']);
       G('diario-cache').filter(x=>!x.x&&(x.d||dayOf(x.a))===k).forEach(x=>out.push(['📔','Diario: '+String(x.t||'').slice(0,120),x.ph]));
-      G('planes-cache').filter(x=>!x.x&&x.c==='d'&&x.d&&dayOf(x.d)===k).forEach(x=>out.push(['🎉','Cumplieron un plan: '+x.t,x.ph]));
+      G('planes-cache').filter(x=>!x.x&&x.c==='d'&&x.d&&dayOf(x.d)===k).forEach(x=>out.push(['🎉','Cumplieron un plan: '+x.t,x.ph||x.phy]));
       G('eventos-cache').filter(x=>!x.x&&x.f===k).forEach(x=>out.push(['🗓️',String(x.t||'')]));
       G('notas-cache').filter(x=>!x.x&&x.a&&dayOf(x.a)===k).slice(-3).forEach(x=>out.push(['💌',NM(x.w)+': “'+String(x.t||'').slice(0,90)+'”']));
       const se=['ella','yo'].map(w=>G('sellos-cache').find(x=>x.id===k+':'+w&&!x.x)).filter(Boolean);

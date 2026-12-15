@@ -174,7 +174,7 @@ async function encryptFixture(key, data) {
   );
   const iv = randomBytes(12);
   const encrypted = await webcrypto.subtle.encrypt(
-    { name: 'AES-GCM', iv }, cipher, Buffer.from(JSON.stringify(data)),
+    { name: 'AES-GCM', iv }, cipher, Buffer.isBuffer(data) ? data : Buffer.from(JSON.stringify(data)),
   );
   return Buffer.concat([iv, Buffer.from(encrypted)]).toString('base64');
 }
@@ -1101,6 +1101,16 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
     await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
     const { gists, repo: githubRepo } = await installMocks(page, origin, scenario.preview, errors);
     const a = Date.now();
+    if (scenario.name === 'ale' || scenario.name === 'jon') {
+      const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=', 'base64');
+      const encryptedPhoto = await encryptFixture(key, pixel);
+      const ph = 'c'.repeat(32), phy = 'd'.repeat(32);
+      for (const id of [ph, phy]) gists.set(id, new Map([['f.bin', encryptedPhoto]]));
+      gists.get('gmain').set('planes.bin', await encryptFixture(key, { cards: [
+        { id: 'recuerdo-dos', t: 'Plan sintético con dos fotos', c: 'd', a, d: a, u: a, ph, phy },
+        { id: 'recuerdo-uno', t: 'Plan sintético con una foto', c: 'd', a, d: a, u: a, ph },
+      ] }));
+    }
     const oldSharedTheme = await encryptFixture(key, { t: [{
       id: 'tema', a, u: a, on: true, t: 'lavanda', par: true, w: scenario.viewer === 'yo' ? 'ella' : 'yo',
     }] });
@@ -1257,6 +1267,51 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
     if (scenario.preview) {
       assert.equal(await page.$eval('nav.tabbar [aria-current="page"]', button => button.dataset.k), 'recuerdos');
       assert.equal(await page.$eval('.subtabs .cur', button => button.textContent), 'Mensajes');
+    }
+    if (scenario.name === 'ale' || scenario.name === 'jon') {
+      step = 'recuerdos de planes con una y dos fotos';
+      await page.evaluate(() => GOTO('planes'));
+      const pair = '#kbD [data-id="recuerdo-dos"] .kb-mem-pair';
+      await page.waitForSelector(pair, { visible: true });
+      await page.waitForFunction(selector => {
+        const thumbs = [...document.querySelectorAll(selector + ' .kb-mem-photo')];
+        return thumbs.length === 2 && thumbs.every(thumb => thumb.style.backgroundImage);
+      }, {}, pair);
+      await page.$eval('#kbD', col => col.scrollIntoView({ block: 'start' }));
+      await page.screenshot({ path: join(output, `${scenario.name}-recuerdo-tarjeta.png`) });
+      for (const thumb of await page.$$(pair + ' .kb-mem-photo')) {
+        await thumb.evaluate(node => node.click());
+        await page.waitForFunction(() => {
+          const photos = [...document.querySelectorAll('#memoM.open #memoPhotos .memo-img')];
+          return photos.length === 2 && photos.every(photo => photo.style.backgroundImage);
+        });
+        assert.deepEqual(await page.$$eval('#memoPhotos .memo-name', names => names.map(name => name.textContent)),
+          [pareja.ella, pareja.yo]);
+        await new Promise(r => setTimeout(r, 800));
+        await page.screenshot({ path: join(output, `${scenario.name}-recuerdo-dos-fotos.png`) });
+        await page.$eval('#memoX', button => button.click());
+      }
+      const single = '#kbD [data-id="recuerdo-uno"] .kb-mem';
+      await page.waitForFunction(selector => document.querySelector(selector)?.style.backgroundImage, {}, single);
+      assert.equal(await page.$(single + '.kb-mem-pair'), null);
+      await page.$eval(single, thumb => thumb.click());
+      await page.waitForSelector('#memoM.open #memoPhotos .memo-img', { visible: true });
+      assert.equal(await page.$$eval('#memoPhotos .memo-img', photos => photos.length), 1);
+      assert.equal(await page.$('#memoPhotos .memo-name'), null);
+      await page.$eval('#memoEditBtn', button => button.click());
+      const slots = await page.$$eval('#memoSlots .memo-slot', nodes => nodes.map(node => ({
+        label: node.getAttribute('aria-label'),
+        editable: !!node.querySelector('button.memo-pick'),
+        empty: node.querySelector('.memo-empty')?.textContent || '',
+      })));
+      assert.deepEqual(slots, [
+        { label: 'Foto de ' + pareja.ella, editable: scenario.viewer === 'ella', empty: '' },
+        { label: 'Foto de ' + pareja.yo, editable: scenario.viewer === 'yo',
+          empty: scenario.viewer === 'ella' ? 'Todavía no sube su foto' : '' },
+      ]);
+      await new Promise(r => setTimeout(r, 800));
+      await page.screenshot({ path: join(output, `${scenario.name}-recuerdo-editar.png`) });
+      await page.$eval('#memoX', button => button.click());
     }
     step = 'tarjeta final vacía';
     assert.equal(await page.evaluate(() => {
