@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-6C6Ho4iaLIrRw0xEMnp6qfg2mlvIfmCPJ7SqwLTgzOA='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-I+hUj75pem2W+A8DMhULKWpkAtTfh2gx0IJu6RUkSjI='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -2522,6 +2522,196 @@
   @keyframes jardin-avanza{
     from{transform:scale(1) translate(0,0)}
     to{transform:scale(1.14) translate(-1.5%,1.2%)}
+  }
+  /* Formas y tonos de la interfaz */
+  :root {
+    --texto-suave: #bac1ca;
+    --t-titulo-seccion: 26px;
+    --radio-hoja: 28px;
+    --resorte: cubic-bezier(.34,1.36,.64,1);
+    --duracion-presion: 180ms;
+    --duracion-icono: 140ms;
+    --alto-boton-fluid: 48px;
+    --alto-tabbar-control: 48px;
+  }
+
+  body {
+    --superficie-fluid: var(--superficie);
+    --seleccion-fluid: var(--superficie-2);
+    --vidrio-cabecera: var(--superficie);
+    --vidrio-barra: var(--superficie-2);
+  }
+
+  @supports (color: color-mix(in srgb, currentColor, transparent)) {
+    body {
+      --superficie-fluid: color-mix(in srgb, var(--superficie) 96%, var(--texto));
+      --seleccion-fluid: color-mix(in srgb, var(--superficie-2) 82%, var(--texto));
+      --vidrio-cabecera: color-mix(in srgb, var(--fondo) 87%, transparent);
+      --vidrio-barra: color-mix(in srgb, var(--superficie) 78%, transparent);
+    }
+  }
+
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  :is(main > section, .ed-panel, .hoy-card, .pr-sbox, .idx-p, .pend-box, .nav-menu, .confirm-action):not(
+    :where(#jardin, #galleta, #rasca, #vales, #debo, #memorama, #rompecabezas, #adivina,
+      #ruleta, #comida, #elige, #fotoreto, #probable, #bingo)
+  ) {
+    --radio-tarjeta: 26px;
+    --radio-seccion: 26px;
+    --radio-control: 18px;
+    --alto-boton: var(--alto-boton-fluid);
+  }
+
+  /* Valores originales en el jardín, los juegos y los controles de papel. */
+  :is(#jardin, #galleta, #rasca, #vales, #debo, #memorama, #rompecabezas, #adivina,
+    #ruleta, #comida, #elige, #fotoreto, #probable, #bingo, .paper, .coupon, .note, .fortune) {
+    --texto-suave: #a8a8a8;
+  }
+
+  :is(.paper, .coupon, .note, .fortune) {
+    --radio-tarjeta: 16px;
+    --radio-seccion: 16px;
+    --radio-control: 12px;
+    --alto-boton: 44px;
+  }
+
+  /* Secciones y tarjetas */
+  main {
+    padding-bottom: max(90px, calc(var(--alto-tabbar-control) + var(--e2) + var(--e3)
+      + var(--e5) + env(safe-area-inset-bottom, 0px)));
+  }
+
+  main > section:not(:where(#inicio, #chat, #perfil, #configuracion, #final, #jardin,
+    #galleta, #rasca, #vales, #debo, #memorama, #rompecabezas, #adivina, #ruleta, #comida,
+    #elige, #fotoreto, #probable, #bingo)) {
+    padding-block: var(--e5) var(--e6);
+  }
+
+  main > section:not(:where(#jardin, #galleta, #rasca, #vales, #debo, #memorama,
+    #rompecabezas, #adivina, #ruleta, #comida, #elige, #fotoreto, #probable, #bingo)) > h2 {
+    font-size: var(--t-titulo-seccion);
+    font-weight: 750;
+    letter-spacing: -.02em;
+  }
+
+  main > section > .sub:not(:where(#jardin *, #galleta *, #rasca *, #vales *, #debo *,
+    #memorama *, #rompecabezas *, #adivina *, #ruleta *, #comida *, #elige *, #fotoreto *,
+    #probable *, #bingo *)) {
+    font-size: var(--t-etiqueta);
+    line-height: 1.5;
+    margin-bottom: var(--e5);
+  }
+
+  :is(.big8, .time-card, .rch-n, .cu-n, .cap-grid, .an-n, .rs-h, .tb-prog) {
+    font-variant-numeric: tabular-nums;
+  }
+
+  :is(.card, .time-card, .capsule, .rch-prizes, .tb-t, .config-campo, .hoy-card):not(
+    :where(#jardin *, #galleta *, #rasca *, #vales *, #debo *, #memorama *, #rompecabezas *,
+      #adivina *, #ruleta *, #comida *, #elige *, #fotoreto *, #probable *, #bingo *,
+      .paper, .paper *, .coupon, .coupon *, .note, .note *, .fortune, .fortune *)
+  ) {
+    background-color: var(--superficie-fluid);
+    box-shadow: none;
+  }
+
+  :is(.btn, .ed-save, .pr-btn):not(:where(#jardin *, #galleta *, #rasca *, #vales *,
+    #debo *, #memorama *, #rompecabezas *, #adivina *, #ruleta *, #comida *, #elige *,
+    #fotoreto *, #probable *, #bingo *, .paper *, .coupon *, .note *, .fortune *)) {
+    min-height: var(--alto-boton-fluid);
+    border-radius: var(--radio-chip);
+  }
+
+  :is(.perfil-acciones, .orden-acciones, .pub-redactar-acciones) .btn {
+    min-height: var(--alto-boton-fluid);
+  }
+
+  /* La fila conserva el desplazamiento horizontal y el modo compacto del JS. */
+  .subtabs, html[data-letra-grande] .subtabs {
+    width: max-content;
+    max-width: 100%;
+    min-height: calc(var(--alto-chip) + var(--e2));
+    margin: var(--e1) auto var(--e2);
+    padding: var(--e1);
+    gap: var(--e1);
+    border-radius: var(--radio-chip);
+    background: var(--superficie-2);
+  }
+
+  .subtabs.sc, html.lite .subtabs.sc, html.lite .subtabs {
+    border: 0;
+    background: var(--superficie-2);
+  }
+
+  .subtabs button {
+    background: none;
+    color: var(--texto);
+    box-shadow: none;
+  }
+
+  .subtabs button.cur {
+    background: var(--seleccion-fluid);
+    color: var(--texto);
+    box-shadow: none;
+  }
+
+  .subtabs button:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .top-actions {
+    background: var(--vidrio-cabecera);
+  }
+
+  nav.tabbar {
+    background: var(--vidrio-barra);
+    box-shadow: var(--vidrio-luz), 0 6px 20px var(--sombra);
+  }
+
+  nav.tabbar button {
+    min-height: var(--alto-tabbar-control);
+  }
+
+  .tb-icon {
+    width: min(62px, 100%);
+    opacity: .8;
+    transition: none;
+  }
+
+  nav.tabbar button.cur .tb-icon {
+    background: var(--seleccion-fluid);
+    box-shadow: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .tb-icon {
+      transition: opacity var(--duracion-icono) var(--curva);
+    }
+
+    :is(.btn, .ed-btn, .ed-save, .pr-btn, .tb-t, .ins, .al-c, .tr-b, .config-campo,
+      .kb-add button, .kb-b button, .dp-chips button, .nb-who button, .dt-seg button, .cm-chips button,
+      .subtabs button, .top-actions button, .tabbar button, .config-lista button,
+      .config-grupo button, .nav-menu-list button, .cuenta-fila, .perfil-barra button,
+      .config-barra button, .pub-acciones button, .pad button, .cal-heading button):not(
+        :where(#jardin *, #galleta *, #rasca *,
+        #vales *, #debo *, #memorama *, #rompecabezas *, #adivina *, #ruleta *, #comida *,
+        #elige *, #fotoreto *, #probable *, #bingo *, .paper *, .coupon *, .note *, .fortune *,
+        :disabled, [aria-disabled="true"])
+    ) {
+      --presionado: scale(.96);
+      transition: transform var(--duracion-presion) var(--resorte), opacity var(--duracion-icono) var(--curva);
+    }
+
+    :is(.pr-btn, .ins, .al-c, .tr-b, .config-campo, .dt-seg button, .cm-chips button,
+      .pad button, .cal-heading button):not(
+      :where(:disabled, [aria-disabled="true"])
+    ):active {
+      transform: scale(.96);
+    }
   }
 </style>
 </head>
@@ -15794,7 +15984,7 @@ function faseLunar(now=Date.now()){
       '<path d="M42 2 A40 40 0 0 '+side+' 42 82 A'+radius+' 40 0 0 '+sweep+' 42 2Z"></path></svg>';
     labels.replaceChildren(h('h3',null,name),h('p',null,light+' % iluminada'),
       h('p',null,night?'Ahora mismo los dos podemos verla':'Volvemos a mirar el cielo a las 6 de la tarde.'),
-      night&&presenciaEnLinea()?h('small',null,romance.nombre(romance.otro())+' también está aquí ahorita'):null);
+      ...(night&&presenciaEnLinea()?[h('small',null,romance.nombre(romance.otro())+' también está aquí ahorita')]:[]));
   }
   render();
   pollVisible(render,30e3);

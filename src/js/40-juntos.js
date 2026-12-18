@@ -435,7 +435,7 @@ function faseLunar(now=Date.now()){
       '<path d="M42 2 A40 40 0 0 '+side+' 42 82 A'+radius+' 40 0 0 '+sweep+' 42 2Z"></path></svg>';
     labels.replaceChildren(h('h3',null,name),h('p',null,light+' % iluminada'),
       h('p',null,night?'Ahora mismo los dos podemos verla':'Volvemos a mirar el cielo a las 6 de la tarde.'),
-      night&&presenciaEnLinea()?h('small',null,romance.nombre(romance.otro())+' también está aquí ahorita'):null);
+      ...(night&&presenciaEnLinea()?[h('small',null,romance.nombre(romance.otro())+' también está aquí ahorita')]:[]));
   }
   render();
   pollVisible(render,30e3);
