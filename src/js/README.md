@@ -39,4 +39,7 @@ Un archivo nuevo no entra a la página hasta que lo agregas ahí. Este README no
 | `43-defaults.js` | `DEFAULTS`: la forma de `C`. Al agregar un campo, ponle aquí su valor por defecto. |
 | `34-whatsapp-parser.js`, `34-whatsapp-local.js` | Importar chats de WhatsApp; se guardan cifrados solo en el aparato y nunca entran al chat compartido. |
 | `44-carga-del-contenido.js` | Descifra `data.bin`, `parseLetra` y vencimiento de tokens. |
-| `45-editor.js` | Editor de Jon (`?editar`) y vista previa como Ale. |
+| `45a-esquema-del-editor.js` | Esquema de campos y secciones, importación de listas y funciones auxiliares de campos y Base64. |
+| `45b-sincronizacion-de-letras.js` | Control de reproducción y sincronización de letras con `makeLetraSync`. |
+| `45c-revision-de-respaldos.js` | Lectura y revisión de respaldos desde un archivo. |
+| `45d-panel-del-editor.js` | `initEditor()`: panel, navegación, vista previa como Ale, edición de contenido, fotos y audio, versiones y publicación. |

@@ -72,4 +72,4 @@ Las declaraciones locales de `boot(C)` solo están disponibles dentro de esa fun
 | `js/42-encabezado-carga.js` | 8428–8431 |
 | `js/43-defaults.js` | 8432 |
 | `js/44-carga-del-contenido.js` | 8433–8725 |
-| `js/45-editor.js` | 8726–9526 |
+| `js/45a-esquema-del-editor.js`, `js/45b-sincronizacion-de-letras.js`, `js/45c-revision-de-respaldos.js`, `js/45d-panel-del-editor.js` (editor, rango histórico conjunto) | 8726–9526 |
