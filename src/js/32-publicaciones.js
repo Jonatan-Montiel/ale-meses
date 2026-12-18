@@ -598,7 +598,7 @@
         const r=video?element.videoWidth/element.videoHeight:element.naturalWidth/element.naturalHeight;
         if(!r)return;
         const before=frame.offsetHeight, above=frame.getBoundingClientRect().bottom<=list.getBoundingClientRect().top+1;
-        frame.style.aspectRatio=String(Math.min(1.91,Math.max(.8,r)));
+        frame.style.aspectRatio=String(Math.min(1.91,Math.max(.75,r)));
         if(above)list.scrollTop+=frame.offsetHeight-before;
       });
       const load=async()=>{
