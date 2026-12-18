@@ -1,7 +1,7 @@
 /* ---------- Buscador de secciones, mensajes y cartas ---------- */
 (function(){
   const aliases={chat:'mensajes chat platicar',vales:'vales cupones',cancion:'música canciones canción',
-    momentos:'fotos galería',juntos:'cartas abrir juntos',luna:'luna fase noche',promesa:'promesas compromisos',
+    momentos:'fotos galería',juntos:'cartas abrir juntos',luna:'luna fase noche',jardin:'flores plantar',promesa:'promesas compromisos',
     pense:'pensé corazón hoy',libro:'libro año imprimir pdf',profunda:'pregunta respuestas semana',carta:'cartas',cartames:'cartas',abrela:'cartas',misavisos:'avisos campana'};
   const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   const clean=s=>String(s??'').replace(/\s+/g,' ').trim();

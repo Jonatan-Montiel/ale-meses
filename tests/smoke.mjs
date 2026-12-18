@@ -187,6 +187,9 @@ async function checkPublicationComposer(page, key, gist) {
     await page.evaluate(() => window.GOTO('cancion'));
     await new Promise(resolve => setTimeout(resolve, 600));
     await page.screenshot({ path: join(output, 'jon-canciones.png') });
+    await page.evaluate(() => window.GOTO('jardin'));
+    await new Promise(resolve => setTimeout(resolve, 4500));
+    await (await page.$('#jardin')).screenshot({ path: join(output, 'jon-jardin-florecido.png') });
     await page.evaluate(() => window.GOTO('perfil'));
     await page.waitForSelector(cell, { visible: true });
     // El «+» del perfil abre el mismo menú de agregar.
@@ -1876,6 +1879,25 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await page.waitForSelector('body.locked #lock', { visible: true });
       assert.equal(await page.$('dialog.nav-menu[open]'), null);
       await unlock(page, scenario.preview);
+    }
+
+    if (scenario.name === 'ale') {
+      step = 'Nuestro jardín dibuja el cielo y el campo';
+      await page.evaluate(() => window.GOTO('jardin'));
+      const garden = await page.waitForSelector('#jardin canvas', { visible: true });
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      const painted = await garden.evaluate(canvas => {
+        const { width, height } = canvas;
+        if (width <= 0 || height <= 0) return false;
+        const ctx = canvas.getContext('2d');
+        const samples = [.08, .23, .48, .72, .92].map(y =>
+          [...ctx.getImageData(Math.floor(width / 2), Math.floor(y * height), 1, 1).data]);
+        return samples.every(pixel => pixel[3] === 255)
+          && new Set(samples.map(pixel => pixel.slice(0, 3).join(','))).size >= 3;
+      });
+      assert.ok(painted, 'El lienzo del jardín debe tener tamaño y colores distintos en el cielo y el campo');
+      const section = await page.$('#jardin');
+      await section.screenshot({ path: join(output, 'ale-jardin.png') });
     }
 
     step = 'secciones nuevas de pareja';

@@ -1,0 +1,16 @@
+  .jardin-escena{
+    position:relative;width:100%;height:min(70vh,640px);height:min(70svh,640px);
+    overflow:hidden;border-radius:var(--radio-tarjeta);background:var(--superficie-2)
+  }
+  .jardin-escena canvas,.jardin-plantar{position:absolute;inset:0;width:100%;height:100%}
+  .jardin-plantar{border:0;background:transparent;cursor:pointer;touch-action:manipulation}
+  .jardin-plantar:focus-visible{outline:2px solid var(--blanco);outline-offset:-4px;border-radius:inherit}
+  .jardin-dedicatoria{
+    position:absolute;inset:0 0 auto;padding:clamp(var(--e4),5vh,44px) var(--e2) var(--e6);
+    text-align:center;pointer-events:none;color:var(--blanco);
+    text-shadow:0 1px 7px rgb(12 20 42 / .7);
+    background:linear-gradient(180deg,rgb(12 20 42 / .36),transparent)
+  }
+  .jardin-hora{display:block;color:inherit;opacity:.8;font:400 var(--t-chico)/1 var(--f-body);font-variant-numeric:tabular-nums;letter-spacing:.14em}
+  .jardin-texto{margin-top:var(--e3);font:italic 400 clamp(var(--t-titulo),6vw,32px)/1.16 var(--f-display);text-wrap:balance}
+  .jardin-conteo{margin-top:var(--e3);text-align:center;color:var(--texto-suave);font-size:var(--t-subtitulo)}

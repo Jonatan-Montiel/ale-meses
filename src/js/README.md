@@ -30,6 +30,7 @@ Un archivo nuevo no entra a la página hasta que lo agregas ahí. Este README no
 | `32-pestanas.js` | Pestañas y subpestañas; llama a `initVisibleSection` y `updateSectionEffects`. |
 | `32-publicaciones.js`, `32-perfil.js` | Perfil, publicaciones y comentarios. |
 | `33`–`40` | Más secciones (carta del mes, chat, bandeja, comida, eventos, cielo, tablero, álbumes, foto del día, juntos, cuentas, libro del año…). |
+| `40-jardin.js` | Jardín de Recuerdos › Detalles. Dibuja el cielo con la hora local y calcula las flores base con los meses juntos. Las flores plantadas viven en memoria. |
 | `41-buscador-y-cierre-boot.js` | Buscador y cierre de `boot`. |
 
 ## Después de `boot(C)` (arranque y editor)
