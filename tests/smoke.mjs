@@ -59,6 +59,7 @@ async function startServer(directory) {
     '.webmanifest': 'application/manifest+json',
     '.json': 'application/json',
     '.png': 'image/png',
+    '.mp4': 'video/mp4',
   };
   const server = createServer(async (request, response) => {
     try {
@@ -1881,25 +1882,6 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await unlock(page, scenario.preview);
     }
 
-    if (scenario.name === 'ale') {
-      step = 'Nuestro jardín dibuja el cielo y el campo';
-      await page.evaluate(() => window.GOTO('jardin'));
-      const garden = await page.waitForSelector('#jardin canvas', { visible: true });
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      const painted = await garden.evaluate(canvas => {
-        const { width, height } = canvas;
-        if (width <= 0 || height <= 0) return false;
-        const ctx = canvas.getContext('2d');
-        const samples = [.08, .23, .48, .72, .92].map(y =>
-          [...ctx.getImageData(Math.floor(width / 2), Math.floor(y * height), 1, 1).data]);
-        return samples.every(pixel => pixel[3] === 255)
-          && new Set(samples.map(pixel => pixel.slice(0, 3).join(','))).size >= 3;
-      });
-      assert.ok(painted, 'El lienzo del jardín debe tener tamaño y colores distintos en el cielo y el campo');
-      const section = await page.$('#jardin');
-      await section.screenshot({ path: join(output, 'ale-jardin.png') });
-    }
-
     step = 'secciones nuevas de pareja';
     const sections = await page.evaluate(ids => {
       const hour = Number(new Intl.DateTimeFormat('en-US', {
@@ -1994,6 +1976,36 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await sheet.$eval('button::-p-text(Cerrar)', button => button.click());
       await page.waitForFunction(() => !document.querySelector('#recuerdo-hoja') && !history.state?.hojaLocal);
       assert.equal(await page.evaluate(() => localStorage.getItem('recuerdo-dia')), today);
+
+    if (scenario.name === 'ale') {
+      step = 'Nuestro jardín dibuja el cielo y el campo';
+      await page.evaluate(() => window.GOTO('jardin'));
+      const garden = await page.waitForSelector('#jardin canvas', { visible: true });
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      const painted = await garden.evaluate(canvas => {
+        const { width, height } = canvas;
+        if (width <= 0 || height <= 0) return false;
+        const ctx = canvas.getContext('2d');
+        const samples = [.08, .23, .48, .72, .92].map(y =>
+          [...ctx.getImageData(Math.floor(width / 2), Math.floor(y * height), 1, 1).data]);
+        return samples.every(pixel => pixel[3] === 255)
+          && new Set(samples.map(pixel => pixel.slice(0, 3).join(','))).size >= 3;
+      });
+      assert.ok(painted, 'El lienzo del jardín debe tener tamaño y colores distintos en el cielo y el campo');
+      const section = await page.$('#jardin');
+      step = 'Nuestro jardín muestra el video según la hora';
+      const video = await page.waitForSelector('#jardin .jardin-video.on', { visible: true, timeout: 10000 });
+      const playing = await video.evaluate(v => ({
+        src: v.getAttribute('src'), listo: v.readyState >= 2, pausado: v.paused, mudo: v.muted,
+      }));
+      assert.match(playing.src, /^media\/jardin-(dia|atardecer|noche)\.mp4$/);
+      assert.deepEqual([playing.listo, playing.pausado, playing.mudo], [true, false, true]);
+      await new Promise(resolve => setTimeout(resolve, 700));
+      await section.screenshot({ path: join(output, 'ale-jardin.png') });
+      await page.evaluate(() => window.GOTO('inicio'));
+      assert.equal(await video.evaluate(v => v.paused), true, 'El video del jardín se pausa al salir');
+    }
+
 
       step = 'el recuerdo no se repite al recargar';
       // El aviso de presencia con keepalive del documento anterior queda colgado en la intercepción.
@@ -2434,7 +2446,7 @@ try {
   await mkdir(output, { recursive: true });
   directory = await mkdtemp(join(tmpdir(), 'pagina-humo-'));
   // La lista explícita de archivos evita incluso abrir el data.bin real.
-  for (const file of ['index.html', 'sw.js', 'manifest.webmanifest', 'icons']) {
+  for (const file of ['index.html', 'sw.js', 'manifest.webmanifest', 'icons', 'media']) {
     await cp(join(repo, file), join(directory, file), { recursive: true });
   }
   // Revisa el mismo archivo que recibirá Chrome, sin ejecutar ni modificar el HTML.

@@ -5,7 +5,13 @@ LAZY('jardin',()=>{
   const lienzo=h('canvas',{role:'img'});
   const plantar=h('button',{class:'jardin-plantar',type:'button','aria-label':'Plantar una flor en el jardín'});
   const reloj=h('time',{class:'jardin-hora'});
-  escena.append(lienzo,plantar,h('div',{class:'jardin-dedicatoria'},reloj,
+  // Videos reales del campo (día, atardecer y noche) sobre el dibujo, que queda de respaldo.
+  const capas=[0,1].map(()=>{
+    const v=h('video',{class:'jardin-video',muted:true,playsinline:true,preload:'none','aria-hidden':'true'});
+    v.muted=true;v.defaultMuted=true;
+    return v;
+  });
+  escena.append(lienzo,...capas,plantar,h('div',{class:'jardin-dedicatoria'},reloj,
     h('p',{class:'jardin-texto'},'Te gustan las flores…',h('br'),'así que te hice un jardín')));
 
   const ctx=lienzo.getContext('2d',{alpha:false});
@@ -330,12 +336,68 @@ LAZY('jardin',()=>{
     pintar();
     cuadro=requestAnimationFrame(animar);
   }
+  /* ====== Videos ======
+     Dos capas que se alternan con un fundido: al acercarse el final, la otra empieza desde 0 (repetición sin corte),
+     y al cambiar de tramo del día, la otra carga el video nuevo. Sin conexión o en modo ligero queda el dibujo. */
+  const videos={dia:'media/jardin-dia.mp4',atardecer:'media/jardin-atardecer.mp4',noche:'media/jardin-noche.mp4'};
+  const tramo=m=>m>=330&&m<420?'atardecer':m>=420&&m<1020?'dia':m>=1020&&m<1170?'atardecer':'noche';
+  let capa=0, conVideo=false, cruzando=false, videoFallo=false;
+  const otra=()=>capas[1-capa];
+  const usarVideo=()=>!ligero&&!videoFallo&&!movimiento.matches;
+  function mostrarCapa(i){
+    capa=i;cruzando=false;
+    const atras=capas[1-i];
+    // La capa nueva aparece encima y la de atrás sigue opaca hasta que termina el fundido.
+    if(atras.classList.contains('on')){atras.classList.remove('on');atras.classList.add('atras')}
+    capas[i].classList.remove('atras');capas[i].classList.add('on');
+    if(!conVideo){conVideo=true;escena.classList.add('con-video');sincronizar()}
+    setTimeout(()=>{if(!atras.classList.contains('on')){atras.classList.remove('atras');atras.pause()}},700);
+  }
+  function cargar(v,src){
+    const url=new URL(src,location.href).href;
+    if(v.src!==url){v.src=src;v.load()}
+    else v.currentTime=0;
+    return v.play();
+  }
+  function entrar(src){
+    if(!activo||!aLaVista)return;
+    const v=otra(), i=1-capa;
+    cruzando=true;
+    cargar(v,src).then(()=>{if(activo&&aLaVista)mostrarCapa(i);else{v.pause();cruzando=false}})
+      .catch(()=>{cruzando=false;if(v.error)alFallar()});
+  }
+  capas.forEach((v,i)=>{
+    v.addEventListener('timeupdate',()=>{
+      if(i!==capa||cruzando||!v.duration||!activo||!aLaVista||!usarVideo())return;
+      if(v.duration-v.currentTime<.9)entrar(v.getAttribute('src'));
+    });
+    v.addEventListener('error',()=>{if(i===capa||!conVideo)alFallar()});
+  });
+  // Sin video (sin conexión, archivo dañado): vuelve al dibujo. Se reintenta la próxima vez que se abra.
+  function alFallar(){
+    videoFallo=true;cruzando=false;
+    capas.forEach(v=>{v.pause();v.classList.remove('on','atras')});
+    if(conVideo){conVideo=false;escena.classList.remove('con-video');fondoSucio=true;sincronizar()}
+  }
+  function controlarVideos(visible){
+    if(!usarVideo()){
+      capas.forEach(v=>{v.pause();v.classList.remove('on','atras')});
+      if(conVideo){conVideo=false;escena.classList.remove('con-video');fondoSucio=true}
+      return;
+    }
+    if(!visible){capas.forEach(v=>v.pause());return}
+    const src=videos[tramo(minuto<0?0:minuto)], actual=capas[capa];
+    if(conVideo&&actual.getAttribute('src')===src){
+      if(actual.paused)actual.play().catch(()=>{});
+    }else if(!cruzando)entrar(src);
+  }
   function sincronizar(){
     const visible=activo&&aLaVista;
-    if(!visible||movimiento.matches){
+    controlarVideos(visible);
+    if(!visible||movimiento.matches||conVideo){
       cancelAnimationFrame(cuadro);cuadro=0;anterior=null;
     }
-    if(!visible||!medir())return;
+    if(!visible||!medir()||conVideo)return;
     if(movimiento.matches){
       tiempo=Math.max(tiempo,finalFloracion);
       petalosSueltos=[];
@@ -348,6 +410,18 @@ LAZY('jardin',()=>{
   plantar.addEventListener('click',e=>{
     if(!activo||!medir())return;
     const rect=escena.getBoundingClientRect();
+    if(conVideo){
+      // Sobre el video: unos pétalos que salen de donde se tocó.
+      if(movimiento.matches)return;
+      const x=e.detail?e.clientX-rect.left:ancho/2, y=e.detail?e.clientY-rect.top:alto*.7;
+      for(let i=0;i<9;i++){
+        const p=h('span',{class:'jardin-petalo','aria-hidden':'true'});
+        p.style.cssText=`left:${x}px;top:${y}px;--dx:${Math.round(120*(Math.random()-.5))}px;--dy:${Math.round(-60-90*Math.random())}px;--giro:${Math.round(360*Math.random())}deg;--tono:${['#ff8fb1','#ffd1dc','#ff6b6b','#fff3f6','#ffb37a'][i%5]}`;
+        p.addEventListener('animationend',()=>p.remove(),{once:true});
+        escena.append(p);
+      }
+      return;
+    }
     const x=e.detail?limitar((e.clientX-rect.left)/ancho):.27+Math.random()*.46;
     const y=e.detail?limitar((e.clientY-rect.top)/alto):.67+Math.random()*.17;
     const d=limitar((y-horizonte)/.6,.25,1);
@@ -375,6 +449,7 @@ LAZY('jardin',()=>{
   onSectionActive('jardin',visible=>{
     activo=visible;
     if(visible){
+      videoFallo=false;
       actualizar();
       tamano.observe(escena);visibilidad.observe(escena);
       modo.observe(document.documentElement,{attributes:true,attributeFilter:['class']});

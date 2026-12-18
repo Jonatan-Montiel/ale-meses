@@ -14,3 +14,17 @@
   .jardin-hora{display:block;color:inherit;opacity:.8;font:400 var(--t-chico)/1 var(--f-body);font-variant-numeric:tabular-nums;letter-spacing:.14em}
   .jardin-texto{margin-top:var(--e3);font:italic 400 clamp(var(--t-titulo),6vw,32px)/1.16 var(--f-display);text-wrap:balance}
   .jardin-conteo{margin-top:var(--e3);text-align:center;color:var(--texto-suave);font-size:var(--t-subtitulo)}
+
+  /* Videos reales del campo: se alternan con un fundido para repetirse sin corte. */
+  .jardin-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;pointer-events:none}
+  .jardin-video.atras{opacity:1;z-index:1}
+  .jardin-video.on{opacity:1;z-index:2}
+  @media (prefers-reduced-motion:no-preference){.jardin-video{transition:opacity .6s ease}}
+  .jardin-petalo{
+    position:absolute;width:10px;height:6px;margin:-3px 0 0 -5px;border-radius:50% 50% 50% 0;background:var(--tono);
+    pointer-events:none;animation:jardin-petalo 1.1s ease-out forwards
+  }
+  @keyframes jardin-petalo{
+    to{transform:translate(var(--dx),var(--dy)) rotate(var(--giro));opacity:0}
+  }
+  #jardin:has(.con-video) .jardin-conteo{display:none}
