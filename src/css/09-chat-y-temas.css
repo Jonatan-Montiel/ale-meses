@@ -247,7 +247,8 @@
   .pub-opciones-aviso:empty{display:none}
   :is(.pub-opciones,.pub-eliminar) button:focus-visible{outline:2px solid var(--texto);outline-offset:2px}
   .pub-eliminar .btn:not(.alt){background:var(--peligro);color:#fff}
-  .pub-foto{position:relative;background:var(--superficie-2);aspect-ratio:4/5}
+  .pub-foto{position:relative;aspect-ratio:4/5}
+  .pub-slide:has(>img:not([src])){background:var(--superficie-2)}
   .pub-carrusel{position:absolute;inset:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;
     overscroll-behavior-x:contain;scrollbar-width:none}
   .pub-carrusel::-webkit-scrollbar{display:none}
