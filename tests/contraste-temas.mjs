@@ -18,7 +18,7 @@ function contraste(a, b) {
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 }
 
-assert.equal(vars.fondo, '#000000');
+assert.equal(vars.fondo, '#0c1014');
 assert.equal(vars['fondo-imagen'], 'none');
 
 const superficies = ['fondo', 'superficie', 'superficie-2'];
@@ -32,11 +32,11 @@ const pares = [
   ['acento-texto', ['acento-fondo']],
   ['texto', ['acento-fondo']],
 ];
-const fila = { Tema: 'negro' };
+const fila = { Tema: 'oscuro' };
 for (const [texto, fondos] of pares) {
   const valor = Math.min(...fondos.map(fondo => contraste(vars[texto], vars[fondo])));
   const nombre = `${texto} / ${fondos.length === 1 ? fondos[0] : 'superficies'}`;
-  assert.ok(valor >= 4.5, `Negro, ${nombre}: ${valor.toFixed(2)} < 4.5`);
+  assert.ok(valor >= 4.5, `Oscuro, ${nombre}: ${valor.toFixed(2)} < 4.5`);
   fila[nombre] = valor.toFixed(2);
 }
 console.table([fila]);

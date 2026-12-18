@@ -1,13 +1,13 @@
-  /* Hallmark · v2.0.0 · redesign: restyle · scope: app · genre: playful · theme: negro (Nunito, Caveat) · built: the project */
+  /* Hallmark · v2.0.0 · redesign: restyle · scope: app · genre: playful · theme: oscuro (system-ui, Fraunces, Caveat) · built: the project */
   /* critique: La tinta y el papel dan jerarquía a cartas y contadores; los juegos conservan sus piezas y tamaños originales. */
   /* waive 30a · los emojis son parte del contenido y el cariño de la app; decisión de Jon */
   /* waive 24b · espaciados heredados fuera de la escala de 4px en controles chicos; se corrigieron los de superficies */
   :root {
     --esquema: dark;
-    --fondo: #000000;
-    --superficie: #121212;
-    --superficie-2: #262626;
-    --borde: #363636;
+    --fondo: #0c1014;
+    --superficie: #181c20;
+    --superficie-2: #25292e;
+    --borde: #2f3439;
     --actividad-0: var(--superficie-2);
     --actividad-1: color-mix(in srgb,var(--texto) 24%,var(--superficie));
     --actividad-2: color-mix(in srgb,var(--texto) 44%,var(--superficie));
@@ -15,8 +15,8 @@
     --actividad-4: var(--texto);
     --texto: #f5f5f5;
     --texto-suave: #a8a8a8;
-    --acento: #4cb5f9;
-    --acento-fondo: #006bc2;
+    --acento: #8c9bff;
+    --acento-fondo: #4a5df9;
     --acento-texto: #ffffff;
     --memorama-dorso: #006bc2;
     --memorama-par: #efc68b;
@@ -35,12 +35,12 @@
     --papel-borde: #ca9d91;
     --papel-tinta: #4a2633;
     --papel-rosa: #962c50;
-    --radio-seccion: 20px;
-    --radio-tarjeta: 14px;
+    --radio-seccion: 16px;
+    --radio-tarjeta: 12px;
     --radio-papel: 8px;
     --radio-chip: 999px;
     --f-display: 'Fraunces', Georgia, serif;
-    --f-body: 'Nunito', system-ui, sans-serif;
+    --f-body: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
     --f-hand: 'Caveat', cursive;
     --vinilo-1: #1a1a1a;
     --vinilo-2: #262626;

@@ -12,7 +12,7 @@
   .sub{text-align:center;margin:0 auto 14px;font:400 13px/1.4 var(--f-body);color:var(--texto-suave)}
 
   /* Contador */
-  .time-card{text-align:center;background:var(--superficie);border-radius:var(--radio-seccion);padding:16px;border:1px solid var(--borde)}
+  .time-card{text-align:center;background:var(--superficie);border-radius:var(--radio-tarjeta);padding:16px;border:1px solid var(--borde)}
   .time-days{display:block;font:700 48px/1 var(--f-body);color:var(--texto);font-variant-numeric:tabular-nums}
   .time-unit,.time-units,.next{font-size:13px;color:var(--texto-suave)}
   .time-units,.next{margin-top:8px}
@@ -72,7 +72,7 @@
   .modal .when-t{font-family:var(--f-body);font-size:19px;color:var(--papel-rosa);margin-bottom:10px;font-weight:700}
   .x{position:absolute;top:8px;right:12px;background:none;border:0;font-size:26px;color:var(--papel-rosa);cursor:pointer}
   /* Cápsula */
-  .capsule{text-align:center;background:var(--superficie);border:1px solid var(--borde);border-radius:var(--radio-seccion);padding:26px 16px}
+  .capsule{text-align:center;background:var(--superficie);border:1px solid var(--borde);border-radius:var(--radio-tarjeta);padding:26px 16px}
   @keyframes float{50%{transform:translateY(-8px)}}
   .cap-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:18px 0 8px}
   .cap-grid div{padding:10px 4px}
@@ -81,14 +81,14 @@
   .cap-txt{font-size:14px;opacity:.8}
   .cap-btn[disabled]{opacity:.45;filter:grayscale(.6);cursor:not-allowed}
   /* Extras */
-  .card{background:var(--superficie);border:1px solid var(--borde);border-radius:var(--radio-seccion);padding:16px;text-align:center}
+  .card{background:var(--superficie);border:1px solid var(--borde);border-radius:var(--radio-tarjeta);padding:16px;text-align:center}
   .daily{font-family:var(--f-body);font-weight:700;font-size:22px;line-height:1.35}
   .daily-l{font-size:12px;color:var(--texto-suave);font-weight:700;margin-bottom:8px}
   .big8{cursor:pointer;user-select:none}
   .couple{font-family:var(--f-hand);font-size:72px;line-height:1;color:var(--texto);}
   .couple i{font-style:normal;color:var(--texto-suave)}
   .together{display:flex;flex-direction:column;align-items:center;justify-content:center;margin-top:18px;text-align:center}
-  .together .big8{font-family:var(--f-body);font-weight:800;font-size:112px;line-height:1;letter-spacing:-.04em;color:var(--texto)}
+  .together .big8{font-family:var(--f-body);font-weight:700;font-size:112px;line-height:1;letter-spacing:-.04em;color:var(--texto)}
   .together .meses{font-size:20px;margin:0}
   .big8.boing{animation:boing .35s}
   @keyframes boing{50%{transform:scale(1.12)}}
@@ -133,7 +133,7 @@
   .wa-set,.wa-free{display:flex;gap:8px;align-items:center}.wa-set .pq-in,.wa-free .pq-in{flex:1;min-width:0}.wa-set .btn{margin:0}
   .wa-free button{flex:none;width:48px;height:46px;border:0;border-radius:var(--radio-tarjeta);background:var(--superficie-2);color:var(--texto);font-size:20px;cursor:pointer}
   .wa-chg{background:none;border:0;color:inherit;opacity:.55;font:600 12px var(--f-body);text-decoration:underline;cursor:pointer;margin:2px auto 0}
-  .wa a{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--superficie-2);color:var(--acento);text-decoration:none;border-radius:var(--radio-chip);padding:14px;font:800 15px var(--f-body);box-shadow:none}
+  .wa a{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--superficie-2);color:var(--acento);text-decoration:none;border-radius:var(--radio-chip);padding:14px;font:700 15px var(--f-body);box-shadow:none}
   /* Día / noche */
   /* Polaroid */
   .pola{width:270px;margin:0 auto;background:var(--papel);padding:12px 12px 52px;border-radius:4px;box-shadow:0 2px 4px var(--sombra);transform:rotate(-3deg);cursor:pointer;position:relative}
@@ -166,6 +166,15 @@
   .puzzle.done{gap:0}
   .pz{background-size:300% 300%;cursor:pointer;transition:outline .15s, filter .2s}
   .pz.sel{outline:3px solid var(--acento);outline-offset:-3px;filter:brightness(1.15)}
+  /* Conserva la paleta de las piezas y los controles propios de los juegos. */
+  :where(#galleta,#rasca,#memorama,#rompecabezas,#adivina,#ruleta,#comida,#elige){
+    --superficie:#121212;
+    --superficie-2:#262626;
+    --borde:#363636;
+    --acento:#4cb5f9;
+    --acento-fondo:#006bc2;
+    --radio-tarjeta:14px;
+  }
   .pz-info{text-align:center;margin-top:12px;font-family:var(--f-body);font-size:14px;color:var(--texto-suave);min-height:36px}
   /* Celebración */
   .celebrate{position:fixed;inset:0;z-index:45;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:var(--superficie-2);padding:24px}

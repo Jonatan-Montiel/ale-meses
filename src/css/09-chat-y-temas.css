@@ -161,14 +161,13 @@
   #waTitulo{font-size:1.05rem;font-weight:700;text-align:center;margin:0 0 4px}
   #waOpciones>p{text-align:center;color:var(--chat-suave);font-size:.9rem;margin:0 0 6px}
   #waOpciones{display:grid;gap:8px;margin-top:8px}
-  #chat #waOpciones button{min-height:44px;margin:0;background:var(--chat-gris)}
+  #chat #waOpciones button{min-height:44px;margin:0;background:var(--superficie-2);border-radius:10px;font-weight:600}
   #chat #waOpciones .btn{background:var(--acento-fondo);color:var(--acento-texto)}
-  #chat #waOpciones .btn.alt{background:none;color:var(--texto);font-weight:600}
-  #chat #waOpciones .btn.peligro{background:none;color:#ed4956;font-weight:700}
+  #chat #waOpciones .btn.alt{background:var(--superficie-2);color:var(--texto)}
+  #chat #waOpciones .btn.peligro{background:none;color:#ed4956}
   #waOpciones form{display:grid;gap:8px}
   #waOpciones input{color:var(--texto);background:var(--superficie-2);border:1px solid var(--borde);padding:6px;border-radius:var(--radio-tarjeta)}
   @media (prefers-reduced-motion:reduce){.wa-fast{transition:none}}
-  .capsule,.card{border-radius:var(--radio-seccion)}
   /* Ajustes */
   .th-box{width:100%;max-width:520px;background:var(--superficie);color:var(--texto);border-radius:var(--radio-seccion) var(--radio-seccion) 0 0;padding:20px 18px 28px;text-align:center;border:1px solid var(--borde)}
   .th-box h3{font-family:var(--f-body);font-weight:700;font-size:22px;margin-bottom:4px}

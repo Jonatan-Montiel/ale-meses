@@ -46,9 +46,7 @@
   .final-actions #loveMsg{min-height:0;margin:0}
   .final-actions #loveMsg:not(:empty){padding:4px 0 8px}
   .final-actions #waS{font-size:13px;color:var(--texto-suave)}
-  .dp-chips button.cur,.nb-who button.cur{background:var(--texto);color:var(--fondo);border-color:transparent}
-  .btn,.ed-btn,.hoy-new,.nb-pill{border-radius:var(--radio-tarjeta)}
-  .btn.alt,.hoy-new{background:var(--superficie-2);color:var(--texto);border:1px solid var(--borde)}
+  .dp-chips button.cur,.nb-who button.cur{background:var(--blanco);color:var(--fondo);border-color:transparent}
   :is(button,a,input,select,textarea,summary,[tabindex],[contenteditable],[role="button"],[onclick]):focus-visible,
   .ds-sw input:focus-visible+i,.ma-r input:focus-visible+i{
     outline:2px solid var(--texto)!important;outline-offset:2px;
@@ -78,7 +76,7 @@
   .confirm-action::backdrop{background:#0008}
   .confirm-action p{margin:0 0 8px;text-align:center}
   .ch-voice-preview[hidden]{display:none}
-  .gift-unopened{display:block;font-size:.8rem;font-weight:800;color:var(--texto)}
+  .gift-unopened{display:block;font-size:.8rem;font-weight:700;color:var(--texto)}
   .duo-empty-action{display:block;margin:8px auto 0}
 
   #lock.booting > :not(#slowMsg){display:none}

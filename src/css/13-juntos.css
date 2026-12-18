@@ -102,7 +102,7 @@
   .gen-grupos input:checked{background:var(--texto);border-color:var(--texto)}
   .gen-grupos input:checked::before{transform:translateX(14px);background:var(--fondo)}
   .gen-minimo output{min-width:2ch;text-align:center;font-variant-numeric:tabular-nums}
-  .gen-minimo .btn{min-width:34px;min-height:34px;padding:0 8px;background:var(--superficie-2);color:var(--texto)}
+  .gen-minimo .btn{min-width:34px;padding:0 8px;background:var(--superficie-2);color:var(--texto)}
   .planes-dialogo .btn:disabled{opacity:.5;cursor:default}
   .romance-entry small.bebe-propuso{border:1px solid var(--borde);border-radius:12px;padding:2px 8px;color:var(--texto)}
   .romance-entry small.bebe-propuso[data-de="yo"]{color:var(--texto)}
@@ -134,7 +134,7 @@
   .bebe-fila small.bebe-propuso[data-de="yo"]{color:var(--texto)}
   .bebe-ico{min-width:34px;min-height:34px;padding:0 8px;line-height:1}
   #cuentas .romance-actions[hidden]{display:none}
-  .bebe-fila .btn.small{margin-top:0;padding:0 8px;min-width:34px;min-height:34px}
+  .bebe-fila .btn.small{margin-top:0;padding:0 8px;min-width:34px}
   @media(max-width:380px){
     .bebe-fila{grid-template-columns:auto minmax(0,1fr) auto}
     #bebes .bebe-fila .bebe-acciones{grid-column:2/-1;justify-content:flex-end}

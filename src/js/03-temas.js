@@ -2,7 +2,7 @@
 if(!PV_MODE)try{
   const A=window.AndroidApp;
   if(A?.setEdge){
-    A.setEdge('#000000',false,false);
+    A.setEdge(getComputedStyle(document.documentElement).getPropertyValue('--fondo').trim(),false,false);
     const i=+A.statusInset()||0;
     if(i>0)document.documentElement.style.setProperty('--sat',i+'px');
   }

@@ -182,6 +182,7 @@ async function checkPublicationComposer(page, key, gist) {
     await page.evaluate(() => PERFIL_GO('fotos'));
     const cell = `#perfilFotos [data-publicacion-perfil="${post.id}"]`;
     await page.waitForSelector(cell, { visible: true });
+    await page.screenshot({ path: join(output, 'jon-perfil-fotos.png') });
     // La cuadrícula se vuelve a pintar al sincronizar; se toca el botón vigente.
     await page.$eval(cell, button => button.click());
     const frame = `#publicaciones[open] [data-id="${post.id}"] .pub-foto`;
@@ -1319,9 +1320,9 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       image: getComputedStyle(document.body).backgroundImage,
       meta: document.querySelector('meta[name="theme-color"]').content,
     }));
-    assert.deepEqual(state, { theme: 'negro', background: 'rgb(0, 0, 0)', image: 'none', meta: '#000000' });
+    assert.deepEqual(state, { theme: 'negro', background: 'rgb(12, 16, 20)', image: 'none', meta: '#0c1014' });
     if (scenario.name === 'ale') {
-      assert.deepEqual(await page.evaluate(() => window.testEdge), ['#000000', false, false]);
+      assert.deepEqual(await page.evaluate(() => window.testEdge), ['#0c1014', false, false]);
     }
 
     step = 'bienvenida';
