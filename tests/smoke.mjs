@@ -1117,6 +1117,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
     gists.get('gmain').set('tema.bin', oldSharedTheme);
     gists.get('gmain').set('publicaciones.bin', await encryptFixture(key, { p: [{
       id: publicacionHumo, f: carruselHumo, c: descripcionHumo, w: 'ella', t: a, u: a,
+      e: { [carruselHumo[0]]: [68, 22] },
     }] }));
     if (scenario.name === 'jon' || scenario.name === 'editar') {
       gists.get('gmain').set('fotocom.bin', await encryptFixture(key, { c: [{
@@ -1376,6 +1377,34 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       assert.ok(await page.$eval('#publicaciones .pub-foto', n => Math.abs(n.offsetWidth / n.offsetHeight - 0.8) < 0.02),
         'Las fotos verticales se recortan a 4:5');
       await page.screenshot({ path: join(output, 'ale-publicacion-carrusel.png') });
+      const fotoPublicacion = '#publicaciones[open] .pub-post:first-child .pub-slide:first-child > img[role="button"]';
+      await page.waitForSelector(fotoPublicacion, { visible: true });
+      assert.equal(await page.$eval(fotoPublicacion, img => getComputedStyle(img).objectPosition), '68% 22%');
+      const fotoBox = await page.$eval(fotoPublicacion, img => {
+        const { left, top, width, height } = img.getBoundingClientRect();
+        return { x: left + width / 2, y: top + height / 2 };
+      });
+      const tocarFoto = () => page.touchscreen.tap(fotoBox.x, fotoBox.y);
+      assert.equal(await page.$eval('#publicaciones .pub-lk', button => button.getAttribute('aria-pressed')), 'false');
+      await tocarFoto();
+      await tocarFoto();
+      await page.waitForSelector('#publicaciones .pub-lk[aria-pressed="true"]');
+      assert.equal(await page.$('#pubVisor[open]'), null);
+      await tocarFoto();
+      await page.waitForSelector('#pubVisor[open] .pub-visor-escena img[src]', { visible: true });
+      await page.screenshot({ path: join(output, 'ale-publicacion-visor.png') });
+      assert.equal(await page.$eval('#pubVisor img', img => img.src), await page.$eval(fotoPublicacion, img => img.src));
+      await page.waitForFunction(() => history.state?.nuestroLugar?.route.overlay === 'pubVisor');
+      await page.evaluate(() => history.back());
+      await page.waitForSelector('#pubVisor[open]', { hidden: true });
+      await page.waitForFunction(selector => document.activeElement?.matches(selector), {}, fotoPublicacion);
+      await tocarFoto();
+      await page.waitForSelector('#pubVisor[open]', { visible: true });
+      await page.click('#pubVisor .pub-visor-cerrar');
+      await page.waitForSelector('#pubVisor[open]', { hidden: true });
+      await page.waitForFunction(() => history.state?.nuestroLugar?.route.overlay === 'publicaciones');
+      await page.$eval('#publicaciones .pub-lk', button => button.click());
+      await page.waitForSelector('#publicaciones .pub-lk[aria-pressed="false"]');
       await page.$eval('#publicaciones .pub-carrusel', track => track.focus());
       await page.keyboard.press('ArrowRight');
       await page.waitForFunction(() => document.querySelector('.pub-contador')?.textContent === '2/2');
