@@ -122,7 +122,8 @@ sharedSongCard.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
       return url.protocol==='https:'&&url.hostname&&!url.username&&!url.password?url.href:'';
     }catch(e){return ''}
   };
-  const own=id=>S.all().find(it=>it.id===id&&!it.x&&it.de===VIEWER());
+  // Las canciones son de los dos: cualquiera puede editarlas o quitarlas.
+  const own=id=>S.all().find(it=>it.id===id&&!it.x);
   const sync=makeLetraSync(lyrics,()=>{
     if(editId){const it=own(editId);return it?.g?()=>GG.media(it.g,it.m):null}
     return localURL?()=>localURL:null;
@@ -137,11 +138,10 @@ sharedSongCard.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
       card.dispose();card.node.remove();cards.delete(id);
     }
     items.forEach((it,i)=>{
-      const mine=it.de===VIEWER(), editable=mine&&canWrite();
+      const mine=true, editable=canWrite();
       let card=cards.get(it.id);
       if(!card||card.item.u!==it.u||card.mine!==mine||card.editable!==editable){
-        const author=mine?'la agregaste tú':'la agregó '+(it.de==='yo'?C.yo:C.ella);
-        const sub=[it.ar,author].filter(Boolean).join(' · ');
+        const sub=it.ar||'';
         const box=it.g?sharedSongCard.cloneNode(true):h('div',{class:'song'},
           h('div',{class:'song-info'},h('div',{class:'song-title'},it.t),h('div',{class:'song-artist'},sub)));
         const node=h('div',null,box), info=box.querySelector('.song-info');
