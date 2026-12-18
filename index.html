@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-FCXh/Wii0DBzmSqkKkJsdynhJdhB8LTpdjhtmiiDpwc='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-tYEJEFf9OyzXXbJgdWCEICBTJjewFPatyuWCkE58Src='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1729,8 +1729,9 @@
   }
   .perfil-barra>div,.config-barra h2{grid-column:2;text-align:center;font-size:1.1rem;font-weight:700;margin:0;overflow-wrap:anywhere}
   .perfil-barra>div{font-weight:600}
-  .perfil-barra button{grid-column:3}
-  .perfil-barra #perfilConfig{background:var(--superficie-2);border-radius:10px}
+  .perfil-barra button{grid-column:3;grid-row:1}
+  .perfil-barra #perfilAgregar{grid-column:1;grid-row:1}
+  .perfil-barra>div{grid-row:1}
   /* De orilla a orilla y tapando la barra de estado, como Instagram. */
   :is(#perfil .perfil-barra,.config-barra){margin-inline:-20px;padding-inline:20px}
   :is(#perfil .perfil-barra,.config-barra)::before{content:"";position:absolute;inset:auto 0 100%;height:var(--cabecera-contenido);background:var(--fondo)}
@@ -3332,6 +3333,7 @@ document.body.dataset.t='negro';
 
   <section id="perfil" aria-labelledby="perfilNombre">
     <div class="perfil-barra">
+      <button type="button" id="perfilAgregar" aria-label="Agregar" aria-haspopup="dialog" hidden></button>
       <div id="perfilUsuario"></div>
       <button type="button" id="perfilConfig" aria-label="Configuración"></button>
     </div>
@@ -9723,6 +9725,11 @@ const pendingSince=new Map();
   topActions.hidden=false;
   agregar.hidden=PV_MODE;
   agregar.innerHTML=icoSVG('agregar',24);
+  // En el perfil, «+» arriba a la izquierda como en Instagram; abre el mismo menú.
+  const perfilAgregar=document.getElementById('perfilAgregar');
+  perfilAgregar.hidden=PV_MODE;
+  perfilAgregar.innerHTML=icoSVG('agregar',24);
+  perfilAgregar.onclick=()=>agregar.click();
 
   function menu(id, opciones){
     const dialog=document.getElementById(id);

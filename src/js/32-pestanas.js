@@ -50,6 +50,11 @@ const pendingSince=new Map();
   topActions.hidden=false;
   agregar.hidden=PV_MODE;
   agregar.innerHTML=icoSVG('agregar',24);
+  // En el perfil, «+» arriba a la izquierda como en Instagram; abre el mismo menú.
+  const perfilAgregar=document.getElementById('perfilAgregar');
+  perfilAgregar.hidden=PV_MODE;
+  perfilAgregar.innerHTML=icoSVG('agregar',24);
+  perfilAgregar.onclick=()=>agregar.click();
 
   function menu(id, opciones){
     const dialog=document.getElementById(id);

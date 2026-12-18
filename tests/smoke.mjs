@@ -183,6 +183,12 @@ async function checkPublicationComposer(page, key, gist) {
     const cell = `#perfilFotos [data-publicacion-perfil="${post.id}"]`;
     await page.waitForSelector(cell, { visible: true });
     await page.screenshot({ path: join(output, 'jon-perfil-fotos.png') });
+    // El «+» del perfil abre el mismo menú de agregar.
+    await page.click('#perfilAgregar');
+    await page.waitForSelector('#menuAgregar[open]', { visible: true });
+    await page.screenshot({ path: join(output, 'jon-perfil-agregar.png') });
+    await page.$eval('#menuAgregar .nav-menu-cerrar', button => button.click());
+    await page.waitForSelector('#menuAgregar[open]', { hidden: true });
     // La cuadrícula se vuelve a pintar al sincronizar; se toca el botón vigente.
     await page.$eval(cell, button => button.click());
     const frame = `#publicaciones[open] [data-id="${post.id}"] .pub-foto`;
