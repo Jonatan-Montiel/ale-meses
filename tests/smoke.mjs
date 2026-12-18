@@ -183,6 +183,12 @@ async function checkPublicationComposer(page, key, gist) {
     const cell = `#perfilFotos [data-publicacion-perfil="${post.id}"]`;
     await page.waitForSelector(cell, { visible: true });
     await page.screenshot({ path: join(output, 'jon-perfil-fotos.png') });
+    // Captura de las canciones y las pestañas de vidrio (solo para revisar a ojo).
+    await page.evaluate(() => window.GOTO('cancion'));
+    await new Promise(resolve => setTimeout(resolve, 600));
+    await page.screenshot({ path: join(output, 'jon-canciones.png') });
+    await page.evaluate(() => window.GOTO('perfil'));
+    await page.waitForSelector(cell, { visible: true });
     // El «+» del perfil abre el mismo menú de agregar.
     await page.click('#perfilAgregar');
     await page.waitForSelector('#menuAgregar[open]', { visible: true });

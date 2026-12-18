@@ -61,6 +61,12 @@
     --elevacion: 0 8px 32px rgb(0 0 0 / .45);
     --fondo-flotante: color-mix(in srgb, var(--superficie) 85%, transparent);
     --velo-dialogo: rgb(0 0 0 / .6);
+    /* Vidrio líquido: capas de navegación translúcidas con brillo en el borde. */
+    --vidrio: color-mix(in srgb, var(--superficie-2) 55%, transparent);
+    --vidrio-fuerte: color-mix(in srgb, var(--superficie) 60%, transparent);
+    --vidrio-filtro: blur(24px) saturate(180%);
+    --vidrio-luz: inset 0 1px 0 rgb(255 255 255 / .16), inset 0 0 0 1px rgb(255 255 255 / .07);
+    --boton-luz: inset 0 1px 0 rgb(255 255 255 / .1);
     --rapido: 120ms;
     --suave: 220ms;
     --curva: cubic-bezier(.2,.8,.2,1);
