@@ -43,6 +43,7 @@ Object.assign(ICO,{
   x:'<path d="m6 6 12 12M18 6 6 18"/>',
   trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7"/>',
   plus:'<path d="M12 5v14M5 12h14"/>',
+  expandir:'<path d="M4 10V4h6M14 20h6v-6M4 4l6 6m4 4 6 6"/>',
   play:'<path d="m8 5 12 7-12 7Z"/>',
   varias:'<rect x="3" y="8" width="13" height="13" rx="2"/><path d="M8 5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2"/>',
   video:'<rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/>',

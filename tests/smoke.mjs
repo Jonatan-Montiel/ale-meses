@@ -110,6 +110,91 @@ async function checkCsp(page) {
   }
 }
 
+async function checkPublicationComposer(page, key, gist) {
+  const folder = await mkdtemp(join(tmpdir(), 'publicacion-humo-'));
+  const photos = [join(folder, 'vertical.jpg'), join(folder, 'horizontal.jpg')];
+  const dialog = '#pubRedactar';
+  const next = dialog + ' .pub-nueva-siguiente';
+  const preview = dialog + ' .pub-nueva-marco';
+  try {
+    const images = await page.evaluate(() => [[270, 360], [360, 240]].map(([width, height]) => {
+      const canvas = document.createElement('canvas');
+      Object.assign(canvas, { width, height });
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#b8c4db';
+      ctx.fillRect(0, 0, width, height);
+      ctx.fillStyle = '#4a6254';
+      ctx.fillRect(width / 5, height / 5, width * 3 / 5, height / 3);
+      return canvas.toDataURL('image/jpeg').split(',')[1];
+    }));
+    await Promise.all(photos.map((path, i) => writeFile(path, Buffer.from(images[i], 'base64'))));
+    await (await page.$('#carFile')).uploadFile(photos[0]);
+    await page.waitForSelector(dialog + '[open] .pub-nueva-marco img', { visible: true });
+    assert.ok(await page.$eval(dialog, node => {
+      const { x, y, width, height } = node.getBoundingClientRect();
+      return x === 0 && y === 0 && Math.abs(width - innerWidth) < 1 && Math.abs(height - innerHeight) < 1;
+    }), 'El paso 1 debe ocupar toda la pantalla');
+    await page.waitForFunction(() => history.state?.nuestroLugar?.route.overlay === 'pubRedactar');
+    const [chooser] = await Promise.all([
+      page.waitForFileChooser(), page.click(dialog + ' .pub-nueva-agregar'),
+    ]);
+    await chooser.accept([photos[1]]);
+    await page.waitForFunction(() => document.querySelectorAll('#pubRedactar .pub-previa-elegir').length === 2);
+
+    await page.click(dialog + ' .pub-proporcion-abrir');
+    await page.click('#pubProporcion label:has(input[value="c"])');
+    await page.click('#pubProporcion button[type="submit"]');
+    await page.waitForFunction(() => history.state?.nuestroLugar?.route.overlay === 'pubRedactar');
+    await page.$eval(preview + ' img', img => img.decode());
+    await page.focus(preview);
+    await page.keyboard.press('ArrowUp');
+    const position = await page.$eval(preview + ' img', img => img.style.objectPosition);
+    assert.notEqual(position, '50% 30%');
+    assert.ok(await page.$eval(preview, node => Math.abs(node.offsetWidth - node.offsetHeight) < 2),
+      'El marco del encuadre debe quedar cuadrado');
+    await page.screenshot({ path: join(output, 'jon-publicar-paso1.png') });
+
+    await page.click(next);
+    const caption = 'Publicación cuadrada de prueba.';
+    await page.type(dialog + ' textarea', caption);
+    // Atrás (gesto del celular) desde la descripción regresa al encuadre sin cerrar.
+    await page.evaluate(() => history.back());
+    await page.waitForSelector(preview, { visible: true });
+    await page.waitForFunction(() => history.state?.nuestroLugar?.route.overlay === 'pubRedactar');
+    assert.equal(await page.$eval(dialog, node => node.open), true);
+    assert.equal(await page.$eval(preview + ' img', img => img.style.objectPosition), position);
+    await page.click(next);
+    await page.click(dialog + ' button[aria-label="Volver al encuadre"]');
+    assert.equal(await page.$eval(preview + ' img', img => img.style.objectPosition), position);
+    await page.click(next);
+    assert.equal(await page.$eval(dialog + ' textarea', node => node.value), caption);
+    assert.equal(await page.$eval(dialog + ' .pub-nueva-resumen img', img => img.style.objectPosition), position);
+    await page.screenshot({ path: join(output, 'jon-publicar-paso2.png') });
+    await page.click(dialog + ' button[type="submit"]');
+    await page.waitForSelector(dialog + '[open]', { hidden: true });
+    await page.waitForFunction(() => history.state?.nuestroLugar?.route.overlay !== 'pubRedactar');
+
+    const { p } = JSON.parse(await decrypt(key, gist.get('publicaciones.bin')));
+    const post = p.find(item => item.c === caption);
+    assert.equal(post?.r, 'c');
+    assert.equal(post.f.length, 2);
+    assert.deepEqual(post.e?.[post.f[0]], position.split(' ').map(value => Math.round(parseFloat(value))));
+    await page.evaluate(() => PERFIL_GO('fotos'));
+    const cell = `#perfilFotos [data-publicacion-perfil="${post.id}"]`;
+    await page.waitForSelector(cell, { visible: true });
+    // La cuadrícula se vuelve a pintar al sincronizar; se toca el botón vigente.
+    await page.$eval(cell, button => button.click());
+    const frame = `#publicaciones[open] [data-id="${post.id}"] .pub-foto`;
+    await page.waitForSelector(frame + ' .pub-slide:first-child.pub-foto-cargada');
+    assert.ok(await page.$eval(frame, node => Math.abs(node.offsetWidth / node.offsetHeight - 1) < .02),
+      'La publicación cuadrada debe conservar su proporción en el feed');
+    await page.click('#publicaciones .pub-back');
+    await page.waitForFunction(() => history.state?.nuestroLugar?.route.overlay !== 'publicaciones');
+  } finally {
+    await rm(folder, { recursive: true, force: true });
+  }
+}
+
 async function unlock(page, preview) {
   await page.waitForSelector('nav.tabbar button[data-k="inicio"]');
   if (!preview) {
@@ -2106,6 +2191,8 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       }
       await sheet.$eval('button::-p-text(Cerrar)', close => close.click());
       await page.waitForFunction(() => !document.querySelector('#estado-app') && !history.state?.hojaLocal);
+      step = 'publicar fotos con encuadre cuadrado';
+      await checkPublicationComposer(page, key, gists.get('gmain'));
     }
     assert.equal(await page.$eval('body', body => body.dataset.t), 'negro');
     assert.deepEqual(await page.evaluate(() =>
