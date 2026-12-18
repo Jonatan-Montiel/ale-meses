@@ -6,8 +6,8 @@ let indexChat=()=>[];
   const history=$('.ch-history button'), compose=$('.ch-compose'), input=$('textarea');
   const attach=$('.ch-plus'), send=$('.ch-send'), mic=$('.ch-mic'), camera=$('.ch-cam'), gallery=$('.ch-gal');
   const photoInput=$('.ch-photo-in'), fileInput=$('.ch-file-in');
-  attach.innerHTML=icoSVG('masCirculo',24);mic.innerHTML=icoSVG('mic',24);
-  camera.innerHTML=icoSVG('camara',20);gallery.innerHTML=icoSVG('galeria',24);
+  attach.innerHTML=icoSVG('masCirculo',20);mic.innerHTML=icoSVG('mic',20);
+  camera.innerHTML=icoSVG('camara',20);gallery.innerHTML=icoSVG('galeria',20);
   const picker=$('.ch-attach'), replyBox=$('.ch-reply'), viewer=$('dialog'), photoView=$('dialog img');
   $('.ch-unavailable').hidden=GG.on;
   if(!GG.on)return;
@@ -317,7 +317,7 @@ let indexChat=()=>[];
     b.addEventListener('click',e=>{if(!e.target.closest('button,a,input,progress'))row.classList.toggle('show-t')});
     if(editable&&!x.x&&!uploads.has(x.id)){
       const more=button('','Más opciones',()=>menu(x),'ch-more');
-      more.innerHTML=icoSVG('mas',17);row.append(more);
+      more.innerHTML=icoSVG('mas',20);row.append(more);
     }
     return row;
   }
@@ -725,7 +725,7 @@ let indexChat=()=>[];
       const rec=new MediaRecorder(stream,mt?{mimeType:mt}:undefined), chunks=[], start=Date.now();
       const cleanup=()=>{
         clearTimeout(recording?.limit);stream.getTracks().forEach(track=>track.stop());
-        recording=null;mic.innerHTML=icoSVG('mic',24);mic.setAttribute('aria-label','Grabar nota de voz');inputState();
+        recording=null;mic.innerHTML=icoSVG('mic',20);mic.setAttribute('aria-label','Grabar nota de voz');inputState();
       };
       let failed=false;
       rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};

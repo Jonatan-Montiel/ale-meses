@@ -60,7 +60,7 @@ const pendingSince=new Map();
     const dialog=document.getElementById(id);
     dialog.querySelector('.nav-menu-list').replaceChildren(...opciones.map(([label,action,icon])=>
       h('button',{type:'button',onclick:()=>{NAV_HISTORY.close(id,true);dialog.close();action()}},
-        icon?h('span',{class:'nav-menu-icon',html:icoSVG(icon,26)}):null,h('span',null,label))),
+        icon?h('span',{class:'nav-menu-icon',html:icoSVG(icon,20)}):null,h('span',null,label))),
       h('button',{type:'button',class:'nav-menu-cerrar',onclick:()=>dialog.close()},'Cerrar'));
     dialog.showModal();
   }
@@ -184,7 +184,7 @@ const pendingSince=new Map();
   window.addEventListener('unlocked',paintProfile);
   for(const event of ['indice-fotos','foto-lista','publicaciones-cambio','cartas-abiertas'])window.addEventListener(event,()=>{if(cur==='perfil')paintProfile()});
   /* Conserva el indicador de página inactiva al editar. */
-  {const ina=h('button',{type:'button',class:'ina-b','aria-label':'Página inactiva para '+C.ella,html:icoSVG('pause',18),
+  {const ina=h('button',{type:'button',class:'ina-b','aria-label':'Página inactiva para '+C.ella,html:icoSVG('pause',20),
       onclick:()=>{const d=h('div',{class:'ins-pop',role:'status'},'La página está inactiva para '+C.ella+'. Actívala en Perfil › Configuración › Página inactiva y toca «Publicar cambios».');
         document.body.append(d);setTimeout(()=>d.remove(),4500)}});
     topActions.querySelector('.top-right').prepend(ina);
@@ -192,7 +192,7 @@ const pendingSince=new Map();
     pinta();new MutationObserver(pinta).observe(document.body,{attributes:true,attributeFilter:['class']});
   }
   const zbChat=document.getElementById('zbChat');
-  zbChat.innerHTML=icoSVG('zumbido',19);
+  zbChat.innerHTML=icoSVG('zumbido',20);
   zbChat.disabled=PV_MODE;
   zbChat.onclick=()=>{if(!PV_MODE)window.ZUMBIDO?.()};
   window.ZB_PAINT?.();

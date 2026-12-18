@@ -1,7 +1,6 @@
   /* Hallmark · v2.0.0 · redesign: restyle · scope: app · genre: playful · theme: oscuro (system-ui, Fraunces, Caveat) · built: the project */
   /* critique: La tinta y el papel dan jerarquía a cartas y contadores; los juegos conservan sus piezas y tamaños originales. */
   /* waive 30a · los emojis son parte del contenido y el cariño de la app; decisión de Jon */
-  /* waive 24b · espaciados heredados fuera de la escala de 4px en controles chicos; se corrigieron los de superficies */
   :root {
     --esquema: dark;
     --fondo: #0c1014;
@@ -35,10 +34,36 @@
     --papel-borde: #ca9d91;
     --papel-tinta: #4a2633;
     --papel-rosa: #962c50;
+    --e1: 4px;
+    --e2: 8px;
+    --e3: 12px;
+    --e4: 16px;
+    --e5: 20px;
+    --e6: 24px;
+    --e8: 32px;
+    --t-titulo: 22px;
+    --t-subtitulo: 14px;
+    --t-cuerpo: 15px;
+    --t-etiqueta: 13px;
+    --t-chico: 12px;
+    --t-hoja: 18px;
+    --radio-tarjeta: 16px;
     --radio-seccion: 16px;
-    --radio-tarjeta: 12px;
+    --radio-control: 12px;
     --radio-papel: 8px;
     --radio-chip: 999px;
+    --radio-hoja: 20px;
+    --radio-aviso: 14px;
+    --alto-campo: 48px;
+    --alto-boton: 44px;
+    --alto-chip: 36px;
+    --alto-fila: 52px;
+    --elevacion: 0 8px 32px rgb(0 0 0 / .45);
+    --fondo-flotante: color-mix(in srgb, var(--superficie) 85%, transparent);
+    --velo-dialogo: rgb(0 0 0 / .6);
+    --rapido: 120ms;
+    --suave: 220ms;
+    --curva: cubic-bezier(.2,.8,.2,1);
     --f-display: 'Fraunces', Georgia, serif;
     --f-body: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
     --f-hand: 'Caveat', cursive;
@@ -57,7 +82,7 @@
   button,input,select,textarea{font-family:inherit}
   html{scroll-behavior:smooth;overflow-x:clip}
   body{
-    font-family:var(--f-body); color:var(--texto);color-scheme:var(--esquema);
+    font:400 var(--t-cuerpo)/1.45 var(--f-body);color:var(--texto);color-scheme:var(--esquema);
     background-color:var(--fondo); background-image:var(--fondo-imagen); background-attachment:fixed;
     min-height:100vh; overflow-x:clip; -webkit-tap-highlight-color:transparent; -webkit-user-select:none; user-select:none;
   }
@@ -65,6 +90,19 @@
   .fh{position:absolute;bottom:-40px;opacity:.0;animation:rise linear forwards;color:var(--texto)}
   @keyframes rise{0%{transform:translateY(0) scale(.6) rotate(0);opacity:0}8%{opacity:.7}90%{opacity:.7}100%{transform:translateY(calc(-100vh - 80px)) scale(1.1) rotate(25deg);opacity:0}}
 
-  main{position:relative;z-index:1;max-width:520px;margin:0 auto;padding:0 20px 90px}
-  section{padding:56px 0 24px}
+  main{position:relative;z-index:1;max-width:520px;margin:0 auto;padding:0 var(--e5) 90px}
+  main section{padding:var(--e4) 0}
+  /* Campos de texto y selectores. Los controles de papel conservan su acabado. */
+  :where(:is(input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=hidden],
+    [type=button],[type=submit],[type=reset],[type=color],[type=image]),select,textarea):not(.paper *,#adivina input)){
+    min-width:0;max-width:100%;min-height:var(--alto-campo);padding:0 var(--e4);
+    color:var(--texto);background:var(--superficie-2);border:0;border-radius:var(--radio-control);
+    font:400 var(--t-cuerpo)/1.45 var(--f-body);user-select:text;-webkit-user-select:text
+  }
+  :where(textarea:not(.paper *)){padding-block:var(--e3)}
+  :where(input,textarea):not(.paper *)::placeholder{color:var(--texto-suave);opacity:1}
+  :where(:is(input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=hidden],
+    [type=button],[type=submit],[type=reset],[type=color],[type=image]),select,textarea):not(.paper *)):focus{
+    outline:2px solid var(--acento);outline-offset:2px
+  }
 

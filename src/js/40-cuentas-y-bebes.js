@@ -564,9 +564,10 @@ function ventanaGenerador(disponible,usar,copiar){
         acciones.replaceWith(pregunta);
         pregunta.querySelector('button')?.focus();
       },true);
+      del.classList.add('peligro');
       acciones.append(edit,del);
     }
-    acciones.append(romance.boton('Cerrar',verCuenta.cerrar,true));
+    acciones.append(romance.boton('Cerrar',verCuenta.cerrar));
     username.className=secret.className='cuenta-valor';
     const proximo=cobros([x])[0];
     const pago=esSub(x)?textoPago(x,proximo):'';

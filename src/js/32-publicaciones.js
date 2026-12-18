@@ -150,7 +150,7 @@
     ratioOptions.querySelector('input:checked').focus();
   }},'Proporción');
   const addMedia=h('button',{type:'button',class:'pub-nueva-agregar','aria-label':'Agregar foto o video',
-    html:icoSVG('plus',26),onclick:()=>filePicker.click()});
+    html:icoSVG('plus',20),onclick:()=>filePicker.click()});
   const strip=h('div',{class:'pub-previas pub-nueva-tira',role:'group','aria-label':'Archivos seleccionados'});
   const mediaStep=h('div',{class:'pub-nueva-medios'},scene,h('div',{class:'pub-nueva-barra'},ratioButton),strip);
   const thumbs=h('div',{class:'pub-previas','aria-label':'Vista previa de los archivos'});
@@ -197,7 +197,7 @@
     [['o','Original'],['v','Vertical'],['c','Cuadrado']].map(([value,label])=>h('label',null,
       h('input',{type:'radio',name:'proporcion',value}),
       h('span',{class:'pub-proporcion-opcion'},
-        h('span',{class:'pub-proporcion-icono','aria-hidden':'true',html:value!=='o'?null:icoSVG('expandir',26)}),label)))),
+        h('span',{class:'pub-proporcion-icono','aria-hidden':'true',html:value!=='o'?null:icoSVG('expandir',20)}),label)))),
   h('div',{class:'pub-redactar-acciones'},
     h('button',{type:'button',class:'btn small alt',onclick:()=>ratioSheet.close()},'Cancelar'),
     h('button',{type:'submit',class:'btn small'},'Listo')));
@@ -320,7 +320,7 @@
       const choose=h('button',{type:'button',class:'pub-previa-encuadre pub-previa-elegir',
         'aria-label':'Ver '+label,onclick:()=>selectMedia(entry)},entry.preview);
       const remove=h('button',{type:'button',class:'pub-previa-quitar','aria-label':'Quitar '+label,
-        html:icoSVG('x',18),onclick:()=>{
+        html:icoSVG('x',20),onclick:()=>{
           draft.entries.splice(i,1);
           if(draft.selected===entry)draft.selected=draft.entries[i]||draft.entries.at(-1);
           paintDraftMedia();
@@ -465,7 +465,7 @@
   window.PUBS={lista:publicaciones,recordsByMedia,recordById,cover,compose,mediaType,restoreMedia};
 
   const sheet=h('dialog',{id:'publicaciones',class:'pub','aria-labelledby':'pubTitulo'});
-  const back=h('button',{type:'button',class:'pub-back','aria-label':'Volver al perfil',html:icoSVG('atras',26)});
+  const back=h('button',{type:'button',class:'pub-back','aria-label':'Volver al perfil',html:icoSVG('atras',20)});
   const list=h('div',{class:'pub-list'});
   const empty=h('p',{class:'perfil-vacio',role:'status',hidden:true});
   sheet.append(h('header',{class:'pub-head'},back,h('h2',{id:'pubTitulo'},'Publicaciones')),list,empty);
@@ -522,12 +522,12 @@
     if(it.src)return it.src;
     return it.own?GAL.loadPhoto?.(it.id):'';
   }
-  const SVG_HEART='<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 20.5s-8-4.9-8-10.6A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.9c0 5.7-8 10.6-8 10.6Z"/></svg>';
-  const SVG_HEART_ON='<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24"><path fill="currentColor" d="M12 20.5s-8-4.9-8-10.6A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.9c0 5.7-8 10.6-8 10.6Z"/></svg>';
-  const SVG_TALK='<svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M20.5 12a8.5 8.5 0 1 1-3.1-6.6A8.4 8.4 0 0 1 20.5 12Z"/><path d="m20.5 20.5-2-4"/></svg>';
-  const SVG_SEND='<svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M21 3 3 10.5l7.5 3L21 3Zm0 0-7.5 18-3-7.5"/></svg>';
-  const SVG_SAVE='<svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3.5h12v17l-6-4.6-6 4.6Z"/></svg>';
-  const SVG_SAVE_ON='<svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24"><path fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M6 3.5h12v17l-6-4.6-6 4.6Z"/></svg>';
+  const SVG_HEART='<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5s-8-4.9-8-10.6A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.9c0 5.7-8 10.6-8 10.6Z"/></svg>';
+  const SVG_HEART_ON='<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><path fill="currentColor" d="M12 20.5s-8-4.9-8-10.6A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.9c0 5.7-8 10.6-8 10.6Z"/></svg>';
+  const SVG_TALK='<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 12a8.5 8.5 0 1 1-3.1-6.6A8.4 8.4 0 0 1 20.5 12Z"/><path d="m20.5 20.5-2-4"/></svg>';
+  const SVG_SEND='<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3 3 10.5l7.5 3L21 3Zm0 0-7.5 18-3-7.5"/></svg>';
+  const SVG_SAVE='<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h12v17l-6-4.6-6 4.6Z"/></svg>';
+  const SVG_SAVE_ON='<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><path fill="currentColor" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="M6 3.5h12v17l-6-4.6-6 4.6Z"/></svg>';
 
   const tapDelay=250;
   const point=e=>({x:e.clientX,y:e.clientY});
@@ -1017,9 +1017,9 @@
       element.muted=!element.muted;
     }});
     const label=()=>{
-      toggle.innerHTML=icoSVG(element.paused?'play':'pause',18);
+      toggle.innerHTML=icoSVG(element.paused?'play':'pause',20);
       toggle.setAttribute('aria-label',element.paused?'Reproducir video':'Pausar video');
-      sound.innerHTML=icoSVG(element.muted?'silencio':'sonido',18);
+      sound.innerHTML=icoSVG(element.muted?'silencio':'sonido',20);
       sound.setAttribute('aria-label',element.muted?'Activar sonido':'Silenciar video');
     };
     for(const event of ['play','pause','volumechange'])element.addEventListener(event,label);

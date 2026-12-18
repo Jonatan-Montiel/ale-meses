@@ -29,7 +29,7 @@
 /* ====== Mensajes de voz ====== */
 (function(){
   const $=id=>document.getElementById(id), list=$('vzList'), btn=$('vzBtn'), prev=$('vzPrev'), aud=$('vzAud'), st=$('vzSt');
-  const voiceIcon=(b,on=false)=>buttonIcon(b,on?'pause':'play',on?'Pausar mensaje de voz':'Escuchar mensaje de voz',18);
+  const voiceIcon=(b,on=false)=>buttonIcon(b,on?'pause':'play',on?'Pausar mensaje de voz':'Escuchar mensaje de voz',20);
   const S=SHARED('voz.bin','v','voz-cache',40,render,{readOnly:PV_MODE});
   const fmtT=s=>{s=Math.max(0,Math.round(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
   const player=new Audio(); let playing=null;
@@ -46,7 +46,7 @@
       const pl=document.createElement('button');pl.className='vz-play';voiceIcon(pl,playing===x.id);
       const bd=document.createElement('div');bd.className='vz-body';
       bd.innerHTML=`<div class="vz-bar"><i></i></div><div class="vz-meta"><span>${esc(x.w==='yo'?C.yo:C.ella)} el ${fmtDia(x.a)} a las ${fmtHora(x.a)}${x.at&&x.at>Date.now()?`. Se abre el ${fmtDia(x.at)} a las ${fmtHora(x.at)}`:''}</span><span>${fmtT(x.d)}</span></div>`;
-      if(locked){buttonIcon(pl,'lock','Ver cuándo se abre el mensaje',18);pl.onclick=()=>{st.textContent=`Este mensaje se abre el ${fmtDia(x.at)} a las ${fmtHora(x.at)}`};d.append(pl,bd);list.append(d);return}
+      if(locked){buttonIcon(pl,'lock','Ver cuándo se abre el mensaje',20);pl.onclick=()=>{st.textContent=`Este mensaje se abre el ${fmtDia(x.at)} a las ${fmtHora(x.at)}`};d.append(pl,bd);list.append(d);return}
       pl.onclick=async()=>{
         if(playing===x.id){player.pause();playing=null;voiceIcon(pl);return}
         list.querySelectorAll('.vz-m:not(.lock) .vz-play').forEach(b=>voiceIcon(b)); pl.textContent='…';
@@ -118,7 +118,7 @@ function voiceNotePlayer(note,localURL){
   const button=document.createElement('button'), status=document.createElement('span'), audio=new Audio();
   wrap.className='voice-note';wrap.pauseVoiceNote=()=>audio.pause();button.type='button';button.className='vz-play';
   status.setAttribute('role','status');
-  const icon=()=>buttonIcon(button,audio.paused?'play':'pause',audio.paused?'Escuchar nota de voz':'Pausar nota de voz',18);
+  const icon=()=>buttonIcon(button,audio.paused?'play':'pause',audio.paused?'Escuchar nota de voz':'Pausar nota de voz',20);
   icon();audio.onpause=audio.onended=icon;
   button.onclick=async()=>{
     if(!audio.paused){audio.pause();return}

@@ -36,7 +36,7 @@ let corazonesGaleria=()=>[];
   const tag=mine=>mine?`<span class="dt-tag out">Tú → ${esc(nm(oth))}</span>`:`<span class="dt-tag in">De ${esc(nm(oth))} para ti</span>`;
   function item(x,html,mine){const r=el(`<div class="ds-i"><div class="ds-t">${tag(mine)}<br>${html}</div><div class="ds-f"><span>${fmtDia(x.a)}</span></div></div>`);
     if(mine){const d=document.createElement('button');d.className='ds-b';buttonIcon(d,'trash','Borrar');del(d,x);r.querySelector('.ds-f').append(d)}return r}
-  function songHTML(x){return `<b>${esc(x.t)}</b>${x.ar?', de '+esc(x.ar):''}${x.why?`<div style="margin-top:4px">“${esc(x.why)}”</div>`:''}${okL(x.l)?`<div><a class="dt-a" href="${esc(x.l)}" target="_blank" rel="noopener">Escuchar</a> <button class="sh-btn" data-song="${esc(x.id)}" aria-label="Compartir canción">${icoSVG('share',16)}</button></div>`:''}`}
+  function songHTML(x){return `<b>${esc(x.t)}</b>${x.ar?', de '+esc(x.ar):''}${x.why?`<div style="margin-top:4px">“${esc(x.why)}”</div>`:''}${okL(x.l)?`<div><a class="dt-a" href="${esc(x.l)}" target="_blank" rel="noopener">Escuchar</a> <button class="sh-btn" data-song="${esc(x.id)}" aria-label="Compartir canción">${icoSVG('share',20)}</button></div>`:''}`}
   box.addEventListener('click',e=>{const b=e.target.closest('[data-song]');if(!b||!window.SHARE)return;const x=S.all().find(y=>y.id===b.dataset.song);if(x)SHARE.text(`🎵 ${x.t}${x.ar?' – '+x.ar:''}${x.why?'\n“'+x.why+'”':''}\n${x.l}`)});
   function photoInto(img,x){loadPhotoInto(img,()=>GG.photo(x.g))}
   function render(){

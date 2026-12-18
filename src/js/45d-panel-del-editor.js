@@ -79,7 +79,7 @@ function initEditor(){
     const esc2=ev=>{if(ev.key==='Escape')close()};
     const fr=h('iframe',{class:'ale-pv-f',title:'Vista previa',src:location.pathname+'?ver=ella&pv=1'+(id?'&ir='+encodeURIComponent(id):'')+location.hash});
     const ov=h('div',{class:'ale-pv',role:'dialog','aria-label':'Vista previa de la página'},
-      h('div',{class:'ale-pv-h'},h('div',{class:'ale-pv-t'},'Así lo ve '+(CUR.ella||'Ale')+': '+title),h('button',{class:'ale-pv-x',type:'button','aria-label':'Cerrar',onclick:close,html:icoSVG('x',16)})),
+      h('div',{class:'ale-pv-h'},h('div',{class:'ale-pv-t'},'Así lo ve '+(CUR.ella||'Ale')+': '+title),h('button',{class:'ale-pv-x',type:'button','aria-label':'Cerrar',onclick:close,html:icoSVG('x',20)})),
       dirty?h('div',{class:'ale-pv-n'},'Esta vista muestra lo último publicado. Tienes cambios pendientes de publicar.'):null,fr);
     document.body.append(ov);document.body.classList.add('ale-pv-open');document.addEventListener('keydown',esc2);
   }
@@ -887,7 +887,7 @@ function initEditor(){
     return wrap;
   }
   function tools(arr,i,render,markDirty){
-    const b=(t,fn,title)=>h('button',{type:'button',class:'ed-tool',...(t==='trash'?{html:icoSVG(t,16)}:{}),title,'aria-label':title,onclick:e=>{e.preventDefault();fn();markDirty();render()}},t==='trash'?null:t);
+    const b=(t,fn,title)=>h('button',{type:'button',class:'ed-tool',...(t==='trash'?{html:icoSVG(t,20)}:{}),title,'aria-label':title,onclick:e=>{e.preventDefault();fn();markDirty();render()}},t==='trash'?null:t);
     return h('div',{class:'ed-tools'},
       b('↑',()=>{if(i>0)[arr[i-1],arr[i]]=[arr[i],arr[i-1]]},'Mover arriba'),
       b('↓',()=>{if(i<arr.length-1)[arr[i+1],arr[i]]=[arr[i],arr[i+1]]},'Mover abajo'),

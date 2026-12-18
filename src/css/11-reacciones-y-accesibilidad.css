@@ -1,11 +1,6 @@
   /* ===== Reacciones ===== */
   .re-pk{display:inline-flex;flex-wrap:wrap;gap:4px;margin-left:4px}
   .re-pk button{background:var(--superficie);border:0;border-radius:var(--radio-chip);padding:3px 7px;font-size:13px;color:inherit;cursor:pointer}
-  /* foco visible con el teclado (donde antes se quitaba el contorno): sutil, acorde al diseño */
-  .ed-in:focus-visible,.kb-add input:focus-visible,.kb-t:focus-visible,.pq-in:focus-visible,.ds-add input:focus-visible,.ev-add input:focus-visible{outline:2px solid var(--texto);outline-offset:1px}
-  .ed-in:focus-visible{outline-color:var(--texto)}
-  button:focus-visible,a:focus-visible,summary:focus-visible,[role=button]:focus-visible{outline:2px solid var(--texto);outline-offset:2px}
-
   /* Cartas, contadores y accesos */
   .cu:not(.today){background:transparent;border-color:transparent}
   .cap-grid span,.since,.scrollhint,.daily-l,.hoy-date{
@@ -47,18 +42,27 @@
   .final-actions #loveMsg:not(:empty){padding:4px 0 8px}
   .final-actions #waS{font-size:13px;color:var(--texto-suave)}
   .dp-chips button.cur,.nb-who button.cur{background:var(--blanco);color:var(--fondo);border-color:transparent}
-  :is(button,a,input,select,textarea,summary,[tabindex],[contenteditable],[role="button"],[onclick]):focus-visible,
+  :is(button,a,input,select,textarea,summary,[tabindex],[contenteditable],[role="button"],[onclick]):not(:where(#chat .chat-search-wrap input,#chat .ch-compose textarea,.pub-coms .pub-coms-in)):focus-visible,
   .ds-sw input:focus-visible+i,.ma-r input:focus-visible+i{
-    outline:2px solid var(--texto)!important;outline-offset:2px;
+    outline:2px solid var(--acento)!important;outline-offset:2px;
     box-shadow:0 0 0 2px var(--fondo)!important
   }
   :is(.paper,.coupon,.note) :focus-visible{outline-color:var(--papel-rosa)!important}
-  .btn,.tb-t{transition:transform .12s, background-color .15s}
+  /* La respuesta táctil compartida deja intactas las piezas y los controles de papel. */
+  :is(.btn,.ed-btn,.ed-save,.tb-t,.kb-add button,.kb-b button,.dp-chips button,.nb-who button,
+    .subtabs button,.top-actions button,.tabbar button,.config-lista button,.config-grupo button,
+    .nav-menu-list button,.cuenta-fila,.perfil-barra button,.config-barra button,.pub-acciones button):not(:where(.paper *,.coupon *,.note *)){
+    transition:transform var(--rapido) var(--curva),opacity var(--rapido) var(--curva),background-color var(--suave) var(--curva)
+  }
   @media (hover:hover){
-    :is(button,a,[role="button"]:not([data-keyboard-click])):not(:disabled):hover{filter:brightness(.92)}
+    :where(button:not(:disabled):not(:active),a.btn):hover{opacity:.94}
     .tb-t:not(:disabled):hover{background:var(--superficie-2)}
   }
-  :is(button,a,[role="button"]:not([data-keyboard-click])):not(:disabled):active{filter:brightness(.86)}
+  :is(.btn,.ed-btn,.ed-save,.tb-t,.kb-add button,.kb-b button,.dp-chips button,.nb-who button,
+    .subtabs button,.top-actions button,.tabbar button,.config-lista button,.config-grupo button,
+    .nav-menu-list button,.cuenta-fila,.perfil-barra button,.config-barra button,.pub-acciones button):not(:where(:disabled,.paper *,.coupon *,.note *)):active{
+    transform:var(--presionado,scale(.97));opacity:.85
+  }
   button:disabled,[role="button"][aria-disabled="true"]{
     background:var(--superficie-2)!important;color:var(--texto-suave)!important;
     opacity:.65;cursor:not-allowed
@@ -66,15 +70,20 @@
   :is(input,select,textarea):disabled{opacity:.65;cursor:not-allowed}
   @media (prefers-reduced-motion: reduce){
     *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+    :root{--presionado:none}
     #hearts,.confetti{display:none!important}
     .cline{stroke-dashoffset:0}
     .credits.open{overflow-y:auto}
     .cr-roll{position:relative;top:auto;padding:56px 24px 24px}
   }
-  .confirm-actions,.ch-voice-preview{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:8px}
-  .confirm-action{position:fixed;inset:0;margin:auto;height:fit-content;width:fit-content;max-width:min(90vw,28rem);color:var(--texto);background:var(--superficie);border:1px solid var(--borde);border-radius:16px;padding:16px}
-  .confirm-action::backdrop{background:#0008}
-  .confirm-action p{margin:0 0 8px;text-align:center}
+  .ch-voice-preview{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--e2);padding:var(--e2)}
+  .confirm-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--e2);margin-top:var(--e4)}
+  .confirm-actions .btn{margin:0}
+  .confirm-actions .btn:not(.alt){order:1}
+  :is(.confirm-action,#calEditor,#songEditor) h3{font-size:var(--t-hoja);line-height:1.2;text-align:left;font-weight:700}
+  .confirm-action{position:fixed;inset:0;margin:auto;height:fit-content;width:fit-content;max-width:min(90vw,28rem);color:var(--texto);background:var(--superficie);border:0;border-radius:var(--radio-hoja);padding:var(--e5);box-shadow:var(--elevacion);max-height:calc(100dvh - var(--e8));overflow-wrap:anywhere}
+  .confirm-action::backdrop{background:var(--velo-dialogo);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+  .confirm-action p{margin:0 0 var(--e2);text-align:left}
   .ch-voice-preview[hidden]{display:none}
   .gift-unopened{display:block;font-size:.8rem;font-weight:700;color:var(--texto)}
   .duo-empty-action{display:block;margin:8px auto 0}
@@ -97,11 +106,16 @@
   #inicio .beat{font-size:26px;margin-top:20px}
   #inicio .cu-banner{font-size:12px;background:none;padding:0;color:var(--texto);opacity:.8}
   body:has(:is(.pr-sheet.open,.idx-ov,.lb.open,.al-ov,.al-big,#memoM.open,dialog[open])) .sync-pill{display:none}
+  :is(.zb-toast,.offline,.fechas-warn,.nb-pill,.ins-pop,.upd-bar){
+    background:var(--superficie);background:var(--fondo-flotante);color:var(--texto);
+    border:0;border-radius:var(--radio-aviso);box-shadow:var(--elevacion);
+    -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)
+  }
   .offline{top:auto;bottom:calc(var(--navH,64px) + env(safe-area-inset-bottom,0px) + 10px);white-space:normal;width:max-content;max-width:calc(100vw - 24px);text-align:center}
   body:has(.sync-pill:not([hidden])) .offline{display:none}
   .sync-pill{position:fixed;z-index:43;top:calc(21px + var(--sat,0px));left:62px;max-width:calc(100vw - 230px);padding:3px 7px;border:1px solid var(--borde);border-radius:var(--radio-chip);background:var(--superficie);color:var(--texto);font-size:11px;text-align:center}
   body.locked .sync-pill,body:has(:is(#hoyOv.open,.an-ov,.pend-ov.open)) .sync-pill{display:none}
-  #chat .ch-more{align-self:flex-start;flex:0 0 32px;width:32px;height:32px;display:grid;place-items:center;border:0;background:none;color:var(--texto);opacity:.72;cursor:pointer}
+  #chat .ch-more{align-self:flex-start;flex:0 0 40px;width:40px;height:40px;display:grid;place-items:center;border:0;background:none;color:var(--texto);opacity:.72;cursor:pointer;border-radius:var(--radio-chip)}
   #chat .ch-row.mine .ch-more{order:-1}
   .photo-status{display:grid;place-items:center;min-height:32px;padding:4px;text-align:center;font:600 12px var(--f-body);color:var(--texto);background:var(--superficie-2)}
   .photo-status button,.photo-batch-retry{border:1px solid var(--borde);border-radius:var(--radio-chip);padding:5px 8px;background:var(--superficie);color:var(--texto);font:inherit;cursor:pointer}

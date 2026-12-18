@@ -48,7 +48,7 @@ function makeSongPlayer({box,lyrBox:lyr,title,sub,label,load,letra,shared=false}
   if(L.some(x=>x.s)){
     /* ventana de la letra: arriba los controles (regresar, play/pausa, adelantar y la barra), abajo la letra que avanza sola */
     dlg=h('dialog',{class:'sm-dlg','aria-label':'Letra de '+title});
-    const x=h('button',{class:'sm-x',type:'button','aria-label':'Cerrar la letra',html:icoSVG('x',16)});
+    const x=h('button',{class:'sm-x',type:'button','aria-label':'Cerrar la letra',html:icoSVG('x',20)});
     const dPlay=h('button',{class:'btn small sm-play',type:'button'});dPlay.innerHTML=IP;
     const back=h('button',{class:'btn small alt sm-skip',type:'button','aria-label':'Regresar 10 segundos'},'↺ 10');
     const fwd=h('button',{class:'btn small alt sm-skip',type:'button','aria-label':'Adelantar 10 segundos'},'10 ↻');

@@ -21,8 +21,7 @@
   html[data-letra-grande] .sm-dlg{height:calc(100dvh / var(--escala-letra));max-height:calc(100dvh / var(--escala-letra))}
 
   .th-tamano{flex-wrap:wrap}
-  .th-tamano select{max-width:100%;font:inherit;color:var(--texto);background:var(--superficie);
-    border:1px solid var(--borde);border-radius:var(--radio-chip);padding:6px 8px}
+  .th-tamano select{max-width:100%}
   html[data-letra-grande] :is(main,.th-box,.pend-box,.pr-sbox,.idx-p,.ed-panel,.al-ov){overflow-wrap:anywhere}
   html[data-letra-grande] :is(.sm-dtitle,.pr-vi span,.rs-g>summary span,.slide figcaption,.rch-nm,.kb-rr span){
     white-space:normal;overflow-wrap:anywhere

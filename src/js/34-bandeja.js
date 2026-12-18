@@ -19,7 +19,7 @@
   const other=()=>VIEWER()==='yo'?'ella':'yo';
   const name=w=>w==='yo'?C.yo:C.ella;
   const initial=s=>Array.from(s.trim())[0]?.toLocaleUpperCase('es-MX')||'';
-  const icon=(id,sz=22)=>icoSVG(id,sz);
+  const icon=(id,sz=20)=>icoSVG(id,sz);
   const iconButton=(key,label,action)=>h('button',{type:'button','aria-label':label,html:icon(key),onclick:action});
   const localSummary=x=>!x?'':x.kind==='attachment'?'📎 '+x.text:x.kind==='media'?'📎 Multimedia omitido':x.text;
   const short=(s,n=118)=>String(s||'').replace(/\s+/g,' ').trim().slice(0,n);

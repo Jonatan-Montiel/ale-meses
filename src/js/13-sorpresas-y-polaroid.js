@@ -47,7 +47,7 @@
         f.onsubmit=e=>{e.preventDefault();const v=fix(f.querySelector('input').value);if(v.length<12)return f.querySelector('input').focus();num=v;try{localStorage.setItem('wa-ella',v)}catch(_){}draw()};w.append(f);return}
       document.getElementById('waS').textContent='Toca uno y se abre WhatsApp con el mensaje listo para '+C.ella;
       L.forEach(([,l,t])=>{const a=document.createElement('a');a.href=link(num,t);a.target='_blank';a.rel='noopener';a.textContent=l;w.append(a)});
-      const f=document.createElement('form');f.className='wa-free';f.innerHTML=`<input class="pq-in" maxlength="500" placeholder="O escribe tu propio mensaje…"><button aria-label="Enviar">${icoSVG('send',16)}</button>`;
+      const f=document.createElement('form');f.className='wa-free';f.innerHTML=`<input class="pq-in" maxlength="500" placeholder="O escribe tu propio mensaje…"><button aria-label="Enviar">${icoSVG('send',20)}</button>`;
       f.onsubmit=e=>{e.preventDefault();const t=f.querySelector('input').value.trim();if(!t)return;const a=document.createElement('a');a.href=link(num,t);a.target='_blank';a.rel='noopener';document.body.append(a);a.click();a.remove();f.reset()};w.append(f);
       if(!W.numeroElla){const c=document.createElement('button');c.className='wa-chg';c.textContent='cambiar número';c.onclick=()=>{try{localStorage.removeItem('wa-ella')}catch(_){}num='';draw()};w.append(c)}
     }
@@ -55,7 +55,7 @@
   }
   const N=String(W.numero||'').replace(/\D/g,''), M=(W.mensajes||[]).map(o=>[o.emoji,FILL(o.boton),FILL(o.mensaje)]);
   M.forEach(([e,l,t])=>{const a=document.createElement('a');a.href=`https://wa.me/${N}?text=${encodeURIComponent(t)}`;a.target='_blank';a.rel='noopener';a.textContent=`${e} ${l}`;w.appendChild(a)});
-  if(N){const f=document.createElement('form');f.className='wa-free';f.innerHTML=`<input class="pq-in" maxlength="500" placeholder="O escribe tu propio mensaje…"><button aria-label="Enviar">${icoSVG('send',16)}</button>`;
+  if(N){const f=document.createElement('form');f.className='wa-free';f.innerHTML=`<input class="pq-in" maxlength="500" placeholder="O escribe tu propio mensaje…"><button aria-label="Enviar">${icoSVG('send',20)}</button>`;
     f.onsubmit=e=>{e.preventDefault();const t=f.querySelector('input').value.trim();if(!t)return;const a=document.createElement('a');a.href=link(N,t);a.target='_blank';a.rel='noopener';document.body.append(a);a.click();a.remove();f.reset()};w.append(f)}
 })();
 

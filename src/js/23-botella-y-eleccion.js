@@ -100,7 +100,7 @@
       const turn=na===nj?(last?(last.w==='yo'?'ella':'yo'):null):(na<nj?'ella':'yo');
       const d=document.createElement('div');d.className='qe-r';
       const status=turn?'Hoy elige '+esc(nm(turn)):'Nadie ha elegido';
-      d.innerHTML=`<details data-cat="${k}"><summary>${icoSVG(e,17)}<span><b>${t}</b><small class="qe-t">${status}</small></span></summary><div class="qe-c">${esc(C.ella)}: ${na} y ${esc(C.yo)}: ${nj}${last?'. La última vez eligió '+esc(nm(last.w)):''}</div><div class="qe-b"></div></details>`;
+      d.innerHTML=`<details data-cat="${k}"><summary>${icoSVG(e,20)}<span><b>${t}</b><small class="qe-t">${status}</small></span></summary><div class="qe-c">${esc(C.ella)}: ${na} y ${esc(C.yo)}: ${nj}${last?'. La última vez eligió '+esc(nm(last.w)):''}</div><div class="qe-b"></div></details>`;
       d.firstElementChild.open=open.has(k);
       const bb=d.querySelector('.qe-b');
       const add=w=>{if(PV_MODE)return;S.add({id:UID(),c:k,w,a:Date.now(),u:Date.now()});burst(6)};
