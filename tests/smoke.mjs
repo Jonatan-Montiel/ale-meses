@@ -1997,11 +1997,32 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       // Algunos Chrome de CI no reproducen MP4: entonces debe quedar el dibujo de respaldo, nunca la escena congelada.
       const video = await page.waitForSelector('#jardin .jardin-video.on', { visible: true, timeout: 10000 }).catch(() => null);
       if (video) {
+        // Al llegar con GOTO la sección puede salir un instante de la vista y pausarse; se espera a que siga.
+        await page.waitForFunction(() => {
+          const v = document.querySelector('#jardin .jardin-video.on');
+          return v && !v.paused && v.readyState >= 2;
+        }, { timeout: 5000 }).catch(() => {});
         const playing = await video.evaluate(v => ({
           src: v.getAttribute('src'), listo: v.readyState >= 2, pausado: v.paused, mudo: v.muted,
         }));
         assert.match(playing.src, /^media\/jardin-(dia|atardecer|noche)\.mp4$/);
         assert.deepEqual([playing.listo, playing.pausado, playing.mudo], [true, false, true]);
+        step = 'Nuestro jardín se recorre arrastrando y tocando dos veces';
+        assert.equal(await page.$eval('#jardin', sec => sec.dataset.grp), 'esp');
+        const box = await (await page.$('#jardin .jardin-plantar')).boundingBox();
+        const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
+        await page.mouse.move(cx, cy);
+        await page.mouse.down();
+        await page.mouse.move(cx + 60, cy, { steps: 6 });
+        await page.mouse.up();
+        const mirado = await page.$eval('#jardin .jardin-vista', v => v.style.transform);
+        assert.match(mirado, /^translate3d\((?!0\.0px)[-\d.]+px/, 'Arrastrar debe mover la vista');
+        await page.mouse.click(cx, cy, { clickCount: 1 });
+        await page.mouse.click(cx, cy, { clickCount: 2 });
+        await page.waitForFunction(() => /scale\(1\.(?!120)\d+\)/.test(document.querySelector('#jardin .jardin-vista').style.transform));
+        assert.equal(await page.$('#jardin .con-pista'), null, 'La pista se va después del primer gesto');
+        await new Promise(resolve => setTimeout(resolve, 600));
+        await (await page.$('#jardin')).screenshot({ path: join(output, 'ale-jardin-recorrido.png') });
       } else {
         const estado = await page.evaluate(() => ({
           conVideo: !!document.querySelector('#jardin .con-video'),

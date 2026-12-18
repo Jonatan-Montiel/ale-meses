@@ -11,8 +11,12 @@ LAZY('jardin',()=>{
     v.muted=true;v.defaultMuted=true;
     return v;
   });
-  escena.append(lienzo,...capas,plantar,h('div',{class:'jardin-dedicatoria'},reloj,
-    h('p',{class:'jardin-texto'},'Te gustan las flores…',h('br'),'así que te hice un jardín')));
+  // vista: lo que mueve la persona (mirar y avanzar); camino: un avance lento solo, por debajo.
+  const camino=h('div',{class:'jardin-camino'},...capas);
+  const vista=h('div',{class:'jardin-vista'},camino);
+  const pista=h('p',{class:'jardin-pista','aria-hidden':'true'},'Desliza para mirar y pellizca para avanzar');
+  escena.append(lienzo,vista,plantar,h('div',{class:'jardin-dedicatoria'},reloj,
+    h('p',{class:'jardin-texto'},'Te gustan las flores…',h('br'),'así que te hice un jardín')),pista);
 
   const ctx=lienzo.getContext('2d',{alpha:false});
   if(!ctx){plantar.hidden=true;return}
@@ -350,7 +354,11 @@ LAZY('jardin',()=>{
     // La capa nueva aparece encima y la de atrás sigue opaca hasta que termina el fundido.
     if(atras.classList.contains('on')){atras.classList.remove('on');atras.classList.add('atras')}
     capas[i].classList.remove('atras');capas[i].classList.add('on');
-    if(!conVideo){conVideo=true;escena.classList.add('con-video');sincronizar()}
+    if(!conVideo){
+      conVideo=true;escena.classList.add('con-video');ponerCamara(false);
+      plantar.setAttribute('aria-label','Recorrer el jardín: flechas para mirar, más y menos para avanzar; Enter suelta pétalos');
+      sincronizar();
+    }
     setTimeout(()=>{if(!atras.classList.contains('on')){atras.classList.remove('atras');atras.pause()}},700);
   }
   function cargar(v,src){
@@ -363,7 +371,11 @@ LAZY('jardin',()=>{
     if(!activo||!aLaVista)return;
     const v=otra(), i=1-capa;
     cruzando=true;
-    cargar(v,src).then(()=>{if(activo&&aLaVista)mostrarCapa(i);else{v.pause();cruzando=false}})
+    cargar(v,src).then(()=>{
+      // Pudo pausarse mientras arrancaba (la sección salió y volvió a la vista): se reanuda.
+      if(activo&&aLaVista){mostrarCapa(i);if(v.paused)v.play().catch(()=>{})}
+      else{v.pause();cruzando=false}
+    })
       .catch(()=>{cruzando=false;if(v.error)alFallar()});
   }
   capas.forEach((v,i)=>{
@@ -377,12 +389,12 @@ LAZY('jardin',()=>{
   function alFallar(){
     videoFallo=true;cruzando=false;
     capas.forEach(v=>{v.pause();v.classList.remove('on','atras')});
-    if(conVideo){conVideo=false;escena.classList.remove('con-video');fondoSucio=true;sincronizar()}
+    if(conVideo){conVideo=false;escena.classList.remove('con-video');plantar.setAttribute('aria-label','Plantar una flor en el jardín');fondoSucio=true;sincronizar()}
   }
   function controlarVideos(visible){
     if(!usarVideo()){
       capas.forEach(v=>{v.pause();v.classList.remove('on','atras')});
-      if(conVideo){conVideo=false;escena.classList.remove('con-video');fondoSucio=true}
+      if(conVideo){conVideo=false;escena.classList.remove('con-video');plantar.setAttribute('aria-label','Plantar una flor en el jardín');fondoSucio=true}
       return;
     }
     if(!visible){capas.forEach(v=>v.pause());return}
@@ -394,6 +406,9 @@ LAZY('jardin',()=>{
   function sincronizar(){
     const visible=activo&&aLaVista;
     controlarVideos(visible);
+    escena.classList.toggle('quieta',!visible);
+    escena.classList.toggle('con-pista',conVideo&&!pistaVista&&!LS.get('jardin-pista'));
+    if(conVideo&&ancho)ponerCamara(false);
     if(!visible||movimiento.matches||conVideo){
       cancelAnimationFrame(cuadro);cuadro=0;anterior=null;
     }
@@ -407,7 +422,98 @@ LAZY('jardin',()=>{
       cuadro=requestAnimationFrame(animar);
     }
   }
+  /* ====== Recorrer el jardín (solo con video) ======
+     Arrastrar a los lados mira alrededor; pellizcar, la rueda del ratón o tocar dos veces avanza hacia ese punto.
+     Al llegar al fondo, tocar dos veces regresa al inicio. */
+  const ZMIN=1.12, ZMAX=2.6;
+  const cam={x:0,y:0,z:ZMIN};
+  const dedos=new Map();
+  let movido=false, ultimoToque=0, ultimoX=0, ultimoY=0, pistaVista=false;
+  function ponerCamara(suave){
+    const mx=(cam.z-1)/2*ancho, my=(cam.z-1)/2*alto;
+    cam.z=Math.min(ZMAX,Math.max(ZMIN,cam.z));
+    cam.x=Math.min(mx,Math.max(-mx,cam.x));cam.y=Math.min(my,Math.max(-my,cam.y));
+    vista.classList.toggle('suave',!!suave);
+    vista.style.transform=`translate3d(${cam.x.toFixed(1)}px,${cam.y.toFixed(1)}px,0) scale(${cam.z.toFixed(3)})`;
+  }
+  // Acerca o aleja dejando fijo el punto (px, py), medido desde el centro de la escena.
+  function acercar(factor,px,py){
+    const z=Math.min(ZMAX,Math.max(ZMIN,cam.z*factor)), k=z/cam.z;
+    cam.x=px-(px-cam.x)*k;cam.y=py-(py-cam.y)*k;cam.z=z;
+  }
+  function yaSupo(){
+    if(!escena.classList.contains('con-pista'))return;
+    escena.classList.remove('con-pista');pistaVista=true;
+    if(!PV_MODE)LS.set('jardin-pista','1');
+  }
+  const centro=e=>{const rect=escena.getBoundingClientRect();return [e.clientX-rect.left-rect.width/2,e.clientY-rect.top-rect.height/2]};
+  plantar.addEventListener('pointerdown',e=>{
+    if(!conVideo)return;
+    if(!dedos.size)movido=false;
+    dedos.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    try{plantar.setPointerCapture(e.pointerId)}catch(err){}
+  });
+  plantar.addEventListener('pointermove',e=>{
+    const antes=dedos.get(e.pointerId);
+    if(!conVideo||!antes)return;
+    const ahora={x:e.clientX,y:e.clientY};
+    if(dedos.size===1){
+      const dx=ahora.x-antes.x, dy=e.pointerType==='mouse'?ahora.y-antes.y:0;
+      if(!movido&&Math.hypot(dx,dy)<2)return;
+      movido=true;cam.x+=dx;cam.y+=dy;
+    }else if(dedos.size===2){
+      const [a,b]=[...dedos.entries()].map(([id,p])=>id===e.pointerId?ahora:p);
+      const [c,d]=[...dedos.values()];
+      const factor=Math.hypot(a.x-b.x,a.y-b.y)/Math.max(1,Math.hypot(c.x-d.x,c.y-d.y));
+      const [px,py]=centro({clientX:(a.x+b.x)/2,clientY:(a.y+b.y)/2});
+      acercar(factor,px,py);movido=true;
+    }
+    dedos.set(e.pointerId,ahora);
+    if(movido)yaSupo();
+    ponerCamara(false);
+  });
+  const soltar=e=>{
+    if(!dedos.delete(e.pointerId))return;
+    if(!dedos.size)ponerCamara(true);
+  };
+  plantar.addEventListener('pointerup',soltar);
+  plantar.addEventListener('pointercancel',soltar);
+  // Dos dedos: que el navegador no lo tome como desplazamiento y cancele el pellizco.
+  plantar.addEventListener('touchmove',e=>{if(conVideo&&e.touches.length>1)e.preventDefault()},{passive:false});
+  // La rueda normal sigue desplazando la página; el pellizco del trackpad (ctrl + rueda) avanza.
+  plantar.addEventListener('wheel',e=>{
+    if(!conVideo||!e.ctrlKey)return;
+    e.preventDefault();
+    const [px,py]=centro(e);
+    acercar(Math.exp(-e.deltaY*.0015),px,py);yaSupo();ponerCamara(false);
+  },{passive:false});
+
+  // Teclado: flechas para mirar, + y − para avanzar o retroceder, 0 para volver al inicio.
+  plantar.addEventListener('keydown',e=>{
+    if(!conVideo||e.altKey||e.metaKey||e.ctrlKey)return;
+    const paso=Math.max(24,ancho*.08);
+    const mover={ArrowLeft:[paso,0],ArrowRight:[-paso,0],ArrowUp:[0,paso],ArrowDown:[0,-paso]}[e.key];
+    if(mover){cam.x+=mover[0];cam.y+=mover[1]}
+    else if(e.key==='+'||e.key==='=')acercar(1.25,0,0);
+    else if(e.key==='-'||e.key==='_')acercar(1/1.25,0,0);
+    else if(e.key==='0'){cam.x=cam.y=0;cam.z=ZMIN}
+    else return;
+    e.preventDefault();yaSupo();ponerCamara(true);
+  });
+
   plantar.addEventListener('click',e=>{
+    if(conVideo&&movido){movido=false;return}
+    if(conVideo&&e.detail){
+      const ahora=performance.now(), cerca=Math.hypot(e.clientX-ultimoX,e.clientY-ultimoY)<40;
+      if(ahora-ultimoToque<350&&cerca){
+        ultimoToque=0;yaSupo();
+        if(cam.z>=ZMAX-.01){cam.x=cam.y=0;cam.z=ZMIN}
+        else{const [px,py]=centro(e);acercar(1.45,px,py)}
+        ponerCamara(true);
+        return;
+      }
+      ultimoToque=ahora;ultimoX=e.clientX;ultimoY=e.clientY;
+    }
     if(!activo||!medir())return;
     const rect=escena.getBoundingClientRect();
     if(conVideo){
