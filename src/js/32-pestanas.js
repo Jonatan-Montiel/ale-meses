@@ -453,7 +453,7 @@ const pendingSince=new Map();
     dots();
   }
   const gestureMain=document.querySelector('main');
-  const gestureControls='#momentos, .portada-encuadre, #ordenFotos, .lb-frame, #calendario, .pend-i, .pend-ov, .subtabs, .ed-panel, #voz, input, textarea, select, canvas, [contenteditable], [role="slider"]';
+  const gestureControls='#momentos, #ordenFotos, .lb-frame, #calendario, .pend-i, .pend-ov, .subtabs, .ed-panel, #voz, input, textarea, select, canvas, [contenteditable], [role="slider"]';
   const gestureOverlays=overlaysCandado+', dialog[open], [aria-modal="true"], [role="dialog"].open, .pr-sheet.open, .pend-ov.open, .ed-panel.open, .idx-ov, .an-ov, .celebrate.open, .sh-ask';
   const gestureBlocked=()=>document.body.classList.contains('locked')||Boolean(window.getSelection()?.toString())||
     [...document.querySelectorAll(gestureOverlays)].some(el=>el.getClientRects().length&&getComputedStyle(el).visibility==='visible');

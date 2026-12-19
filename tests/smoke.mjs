@@ -214,21 +214,22 @@ async function unlock(page, preview) {
   await page.waitForSelector('#lock', { hidden: true });
 }
 
-async function moverEncuadre(page) {
+async function elegirPortada(page) {
   const foto = '#inicio .portada-foto img';
   await page.waitForSelector(foto, { visible: true });
-  await page.click('#inicio button[aria-label="Cambiar foto"]');
-  await page.click('#portada-opciones button::-p-text(Mover encuadre)');
-  const { posicion, flecha } = await page.$eval(foto, img => {
-    const { width, height } = img.getBoundingClientRect();
-    return { posicion: img.style.objectPosition,
-      flecha: img.naturalWidth / img.naturalHeight > width / height ? 'ArrowLeft' : 'ArrowUp' };
-  });
-  await page.keyboard.press(flecha);
-  await page.waitForFunction((selector, antes) => document.querySelector(selector).style.objectPosition !== antes, {}, foto, posicion);
-  const nuevo = await page.$eval(foto, img => img.style.objectPosition);
-  await page.click('.portada-acciones button::-p-text(Listo)');
-  return nuevo;
+  const antes = await page.$eval(foto, img => img.src);
+  await page.click('#inicio button[aria-label="Elegir foto de portada"]');
+  const otra = await page.waitForSelector('#portadaFotos[open] .portada-fotos button[aria-pressed="false"]', { visible: true });
+  await page.waitForFunction(() => !document.querySelector('#portadaFotos .portada-fotos span'));
+  assert.equal(await page.$$eval('#portadaFotos button[aria-pressed="true"]', fotos => fotos.length), 1);
+  await page.screenshot({ path: join(output, 'portada-elegir.png') });
+  await otra.evaluate(boton => boton.click());
+  await page.waitForFunction(() => !document.querySelector('#portadaFotos') && !history.state?.hojaLocal);
+  await page.waitForFunction((selector, src) => {
+    const img = document.querySelector(selector);
+    return img?.naturalWidth && img.src !== src;
+  }, {}, foto, antes);
+  return page.$eval(foto, img => img.src);
 }
 
 async function openConfig(page) {
@@ -1875,26 +1876,13 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       step = 'foto de portada y visor de galería';
       await page.evaluate(() => GOTO('inicio'));
       const heroPhoto = '#inicio .portada-foto img';
-      const changePhoto = '#inicio button[aria-label="Cambiar foto"]';
       await page.waitForFunction(selector => document.querySelector(selector)?.naturalWidth > 0, {}, heroPhoto);
       assert.equal(await page.$eval(heroPhoto, img => img.getAttribute('alt')), '');
       await new Promise(resolve => setTimeout(resolve, 400));
       await page.screenshot({ path: join(output, 'ale-portada.png') });
-      await page.click(changePhoto);
-      await page.screenshot({ path: join(output, 'ale-portada-menu.png') });
-      await page.keyboard.press('Escape');
-      const encuadre = await moverEncuadre(page);
+      await elegirPortada(page);
       const guardado = await page.evaluate(() => JSON.parse(localStorage.getItem('portada-foto')));
-      assert.equal(`${guardado.encuadres[0].x}% ${guardado.encuadres[0].y}%`, encuadre);
-      assert.equal(guardado.encuadres[0].persona, 'ella');
-      await page.click(changePhoto);
-      await page.click('#portada-opciones button::-p-text(Sin foto)');
-      await page.waitForSelector('#inicio.con-foto', { hidden: true });
-      assert.equal(await page.$(heroPhoto), null);
-      await page.click(changePhoto);
-      await page.click('#portada-opciones button::-p-text(Foto del día)');
-      await page.waitForSelector(heroPhoto, { visible: true });
-      assert.equal(await page.$eval(heroPhoto, img => img.style.objectPosition), encuadre);
+      assert.deepEqual(Object.keys(guardado), ['ella']);
 
       step = 'accesos en Inicio abren su sección';
       const accesos = await page.waitForSelector('#accesos', { visible: true });
@@ -2287,7 +2275,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
         };
         GOTO('inicio');
       });
-      await moverEncuadre(page);
+      await elegirPortada(page);
       await page.click('#accesos [data-acceso="momentos"]');
       await page.click('#carNext');
       assert.deepEqual(await page.evaluate(() => [
