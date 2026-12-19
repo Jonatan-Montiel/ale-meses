@@ -2490,6 +2490,30 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       }), { forms: 0, cache: [] });
       assert.deepEqual(githubWrites, [], 'Vista previa intentó escribir en GitHub');
     }
+    if (scenario.name === 'jon') {
+      step = 'una peli de Ale llega con la lista abierta';
+      await page.evaluate(() => GOTO('pelis'));
+      // Deja terminar la consulta que se hace al abrir la sección.
+      await new Promise(resolve => setTimeout(resolve, 3000));
+      assert.doesNotMatch(await page.$eval('#plP', list => list.textContent), /Peli de Ale/);
+      const a = Date.now(), gist = gists.get('gmain');
+      gist.set('pelis.bin', await encryptFixture(key, { cards: [{ id: 'peli-de-ale', t: 'Peli de Ale', c: 'p', a, u: a }] }));
+      await page.waitForFunction(() => [...document.querySelectorAll('#plP .kb-t')].some(t => t.textContent === 'Peli de Ale'),
+        { timeout: 30000 });
+      assert.ok(await page.$eval('#plP .kb-t', t => t.checkVisibility()));
+      step = 'editar un plan después de una consulta sin cambios';
+      await page.evaluate(() => GOTO('planes'));
+      await new Promise(resolve => setTimeout(resolve, 6000));
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      const idPlan = await page.$eval('#planes .kb-card', card => {
+        card.editar();
+        card.querySelector('.kb-t').textContent = 'Plan editado';
+        card.querySelector('.kb-t').blur();
+        return card.dataset.id;
+      });
+      assert.equal(await page.evaluate(id => JSON.parse(localStorage.getItem('planes-cache')).find(x => x.id === id).t, idPlan), 'Plan editado');
+    }
     step = 'intercambio privado';
     if (scenario.name === 'jon') {
       await checkSorteos(page, key);

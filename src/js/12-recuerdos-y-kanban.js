@@ -208,10 +208,27 @@ function makeBoard(B){
   }
   if(remote)GG.pending(FILE,sync,1800);
   function changed(){keep();render(); if(remote){if(navigator.onLine===false)say(PENDIENTE_SIN_RED);clearTimeout(timer);timer=setTimeout(sync,700)} else say('Guardado en este celular')}
-  async function refresh(){ if(!remote)return; try{const r=await pull();const before=JSON.stringify(cards);cards=merge(cards,r);keep();if(JSON.stringify(cards)!==before)render();say('Al día')}catch(e){} }
+  // Mientras falte guardar algo, el estado que importa es ese.
+  const porGuardar=()=>{try{return busy||localStorage.getItem('gg-pend:'+FILE)==='1'}catch(e){return busy}};
+  const editando=()=>!!sec.querySelector('.kb-t[contenteditable="true"]');
+  async function refresh(){
+    if(!remote||editando())return;
+    try{
+      const r=await pull();
+      // Volver a pintar a media edición borraría lo que se está escribiendo.
+      if(editando())return;
+      const next=merge(cards,r);
+      // Sin cambios se conservan los mismos objetos: las tarjetas pintadas los usan al editar.
+      if(JSON.stringify(next)!==JSON.stringify(cards)){cards=next;render()}
+      keep();
+      if(!porGuardar())say('Al día');
+    }catch(e){if(!porGuardar())say(navigator.onLine===false?'Sin internet: puede faltar lo más reciente':'No se pudo actualizar, lo intento de nuevo en un momento')}
+  }
   render(); say(remote?'Cargando…':'Guardado en este celular');
   if(remote){refresh().then(()=>{ if(cards.some(x=>(x.u||0)===0)){cards.forEach(x=>x.u=x.u||nowT());sync()} });
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+    // Lo que agrega el otro llega con la lista abierta, sin salir y volver a entrar.
+    sectionInterval(B.sec,refresh,20e3,{immediate:true});
     window.addEventListener('online',sync);}
 }
 makeBoard({avTipo:'plan',avNew:'📝 '+C.ella+' agregó un plan:',avDone:'🎉 ¡Lo logramos! '+C.ella+' marcó como hecho:',sec:'planes',p:'kb',cut:'rpl',file:'planes.bin',cache:'planes-cache',seed:C.lista,emptyP:'¿qué hacemos? escríbelo arriba',emptyD:'aquí irán nuestros recuerdos',icon:'planes',iconD:'recuerdos',doneTitle:'¡Lo hicimos!',twoPhotos:true});
