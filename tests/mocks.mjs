@@ -25,7 +25,13 @@ export async function installMocks(page, origin, preview, errors) {
     const method = request.method();
     const isGist = url.hostname === 'api.github.com' && /^\/gists(?:\/|$)/.test(url.pathname);
     const isRawGist = url.hostname === 'gist.githubusercontent.com';
-    const isNtfy = url.hostname === 'ntfy.sh';
+    const isEnvio = url.href === 'https://ale-meses.vercel.app/api/aviso';
+    const isNtfy = url.hostname === 'ntfy.sh' || isEnvio;
+    // Como el servicio real: ntfy rechaza lo que publica una página.
+    if (url.hostname === 'ntfy.sh' && method === 'POST') {
+      errors.add('La página publicó directo en ntfy.sh');
+      return request.respond({ status: 403, body: '' });
+    }
 
     if (url.origin === origin || ['data:', 'blob:'].includes(url.protocol)) {
       return request.continue();

@@ -7,6 +7,7 @@ on:
       - tools/build.py
       - tools/csp.py
       - sw.js
+      - 'api/**'
       - manifest.webmanifest
       - 'tests/**'
       - .github/workflows/pagina.yml
@@ -17,6 +18,7 @@ on:
       - tools/build.py
       - tools/csp.py
       - sw.js
+      - 'api/**'
       - manifest.webmanifest
       - 'tests/**'
       - .github/workflows/pagina.yml
@@ -37,7 +39,7 @@ jobs:
             python3 tools/build.py
           fi
       - name: Probar la página en Chrome
-        run: cd tests && npm ci && node smoke.mjs
+        run: cd tests && npm ci && node aviso.mjs && node smoke.mjs
       - name: Probar la sincronización con un gist de prueba
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
         env:

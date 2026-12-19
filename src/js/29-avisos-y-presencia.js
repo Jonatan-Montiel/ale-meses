@@ -187,7 +187,7 @@ let ultimaPresenciaAle=()=>0, comparteVistoAle=()=>false;
     let lastP=0;
     const ping=async on=>{try{if(!KEY_B64)return;if(on&&Date.now()-lastP<100e3)return;lastP=on?Date.now():0;const t=Date.now();
       const b=await encBuf(new TextEncoder().encode(JSON.stringify({t,on:on?1:0})));let s='';b.forEach(c=>s+=String.fromCharCode(c));
-      await fetch('https://ntfy.sh/'+await topic(me),{method:'POST',body:btoa(s),keepalive:true})}catch(e){}};
+      await fetch(AVISO_ENVIO,{method:'POST',body:JSON.stringify({topic:await topic(me),message:btoa(s)}),keepalive:true})}catch(e){}};
     window.addEventListener('unlocked',()=>ping(true));
     document.addEventListener('visibilitychange',()=>{if(!unlocked())return;ping(!document.hidden)});
     setInterval(()=>{if(!document.hidden&&unlocked())ping(true)},30e3);

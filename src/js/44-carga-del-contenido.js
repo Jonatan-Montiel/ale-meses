@@ -331,7 +331,7 @@ function inactiveScreen(c){
     let hoy='',ya=false;try{hoy=new Date().toISOString().slice(0,10);ya=localStorage.getItem('inactiva-avisado')===hoy}catch(_){}
     if(!yo&&!PV_MODE&&!ya){try{localStorage.setItem('inactiva-avisado',hoy)}catch(_){}
       const t=A.ntfy.trim(),title='Página inactiva para '+c.ella,message=c.ella+' intentó entrar, pero la página está inactiva';
-      const go=b=>fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify(b)});
+      const go=b=>fetch(AVISO_ENVIO,{method:'POST',body:JSON.stringify(b)});
       const claro=()=>go({topic:t,title,message,tags:['zzz'],priority:4});
       let enc=false;try{const L=JSON.parse(localStorage.getItem('versiones-cache')||'[]');const x=L.find(y=>y.id==='yo'&&!y.x);enc=!!x&&(+String(x.v).replace(/\D/g,'')||0)>=26}catch(_){}
       (enc?encBuf(new TextEncoder().encode(JSON.stringify({t:title,m:message,ir:''}))).then(b=>{let x='';b.forEach(k=>x+=String.fromCharCode(k));return go({topic:t,title:'Nuestro lugar',message:'nl1:'+btoa(x),priority:4})}).catch(claro):claro()).catch(()=>{})}}

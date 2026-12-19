@@ -135,7 +135,7 @@ const overlaysCandado='.lb.open,.modal.open';
           principal='Abrir ajustes';accion=()=>AndroidApp.abrirBloqueador();
           secundaria='Ya lo desactivé, reintentar';otra=()=>actualizar(meta,true);break;
         case 'error':
-          texto=info.msg||'No pude actualizar la app. Intenta de nuevo.';principal='Intentar de nuevo';break;
+          texto=UPD_BLOQUEADA(info.err)?UPD_BLOQUEO+' Intenta de nuevo.':info.msg||'No pude actualizar la app. Intenta de nuevo.';principal='Intentar de nuevo';break;
         default:
           if(samsung){secundaria='Abrir ajustes';otra=()=>AndroidApp.abrirBloqueador()}
       }

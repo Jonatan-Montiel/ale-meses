@@ -291,10 +291,12 @@ async function encryptFixture(key, data) {
   return Buffer.concat([iv, Buffer.from(encrypted)]).toString('base64');
 }
 
+const envioAvisos = 'https://ale-meses.vercel.app/api/aviso';
+
 async function checkSharedPlans(page, key, gist, pareja) {
   const notices = [];
   const onRequest = request => {
-    if (request.method() === 'POST' && new URL(request.url()).hostname === 'ntfy.sh') {
+    if (request.method() === 'POST' && request.url() === envioAvisos) {
       notices.push(request.fetchPostData());
     }
   };
@@ -306,7 +308,7 @@ async function checkSharedPlans(page, key, gist, pareja) {
     return message?.startsWith('nl1:') ? JSON.parse(await decrypt(key, message.slice(4))) : null;
   };
   const notice = id => page.waitForResponse(async response =>
-    response.url() === 'https://ntfy.sh/' && response.request().method() === 'POST'
+    response.url() === envioAvisos && response.request().method() === 'POST'
     && (await decodeNotice(await response.request().fetchPostData()))?.ir === id);
   const open = async (section, text, dialog) => {
     await page.$eval(`#${section}`, (root, text) => {
@@ -864,7 +866,7 @@ async function checkLetterImport(page, key, gist, initial) {
     if (request.method() === 'PATCH' && url.hostname === 'api.github.com' && url.pathname === '/gists/gmain') {
       writes.push(request.fetchPostData());
     }
-    if (request.method() === 'POST' && url.href === 'https://ntfy.sh/') notices.push(request);
+    if (request.method() === 'POST' && url.href === envioAvisos) notices.push(request);
   };
   page.on('request', track);
   try {
@@ -1072,7 +1074,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
     const previewNotices = [];
     page.on('request', request => {
       const url = new URL(request.url());
-      if (scenario.preview && url.hostname === 'ntfy.sh' && request.method() === 'POST') previewNotices.push(request);
+      if (scenario.preview && url.href === envioAvisos && request.method() === 'POST') previewNotices.push(request);
       if (url.hostname !== 'api.github.com') return;
       const method = request.method() === 'OPTIONS'
         ? request.headers()['access-control-request-method'] : request.method();
@@ -2136,6 +2138,12 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       assert.deepEqual(await page.$$eval('#verBox', boxes => boxes.map(box => box.closest('section').id)), ['configuracion']);
       await page.$eval('#configGrupos button::-p-text(Versión de la app)', button => button.click());
       await page.waitForSelector('#configAcerca:not([hidden]) #verBox .ver-h', { visible: true });
+      const [pedido] = await Promise.all([
+        page.waitForRequest(request => request.url() === envioAvisos && request.method() === 'POST'),
+        page.$eval('#verBox .ver-ask', button => button.click()),
+      ]);
+      assert.ok(JSON.parse(await pedido.fetchPostData()).topic);
+      await page.waitForFunction(() => /^Aviso enviado a /.test(document.querySelector('#verBox .ver-ask-msg').textContent));
       assert.equal(await page.$eval('#configTitulo', title => title.textContent), 'Acerca de');
       await page.screenshot({ path: join(output, `${scenario.name}-acerca.png`) });
       step = 'hoja Estado';

@@ -40,11 +40,14 @@
   // última vez que la app intentó actualizarse (paso, error, hora): solo existe en apps nuevas
   const updInfo=()=>{try{return typeof A?.updInfo==='function'?JSON.parse(A.updInfo()||'null'):null}catch(e){return null}};
   const lastUpd=()=>{try{const j=updInfo();if(!j||!j.t||!j.step)return '';
+    if(UPD_BLOQUEADA(j.err))return `<div class="ver-last">${UPD_BLOQUEO} Fue el ${fmtDia(j.t)} a las ${fmtHora(j.t)}.</div>`;
     return `<div class="ver-last">Última actualización: ${esc(j.step)}${j.err?'. '+esc(j.err):''} el ${fmtDia(j.t)} a las ${fmtHora(j.t)}</div>`}catch(e){return ''}};
   const intento=o=>{
     if(typeof o.step!=='string'||!o.step)return '';
     const fecha=Number.isSafeInteger(o.t)&&o.t>0&&o.t<=8.64e15?` el ${esc(fmtDia(o.t))} a las ${esc(fmtHora(o.t))}`:'';
-    return 'Último intento: '+esc(o.step)+(typeof o.err==='string'&&o.err?'. '+esc(o.err):'')+fecha;
+    const err=typeof o.err==='string'?o.err:'';
+    if(UPD_BLOQUEADA(err))return UPD_BLOQUEO+' Último intento:'+fecha;
+    return 'Último intento: '+esc(o.step)+(err?'. '+esc(err):'')+fecha;
   };
   const num=v=>+String(v).replace(/\D/g,'')||0;
   function render(){
@@ -103,8 +106,8 @@
     const tp=(AV.ntfyElla||'').trim();
     if(!tp){askMsg='Primero configura los avisos de '+nm(oth)+' en Editar → Avisos a tu celular';askTick();return}
     askUntil=Date.now()+60000;askMsg='Enviando…';askTick();
-    try{await NTFY({topic:tp,title:'Actualiza nuestra app',message:C.yo+' te pide que actualices la app. Toca aquí y se descarga la versión nueva',tags:['love_letter'],priority:5,claro:true,click:location.origin+location.pathname+'?ir=actualizar'});askMsg='Aviso enviado a '+nm(oth)}
-    catch(e){askUntil=0;askMsg='No se pudo enviar el aviso. Revisa tu internet e intenta otra vez.'}
+    try{const r=await NTFY({topic:tp,title:'Actualiza nuestra app',message:C.yo+' te pide que actualices la app. Toca aquí y se descarga la versión nueva',tags:['love_letter'],priority:5,claro:true,click:location.origin+location.pathname+'?ir=actualizar'});if(!r.ok)throw new Error();askMsg='Aviso enviado a '+nm(oth)}
+    catch(e){askUntil=0;askMsg='No se pudo enviar el aviso. Intenta otra vez en un rato.'}
     askTick()}
   // deep link «actualizar»: abre Configuración → Acerca de, baja a la tarjeta de versiones y busca la actualización sola
   let goAt=0;

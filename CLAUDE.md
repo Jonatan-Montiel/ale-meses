@@ -57,6 +57,7 @@ Commits en español, descriptivos.
 - Caché de fotos `lruBlobs()` **sin expulsión** (revocar URLs en uso deja fotos en blanco).
 - Quién mira: `VIEWER()` es la única regla (vista previa = Ale; Jon por `?editar`, `localStorage['yo-soy']==='yo'` o `gh-token`). Úsala en todo lo nuevo; no hagas detecciones propias.
 - Avisos: `NTFY(o)` cifra `nl1:` si el otro tiene app ≥ v26; si no, solo manda un texto genérico (nunca contenido en claro).
+- Envío por ntfy: ntfy.sh rechaza lo que publica una página web, así que todo POST sale por `AVISO_ENVIO` → `api/aviso.js` (función de Vercel, solo acepta nuestros dos orígenes; sin tokens). Leer de ntfy sigue directo. La app nativa publica sola.
 - Secciones DUO (vales, abrela): «Para ti» / «Para el otro», datos en `parajon.bin` (`para:'yo'|'ella'`), con ✏️ Editar en «Lo que le dejaste…».
 - Secciones retiradas: `06-compatibilidad.js` guarda sus ids; sus enlaces viejos abren Inicio y sus datos (`data.bin`, gist, cachés) se conservan sin mostrarse. La app anterior está en la etiqueta `copia-antes-de-quitar-secciones`.
 - Ocultar secciones: `C.ocultas[id]` = `'ella'` | `'dos'`; fechas: `C.fechasVer[id]` = `'auto'` | `'siempre'`. Cada sección se edita dentro de sí misma solo cuando está visible; las vacías aparecen en el panel ✏️ Editar → «Secciones vacías».

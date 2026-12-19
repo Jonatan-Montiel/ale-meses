@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-U07KhfqlROM11+kBQhYO6ueJAtaDzH3XRfE3fW1w/9w='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-T2KD8mYBRpd39GFkVTsgF4t8vTKU1qSNuieeisGssUM='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://ale-meses.vercel.app/api/aviso; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -2597,6 +2597,11 @@ const cssUrl=u=>'url("'+String(u??'').replace(/["\\\n\r()]/g,m=>'\\'+m.charCodeA
 /* repetir cada cierto tiempo solo con la página visible (y al volver a verla se actualiza al momento) */
 const everyVis=(f,ms)=>{setInterval(()=>{if(!document.hidden)f()},ms);document.addEventListener('visibilitychange',()=>{if(!document.hidden){try{f()}catch(e){}}})};
 const sinEmoji=t=>t.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu,'').trim();
+// La verificación de Android no dejó instalar; el código no dice cuál protección fue.
+const UPD_BLOQUEADA=err=>/VERIFICATION_FAILURE/.test(err||'');
+const UPD_BLOQUEO='Android no dejó instalar la actualización. Puede ser Play Protect o el Bloqueador automático del celular.';
+// ntfy ya no acepta avisos publicados desde una página: salen por api/aviso.js (leerlos sigue directo).
+const AVISO_ENVIO='https://ale-meses.vercel.app/api/aviso';
 const ICO={mas:'<path d="M5 12h.01M12 12h.01M19 12h.01"/>',inicio:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/>',nosotros:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/>',cartas:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6 8.5 7 8.5-7"/>',juegos:'<rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M7.5 10.5v4M5.5 12.5h4"/><path d="M15.5 12h.01M18 14h.01"/>',planes:'<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/>',avisos:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',editar:'<path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/>',buscar:'<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>',ajustes:'<path d="m10 3-.6 2.6-1.6.9-2.5-.8-2 3.5 1.9 1.8v2l-1.9 1.8 2 3.5 2.5-.8 1.6.9.6 2.6h4l.6-2.6 1.6-.9 2.5.8 2-3.5-1.9-1.8v-2l1.9-1.8-2-3.5-2.5.8-1.6-.9L14 3Z"/><circle cx="12" cy="12" r="3"/>',vamos:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>'};
 
 Object.assign(ICO,{
@@ -3182,7 +3187,7 @@ const NTFY_SERVER='https://ntfy.sh/';
 function NTFY(o,{pruebaPropia=false,signal,programar}={}){if(PV_MODE)return Promise.resolve({ok:false});o=Object.assign({},o);o.topic=String(o.topic||'').trim();if(!o.topic)return Promise.resolve({ok:false});
   const go=b=>{
     if(programar){const delay=programar();if(delay)b.delay=delay}
-    return fetch(NTFY_SERVER,{method:'POST',body:JSON.stringify(b),signal});
+    return fetch(AVISO_ENVIO,{method:'POST',body:JSON.stringify(b),signal});
   };
   const gen=()=>{const g={topic:o.topic,title:'💗 Nuestro lugar',message:'Tienes algo nuevo en Nuestro lugar 💌',priority:o.priority||4};if(o.delay)g.delay=o.delay;try{g.click=location.origin+location.pathname}catch(e){}return go(g)};
   let av={};try{av=AV||{}}catch(e){}
@@ -4610,7 +4615,7 @@ const overlaysCandado='.lb.open,.modal.open';
           principal='Abrir ajustes';accion=()=>AndroidApp.abrirBloqueador();
           secundaria='Ya lo desactivé, reintentar';otra=()=>actualizar(meta,true);break;
         case 'error':
-          texto=info.msg||'No pude actualizar la app. Intenta de nuevo.';principal='Intentar de nuevo';break;
+          texto=UPD_BLOQUEADA(info.err)?UPD_BLOQUEO+' Intenta de nuevo.':info.msg||'No pude actualizar la app. Intenta de nuevo.';principal='Intentar de nuevo';break;
         default:
           if(samsung){secundaria='Abrir ajustes';otra=()=>AndroidApp.abrirBloqueador()}
       }
@@ -6035,11 +6040,14 @@ const COUPONS=C.vales.map(o=>[o.emoji,FILL(o.titulo),FILL(o.detalle)]);
   // última vez que la app intentó actualizarse (paso, error, hora): solo existe en apps nuevas
   const updInfo=()=>{try{return typeof A?.updInfo==='function'?JSON.parse(A.updInfo()||'null'):null}catch(e){return null}};
   const lastUpd=()=>{try{const j=updInfo();if(!j||!j.t||!j.step)return '';
+    if(UPD_BLOQUEADA(j.err))return `<div class="ver-last">${UPD_BLOQUEO} Fue el ${fmtDia(j.t)} a las ${fmtHora(j.t)}.</div>`;
     return `<div class="ver-last">Última actualización: ${esc(j.step)}${j.err?'. '+esc(j.err):''} el ${fmtDia(j.t)} a las ${fmtHora(j.t)}</div>`}catch(e){return ''}};
   const intento=o=>{
     if(typeof o.step!=='string'||!o.step)return '';
     const fecha=Number.isSafeInteger(o.t)&&o.t>0&&o.t<=8.64e15?` el ${esc(fmtDia(o.t))} a las ${esc(fmtHora(o.t))}`:'';
-    return 'Último intento: '+esc(o.step)+(typeof o.err==='string'&&o.err?'. '+esc(o.err):'')+fecha;
+    const err=typeof o.err==='string'?o.err:'';
+    if(UPD_BLOQUEADA(err))return UPD_BLOQUEO+' Último intento:'+fecha;
+    return 'Último intento: '+esc(o.step)+(err?'. '+esc(err):'')+fecha;
   };
   const num=v=>+String(v).replace(/\D/g,'')||0;
   function render(){
@@ -6098,8 +6106,8 @@ const COUPONS=C.vales.map(o=>[o.emoji,FILL(o.titulo),FILL(o.detalle)]);
     const tp=(AV.ntfyElla||'').trim();
     if(!tp){askMsg='Primero configura los avisos de '+nm(oth)+' en Editar → Avisos a tu celular';askTick();return}
     askUntil=Date.now()+60000;askMsg='Enviando…';askTick();
-    try{await NTFY({topic:tp,title:'Actualiza nuestra app',message:C.yo+' te pide que actualices la app. Toca aquí y se descarga la versión nueva',tags:['love_letter'],priority:5,claro:true,click:location.origin+location.pathname+'?ir=actualizar'});askMsg='Aviso enviado a '+nm(oth)}
-    catch(e){askUntil=0;askMsg='No se pudo enviar el aviso. Revisa tu internet e intenta otra vez.'}
+    try{const r=await NTFY({topic:tp,title:'Actualiza nuestra app',message:C.yo+' te pide que actualices la app. Toca aquí y se descarga la versión nueva',tags:['love_letter'],priority:5,claro:true,click:location.origin+location.pathname+'?ir=actualizar'});if(!r.ok)throw new Error();askMsg='Aviso enviado a '+nm(oth)}
+    catch(e){askUntil=0;askMsg='No se pudo enviar el aviso. Intenta otra vez en un rato.'}
     askTick()}
   // deep link «actualizar»: abre Configuración → Acerca de, baja a la tarjeta de versiones y busca la actualización sola
   let goAt=0;
@@ -6969,7 +6977,7 @@ let ultimaPresenciaAle=()=>0, comparteVistoAle=()=>false;
     let lastP=0;
     const ping=async on=>{try{if(!KEY_B64)return;if(on&&Date.now()-lastP<100e3)return;lastP=on?Date.now():0;const t=Date.now();
       const b=await encBuf(new TextEncoder().encode(JSON.stringify({t,on:on?1:0})));let s='';b.forEach(c=>s+=String.fromCharCode(c));
-      await fetch('https://ntfy.sh/'+await topic(me),{method:'POST',body:btoa(s),keepalive:true})}catch(e){}};
+      await fetch(AVISO_ENVIO,{method:'POST',body:JSON.stringify({topic:await topic(me),message:btoa(s)}),keepalive:true})}catch(e){}};
     window.addEventListener('unlocked',()=>ping(true));
     document.addEventListener('visibilitychange',()=>{if(!unlocked())return;ping(!document.hidden)});
     setInterval(()=>{if(!document.hidden&&unlocked())ping(true)},30e3);
@@ -12548,7 +12556,7 @@ function inactiveScreen(c){
     let hoy='',ya=false;try{hoy=new Date().toISOString().slice(0,10);ya=localStorage.getItem('inactiva-avisado')===hoy}catch(_){}
     if(!yo&&!PV_MODE&&!ya){try{localStorage.setItem('inactiva-avisado',hoy)}catch(_){}
       const t=A.ntfy.trim(),title='Página inactiva para '+c.ella,message=c.ella+' intentó entrar, pero la página está inactiva';
-      const go=b=>fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify(b)});
+      const go=b=>fetch(AVISO_ENVIO,{method:'POST',body:JSON.stringify(b)});
       const claro=()=>go({topic:t,title,message,tags:['zzz'],priority:4});
       let enc=false;try{const L=JSON.parse(localStorage.getItem('versiones-cache')||'[]');const x=L.find(y=>y.id==='yo'&&!y.x);enc=!!x&&(+String(x.v).replace(/\D/g,'')||0)>=26}catch(_){}
       (enc?encBuf(new TextEncoder().encode(JSON.stringify({t:title,m:message,ir:''}))).then(b=>{let x='';b.forEach(k=>x+=String.fromCharCode(k));return go({topic:t,title:'Nuestro lugar',message:'nl1:'+btoa(x),priority:4})}).catch(claro):claro()).catch(()=>{})}}

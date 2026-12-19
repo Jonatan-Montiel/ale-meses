@@ -85,7 +85,7 @@ const NTFY_SERVER='https://ntfy.sh/';
 function NTFY(o,{pruebaPropia=false,signal,programar}={}){if(PV_MODE)return Promise.resolve({ok:false});o=Object.assign({},o);o.topic=String(o.topic||'').trim();if(!o.topic)return Promise.resolve({ok:false});
   const go=b=>{
     if(programar){const delay=programar();if(delay)b.delay=delay}
-    return fetch(NTFY_SERVER,{method:'POST',body:JSON.stringify(b),signal});
+    return fetch(AVISO_ENVIO,{method:'POST',body:JSON.stringify(b),signal});
   };
   const gen=()=>{const g={topic:o.topic,title:'💗 Nuestro lugar',message:'Tienes algo nuevo en Nuestro lugar 💌',priority:o.priority||4};if(o.delay)g.delay=o.delay;try{g.click=location.origin+location.pathname}catch(e){}return go(g)};
   let av={};try{av=AV||{}}catch(e){}
