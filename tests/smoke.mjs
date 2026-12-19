@@ -1858,6 +1858,56 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await page.evaluate(() => GOTO('cuentas'));
       assert.equal(await page.evaluate(() => document.querySelector('nav.tabbar button.cur')?.dataset.k), 'juntos');
       await page.evaluate(() => document.getElementById('bebes').classList.remove('oculta'));
+      step = 'con pocas secciones las subpestañas se juntan';
+      const agrupadas = await page.evaluate(async () => {
+        const dejar = ['cancion', 'abrela', 'voz', 'planes', 'calendario', 'aprender', 'pelis', 'bebes', 'cuentas', 'vales', 'elige', 'ruleta', 'comida'];
+        const quitadas = [...document.querySelectorAll('main section')]
+          .filter(s => ['recuerdos', 'juntos'].includes(s.dataset.tab) && !dejar.includes(s.id) && !s.classList.contains('oculta'));
+        const enPagina = id => !document.getElementById(id).matches('.tab-off, .oculta, [hidden]');
+        const cambio = () => new Promise(resolve => setTimeout(resolve, 50));
+        const barra = () => [...document.querySelectorAll('.subtabs > button')].map(b => b.textContent);
+        quitadas.forEach(s => s.classList.add('oculta')); await cambio();
+        GOTO('voz'); await cambio();
+        TABNAV.setGrp('juntos', 'prem');
+        const guardado = TABNAV.gOf('juntos');
+        const recuerdos = [barra(), ['cancion', 'abrela', 'voz'].every(enPagina)];
+        GOTO('vales'); await cambio();
+        const juntos = [barra(), document.querySelector('.subtabs .cur').textContent, enPagina('cuentas') && !enPagina('planes')];
+        GO_ANY('cartas'); await cambio();
+        const cartas = document.querySelector('nav.tabbar .cur').dataset.k;
+        quitadas.forEach(s => s.classList.remove('oculta')); await cambio();
+        GOTO('planes'); await cambio();
+        return { guardado, recuerdos, juntos, cartas, despues: barra() };
+      });
+      assert.deepEqual(agrupadas, {
+        guardado: 'compartido',
+        recuerdos: [['Recuerdos'], true], juntos: [['Planes', 'Decidir', 'Nuestro'], 'Nuestro', true], cartas: 'recuerdos',
+        despues: ['Planes', 'Ideas', 'Compartido', 'Juegos', 'Premios'],
+      });
+
+      step = 'una petición colgada no detiene la sincronización';
+      assert.deepEqual(await page.evaluate(async () => {
+        const { fetch } = window, { timeout } = AbortSignal;
+        const hasta = async (listo) => {
+          for (let i = 0; i < 80 && !listo(); i++) {
+            document.dispatchEvent(new Event('visibilitychange')); // como volver a la app
+            await new Promise(resolve => setTimeout(resolve, 100));
+          }
+          return listo();
+        };
+        const compartido = url => /api\.github\.com\/gists\/[^/]+\?t=/.test(String(url));
+        let plazo, error, respondio = false;
+        AbortSignal.timeout = ms => { plazo = ms; return timeout.call(AbortSignal, 100); };
+        window.fetch = (url, o = {}) => compartido(url)
+          ? new Promise((_, reject) => o.signal?.addEventListener('abort', () => { error = o.signal.reason.name; reject(o.signal.reason); }))
+          : fetch(url, o);
+        const cortada = await hasta(() => error);
+        AbortSignal.timeout = timeout;
+        window.fetch = async (url, o) => { const r = await fetch(url, o); if (compartido(url) && r.ok) respondio = true; return r; };
+        const siguio = await hasta(() => respondio);
+        window.fetch = fetch;
+        return [cortada, plazo, siguio];
+      }), ['TimeoutError', 60000, true]);
       step = 'Agregar omite controles indisponibles en otras pestañas';
       await page.evaluate(() => {
         GOTO('inicio');

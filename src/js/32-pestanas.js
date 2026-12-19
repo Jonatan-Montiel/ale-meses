@@ -24,23 +24,45 @@ const pendingSince=new Map();
   {const fa=document.querySelector('#final .final-actions');
    const revisa=()=>{if(!fa)return;fa.classList.toggle('vacia',!['#moreLove','#crBtn','#waActions'].some(q=>{const e=fa.querySelector(q);return e&&!e.hidden&&!e.closest('.oculta,[hidden]')}))};
    window.addEventListener('secciones-visibles',revisa);window.addEventListener('load',revisa);requestAnimationFrame(revisa)}
-  const GRP={inicio:[['hoy','Hoy'],['logros','Logros',['racha','resumen','insignias','mapa']]],
+  const GRUPOS={inicio:[['hoy','Hoy'],['logros','Logros',['racha','resumen','insignias','mapa']]],
     recuerdos:[['rec','Recuerdos',['momentos','albumes','polaroid','historia','diario','libro']],['det','Detalles',['detalles','cancion']],['esp','Especiales',['luna','cielo','constelacion','arbol','sorpresas','capsula']],
       ['cartas','Cartas',['carta','cartames','juntos','abrela','escribir','razones','galleta','medidor','botella','pizarra']],['msj','Mensajes',['buzon','voz','tregua','abrazo']]],
     mensajes:[['chat','Chat',['chat']]],
     juntos:[['pl','Planes',['planes','calendario','viene','promesa','lista','bingo']],['ideas','Ideas',['aprender','pelis','recetas','reto','deseos']],['compartido','Compartido',['bebes','cuentas']],
       ['juego','Juegos',['probable','fotoreto','elige','memorama','rompecabezas','adivina','ruleta','comida']],['prem','Premios',['rasca','vales','debo']]]};
-  Object.entries(GRP).forEach(([t,gs])=>{const def=gs.find(g=>!g[2])||gs[0];document.querySelectorAll('main section').forEach(s=>{if(s.dataset.tab!==t)return;const g=gs.find(g=>g[2]&&g[2].includes(s.id));s.dataset.grp=(g||def)[0]})});
+  const isOff=s=>s.hidden||s.classList.contains('oculta')||s.classList.contains('fuera');
+  /* Con pocas secciones sin ocultar, cada pestaña las junta en menos subpestañas; con más, vuelve a las de siempre. */
+  const JUNTAS={recuerdos:{max:5,de:()=>[['rec','Recuerdos',['rec','det','esp','cartas','msj']]]},
+    juntos:{max:12,de:activas=>[['pl','Planes',['pl','ideas']],
+      ['juego',activas.some(id=>['probable','fotoreto','memorama','rompecabezas','adivina'].includes(id))?'Juegos':'Decidir',['juego']],
+      ['compartido','Nuestro',['compartido','prem']]]}};
+  const GRP={};
+  function agrupar(){
+    const todas=[...document.querySelectorAll('main section')];
+    for(const [t,amplios] of Object.entries(GRUPOS)){
+      const secs=todas.filter(s=>s.dataset.tab===t), activas=secs.filter(s=>!s.classList.contains('oculta')).map(s=>s.id);
+      const juntas=JUNTAS[t]&&activas.length<=JUNTAS[t].max?JUNTAS[t].de(activas):null;
+      GRP[t]=juntas||amplios;
+      const def=amplios.find(g=>!g[2])||amplios[0];
+      for(const s of secs){
+        const amplio=(amplios.find(g=>g[2]?.includes(s.id))||def)[0];
+        const grupo=juntas?juntas.find(g=>g[2].includes(amplio))[0]:amplio;
+        if(s.dataset.grp!==grupo)s.dataset.grp=grupo;
+      }
+    }
+  }
+  agrupar();
   const curG={}; try{Object.assign(curG,JSON.parse(sessionStorage.getItem('grp')||'{}'))}catch(e){}
   const saveG=()=>{if(PV_MODE)return;try{sessionStorage.setItem('grp',JSON.stringify(curG))}catch(e){}};
-  const isOff=s=>s.hidden||s.classList.contains('oculta')||s.classList.contains('fuera');
   const gVis=(t,k)=>[...document.querySelectorAll('main section')].some(s=>s.dataset.tab===t&&s.dataset.grp===k&&!isOff(s));
-  const gOf=t=>{const gs=GRP[t];if(!gs)return null;if(gs.some(g=>g[0]===curG[t])&&gVis(t,curG[t]))return curG[t];const v=gs.find(g=>gVis(t,g[0]));return (v||gs[0])[0]};
+  const gOf=t=>{const gs=GRP[t];if(!gs)return null;const k=(gs.find(g=>g[0]===curG[t])||(gs!==GRUPOS[t]&&gs.find(g=>g[2].includes(curG[t])))||[])[0];if(k&&gVis(t,k))return k;const v=gs.find(g=>gVis(t,g[0]));return (v||gs[0])[0]};
   const avisosPagina=document.getElementById('avisosPagina');
   const subBar=document.createElement('div'); subBar.className='subtabs'; avisosPagina.after(subBar);
   // Al reunir ambas subpestañas se mantiene primero el bloque de diarios.
-  const juegos=GRP.juntos.find(([k])=>k==='juego')[2].map(id=>document.getElementById(id)).filter(Boolean);
+  const juegos=GRUPOS.juntos.find(([k])=>k==='juego')[2].map(id=>document.getElementById(id)).filter(Boolean);
   for(let i=1;i<juegos.length;i++)juegos[i-1].after(juegos[i]);
+  // Con los planes e ideas juntos, el calendario va enseguida de los planes.
+  document.getElementById('planes').after(document.getElementById('calendario'));
 
   const topActions=document.querySelector('.top-actions');
   const agregar=document.getElementById('navAgregar');
@@ -269,6 +291,7 @@ const pendingSince=new Map();
       const button=anteriores.get(key)||h('button',{
         type:'button','data-grp':key,onclick:()=>setGrp(cur,key)
       },label);
+      if(button.textContent!==label)button.textContent=label;
       button.setAttribute('aria-pressed',String(active));
       button.className=active?'cur':pending?'dot':'';
       buttons.push(button);
@@ -376,7 +399,7 @@ const pendingSince=new Map();
   function dots(){DOT=new Set();try{(window.PEND_VIS?PEND_VIS():PEND.all()).forEach(x=>{if(!x||!(x.n>0))return;const id=sidOf(x);if(id&&id!=='inicio'&&document.getElementById(id)&&!isOff(document.getElementById(id)))DOT.add(id)})}catch(e){}
     const tabs=new Set([...DOT].filter(id=>id!=='misavisos').map(id=>document.getElementById(id).dataset.tab));
     nav.querySelectorAll('button').forEach(b=>b.classList.toggle('dot',tabs.has(b.dataset.k)&&b.dataset.k!==cur));renderSub()}
-  window.SEC_OF=sidOf; window.TABNAV={GRP,TABS,legacyTabs,gOf,setGrp,cur:()=>cur,dots:()=>DOT,refresh:()=>dots()};
+  window.SEC_OF=sidOf; window.TABNAV={GRP:GRUPOS,grupos:()=>GRP,TABS,legacyTabs,gOf,setGrp,cur:()=>cur,dots:()=>DOT,refresh:()=>dots()};
   /* Una sola línea de contexto debajo del título. */
   {
     const FOR={hoy:'cada',cumple:'ella',racha:'ella',escribir:'ella',medidor:'ella',adivina:'ella',
@@ -514,7 +537,7 @@ const pendingSince=new Map();
   // Una pestaña sin ninguna sección visible (p. ej. el chat oculto) no aparece en la barra.
   function tabVisible(k){return [...document.querySelectorAll('main section')].some(s=>s.dataset.tab===k&&!isOff(s))}
   function paintTabs(){nav.querySelectorAll('button[data-k]').forEach(b=>{b.hidden=b.dataset.k!=='perfil'&&!tabVisible(b.dataset.k)});if(cur&&cur!=='perfil'&&!tabVisible(cur))setTab('inicio')}
-  window.TABNAV.rebuild=()=>{paintTabs();apply();dots();window.dispatchEvent(new Event('secciones-visibles'))};
+  window.TABNAV.rebuild=()=>{agrupar();paintTabs();apply();dots();window.dispatchEvent(new Event('secciones-visibles'))};
   const orig=Element.prototype.scrollIntoView;
   Element.prototype.scrollIntoView=function(...a){try{const s=this.closest&&this.closest('main section');
     if(s&&(isOff(s)||this.closest('.oculta')||!nav.querySelector('button[data-k="'+s.dataset.tab+'"]'))){setTab('inicio');window.scrollTo(0,0);return}
@@ -553,7 +576,7 @@ const pendingSince=new Map();
     if(!TABS.some(([key])=>key===tab))return;
     if(id==='juegos'||id==='cartas'){
       const group=legacyGroups(id);
-      const dest=(GRP[tab].find(([key])=>key===group)||[])[2]?.map(key=>document.getElementById(key)).find(sec=>sec&&!isOff(sec));
+      const dest=(GRUPOS[tab].find(([key])=>key===group)||[])[2]?.map(key=>document.getElementById(key)).find(sec=>sec&&!isOff(sec));
       if(dest)return dest.scrollIntoView({behavior:'smooth'});
     }
     setTab(tab);

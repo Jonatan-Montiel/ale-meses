@@ -4,6 +4,8 @@ const GG=(()=>{
   const H=()=>({Authorization:'Bearer '+K.token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'});
   const unb64=t=>Uint8Array.from(atob(String(t).trim()),c=>c.charCodeAt(0));
   let gc=null, gp=null, ga=0;
+  /* Una petición colgada no debe detener a las siguientes. Es amplio a propósito: con internet lento sí alcanza a terminar. Los adjuntos no lo llevan, porque pueden tardar más. */
+  const limite=ms=>AbortSignal.timeout?.(ms), LEER=60000, ESCRIBIR=90000;
   /* errores con status; solo 401 (y 403 cuyo mensaje indique credenciales malas) avisan (evento 'ggauth'); cualquier otro 403 (límite de uso, abuso) no */
   const rateLim=r=>{try{return r.headers.get('x-ratelimit-remaining')==='0'||!!r.headers.get('retry-after')}catch(e){return false}};
   const BADCRED=/bad credentials|requires authentication|must authenticate|token (is )?(invalid|expired|revoked)|invalid token|resource not accessible/i;
@@ -12,7 +14,7 @@ const GG=(()=>{
     if(e.auth)window.dispatchEvent(new Event('ggauth'));
     return e};
   function doFetch(){
-    return fetch(`https://api.github.com/gists/${K.gist}?t=${Date.now()}`,{headers:H(),cache:'no-store'}).then(async r=>{if(!r.ok)throw await ERR(r);return r.json()})
+    return fetch(`https://api.github.com/gists/${K.gist}?t=${Date.now()}`,{headers:H(),cache:'no-store',signal:limite(LEER)}).then(async r=>{if(!r.ok)throw await ERR(r);return r.json()})
       .then(j=>{gc=j;ga=Date.now();return j});
   }
   /* force: si hay una petición en vuelo (puede traer datos viejos) se espera a que termine y se pide una nueva */
@@ -23,13 +25,13 @@ const GG=(()=>{
     gp=me; const clr=()=>{if(gp===me)gp=null}; me.then(clr,clr);
     return me;
   }
-  async function text(f){if(!f)return null;if(f.truncated&&f.raw_url)return await (await fetch(f.raw_url)).text();return f.content}
+  async function text(f,signal){if(!f)return null;if(f.truncated&&f.raw_url)return await (await fetch(f.raw_url,{signal})).text();return f.content}
   const dec=async t=>JSON.parse(new TextDecoder().decode(await decBuf(unb64(t).buffer)));
-  async function pull(name,force){const g=await gist(force);const t=await text((g.files||{})[name]);if(!t)return null;return dec(t)}
+  async function pull(name,force){const g=await gist(force);const t=await text((g.files||{})[name],limite(LEER));if(!t)return null;return dec(t)}
   async function patch(name,json){
     const enc=await encBuf(new TextEncoder().encode(json));
     const hd=Object.assign({'Content-Type':'application/json'},H());
-    const r=await fetch(`https://api.github.com/gists/${K.gist}`,{method:'PATCH',headers:hd,body:JSON.stringify({files:{[name]:{content:b64(enc)}}})});
+    const r=await fetch(`https://api.github.com/gists/${K.gist}`,{method:'PATCH',headers:hd,signal:limite(ESCRIBIR),body:JSON.stringify({files:{[name]:{content:b64(enc)}}})});
     gc=null; if(!r.ok)throw await ERR(r); return r;
   }
   async function push(name,obj){ if(PV_MODE)return; await patch(name,JSON.stringify(obj)) }

@@ -90,7 +90,7 @@ function resumenUsoAle(remoto){
   const nombres=new Map();
   for(const [id,,nombre] of TABNAV.TABS){
     nombres.set('tab:'+id,nombre);
-    for(const [grupo,titulo] of TABNAV.GRP[id]||[])nombres.set('grupo:'+id+':'+grupo,nombre+' › '+titulo);
+    for(const [grupo,titulo] of [...TABNAV.GRP[id]||[],...TABNAV.grupos()[id]||[]])nombres.set('grupo:'+id+':'+grupo,nombre+' › '+titulo);
   }
   for(const s of document.querySelectorAll('main section[id]')){
     const titulo=s.querySelector(':scope>h2')?.textContent.trim();

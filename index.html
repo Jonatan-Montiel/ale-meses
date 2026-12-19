@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-REmPuViO45Opz/86wq7EFVmQkB7Wx2LtH8eJrJs1wBo='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-O5SYHChq+Jy2pY3kO3o7bHc2GQchnyroZSCI/ZHN9ko='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -4416,6 +4416,8 @@ const GG=(()=>{
   const H=()=>({Authorization:'Bearer '+K.token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'});
   const unb64=t=>Uint8Array.from(atob(String(t).trim()),c=>c.charCodeAt(0));
   let gc=null, gp=null, ga=0;
+  /* Una petición colgada no debe detener a las siguientes. Es amplio a propósito: con internet lento sí alcanza a terminar. Los adjuntos no lo llevan, porque pueden tardar más. */
+  const limite=ms=>AbortSignal.timeout?.(ms), LEER=60000, ESCRIBIR=90000;
   /* errores con status; solo 401 (y 403 cuyo mensaje indique credenciales malas) avisan (evento 'ggauth'); cualquier otro 403 (límite de uso, abuso) no */
   const rateLim=r=>{try{return r.headers.get('x-ratelimit-remaining')==='0'||!!r.headers.get('retry-after')}catch(e){return false}};
   const BADCRED=/bad credentials|requires authentication|must authenticate|token (is )?(invalid|expired|revoked)|invalid token|resource not accessible/i;
@@ -4424,7 +4426,7 @@ const GG=(()=>{
     if(e.auth)window.dispatchEvent(new Event('ggauth'));
     return e};
   function doFetch(){
-    return fetch(`https://api.github.com/gists/${K.gist}?t=${Date.now()}`,{headers:H(),cache:'no-store'}).then(async r=>{if(!r.ok)throw await ERR(r);return r.json()})
+    return fetch(`https://api.github.com/gists/${K.gist}?t=${Date.now()}`,{headers:H(),cache:'no-store',signal:limite(LEER)}).then(async r=>{if(!r.ok)throw await ERR(r);return r.json()})
       .then(j=>{gc=j;ga=Date.now();return j});
   }
   /* force: si hay una petición en vuelo (puede traer datos viejos) se espera a que termine y se pide una nueva */
@@ -4435,13 +4437,13 @@ const GG=(()=>{
     gp=me; const clr=()=>{if(gp===me)gp=null}; me.then(clr,clr);
     return me;
   }
-  async function text(f){if(!f)return null;if(f.truncated&&f.raw_url)return await (await fetch(f.raw_url)).text();return f.content}
+  async function text(f,signal){if(!f)return null;if(f.truncated&&f.raw_url)return await (await fetch(f.raw_url,{signal})).text();return f.content}
   const dec=async t=>JSON.parse(new TextDecoder().decode(await decBuf(unb64(t).buffer)));
-  async function pull(name,force){const g=await gist(force);const t=await text((g.files||{})[name]);if(!t)return null;return dec(t)}
+  async function pull(name,force){const g=await gist(force);const t=await text((g.files||{})[name],limite(LEER));if(!t)return null;return dec(t)}
   async function patch(name,json){
     const enc=await encBuf(new TextEncoder().encode(json));
     const hd=Object.assign({'Content-Type':'application/json'},H());
-    const r=await fetch(`https://api.github.com/gists/${K.gist}`,{method:'PATCH',headers:hd,body:JSON.stringify({files:{[name]:{content:b64(enc)}}})});
+    const r=await fetch(`https://api.github.com/gists/${K.gist}`,{method:'PATCH',headers:hd,signal:limite(ESCRIBIR),body:JSON.stringify({files:{[name]:{content:b64(enc)}}})});
     gc=null; if(!r.ok)throw await ERR(r); return r;
   }
   async function push(name,obj){ if(PV_MODE)return; await patch(name,JSON.stringify(obj)) }
@@ -10670,23 +10672,45 @@ const pendingSince=new Map();
   {const fa=document.querySelector('#final .final-actions');
    const revisa=()=>{if(!fa)return;fa.classList.toggle('vacia',!['#moreLove','#crBtn','#waActions'].some(q=>{const e=fa.querySelector(q);return e&&!e.hidden&&!e.closest('.oculta,[hidden]')}))};
    window.addEventListener('secciones-visibles',revisa);window.addEventListener('load',revisa);requestAnimationFrame(revisa)}
-  const GRP={inicio:[['hoy','Hoy'],['logros','Logros',['racha','resumen','insignias','mapa']]],
+  const GRUPOS={inicio:[['hoy','Hoy'],['logros','Logros',['racha','resumen','insignias','mapa']]],
     recuerdos:[['rec','Recuerdos',['momentos','albumes','polaroid','historia','diario','libro']],['det','Detalles',['detalles','cancion']],['esp','Especiales',['luna','cielo','constelacion','arbol','sorpresas','capsula']],
       ['cartas','Cartas',['carta','cartames','juntos','abrela','escribir','razones','galleta','medidor','botella','pizarra']],['msj','Mensajes',['buzon','voz','tregua','abrazo']]],
     mensajes:[['chat','Chat',['chat']]],
     juntos:[['pl','Planes',['planes','calendario','viene','promesa','lista','bingo']],['ideas','Ideas',['aprender','pelis','recetas','reto','deseos']],['compartido','Compartido',['bebes','cuentas']],
       ['juego','Juegos',['probable','fotoreto','elige','memorama','rompecabezas','adivina','ruleta','comida']],['prem','Premios',['rasca','vales','debo']]]};
-  Object.entries(GRP).forEach(([t,gs])=>{const def=gs.find(g=>!g[2])||gs[0];document.querySelectorAll('main section').forEach(s=>{if(s.dataset.tab!==t)return;const g=gs.find(g=>g[2]&&g[2].includes(s.id));s.dataset.grp=(g||def)[0]})});
+  const isOff=s=>s.hidden||s.classList.contains('oculta')||s.classList.contains('fuera');
+  /* Con pocas secciones sin ocultar, cada pestaña las junta en menos subpestañas; con más, vuelve a las de siempre. */
+  const JUNTAS={recuerdos:{max:5,de:()=>[['rec','Recuerdos',['rec','det','esp','cartas','msj']]]},
+    juntos:{max:12,de:activas=>[['pl','Planes',['pl','ideas']],
+      ['juego',activas.some(id=>['probable','fotoreto','memorama','rompecabezas','adivina'].includes(id))?'Juegos':'Decidir',['juego']],
+      ['compartido','Nuestro',['compartido','prem']]]}};
+  const GRP={};
+  function agrupar(){
+    const todas=[...document.querySelectorAll('main section')];
+    for(const [t,amplios] of Object.entries(GRUPOS)){
+      const secs=todas.filter(s=>s.dataset.tab===t), activas=secs.filter(s=>!s.classList.contains('oculta')).map(s=>s.id);
+      const juntas=JUNTAS[t]&&activas.length<=JUNTAS[t].max?JUNTAS[t].de(activas):null;
+      GRP[t]=juntas||amplios;
+      const def=amplios.find(g=>!g[2])||amplios[0];
+      for(const s of secs){
+        const amplio=(amplios.find(g=>g[2]?.includes(s.id))||def)[0];
+        const grupo=juntas?juntas.find(g=>g[2].includes(amplio))[0]:amplio;
+        if(s.dataset.grp!==grupo)s.dataset.grp=grupo;
+      }
+    }
+  }
+  agrupar();
   const curG={}; try{Object.assign(curG,JSON.parse(sessionStorage.getItem('grp')||'{}'))}catch(e){}
   const saveG=()=>{if(PV_MODE)return;try{sessionStorage.setItem('grp',JSON.stringify(curG))}catch(e){}};
-  const isOff=s=>s.hidden||s.classList.contains('oculta')||s.classList.contains('fuera');
   const gVis=(t,k)=>[...document.querySelectorAll('main section')].some(s=>s.dataset.tab===t&&s.dataset.grp===k&&!isOff(s));
-  const gOf=t=>{const gs=GRP[t];if(!gs)return null;if(gs.some(g=>g[0]===curG[t])&&gVis(t,curG[t]))return curG[t];const v=gs.find(g=>gVis(t,g[0]));return (v||gs[0])[0]};
+  const gOf=t=>{const gs=GRP[t];if(!gs)return null;const k=(gs.find(g=>g[0]===curG[t])||(gs!==GRUPOS[t]&&gs.find(g=>g[2].includes(curG[t])))||[])[0];if(k&&gVis(t,k))return k;const v=gs.find(g=>gVis(t,g[0]));return (v||gs[0])[0]};
   const avisosPagina=document.getElementById('avisosPagina');
   const subBar=document.createElement('div'); subBar.className='subtabs'; avisosPagina.after(subBar);
   // Al reunir ambas subpestañas se mantiene primero el bloque de diarios.
-  const juegos=GRP.juntos.find(([k])=>k==='juego')[2].map(id=>document.getElementById(id)).filter(Boolean);
+  const juegos=GRUPOS.juntos.find(([k])=>k==='juego')[2].map(id=>document.getElementById(id)).filter(Boolean);
   for(let i=1;i<juegos.length;i++)juegos[i-1].after(juegos[i]);
+  // Con los planes e ideas juntos, el calendario va enseguida de los planes.
+  document.getElementById('planes').after(document.getElementById('calendario'));
 
   const topActions=document.querySelector('.top-actions');
   const agregar=document.getElementById('navAgregar');
@@ -10915,6 +10939,7 @@ const pendingSince=new Map();
       const button=anteriores.get(key)||h('button',{
         type:'button','data-grp':key,onclick:()=>setGrp(cur,key)
       },label);
+      if(button.textContent!==label)button.textContent=label;
       button.setAttribute('aria-pressed',String(active));
       button.className=active?'cur':pending?'dot':'';
       buttons.push(button);
@@ -11022,7 +11047,7 @@ const pendingSince=new Map();
   function dots(){DOT=new Set();try{(window.PEND_VIS?PEND_VIS():PEND.all()).forEach(x=>{if(!x||!(x.n>0))return;const id=sidOf(x);if(id&&id!=='inicio'&&document.getElementById(id)&&!isOff(document.getElementById(id)))DOT.add(id)})}catch(e){}
     const tabs=new Set([...DOT].filter(id=>id!=='misavisos').map(id=>document.getElementById(id).dataset.tab));
     nav.querySelectorAll('button').forEach(b=>b.classList.toggle('dot',tabs.has(b.dataset.k)&&b.dataset.k!==cur));renderSub()}
-  window.SEC_OF=sidOf; window.TABNAV={GRP,TABS,legacyTabs,gOf,setGrp,cur:()=>cur,dots:()=>DOT,refresh:()=>dots()};
+  window.SEC_OF=sidOf; window.TABNAV={GRP:GRUPOS,grupos:()=>GRP,TABS,legacyTabs,gOf,setGrp,cur:()=>cur,dots:()=>DOT,refresh:()=>dots()};
   /* Una sola línea de contexto debajo del título. */
   {
     const FOR={hoy:'cada',cumple:'ella',racha:'ella',escribir:'ella',medidor:'ella',adivina:'ella',
@@ -11160,7 +11185,7 @@ const pendingSince=new Map();
   // Una pestaña sin ninguna sección visible (p. ej. el chat oculto) no aparece en la barra.
   function tabVisible(k){return [...document.querySelectorAll('main section')].some(s=>s.dataset.tab===k&&!isOff(s))}
   function paintTabs(){nav.querySelectorAll('button[data-k]').forEach(b=>{b.hidden=b.dataset.k!=='perfil'&&!tabVisible(b.dataset.k)});if(cur&&cur!=='perfil'&&!tabVisible(cur))setTab('inicio')}
-  window.TABNAV.rebuild=()=>{paintTabs();apply();dots();window.dispatchEvent(new Event('secciones-visibles'))};
+  window.TABNAV.rebuild=()=>{agrupar();paintTabs();apply();dots();window.dispatchEvent(new Event('secciones-visibles'))};
   const orig=Element.prototype.scrollIntoView;
   Element.prototype.scrollIntoView=function(...a){try{const s=this.closest&&this.closest('main section');
     if(s&&(isOff(s)||this.closest('.oculta')||!nav.querySelector('button[data-k="'+s.dataset.tab+'"]'))){setTab('inicio');window.scrollTo(0,0);return}
@@ -11199,7 +11224,7 @@ const pendingSince=new Map();
     if(!TABS.some(([key])=>key===tab))return;
     if(id==='juegos'||id==='cartas'){
       const group=legacyGroups(id);
-      const dest=(GRP[tab].find(([key])=>key===group)||[])[2]?.map(key=>document.getElementById(key)).find(sec=>sec&&!isOff(sec));
+      const dest=(GRUPOS[tab].find(([key])=>key===group)||[])[2]?.map(key=>document.getElementById(key)).find(sec=>sec&&!isOff(sec));
       if(dest)return dest.scrollIntoView({behavior:'smooth'});
     }
     setTab(tab);
@@ -16184,7 +16209,7 @@ function resumenUsoAle(remoto){
   const nombres=new Map();
   for(const [id,,nombre] of TABNAV.TABS){
     nombres.set('tab:'+id,nombre);
-    for(const [grupo,titulo] of TABNAV.GRP[id]||[])nombres.set('grupo:'+id+':'+grupo,nombre+' › '+titulo);
+    for(const [grupo,titulo] of [...TABNAV.GRP[id]||[],...TABNAV.grupos()[id]||[]])nombres.set('grupo:'+id+':'+grupo,nombre+' › '+titulo);
   }
   for(const s of document.querySelectorAll('main section[id]')){
     const titulo=s.querySelector(':scope>h2')?.textContent.trim();
@@ -17835,7 +17860,7 @@ function ventanaGenerador(disponible,usar,copiar){
 /* Uso local de las secciones, separado por persona. */
 const registrarAcceso=(()=>{
   const clave='accesos-uso', pausa=30*60*1000, vidaMedia=14*86400000;
-  const base=['momentos','chat','planes','cancion'];
+  const base=['momentos','chat','planes','cancion','calendario','pelis'];
   const iconos={momentos:'galeria',chat:'mensajes',planes:'planes',cancion:'musica'};
   const destino=document.getElementById('accesos'), lista=destino.querySelector('.accesos-lista');
   const secciones=new Map([...document.querySelectorAll('main > section[id]')]

@@ -1,7 +1,7 @@
 /* Uso local de las secciones, separado por persona. */
 const registrarAcceso=(()=>{
   const clave='accesos-uso', pausa=30*60*1000, vidaMedia=14*86400000;
-  const base=['momentos','chat','planes','cancion'];
+  const base=['momentos','chat','planes','cancion','calendario','pelis'];
   const iconos={momentos:'galeria',chat:'mensajes',planes:'planes',cancion:'musica'};
   const destino=document.getElementById('accesos'), lista=destino.querySelector('.accesos-lista');
   const secciones=new Map([...document.querySelectorAll('main > section[id]')]
