@@ -31,7 +31,10 @@ function aperturaRetirada(id){
   const [tipo,tab,grupo]=id.split(':');
   if(tipo==='sec')return seccionesRetiradas.has(tab);
   if(['chat','mensajes','logros'].includes(tab))return true;
-  return tipo==='grupo'&&['inicio','recuerdos','nosotros','cartas'].includes(tab)||
+  // Reunía Vales, Bebé y Cuentas: no se sabe cuál se abrió.
+  if(tipo==='grupo'&&grupo==='compartido')return true;
+  return tipo==='grupo'&&(['inicio','nosotros','cartas'].includes(tab)||
+    tab==='recuerdos'&&!TABNAV.GRP.recuerdos.some(([clave])=>clave===grupo))||
     tipo==='tab'&&tab!=='juntos'&&seccionesRetiradas.has(tab);
 }
 

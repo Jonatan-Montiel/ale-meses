@@ -1,15 +1,27 @@
 /* ====== Pestañas ====== */
 const pendingSince=new Map();
 (function(){
-  const gruposJuntos=[
-    ['pl','Planes',['planes','calendario','promesa','lista','aprender','pelis']],
-    ['juego','Decidir',['elige','ruleta','comida','probable']],
-    ['compartido','Nuestro',['vales','bebes','cuentas']]
-  ];
+  // Cada submenú reúne solo secciones relacionadas; lo que no se parece a nada va en el suyo.
+  const GRP={
+    recuerdos:[
+      ['canciones','Canciones',['cancion']],
+      ['cartas','Cartas y voz',['abrela','voz','tregua']],
+      ['fotos','Fotos',['momentos']]
+    ],
+    juntos:[
+      ['pl','Planes',['planes','calendario','promesa']],
+      ['listas','Listas',['pelis','aprender','lista']],
+      ['juego','Decidir',['elige','ruleta','comida','probable']],
+      ['vales','Vales',['vales']],
+      ['bebes','Bebé',['bebes']],
+      ['cuentas','Cuentas',['cuentas']]
+    ]
+  };
+  const seccionesDe=tab=>GRP[tab].flatMap(([, ,ids])=>ids);
   const TABS=[
     ['inicio','inicio','Inicio',['inicio','accesos','contador','cumple','cumpleyo','aniversario','sanvalentin','extrano','pregunta','profunda','presencia','final']],
-    ['recuerdos','recuerdos','Recuerdos',['cancion','abrela','voz','momentos','tregua']],
-    ['juntos','juntos','Juntos',gruposJuntos.flatMap(([, ,ids])=>ids)],
+    ['recuerdos','recuerdos','Recuerdos',seccionesDe('recuerdos')],
+    ['juntos','juntos','Juntos',seccionesDe('juntos')],
     ['perfil',null,'Perfil',['perfil','configuracion']]
   ];
   const nav=document.querySelector('nav.tabbar');
@@ -19,21 +31,21 @@ const pendingSince=new Map();
     ['rec','recuerdos'],['det','recuerdos'],['esp','recuerdos'],['msj','recuerdos'],
     ['pl','juntos'],['ideas','juntos'],['juego','juntos'],['prem','juntos'],['compartido','juntos']
   ]);
-  const gruposViejos=new Map([['ideas','pl'],['dia','juego'],['jugar','juego'],['prem','compartido']]);
+  const gruposViejos=new Map([['ideas','listas'],['rec','fotos'],['dia','juego'],['jugar','juego'],['prem','vales'],['compartido','vales'],
+    ['msj','cartas'],['leer','cartas'],['escr','cartas']]);
   const grupoCanon=key=>gruposViejos.get(key)||key;
   const tabCanon=(key,group)=>key==='mensajes'&&['leer','escr','msj','cartas'].includes(group)
     ?'recuerdos':legacyTabs.get(key)||key;
-  const GRP={juntos:gruposJuntos};
   const putSections=(ids,key,field)=>ids.forEach(id=>{const s=document.getElementById(id);if(s)s.dataset[field]=key});
   TABS.forEach(([k,,,ids])=>putSections(ids,k,'tab'));
-  gruposJuntos.forEach(([k,,ids])=>putSections(ids,k,'grp'));
+  Object.values(GRP).flat().forEach(([k,,ids])=>putSections(ids,k,'grp'));
   for(const [id,flag] of Object.entries(C.ocultas||{})){
     if(flag==='dos'||flag==='ella'&&VIEWER()==='ella')
       document.getElementById(id==='p-ver'?'verBox':id)?.classList.add('oculta');
   }
   const isOff=s=>s.hidden||s.classList.contains('oculta')||s.classList.contains('fuera');
   const curG={};try{Object.assign(curG,JSON.parse(sessionStorage.getItem('grp')||'{}'))}catch(e){}
-  curG.juntos=grupoCanon(curG.juntos);
+  for(const tab in GRP)curG[tab]=grupoCanon(curG[tab]);
   const saveG=()=>{if(PV_MODE)return;try{sessionStorage.setItem('grp',JSON.stringify(curG))}catch(e){}};
   const gVis=(t,k)=>[...document.querySelectorAll('main section')].some(s=>s.dataset.tab===t&&s.dataset.grp===k&&!isOff(s));
   const gOf=t=>{
@@ -405,9 +417,9 @@ const pendingSince=new Map();
   window.CONFIG_GO=view=>showProfile(view||'config');
   window.PERFIL_VIEW=()=>cur==='perfil'?profileView:null;
   function startGroup(tab,key,stored){
-    if(tab!=='juntos')return;
+    if(!GRP[tab])return;
     const group=grupoCanon(stored||(key==='juegos'?curG.juegos||'juego':key==='planes'?curG.planes||'pl':key));
-    if(gVis(tab,group))curG[tab]=group;
+    if(gVis(tab,group)){curG[tab]=group;saveG()}
   }
   function paintCurrent(){
     const origen=puedeAnimar()?rectPildora(nav,'.cur .tb-icon'):null;
@@ -519,7 +531,7 @@ const pendingSince=new Map();
     if(section)return section.scrollIntoView({behavior:'smooth'});
     const tab=tabCanon(id);
     startGroup(tab,id);
-    if(tab===cur&&tab==='juntos'){apply();recordPage()}
+    if(tab===cur&&GRP[tab]){apply();recordPage()}
     return setTab(tab);
   };
   const hash=location.hash.slice(1).split('&').find(part=>part&&part!=='editar'&&!part.includes('='))||'';
@@ -559,7 +571,7 @@ const pendingSince=new Map();
   }
   let start='inicio'; try{start=sessionStorage.getItem('tab')||'inicio'}catch(e){}
   const target=tabCanon(start,curG[start]);
-  startGroup(target,start);
+  startGroup(target,start,curG[start]);
   setTab(target);
   if(start==='avisos'&&!legacyGo&&!window.__goAfterUnlock&&!PV_MODE)showProfile('notificaciones');
   NAV_HISTORY.init(route(),next=>{

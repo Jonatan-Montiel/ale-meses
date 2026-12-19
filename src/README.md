@@ -15,7 +15,7 @@ El orden de los estilos y scripts está en los marcadores de inclusión de `src/
 | Juntos › Nuestro | Vales, nombres para bebé y cuentas. |
 | Perfil | Fotos, publicaciones y configuración, con presencia en «Cómo vamos». |
 
-Los accesos rápidos de Inicio mantienen su lista base y se ordenan con el uso local. Las subpestañas de Juntos conservan las claves `pl`, `juego` y `compartido`.
+Los accesos rápidos de Inicio mantienen su lista base y se ordenan con el uso local. Los submenús de Recuerdos y Juntos se definen en `GRP` (`32-pestanas.js`): cada uno reúne solo secciones relacionadas, y las claves viejas (`compartido`, `prem`, `msj`…) llevan a su equivalente.
 
 ## Pruebas
 

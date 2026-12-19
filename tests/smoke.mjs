@@ -1000,7 +1000,7 @@ async function checkLegacyRoutes(browser, origin, key) {
     await page.goto(origin + '/index.html?sesion', { waitUntil: 'domcontentloaded' });
     await unlock(page, false);
     await page.waitForSelector('nav.tabbar button[data-k="recuerdos"][aria-current="page"]');
-    assert.equal(await page.evaluate(() => TABNAV.gOf('recuerdos')), null);
+    assert.equal(await page.evaluate(() => TABNAV.gOf('recuerdos')), 'cartas');
     const destinos = ['chat', 'hoy', 'diario', 'rasca', 'p-vernos', 'juntos', 'n:chat\nAviso antiguo',
       'n:zumbido\nAviso antiguo', 'n:parajon\nTe dejó una sorpresa', 'n:detalle\nAviso antiguo'];
     assert.deepEqual(await page.evaluate(ids => ids.map(id => {
@@ -1030,7 +1030,7 @@ async function checkLegacyRoutes(browser, origin, key) {
     }
     await page.goto(origin + '/index.html?premios', { waitUntil: 'domcontentloaded' });
     await unlock(page, false);
-    assert.equal(await page.$eval('.subtabs .cur', button => button.textContent), 'Nuestro');
+    assert.equal(await page.$eval('.subtabs .cur', button => button.textContent), 'Vales');
 
     await page.goto(origin + '/index.html', { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('nav.tabbar button[data-k="inicio"]');
@@ -1249,7 +1249,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
 
     if (scenario.preview) {
       assert.equal(await page.$eval('nav.tabbar [aria-current="page"]', button => button.dataset.k), 'recuerdos');
-      assert.equal(await page.$('.subtabs .cur'), null);
+      assert.equal(await page.$eval('.subtabs .cur', button => button.textContent), 'Cartas y voz');
     }
     if (scenario.name === 'ale' || scenario.name === 'jon') {
       step = 'recuerdos de planes con una y dos fotos';
@@ -1510,7 +1510,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await new Promise(resolve => setTimeout(resolve, 5100));
       await page.evaluate(() => { localStorage.removeItem('recuerdo-dia'); document.dispatchEvent(new Event('visibilitychange')); });
     }
-    assert.equal(await page.evaluate(() => { GO_ANY('cartas'); return [document.querySelector('nav.tabbar [aria-current="page"]').dataset.k, document.querySelector('.subtabs .cur')?.textContent].join(); }), 'recuerdos,');
+    assert.equal(await page.evaluate(() => { GO_ANY('cartas'); return [document.querySelector('nav.tabbar [aria-current="page"]').dataset.k, document.querySelector('.subtabs .cur')?.textContent].join(); }), 'recuerdos,Cartas y voz');
     step = 'cuatro pestañas y destinos anteriores';
     assert.equal(await page.$('#chat, .zb-b, nav.tabbar [data-k="mensajes"]'), null);
     assert.deepEqual(await page.evaluate(() => AV_TIPOS.filter(([tipo]) => ['chat', 'zumbido'].includes(tipo))), []);
@@ -1674,16 +1674,15 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
 
       step = 'una sección oculta aparece en su subpestaña al volverse visible';
       await page.evaluate(() => GOTO('cuentas'));
-      const compartido = 'document.querySelector(\'.subtabs button[data-grp="compartido"]\')';
+      const compartido = 'document.querySelector(\'.subtabs button[data-grp="cuentas"]\')';
       await page.waitForFunction(compartido + '?.disabled === false');
-      await page.evaluate(() => ['vales', 'bebes', 'cuentas'].forEach(id => document.getElementById(id).classList.add('oculta')));
+      await page.evaluate(() => document.getElementById('cuentas').classList.add('oculta'));
       await page.waitForFunction('!' + compartido);
       await page.evaluate(() => document.getElementById('cuentas').classList.remove('oculta'));
       await page.waitForFunction(compartido + '?.disabled === false');
       await page.evaluate(() => GOTO('cuentas'));
       assert.equal(await page.evaluate(() => document.querySelector('nav.tabbar button.cur')?.dataset.k), 'juntos');
-      await page.evaluate(() => ['vales', 'bebes'].forEach(id => document.getElementById(id).classList.remove('oculta')));
-      step = 'las subpestañas de Juntos conservan su estructura';
+      step = 'los submenús reúnen solo secciones relacionadas';
       const agrupadas = await page.evaluate(async () => {
         const dejar = ['cancion', 'abrela', 'voz', 'planes', 'calendario', 'aprender', 'pelis', 'bebes', 'cuentas', 'vales', 'elige', 'ruleta', 'comida'];
         const quitadas = [...document.querySelectorAll('main section')]
@@ -1695,9 +1694,9 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
         GOTO('voz'); await cambio();
         TABNAV.setGrp('juntos', 'prem');
         const guardado = TABNAV.gOf('juntos');
-        const recuerdos = [barra(), ['cancion', 'abrela', 'voz'].every(enPagina)];
+        const recuerdos = [barra(), document.querySelector('.subtabs .cur').textContent, ['abrela', 'voz'].every(enPagina) && !enPagina('cancion')];
         GOTO('vales'); await cambio();
-        const juntos = [barra(), document.querySelector('.subtabs .cur').textContent, enPagina('cuentas') && !enPagina('planes')];
+        const juntos = [barra(), document.querySelector('.subtabs .cur').textContent, enPagina('vales') && !enPagina('cuentas') && !enPagina('planes')];
         GO_ANY('cartas'); await cambio();
         const cartas = document.querySelector('nav.tabbar .cur').dataset.k;
         quitadas.forEach(s => s.classList.remove('oculta')); await cambio();
@@ -1705,9 +1704,10 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
         return { guardado, recuerdos, juntos, cartas, despues: barra() };
       });
       assert.deepEqual(agrupadas, {
-        guardado: 'compartido',
-        recuerdos: [[], true], juntos: [['Planes', 'Decidir', 'Nuestro'], 'Nuestro', true], cartas: 'recuerdos',
-        despues: ['Planes', 'Decidir', 'Nuestro'],
+        guardado: 'vales',
+        recuerdos: [['Canciones', 'Cartas y voz'], 'Cartas y voz', true],
+        juntos: [['Planes', 'Listas', 'Decidir', 'Vales', 'Bebé', 'Cuentas'], 'Vales', true], cartas: 'recuerdos',
+        despues: ['Planes', 'Listas', 'Decidir', 'Vales', 'Bebé', 'Cuentas'],
       });
 
       step = 'una petición colgada no detiene la sincronización';
@@ -2002,11 +2002,12 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await page.$eval(selector, button => button.click());
       assert.equal(await page.$eval('nav.tabbar button[aria-current="page"]', button => button.dataset.k), tab);
       const subtabs = await page.$$eval('.subtabs > button', buttons => buttons.map(b => b.textContent));
-      if (tab !== 'juntos') {
-        assert.deepEqual(subtabs, []);
-        await checkStructure(page, step);
-      }
-      if (tab === 'juntos') assert.deepEqual(subtabs, ['Planes', 'Decidir', 'Nuestro']);
+      const submenus = {
+        recuerdos: ['Canciones', 'Cartas y voz', 'Fotos'],
+        juntos: ['Planes', 'Listas', 'Decidir', 'Vales', 'Bebé', 'Cuentas'],
+      };
+      assert.deepEqual(subtabs, submenus[tab] || []);
+      if (!submenus[tab]) await checkStructure(page, step);
       const availableSubtabs = await page.$$eval('.subtabs > button:not(:disabled)', buttons => buttons.map(b => b.textContent));
       for (const subtab of availableSubtabs) {
         step = `${tab} / ${subtab}`;
