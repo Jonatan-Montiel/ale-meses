@@ -2133,6 +2133,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await page.evaluate(() => CONFIG_GO());
       await page.waitForSelector('#configBuscar', { visible: true });
       step = 'acerca de';
+      assert.deepEqual(await page.$$eval('#verBox', boxes => boxes.map(box => box.closest('section').id)), ['configuracion']);
       await page.$eval('#configGrupos button::-p-text(Versión de la app)', button => button.click());
       await page.waitForSelector('#configAcerca:not([hidden]) #verBox .ver-h', { visible: true });
       assert.equal(await page.$eval('#configTitulo', title => title.textContent), 'Acerca de');

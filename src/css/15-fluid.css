@@ -58,7 +58,7 @@
       + var(--e5) + env(safe-area-inset-bottom, 0px)));
   }
 
-  main > section:not(:where(#inicio, #perfil, #configuracion, #final)) {
+  main > section:not(:where(#inicio, #perfil, #configuracion)) {
     padding-block: var(--e4);
   }
 

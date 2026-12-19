@@ -328,8 +328,7 @@ function initEditor(){
         const FECHAS=['cumple','cumpleyo','aniversario','sanvalentin'];
         const cnt=h('div',{class:'ed-note'}), list=h('div',null);
         const rows=secs.map(x=>({id:x.id,t:x.dataset.tab||'inicio',n:x.querySelector(':scope>h2').textContent.trim()}));
-        const finI=rows.map(r=>r.t).lastIndexOf('inicio')+1;
-        rows.splice(finI,0,{id:'p-ver',t:'inicio',n:'Versiones de la app'});
+        rows.push({id:'p-ver',t:'perfil',n:'Versiones de la app'});
         const paintC=ch=>{
           const n=rows.filter(({id})=>['ella','dos'].includes(D.ocultas[id])).length;
           cnt.textContent=(n?('Tienes '+n+(n===1?' sección oculta.':' secciones ocultas.')):'Todas las secciones están visibles.')+

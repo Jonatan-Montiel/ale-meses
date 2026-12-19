@@ -19,7 +19,7 @@ const pendingSince=new Map();
   };
   const seccionesDe=tab=>GRP[tab].flatMap(([, ,ids])=>ids);
   const TABS=[
-    ['inicio','inicio','Inicio',['inicio','accesos','contador','cumple','cumpleyo','aniversario','sanvalentin','extrano','pregunta','profunda','presencia','final']],
+    ['inicio','inicio','Inicio',['inicio','accesos','contador','cumple','cumpleyo','aniversario','sanvalentin','extrano','pregunta','profunda','presencia']],
     ['recuerdos','recuerdos','Recuerdos',seccionesDe('recuerdos')],
     ['juntos','juntos','Juntos',seccionesDe('juntos')],
     ['perfil',null,'Perfil',['perfil','configuracion']]
@@ -364,9 +364,6 @@ const pendingSince=new Map();
   function apply(){
     document.body.classList.toggle('perfil-on',cur==='perfil');
     document.body.classList.toggle('config-on',cur==='perfil'&&profilePage==='configuracion');
-    const version=document.getElementById('verBox');
-    const host=document.getElementById(cur==='perfil'&&profileView==='acerca'?'configAcerca':'final');
-    if(!version.classList.contains('oculta')&&version.parentElement!==host)host.append(version);
     const g=gOf(cur), sections=document.querySelectorAll('main section');
     sections.forEach(s=>s.classList.toggle('tab-off',s.dataset.tab!==cur||
       (cur==='perfil'&&s.id!==profilePage)||Boolean(g&&s.dataset.grp&&s.dataset.grp!==g)));
