@@ -139,7 +139,6 @@
   .pj-mode{display:flex;gap:var(--e2);justify-content:center;flex-wrap:wrap;margin:0 0 var(--e3)}
   .pj-mode button,.pj-peek{border:0;background:var(--superficie-2);color:var(--texto);border-radius:var(--radio-chip);
     min-height:var(--alto-chip);padding:var(--e1) var(--e3);font:600 var(--t-etiqueta) var(--f-body);cursor:pointer}
-  .pj-mode button.cur{background:var(--blanco);color:var(--fondo)}
   .pj-peek{display:block;margin:var(--e2) auto}
   .pj-note{text-align:center;font-size:13.5px;opacity:.8;margin-bottom:12px}
   .pj-f{margin-bottom:14px}.pj-f .btn{margin:2px auto 0}
@@ -182,7 +181,7 @@
   html.lite *,html.lite *::before,html.lite *::after{}
   html.lite .subtabs.sc{background:color-mix(in srgb,var(--fondo) 92%,transparent)}
   /* Modo ligero: sin desenfoque (es lo más pesado en celulares sencillos). */
-  html.lite :is(.top-actions,nav.tabbar,.subtabs,.zb-toast,.offline,.fechas-warn,.nb-pill,.ins-pop,.upd-bar){
+  html.lite :is(.top-actions,nav.tabbar,.subtabs){
     -webkit-backdrop-filter:none;backdrop-filter:none;background-color:var(--superficie)}
   html.lite :is(.top-actions,.subtabs){background-color:var(--fondo)}
   html.lite .pr-dot,html.lite .bell.has,html.lite .rch-fire{animation:none!important}
@@ -210,15 +209,6 @@
   .ma-r i::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--superficie);transition:transform .2s}
   .ds-sw input,.ma-r input{position:absolute;width:1px;height:1px;opacity:0;clip-path:inset(50%)}
   .ma-r input:checked+i{background:var(--texto)}.ma-r input:checked+i::after{transform:translateX(18px);background:var(--fondo)}
-  .auth-warn{position:fixed;left:10px;right:10px;bottom:84px;z-index:46;background:var(--acento-fondo);color:var(--acento-texto);border-radius:var(--radio-tarjeta);padding:12px 40px 12px 14px;font:700 13.5px var(--f-body);box-shadow:none}
-  .auth-warn button{position:absolute;top:8px;right:8px;border:0;background:none;color:var(--texto);font-size:16px;cursor:pointer}
-  .maintenance-warn{background:var(--superficie);border:1px solid var(--borde)}
-  .fechas-warn{top:calc(64px + env(safe-area-inset-top));bottom:auto;left:var(--e3);right:var(--e3);min-height:var(--alto-fila);padding:var(--e3) calc(var(--alto-boton) + var(--e2)) var(--e3) var(--e4);font:600 var(--t-subtitulo)/1.4 var(--f-body)}
-  .fechas-warn button{top:var(--e1);right:var(--e1);width:40px;height:40px;border-radius:var(--radio-chip)}
-  .locked .fechas-warn{display:none}
-  .maintenance-warn a{display:inline-block;margin-top:8px}
-  .pin-warn{position:fixed;left:10px;right:10px;top:calc(10px + var(--sat,0px));z-index:96;background:var(--acento-fondo);color:var(--acento-texto);border-radius:var(--radio-tarjeta);padding:12px 40px 12px 14px;font:700 13.5px var(--f-body);box-shadow:none;cursor:pointer}
-  .pin-warn button{position:absolute;top:8px;right:8px;border:0;background:none;color:var(--texto);font-size:16px;cursor:pointer}
   body.locked .pin-warn,body:has(.ed-panel.open) .pin-warn{display:none}
   /* En la app, el candado es la huella o el bloqueo del celular: sin teclado de código */
   #lock.nat .pin-dots,#lock.nat .pad{display:none}
@@ -244,7 +234,7 @@
   .cm-env .t{font-family:var(--f-body);font-size:14px;color:var(--texto-suave)}
   .cm-chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
   .cm-chips button{background:var(--superficie-2);border:0;color:var(--texto);border-radius:var(--radio-chip);padding:var(--e1) var(--e3);font:600 var(--t-etiqueta) var(--f-body);cursor:pointer;min-height:var(--alto-chip)}
-  .cm-chips button.cur{background:var(--blanco);border-color:transparent;color:var(--fondo)}
+  #debo .cm-chips button.cur{background:var(--blanco);border-color:transparent;color:var(--fondo)}
   .cm-next{text-align:center;font-size:13.5px;opacity:.75;margin-top:12px}
   .ma-fijo{display:block;font-size:12px;opacity:.7;margin-top:2px}
   .ma-r.fijo{cursor:default}.ma-r.fijo i{opacity:.55}

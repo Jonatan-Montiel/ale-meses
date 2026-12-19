@@ -212,7 +212,7 @@ const CAL=(()=>{
       aviso=h('div',{class:'auth-warn maintenance-warn fechas-warn'},
         h('div',{role:'status'}),
         h('button',{type:'button','aria-label':'Cerrar',onclick:()=>aviso.remove()},'×'));
-      document.body.append(aviso);
+      document.getElementById('avisosPagina').append(aviso);
     }
     aviso.firstElementChild.append(...nuevos.map(texto=>h('div',null,texto)));
   }
@@ -327,7 +327,7 @@ const CAL=(()=>{
         const calendar=document.createElement('button');
         calendar.type='button';
         calendar.className='ev-cal';
-        calendar.textContent='📅 Al calendario';
+        calendar.append(...iconText('planes','Al calendario'));
         calendar.onclick=()=>openCalendar(x);
         d.querySelector('.ev-b').append(calendar);
       }

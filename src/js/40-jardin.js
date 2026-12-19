@@ -344,7 +344,6 @@ LAZY('jardin',()=>{
      Dos capas que se alternan con un fundido: al acercarse el final, la otra empieza desde 0 (repetición sin corte),
      y al cambiar de tramo del día, la otra carga el video nuevo. Sin conexión o en modo ligero queda el dibujo. */
   const videos={dia:'media/jardin-dia.mp4',atardecer:'media/jardin-atardecer.mp4',noche:'media/jardin-noche.mp4'};
-  const tramo=m=>m>=330&&m<420?'atardecer':m>=420&&m<1020?'dia':m>=1020&&m<1170?'atardecer':'noche';
   let capa=0, conVideo=false, cruzando=false, videoFallo=false;
   const otra=()=>capas[1-capa];
   const usarVideo=()=>!ligero&&!videoFallo&&!movimiento.matches;
@@ -398,7 +397,8 @@ LAZY('jardin',()=>{
       return;
     }
     if(!visible){capas.forEach(v=>v.pause());return}
-    const src=videos[tramo(minuto<0?0:minuto)], actual=capas[capa];
+    const tramo=tramoDelDia(minuto<0?0:minuto);
+    const src=videos[tramo==='amanecer'?'atardecer':tramo], actual=capas[capa];
     if(conVideo&&actual.getAttribute('src')===src){
       if(actual.paused)actual.play().catch(()=>{});
     }else if(!cruzando)entrar(src);

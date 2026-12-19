@@ -82,6 +82,13 @@
     --etiqueta-hondo: #b3204f;
     --etiqueta-texto: #fff;
     --fondo-imagen: none;
+    --visor-fondo: #000;
+    --portada-velo-borde: color-mix(in srgb, var(--fondo) 12%, transparent);
+    --portada-velo: color-mix(in srgb, var(--fondo) 56%, transparent);
+    --tinte-amanecer: rgb(249 170 141 / .06);
+    --tinte-dia: rgb(140 195 246 / .045);
+    --tinte-atardecer: rgb(243 143 119 / .065);
+    --tinte-noche: rgb(118 133 214 / .06);
   }
 
   *{box-sizing:border-box;margin:0;padding:0}

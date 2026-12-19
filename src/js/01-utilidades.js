@@ -83,6 +83,13 @@ Object.assign(ICO,{
   juntos:'<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v2M16 5a3 3 0 0 1 0 6m5 9v-2a5 5 0 0 0-3-4.6"/>'
 });
 const icoSVG=(k,sz=20)=>'<svg aria-hidden="true" width="'+sz+'" height="'+sz+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">'+(ICO[k]||'')+'</svg>';
+const iconText=(key,label)=>[h('span',{class:'control-icon',html:icoSVG(key,18)}),' '+label];
+function contentEmpty(text,{icon='cartas',label,onAdd}={}){
+  return h('div',{class:'kb-empty content-empty'},
+    h('span',{class:'content-empty-icon',html:icoSVG(icon,28)}),
+    h('p',null,text),
+    !PV_MODE&&label&&onAdd?h('button',{type:'button',class:'btn small alt',onclick:onAdd},label):null);
+}
 function buttonIcon(btn,key,label,size=20){
   btn.innerHTML=icoSVG(key,size);
   btn.setAttribute('aria-label',label);
@@ -101,9 +108,14 @@ function keyboardClick(el,label){
     if(!e.repeat)el.click();
   });
 }
-function appToast(t){
-  const n=document.createElement('div');n.className='zb-toast';n.textContent=t;
-  document.body.append(n);setTimeout(()=>n.remove(),2600);
+function appToast(t, duration=2600){
+  const dialog=document.querySelector('dialog[open]');
+  const editor=document.querySelector('.ed-panel.open .ed-head');
+  const n=h('div',{class:'zb-toast',role:dialog||editor?'status':null},t);
+  if(dialog)dialog.prepend(n);
+  else if(editor)editor.after(n);
+  else document.getElementById('avisosTemporales').append(n);
+  setTimeout(()=>n.remove(),duration);
   return n;
 }
 function confirmAction(btn,label,onOk,detail){

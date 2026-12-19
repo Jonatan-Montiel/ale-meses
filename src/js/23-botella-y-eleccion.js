@@ -43,7 +43,9 @@
       bx.append(be,bd);f.append(bx);
       l.append(d)});
     got.slice(0,8).forEach(x=>{const d=document.createElement('div');d.className='ds-i';d.innerHTML=`<div class="ds-t"><span class="dt-tag in">De ${esc(nm(oth))} para ti</span><br>${x.o?esc(x.t):'¡Te llegó! Toca la botella para abrirla'+unopened}</div><div class="ds-f"><span>${fmtDia(x.at)} ${fmtHora(x.at)}</span></div>`;if(!x.o)d.onclick=()=>openB(x);l.append(d)});
-    if(!mine.length&&!got.length)l.innerHTML='<div class="kb-empty">todavía no hay botellas en el mar</div>';
+    if(!mine.length&&!got.length)l.append(contentEmpty('todavía no hay botellas en el mar',{
+      label:'Escribir un mensaje',onAdd:()=>$('btIn').focus()
+    }));
     float();
   }
   $('btForm').onsubmit=e=>{e.preventDefault();const i=$('btIn'),t=i.value.trim();if(!t)return;const at=when();

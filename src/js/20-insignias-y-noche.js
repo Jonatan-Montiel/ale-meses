@@ -55,7 +55,7 @@
       el.innerHTML=`<span class="e">${e}</span><b>${esc(t)}</b>`+(ok?`<small>${open===k&&when?'desde el '+esc(when):'¡desbloqueada!'}</small>`:`<small>${Math.min(c[f],goal)} / ${goal}</small><div class="pb"><i style="width:${Math.round(Math.min(1,c[f]/goal)*100)}%"></i></div>`);
       el.onclick=()=>{open=open===k?null:k;render()}; g.append(el)});
   }
-  function pop(b){const d=document.createElement('div');d.className='ins-pop';d.innerHTML=`<span class="e">${b[3]}</span>¡Nueva insignia!<br>${esc(b[4])}`;document.body.append(d);burst(24);setTimeout(()=>d.remove(),4200)}
+  function pop(b){const d=document.createElement('div');d.className='ins-pop';d.innerHTML=`<span class="e">${b[3]}</span>¡Nueva insignia!<br>${esc(b[4])}`;document.getElementById('avisosTemporales').append(d);burst(24);setTimeout(()=>d.remove(),4200)}
   function check(){
     if(document.body.classList.contains('locked'))return;
     const c=counts(), have=new Set(S.all().map(x=>x.id)); let first=false;

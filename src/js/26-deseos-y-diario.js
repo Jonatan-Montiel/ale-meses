@@ -20,7 +20,9 @@
     [me(),me()==='yo'?'ella':'yo'].forEach(w=>{
       const L=live.filter(x=>x.w===w), col=document.createElement('div');col.className='ds-col';
       col.innerHTML=`<div class="kb-h"><span>${w===me()?'Mis deseos':'Lo que quiere '+esc(nm(w))}</span><b>${L.length}</b></div>`;
-      if(!L.length){const e=document.createElement('div');e.className='kb-empty';e.textContent=w===me()?'escribe arriba algo que te guste':'todavía no anota nada';col.append(e)}
+      if(!L.length)col.append(contentEmpty(w===me()?'escribe arriba algo que te guste':'todavía no anota nada',{
+        icon:'nosotros',label:'Agregar deseo',onAdd:w===me()?()=>$('dsIn').focus():null
+      }));
       L.forEach(x=>col.append(card(x))); box.append(col);
     });
   }

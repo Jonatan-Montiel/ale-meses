@@ -366,8 +366,19 @@
   .pub-encuadre-marco:active{cursor:grabbing}
   .pub-encuadre-marco img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
   .pub-visor{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;
-    overflow:hidden;background:#000;color:var(--blanco)}
-  .pub-visor::backdrop{background:#000}
+    overflow:hidden;background:var(--visor-fondo);color:var(--blanco)}
+  .pub-visor::backdrop{background:transparent}
+  @media (prefers-reduced-motion:no-preference){
+    /* Se retira el modal de inmediato. Solo se retiene su dibujo durante la salida. */
+    html:not(.lite) .pub-visor.saliendo{
+      transition:display 180ms allow-discrete,overlay 180ms allow-discrete;
+      pointer-events:none
+    }
+    .pub-visor.saliendo::backdrop{pointer-events:none}
+  }
+  html[data-letra-grande] .pub-visor{
+    width:calc(100vw / var(--escala-letra));height:calc(100dvh / var(--escala-letra))
+  }
   .pub-visor-escena{position:absolute;inset:0;overflow:hidden;touch-action:none}
   .pub-visor-escena img{width:100%;height:100%;object-fit:contain;pointer-events:none}
   .pub-visor-escena img:not([hidden]){display:block}

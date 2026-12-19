@@ -633,7 +633,9 @@ function ventanaGenerador(disponible,usar,copiar){
         proximo?h('small',null,`Próximo cobro: ${proximo.x.s} ${cuando(proximo.dias)} (${fechaCorta.format(proximo.fecha)})`):null):'',
       mostradas.length?h('div',{class:'card cuenta-lista'},mostradas.map(x=>card(x,porId.get(x.id)))):
         romance.vacio(texto?'No encontramos cuentas con esa búsqueda.':grupo==='sub'?
-          'Aquí quedarán sus suscripciones.':'Aquí quedarán sus cuentas compartidas.'));
+          'Aquí quedarán sus suscripciones.':'Aquí quedarán sus cuentas compartidas.',{
+            icon:'ajustes',label:'Agregar cuenta',onAdd:!texto&&romance.editable('cuentas')?()=>nuevaCuenta.click():null
+          }));
   }
 
   let bienvenidaCerrada=false, pausaAviso=0;
@@ -944,7 +946,10 @@ function ventanaGenerador(disponible,usar,copiar){
       :owner==='dos'?`Todavía no hay nombres de ${genero} que les gusten a los dos.`
       :owner?`${romance.nombre(owner)} todavía no propone nombres de ${genero}.`
       :`Todavía no hay nombres de ${genero}.`;
-    list.replaceChildren(...(mostrados.length?[h('div',{class:'card bebe-lista'},mostrados.map(card))]:[romance.vacio(vacio)]));
+    list.replaceChildren(...(mostrados.length?[h('div',{class:'card bebe-lista'},mostrados.map(card))]:[romance.vacio(vacio,{
+      icon:'juntos',label:'Proponer nombre',
+      onAdd:romance.editable('bebes')&&(!owner||owner===VIEWER())?()=>nuevoBebe.click():null
+    })]));
     count.textContent=items.length?`${mostrados.length} de ${deGenero.length} nombres de ${genero}`:'';
   }
 

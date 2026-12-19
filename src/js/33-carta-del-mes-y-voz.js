@@ -162,7 +162,9 @@ function voiceNoteEditor(note,change){
   const button=(label)=>{
     const b=document.createElement('button');b.type='button';b.className='btn small alt';b.textContent=label;return b;
   };
-  const record=button('🎙️ Grabar nota de voz'), attach=button('Adjuntar nota'), remove=button('Borrar nota');
+  const record=button('Grabar nota de voz'), attach=button('Adjuntar nota'), remove=button('Borrar nota');
+  const recordFace=()=>record.replaceChildren(...iconText('mic','Grabar nota de voz'));
+  recordFace();
   const status=document.createElement('span'), playback=document.createElement('div');
   status.setAttribute('role','status');
   const notice=voiceRecordNotice();
@@ -221,7 +223,7 @@ function voiceNoteEditor(note,change){
     const cleanup=()=>{
       clearTimeout(timer);
       stream?.getTracks().forEach(track=>track.stop());
-      recorder=null;busy=false;record.textContent='🎙️ Grabar nota de voz';
+      recorder=null;busy=false;recordFace();
     };
     busy=true;sync();status.textContent='';
     try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}

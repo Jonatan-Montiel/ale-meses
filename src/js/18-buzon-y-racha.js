@@ -71,9 +71,10 @@ let indexNotes=()=>[];
       const nl=notes.filter(x=>!x.x&&x.w===mw&&x.lk&&(+x.lk[ow]||0)>ls).length;
       PEND.set('likes',{n:nl,t:'❤️ A '+(ow==='yo'?C.yo:C.ella)+(nl===1?' le gustó tu notita':' le gustaron '+nl+' notitas'),go:()=>GOTO('buzon')})}
     const u=unread(), n=u.length, from=n?(u[0].w==='yo'?C.yo:C.ella):'';
-    const txt=n?`💌 ${n===1?'Tienes 1 notita nueva':'Tienes '+n+' notitas nuevas'} de ${from}`:'';
+    const texto=n?`${n===1?'Tienes 1 notita nueva':'Tienes '+n+' notitas nuevas'} de ${from}`:'';
+    const txt=texto?'💌 '+texto:'';
     const locked=document.body.classList.contains('locked')||document.getElementById('hoyOv').classList.contains('open');
-    pill.textContent=txt; pill.hidden=!n||locked||buzonVis;
+    pill.replaceChildren(...(n?iconText('cartas',texto):[])); pill.hidden=!n||locked||buzonVis;
     hoyNew.textContent=txt?txt+' → leer':''; hoyNew.hidden=!n;
     PEND.set('notas',{n,t:txt,go:goBuzon});
     list.querySelectorAll('.nb-m.them').forEach(e=>e.classList.remove('new'));

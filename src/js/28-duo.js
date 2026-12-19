@@ -259,7 +259,7 @@ let openedDuoLetters=()=>[];
   }
   function listAle(items,fmt,sp){
     const l=document.createElement('div');l.className='pj-l';
-    if(!items.length){l.innerHTML='<div class="kb-empty">todavía no hay nada aquí</div>';return l}
+    if(!items.length){l.append(contentEmpty('todavía no hay nada aquí'));return l}
     const wr=document.createElement('div');
     wr.append(el(`<div class="pj-lh">Lo que le dejaste a ${esc(OTN())} (${items.length})</div>`));
     const sc=scrollBox(l);

@@ -6,7 +6,7 @@ const romance={
   fecha:a=>DK(MXD(a)),
   registro:(o,a=Date.now())=>({id:UID(),a,u:a,...o}),
   boton:(txt,onclick,alt=false)=>h('button',{type:'button',class:'btn small'+(alt?' alt':''),onclick},txt),
-  vacio:txt=>h('p',{class:'nb-empty'},txt),
+  vacio:contentEmpty,
   aviso(tipo,txt,sender=VIEWER()){
     if(PV_MODE||VIEWER()!==sender||!romance.visible(tipo,romance.otro()))return;
     if(sender==='yo')avisarElla(txt,tipo,true);
@@ -136,7 +136,9 @@ const cartasJuntos=(()=>{
     if(editando&&!cards.some(x=>x.id===editando&&!x.open)){
       editando='';editor.replaceChildren();
     }
-    if(!cards.length)list.replaceChildren(romance.vacio('Aquí quedarán las cartas que se escriban.'));
+    if(!cards.length)list.replaceChildren(romance.vacio('Aquí quedarán las cartas que se escriban.',{
+      label:'Escribir una carta',onAdd:romance.editable('juntos')?()=>write.click():null
+    }));
     else list.replaceChildren(...cards.map(card=>{
       const mine=card.de===me, last=card.latest[me]?.a||0, waiting=last&&now-last<ventana;
       const heading=h('b',null,mine?'Tu carta para '+romance.nombre(card.para):'Una carta de '+romance.nombre(card.de)+' para ti');
@@ -247,7 +249,9 @@ const promesas=(()=>{
     };
     const pendientes=entriesNow.filter(x=>!x.hecha).reverse(), cumplidas=entriesNow.filter(x=>x.hecha).sort((a,b)=>b.fh-a.fh);
     list.replaceChildren(h('h3',null,'Por cumplir'),
-      ...(pendientes.length?pendientes.map(row):[romance.vacio('Todavía no hay promesas por cumplir.')]),
+      ...(pendientes.length?pendientes.map(row):[romance.vacio('Todavía no hay promesas por cumplir.',{
+        icon:'nosotros',label:'Agregar promesa',onAdd:romance.editable('promesa')&&!editingId?()=>input.focus():null
+      })]),
       h('h3',null,'Cumplidas'),
       ...(cumplidas.length?cumplidas.map(row):[romance.vacio('Aquí aparecerán las promesas cumplidas.')]));
   }

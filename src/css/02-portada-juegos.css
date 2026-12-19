@@ -230,3 +230,54 @@
   .upd-gate .upd-sec{background:none;border:0;color:inherit;font:inherit;font-size:.9em;text-decoration:underline;cursor:pointer}
   .upd-gate button:disabled{opacity:.65;cursor:default}
   .upd-gate a:focus-visible,.upd-gate button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+
+  /* La portada conserva su altura con o sin imagen. */
+  #inicio.hero{position:relative;isolation:isolate}
+  .portada-foto{
+    position:absolute;z-index:-1;inset:0 calc(-1 * var(--e5));overflow:hidden;pointer-events:none;
+    visibility:hidden
+  }
+  .portada-foto{-webkit-mask-image:linear-gradient(transparent,var(--negro) 14%);mask-image:linear-gradient(transparent,var(--negro) 14%)}
+  .portada-foto.lista{visibility:visible}
+  #inicio.con-foto :is(.couple,.together,.since){text-shadow:0 1px 10px var(--fondo),0 0 3px var(--portada-velo)}
+  .portada-foto img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
+  .portada-foto::after{
+    content:'';position:absolute;inset:0;
+    background:linear-gradient(to bottom,var(--portada-velo-borde),var(--portada-velo) 34% 70%,var(--fondo) 96%)
+  }
+  #inicio.con-foto .since,#inicio.con-foto .cu-banner{opacity:1}
+  #inicio.con-foto .cu-banner{background:var(--portada-velo)}
+  #inicio.con-foto :is(.since,.couple i){color:var(--texto)}
+  .portada-control{position:absolute;z-index:2;inset:var(--e1) 0 auto auto;text-align:start}
+  .portada-control>button,.portada-control>div{
+    background:var(--superficie);color:var(--texto);border:1px solid var(--borde)
+  }
+  .portada-control>button{
+    display:grid;place-items:center;width:44px;height:44px;border-radius:var(--radio-chip);cursor:pointer
+  }
+  .portada-control>div{
+    position:absolute;inset:100% 0 auto auto;min-width:max-content;margin-top:var(--e1);
+    padding:var(--e1);border-radius:var(--radio-tarjeta);box-shadow:var(--elevacion)
+  }
+  #inicio:has(>.cu-banner,>.nite:not([hidden])) .portada-control{inset:auto 0 90px auto}
+  #inicio:has(>.cu-banner,>.nite:not([hidden])) .portada-control>div{
+    inset:auto 0 100% auto;margin:0 0 var(--e1)
+  }
+  .portada-control [hidden]{display:none}
+  .portada-control>div button{
+    display:block;width:100%;min-height:44px;padding:var(--e1) var(--e3);text-align:start;
+    border:0;border-radius:var(--radio-control);background:none;color:inherit;
+    font:600 var(--t-etiqueta) var(--f-body);cursor:pointer
+  }
+  .portada-control button:disabled{opacity:.55;cursor:default}
+  .portada-control button:focus-visible{outline:2px solid var(--texto);outline-offset:-3px}
+
+  .fondo-hora{
+    position:fixed;z-index:0;inset:0;pointer-events:none;
+    background:linear-gradient(var(--tinte-hora,transparent),transparent 85%)
+  }
+  .fondo-hora[data-tramo=amanecer]{--tinte-hora:var(--tinte-amanecer)}
+  .fondo-hora[data-tramo=dia]{--tinte-hora:var(--tinte-dia)}
+  .fondo-hora[data-tramo=atardecer]{--tinte-hora:var(--tinte-atardecer)}
+  .fondo-hora[data-tramo=noche]{--tinte-hora:var(--tinte-noche)}
+  html.lite .fondo-hora{display:none}

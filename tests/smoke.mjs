@@ -483,7 +483,7 @@ async function checkSharedPlans(page, key, gist, pareja) {
             window.cobrosHumo.push(node.textContent);
           }
         }
-      }).observe(document.body, {childList: true});
+      }).observe(document.body, {childList: true, subtree: true});
     });
     const monthlyService = 'Música de prueba';
     for (const [service, cost, period, day, month, payer] of [
@@ -1370,6 +1370,31 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
     if (scenario.preview) {
       assert.equal(await page.$eval('nav.tabbar [aria-current="page"]', button => button.dataset.k), 'recuerdos');
       assert.equal(await page.$eval('.subtabs .cur', button => button.textContent), 'Mensajes');
+    }
+    if (scenario.name === 'ale') {
+      step = 'foto de portada y visor de galería';
+      const heroPhoto = '#inicio .portada-foto img';
+      const changePhoto = '#inicio button[aria-label="Cambiar foto"]';
+      await page.waitForFunction(selector => document.querySelector(selector)?.naturalWidth > 0, {}, heroPhoto);
+      assert.equal(await page.$eval(heroPhoto, img => img.getAttribute('alt')), '');
+      await new Promise(resolve => setTimeout(resolve, 400));
+      await page.screenshot({ path: join(output, 'ale-portada.png') });
+      await page.click(changePhoto);
+      await page.screenshot({ path: join(output, 'ale-portada-menu.png') });
+      await page.click('#portada-opciones button::-p-text(Sin foto)');
+      await page.waitForSelector('#inicio.con-foto', { hidden: true });
+      assert.equal(await page.$(heroPhoto), null);
+      await page.click(changePhoto);
+      await page.click('#portada-opciones button::-p-text(Foto del día)');
+      await page.waitForSelector(heroPhoto, { visible: true });
+
+      await page.evaluate(() => GOTO('momentos'));
+      const galleryPhoto = '#car .slide:first-child img';
+      await page.waitForFunction(selector => document.querySelector(selector)?.naturalWidth > 0, {}, galleryPhoto);
+      await page.click(galleryPhoto);
+      await page.waitForSelector('.lb.open .lb-frame img.on', { visible: true });
+      await page.click('.lb-close');
+      await page.waitForSelector('.lb', { hidden: true });
     }
     if (scenario.name === 'ale' || scenario.name === 'jon') {
       step = 'recuerdos de planes con una y dos fotos';

@@ -14,11 +14,11 @@
     try{localStorage.setItem(K,String(Date.now()))}catch(e){}
     avisar(`📳 ${C.ella} te mandó un zumbido`,'zumbido');
     try{navigator.vibrate&&navigator.vibrate(60)}catch(e){} burst(10); paint();
-    if(me==='yo'&&MUTE_E.on()){const t=document.createElement('div');t.className='zb-toast';t.textContent='Tus avisos a '+C.ella+' están en pausa: este zumbido no le va a llegar';document.body.append(t);setTimeout(()=>t.remove(),3200)}
-    else{const t=document.createElement('div');t.className='zb-toast';t.textContent='¡Zumbido enviado a '+nm(oth)+'!';document.body.append(t);setTimeout(()=>t.remove(),1600)}};
+    if(me==='yo'&&MUTE_E.on())appToast('Tus avisos a '+C.ella+' están en pausa: este zumbido no le va a llegar',3200);
+    else appToast('¡Zumbido enviado a '+nm(oth)+'!',1600)};
   // cuando te llega uno con la app abierta (lo avisa la app de Android)
   window.__zumbido=()=>{document.body.classList.remove('zb');void document.body.offsetWidth;document.body.classList.add('zb');setTimeout(()=>document.body.classList.remove('zb'),1500);
-    const t=document.createElement('div');t.className='zb-toast';t.textContent='¡'+nm(oth)+' te mandó un zumbido!';document.body.append(t);setTimeout(()=>t.remove(),2600)};
+    appToast('¡'+nm(oth)+' te mandó un zumbido!')};
 })();
 
 /* ====== Lo nuevo del otro en la campana (para Ale y para Jon) ====== */

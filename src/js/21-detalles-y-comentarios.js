@@ -14,25 +14,40 @@ let corazonesGaleria=()=>[];
   let who='mi', tab='song';
   const R={si:'¡Sí!',no:'Hoy no',otro:'Otro día'};
   function songOfDay(w){const L=live('song',w);return L.length?L[doy()%L.length]:null}
+  const whoButtons=[['mi','Recibido'],['dar','Para '+nm(oth)]].map(([k,label])=>{
+    const b=h('button',{type:'button',onclick:()=>{who=k;render()}},label);
+    $('dtWho').append(b);return [k,b];
+  });
+  const tabButtons=T.map(([k,label])=>{
+    const b=h('button',{type:'button',onclick:()=>{tab=k;render()}},label);
+    $('dtTabs').append(b);return [k,label,b];
+  });
   function chips(){
-    const W=$('dtWho'); W.innerHTML='';
-    [['mi','in','Recibido',`lo que ${nm(oth)} te dejó`],['dar','out','Para '+nm(oth),`lo que tú le dejas`]].forEach(([k,c,l,sm])=>{const b=document.createElement('button');b.innerHTML=`${esc(l)}<small>${esc(sm)}</small>`;b.className=c+(who===k?' cur':'');b.onclick=()=>{who=k;render()};W.append(b)});
-    const ban=$('dtBan'); ban.className='dt-ban '+(who==='mi'?'in':'out');
-    ban.textContent=who==='mi'?`Aquí ves lo que ${nm(oth)} te dejó a ti`:`Lo que agregues aquí le aparece a ${nm(oth)} en su lado de «Recibido»`;
-    const t=$('dtTabs'); t.innerHTML='';
-    T.forEach(([k,l])=>{const b=document.createElement('button');const n=who==='mi'?live(k,oth).filter(x=>k==='reto'?!x.done:k==='antojo'?!x.r:x.a>(+(localStorage.getItem('dt-visto-'+k)||0))).length:0;
-      b.textContent=l+(n?' ('+n+')':'');b.className=tab===k?'cur':'';b.onclick=()=>{tab=k;render()};t.append(b)});
-    if(who==='mi')try{localStorage.setItem('dt-visto-'+tab,String(Date.now()))}catch(e){}
+    for(const [k,b] of whoButtons){
+      b.classList.toggle('cur',who===k);
+      b.setAttribute('aria-pressed',who===k);
+    }
+    $('dtBan').textContent=who==='mi'?`Aquí ves lo que ${nm(oth)} te dejó a ti`:`Lo que agregues aquí le aparece a ${nm(oth)} en su lado de «Recibido»`;
+    for(const [k,label,b] of tabButtons){
+      const visto=Number(LS.get('dt-visto-'+k)||0);
+      const n=who==='mi'?live(k,oth).filter(x=>k==='reto'?!x.done:k==='antojo'?!x.r:x.a>visto).length:0;
+      b.textContent=label+(n?' ('+n+')':'');
+      b.classList.toggle('cur',tab===k);
+      b.setAttribute('aria-pressed',tab===k);
+    }
+    if(!PV_MODE&&who==='mi')LS.set('dt-visto-'+tab,String(Date.now()));
   }
-  function form(fields,txt,onSave){
+  function form(fields,txt,icon,onSave){
     const f=document.createElement('form');f.className='di-add card pj-f';f.autocomplete='off';
     fields.forEach(([k,ph,max])=>{const i=document.createElement(max>200?'textarea':'input');i.className='pq-in';i.name=k;i.placeholder=ph;i.maxLength=max||160;if(max>200)i.rows=2;f.append(i)});
-    const b=document.createElement('button');b.className='btn small';b.textContent=txt;f.append(b);
+    const b=document.createElement('button');b.className='btn small';b.append(...iconText(icon,txt));f.append(b);
     f.onsubmit=e=>{e.preventDefault();if(!GG.on){st.textContent='Activa el guardado compartido en el editor para usar esto';return}
       const v={};fields.forEach(([k])=>v[k]=f.elements[k].value.trim());if(!v[fields[0][0]])return f.elements[fields[0][0]].focus();onSave(v);f.reset();burst(10);st.textContent='Listo, ya le llegó'};
     return f;
   }
-  const empty=t=>el(`<div class="kb-empty">${t}</div>`);
+  const empty=(text,icon,label,selector='.pq-in')=>contentEmpty(text,{
+    icon,label,onAdd:who==='dar'&&GG.on?()=>box.querySelector(selector)?.focus():null
+  });
   const tag=mine=>mine?`<span class="dt-tag out">Tú → ${esc(nm(oth))}</span>`:`<span class="dt-tag in">De ${esc(nm(oth))} para ti</span>`;
   function item(x,html,mine){const r=el(`<div class="ds-i"><div class="ds-t">${tag(mine)}<br>${html}</div><div class="ds-f"><span>${fmtDia(x.a)}</span></div></div>`);
     if(mine){const d=document.createElement('button');d.className='ds-b';buttonIcon(d,'trash','Borrar');del(d,x);r.querySelector('.ds-f').append(d)}return r}
@@ -41,37 +56,37 @@ let corazonesGaleria=()=>[];
   function photoInto(img,x){loadPhotoInto(img,()=>GG.photo(x.g))}
   function render(){
     chips(); box.innerHTML=''; pending();
-    const from=who==='mi'?oth:me, mine=who==='dar', L=live(tab,from);
+    const from=who==='mi'?oth:me, mine=who==='dar', edit=mine&&!PV_MODE, L=live(tab,from);
     $('dtSub').textContent=`cositas que ${nm(oth)} y tú se dejan`;
     if(tab==='song'){
-      if(mine)box.append(form([['t','Canción',120],['ar','Artista (opcional)',80],['l','Link de Spotify o YouTube (opcional)',200],['why','¿Por qué te recuerda a '+nm(oth)+'? (opcional)',300]],'🎵 Agregar a la playlist de '+nm(oth),v=>{add({k:'song',t:v.t,ar:v.ar,l:okL(v.l)?v.l:'',why:v.why});avisar(`🎵 ${C.ella} agregó una canción a tu playlist: ${v.t}`,'detalle')}));
-      else{const s=songOfDay(oth);if(s)box.append(el(`<div class="dt-hoy"><small>la canción que ${esc(nm(oth))} te dedica hoy</small>${songHTML(s)}</div>`))}
-      const l=el('<div class="pj-l"></div>');if(!L.length)l.append(empty(mine?'agrega canciones que te recuerden a '+esc(nm(oth))+'':esc(nm(oth))+' todavía no te deja canciones'));
-      L.slice().reverse().forEach(x=>l.append(item(x,songHTML(x),mine)));box.append(l);
+      if(edit)box.append(form([['t','Canción',120],['ar','Artista (opcional)',80],['l','Link de Spotify o YouTube (opcional)',200],['why','¿Por qué te recuerda a '+nm(oth)+'? (opcional)',300]],'Agregar a la playlist de '+nm(oth),'musica',v=>{add({k:'song',t:v.t,ar:v.ar,l:okL(v.l)?v.l:'',why:v.why});avisar(`🎵 ${C.ella} agregó una canción a tu playlist: ${v.t}`,'detalle')}));
+      else if(!mine){const s=songOfDay(oth);if(s)box.append(el(`<div class="dt-hoy"><small>la canción que ${esc(nm(oth))} te dedica hoy</small>${songHTML(s)}</div>`))}
+      const l=el('<div class="pj-l"></div>');if(!L.length)l.append(empty(mine?'agrega canciones que te recuerden a '+nm(oth):nm(oth)+' todavía no te deja canciones','musica','Agregar canción'));
+      L.slice().reverse().forEach(x=>l.append(item(x,songHTML(x),edit)));box.append(l);
     }
     if(tab==='reto'){
-      if(mine)box.append(form([['t','Ej. Hoy mándame una selfie 🤳',160]],'🎯 Dejarle el reto a '+nm(oth),v=>{add({k:'reto',t:v.t});avisar(`🎯 ${C.ella} te dejó un reto: ${v.t}`,'detalle')}));
-      const l=el('<div class="pj-l"></div>');if(!L.length)l.append(empty(mine?'déjale un retito divertido':esc(nm(oth))+' no te ha dejado retos'));
-      L.slice().sort((a,b)=>(!!a.done-!!b.done)||b.a-a.a).forEach(x=>{const r=item(x,`${esc(x.t)}${x.done?`<div style="font-size:12px;opacity:.7;margin-top:3px">cumplido el ${fmtDia(x.done)}</div>`:''}`,mine);
-        if(!mine&&!x.done){const b=document.createElement('button');b.className='ds-b';b.textContent='Marcar como cumplido';b.onclick=()=>{upd(x,{done:Date.now()});burst(20);avisar(`🎯 ${C.ella} cumplió tu reto: ${x.t}`,'detalle')};r.querySelector('.ds-f').append(b)}
+      if(edit)box.append(form([['t','Ej. Hoy mándame una selfie 🤳',160]],'Dejarle el reto a '+nm(oth),'check',v=>{add({k:'reto',t:v.t});avisar(`🎯 ${C.ella} te dejó un reto: ${v.t}`,'detalle')}));
+      const l=el('<div class="pj-l"></div>');if(!L.length)l.append(empty(mine?'déjale un retito divertido':nm(oth)+' no te ha dejado retos','check','Agregar reto'));
+      L.slice().sort((a,b)=>(!!a.done-!!b.done)||b.a-a.a).forEach(x=>{const r=item(x,`${esc(x.t)}${x.done?`<div style="font-size:12px;opacity:.7;margin-top:3px">cumplido el ${fmtDia(x.done)}</div>`:''}`,edit);
+        if(!PV_MODE&&!mine&&!x.done){const b=document.createElement('button');b.className='ds-b';b.textContent='Marcar como cumplido';b.onclick=()=>{upd(x,{done:Date.now()});burst(20);avisar(`🎯 ${C.ella} cumplió tu reto: ${x.t}`,'detalle')};r.querySelector('.ds-f').append(b)}
         l.append(r)});box.append(l);
     }
     if(tab==='foto'){
-      if(mine){const f=el(`<form class="di-add card pj-f"><label class="dt-pick"><input type="file" accept="image/*" hidden>Elegir una foto de ${esc(nm(oth))}</label><input class="pq-in" maxlength="160" placeholder="¿Por qué te encanta esta foto?"><button class="btn small">Guardársela a ${esc(nm(oth))}</button></form>`);
-        const fi=f.querySelector('input[type=file]'),lb=f.querySelector('.dt-pick');fi.onchange=()=>{if(fi.files[0])lb.textContent=fi.files[0].name.slice(0,30)};
+      if(edit){const f=el(`<form class="di-add card pj-f"><input type="file" accept="image/*" hidden><button type="button" class="dt-pick">Elegir una foto de ${esc(nm(oth))}</button><input class="pq-in" maxlength="160" placeholder="¿Por qué te encanta esta foto?"><button class="btn small">Guardársela a ${esc(nm(oth))}</button></form>`);
+        const fi=f.querySelector('input[type=file]'),lb=f.querySelector('.dt-pick');lb.onclick=()=>fi.click();fi.onchange=()=>{if(fi.files[0])lb.textContent=fi.files[0].name.slice(0,30)};
         f.onsubmit=async e=>{e.preventDefault();if(!GG.on){st.textContent='Activa el guardado compartido en el editor para usar esto';return}if(!fi.files[0]){lb.click();return}
           const b=f.querySelector('.btn');b.disabled=true;st.textContent='Subiendo foto…';
           try{const blob=await GG.shrink(fi.files[0]),g=await GG.newPhoto(blob);add({k:'foto',g,c:f.querySelector('.pq-in').value.trim()});avisar(`📸 ${C.ella} guardó una foto tuya que le encanta`,'detalle');st.textContent='Guardada';burst(12)}
           catch(err){st.textContent='No se pudo subir la foto, intenta otra vez'}b.disabled=false};box.append(f)}
-      const g=el('<div class="dt-ph"></div>');if(!L.length)box.append(empty(mine?'sube fotos de '+esc(nm(oth))+' que te encanten':esc(nm(oth))+' todavía no guarda fotos tuyas'));
+      const g=el('<div class="dt-ph"></div>');if(!L.length)box.append(empty(mine?'sube fotos de '+nm(oth)+' que te encanten':nm(oth)+' todavía no guarda fotos tuyas','galeria','Agregar foto','.dt-pick'));
       L.slice().reverse().forEach(x=>{const fg=el(`<figure><img loading="lazy" decoding="async" alt="Foto de un detalle"><figcaption>${tag(mine)}<br>${x.c?esc(x.c):''}<div style="font-size:11px;opacity:.6">${fmtDia(x.a)}</div></figcaption></figure>`);photoInto(fg.querySelector('img'),x);
-        if(mine){const d=document.createElement('button');d.className='ds-b';buttonIcon(d,'trash','Borrar');del(d,x);fg.append(d)}g.append(fg)});box.append(g);
+        if(edit){const d=document.createElement('button');d.className='ds-b';buttonIcon(d,'trash','Borrar');del(d,x);fg.append(d)}g.append(fg)});box.append(g);
     }
     if(tab==='antojo'){
-      if(mine)box.append(form([['t','Ej. Hoy se me antojan unos tacos 🌮 / ¿Vamos al cine?',160]],'🍕 Proponérselo a '+nm(oth),v=>{add({k:'antojo',t:v.t});avisar(`🍕 ${C.ella} te propone: ${v.t}`,'detalle')}));
-      const l=el('<div class="pj-l"></div>');if(!L.length)l.append(empty(mine?'¿qué se te antoja hacer con '+esc(nm(oth))+'?':esc(nm(oth))+' no te ha propuesto nada'));
-      L.slice().reverse().forEach(x=>{const r=item(x,`${esc(x.t)}${x.r?`<div style="font-size:13px;margin-top:4px"><b>${mine?esc(nm(oth))+' dijo: ':'Tú dijiste: '}${R[x.r]}</b></div>`:(mine?'<div style="font-size:12px;opacity:.6;margin-top:3px">esperando respuesta…</div>':'')}`,mine);
-        if(!mine){const rr=document.createElement('div');rr.className='dt-r';Object.entries(R).forEach(([k,t])=>{const b=document.createElement('button');b.textContent=t;b.className=x.r===k?'on':'';
+      if(edit)box.append(form([['t','Ej. Hoy se me antojan unos tacos 🌮 / ¿Vamos al cine?',160]],'Proponérselo a '+nm(oth),'comida',v=>{add({k:'antojo',t:v.t});avisar(`🍕 ${C.ella} te propone: ${v.t}`,'detalle')}));
+      const l=el('<div class="pj-l"></div>');if(!L.length)l.append(empty(mine?'¿qué se te antoja hacer con '+nm(oth)+'?':nm(oth)+' no te ha propuesto nada','comida','Agregar antojo'));
+      L.slice().reverse().forEach(x=>{const r=item(x,`${esc(x.t)}${x.r?`<div style="font-size:13px;margin-top:4px"><b>${mine?esc(nm(oth))+' dijo: ':'Tú dijiste: '}${R[x.r]}</b></div>`:(mine?'<div style="font-size:12px;opacity:.6;margin-top:3px">esperando respuesta…</div>':'')}`,edit);
+        if(!PV_MODE&&!mine){const rr=document.createElement('div');rr.className='dt-r';Object.entries(R).forEach(([k,t])=>{const b=document.createElement('button');b.textContent=t;b.className=x.r===k?'on':'';
           b.onclick=()=>{if(x.r===k)return;upd(x,{r:k});if(k==='si')burst(16);avisar(`🍕 ${C.ella} respondió a «${x.t}»: ${t}`,'detalle')};rr.append(b)});r.querySelector('.ds-t').append(rr)}
         l.append(r)});box.append(l);
     }

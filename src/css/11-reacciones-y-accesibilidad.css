@@ -17,7 +17,6 @@
   .coupon,.when,.month:not(.locked){border:1px solid var(--papel-borde)}
   .al-c div{color:var(--blanco)}
   .lb-bar button,.cr-x{color:var(--texto)}
-  .pin-warn{color:var(--acento-texto)}
   .ma-r i::after{background:var(--texto)}
   .paper{padding:24px;box-shadow:none}
   .pq-a.me,.vz-m.me{background:var(--papel-tinte);color:var(--papel-tinta)}
@@ -41,7 +40,6 @@
   .final-actions #loveMsg{min-height:0;margin:0}
   .final-actions #loveMsg:not(:empty){padding:4px 0 8px}
   .final-actions #waS{font-size:13px;color:var(--texto-suave)}
-  .dp-chips button.cur,.nb-who button.cur{background:var(--blanco);color:var(--fondo);border-color:transparent}
   :is(button,a,input,select,textarea,summary,[tabindex],[contenteditable],[role="button"],[onclick]):not(:where(#chat .chat-search-wrap input,#chat .ch-compose textarea,.pub-coms .pub-coms-in)):focus-visible,
   .ds-sw input:focus-visible+i,.ma-r input:focus-visible+i{
     outline:2px solid var(--acento)!important;outline-offset:2px;
@@ -106,13 +104,6 @@
   #inicio .beat{font-size:26px;margin-top:20px}
   #inicio .cu-banner{font-size:12px;background:none;padding:0;color:var(--texto);opacity:.8}
   body:has(:is(.pr-sheet.open,.idx-ov,.lb.open,.al-ov,.al-big,#memoM.open,dialog[open])) .sync-pill{display:none}
-  :is(.zb-toast,.offline,.fechas-warn,.nb-pill,.ins-pop,.upd-bar){
-    background:var(--superficie);background:var(--vidrio-fuerte);color:var(--texto);
-    border:0;border-radius:var(--radio-aviso);box-shadow:var(--vidrio-luz),var(--elevacion);
-    -webkit-backdrop-filter:var(--vidrio-filtro);backdrop-filter:var(--vidrio-filtro)
-  }
-  .offline{top:auto;bottom:calc(var(--navH,64px) + env(safe-area-inset-bottom,0px) + 10px);white-space:normal;width:max-content;max-width:calc(100vw - 24px);text-align:center}
-  body:has(.sync-pill:not([hidden])) .offline{display:none}
   .sync-pill{position:fixed;z-index:43;top:calc(21px + var(--sat,0px));left:62px;max-width:calc(100vw - 230px);padding:3px 7px;border:1px solid var(--borde);border-radius:var(--radio-chip);background:var(--superficie);color:var(--texto);font-size:11px;text-align:center}
   body.locked .sync-pill,body:has(:is(#hoyOv.open,.an-ov,.pend-ov.open)) .sync-pill{display:none}
   #chat .ch-more{align-self:flex-start;flex:0 0 40px;width:40px;height:40px;display:grid;place-items:center;border:0;background:none;color:var(--texto);opacity:.72;cursor:pointer;border-radius:var(--radio-chip)}

@@ -36,7 +36,8 @@ const pendingSince=new Map();
   const isOff=s=>s.hidden||s.classList.contains('oculta')||s.classList.contains('fuera');
   const gVis=(t,k)=>[...document.querySelectorAll('main section')].some(s=>s.dataset.tab===t&&s.dataset.grp===k&&!isOff(s));
   const gOf=t=>{const gs=GRP[t];if(!gs)return null;if(gs.some(g=>g[0]===curG[t])&&gVis(t,curG[t]))return curG[t];const v=gs.find(g=>gVis(t,g[0]));return (v||gs[0])[0]};
-  const subBar=document.createElement('div'); subBar.className='subtabs'; document.querySelector('main').prepend(subBar);
+  const avisosPagina=document.getElementById('avisosPagina');
+  const subBar=document.createElement('div'); subBar.className='subtabs'; avisosPagina.after(subBar);
   // Al reunir ambas subpestañas se mantiene primero el bloque de diarios.
   const juegos=GRP.juntos.find(([k])=>k==='juego')[2].map(id=>document.getElementById(id)).filter(Boolean);
   for(let i=1;i<juegos.length;i++)juegos[i-1].after(juegos[i]);
@@ -185,8 +186,8 @@ const pendingSince=new Map();
   for(const event of ['indice-fotos','foto-lista','publicaciones-cambio','cartas-abiertas'])window.addEventListener(event,()=>{if(cur==='perfil')paintProfile()});
   /* Conserva el indicador de página inactiva al editar. */
   {const ina=h('button',{type:'button',class:'ina-b','aria-label':'Página inactiva para '+C.ella,html:icoSVG('pause',20),
-      onclick:()=>{const d=h('div',{class:'ins-pop',role:'status'},'La página está inactiva para '+C.ella+'. Actívala en Perfil › Configuración › Página inactiva y toca «Publicar cambios».');
-        document.body.append(d);setTimeout(()=>d.remove(),4500)}});
+      onclick:()=>{const d=h('div',{class:'ins-pop'},'La página está inactiva para '+C.ella+'. Actívala en Perfil › Configuración › Página inactiva y toca «Publicar cambios».');
+        document.getElementById('avisosTemporales').append(d);setTimeout(()=>d.remove(),4500)}});
     topActions.querySelector('.top-right').prepend(ina);
     const pinta=()=>{ina.hidden=!document.body.classList.contains('ed-inactiva')};
     pinta();new MutationObserver(pinta).observe(document.body,{attributes:true,attributeFilter:['class']});
@@ -200,7 +201,32 @@ const pendingSince=new Map();
   const PK={botella:'botella',cartames:'cartames',dibujo:'pizarra',fotocom:'momentos',fotoreto:'fotoreto',likes:'buzon',notas:'buzon',pregunta:'pregunta',probable:'probable',resumen:'resumen',reto:'reto',voz:'voz'};
   const legacySections=new Map([['nosotros','momentos'],['cartas','carta'],['juegos','probable'],['avisos','misavisos']]);
   const sidOf=x=>legacySections.get(x.sid)||x.sid||legacySections.get(x.k)||PK[x.k]||(/^dt-/.test(x.k)?'detalles':/^pj-/.test(x.k)?(PJSEC[x.k.slice(3)]||'vales'):(!x.act&&document.getElementById(x.k))?x.k:null);
-  let DOT=new Set(), activeSub=null, subFrame=0;
+  let DOT=new Set(), activeSub=null, subFrame=0, origenSub;
+  const pildoras=new Map();
+  function rectPildora(barra,selector){
+    const marca=pildoras.get(barra);
+    return (marca?.isConnected?marca:barra.querySelector(selector))?.getBoundingClientRect();
+  }
+  function moverPildora(barra,destino,origen){
+    pildoras.get(barra)?.remove();
+    pildoras.delete(barra);
+    if(!destino||!origen?.width||!puedeAnimar())return;
+    const rect=destino.getBoundingClientRect();
+    if(!rect.width||rect.left===origen.left&&rect.width===origen.width&&rect.top===origen.top)return;
+    const zoom=destino.currentCSSZoom||parseFloat(getComputedStyle(destino.closest('main')||barra).zoom)||1;
+    const marca=h('span',{class:'pildora-en-movimiento','aria-hidden':'true'});
+    destino.append(marca);
+    pildoras.set(barra,marca);
+    const x=(origen.left-rect.left)/zoom, y=(origen.top-rect.top)/zoom;
+    const vuelo=marca.animate([
+      {transform:`translate(${x}px,${y}px) scale(${origen.width/rect.width},${origen.height/rect.height})`},
+      {transform:'none'}
+    ],{duration:185,easing:'ease-out'});
+    vuelo.onfinish=()=>{
+      marca.remove();
+      if(pildoras.get(barra)===marca)pildoras.delete(barra);
+    };
+  }
   function paintSubEdges(){
     subBar.style.setProperty('--sub-fade-left',subBar.scrollLeft>1?'36px':'0px');
     subBar.style.setProperty('--sub-fade-right',subBar.scrollWidth-subBar.clientWidth-subBar.scrollLeft>1?'36px':'0px');
@@ -211,7 +237,18 @@ const pendingSince=new Map();
     subFrame=requestAnimationFrame(()=>{
       subBar.classList.remove('tight');
       subBar.classList.toggle('tight',subBar.scrollWidth>subBar.clientWidth+1);
-      if(keepActive){subBar.querySelector('.cur')?.scrollIntoView({inline:'nearest',block:'nearest'});activeSub=cur+':'+gOf(cur)}
+      const destino=subBar.querySelector('.cur');
+      if(keepActive){
+        // Solo se mueve el carril horizontal, sin cambiar el scroll de GOTO.
+        if(destino){
+          const limite=subBar.getBoundingClientRect(), rect=destino.getBoundingClientRect();
+          const zoom=subBar.currentCSSZoom||parseFloat(getComputedStyle(subBar.closest('main')).zoom)||1;
+          const dx=rect.left<limite.left?rect.left-limite.left:Math.max(0,rect.right-limite.right);
+          if(dx)subBar.scrollBy({left:dx/zoom,behavior:'instant'});
+        }
+        activeSub=cur+':'+gOf(cur);
+      }
+      if(origenSub){moverPildora(subBar,destino,origenSub);origenSub=null}
       paintSubEdges();
     });
   }
@@ -219,22 +256,28 @@ const pendingSince=new Map();
   function renderSub(){
     const focused=subBar.contains(document.activeElement)?document.activeElement.dataset.grp:null;
     const selected=gOf(cur), buttons=[];
+    const anteriores=new Map([...subBar.children].map(button=>[button.dataset.grp,button]));
+    const actual=subBar.querySelector('.cur');
+    if(actual?.dataset.grp!==selected&&puedeAnimar())origenSub=rectPildora(subBar,'.cur')||origenSub;
     for(const [key,label] of GRP[cur]||[]){
-      const available=gVis(cur,key);
-      if(!available)continue;
+      if(!gVis(cur,key))continue;
       const active=key===selected;
       const pending=[...DOT].some(id=>{
         const sec=document.getElementById(id);
         return sec?.dataset.tab===cur&&sec.dataset.grp===key;
       });
-      buttons.push(h('button',{
-        type:'button','data-grp':key,'aria-pressed':String(active),disabled:!available,
-        class:active?'cur':pending?'dot':'',onclick:()=>setGrp(cur,key)
-      },label));
+      const button=anteriores.get(key)||h('button',{
+        type:'button','data-grp':key,onclick:()=>setGrp(cur,key)
+      },label);
+      button.setAttribute('aria-pressed',String(active));
+      button.className=active?'cur':pending?'dot':'';
+      buttons.push(button);
     }
-    subBar.replaceChildren(...buttons);
+    if(buttons.length!==subBar.children.length||buttons.some((button,i)=>button!==subBar.children[i])){
+      subBar.replaceChildren(...buttons);
+      if(focused)buttons.find(button=>button.dataset.grp===focused)?.focus({preventScroll:true});
+    }
     subBar.classList.toggle('solo',buttons.length<2);
-    if(focused)buttons.find(button=>button.dataset.grp===focused)?.focus({preventScroll:true});
     fitSub(cur+':'+selected!==activeSub);
   }
   // Solo listas con un estado vacío inequívoco y el lado receptor de DUO.
@@ -285,6 +328,27 @@ const pendingSince=new Map();
     watchEmpty.observe(view,{childList:true});
     watchEmpty.observe(view.closest('section'),{attributes:true,attributeFilter:['hidden','data-pane','class']});
   });
+  let paginaPintada, entrada=0, entradas=[];
+  function animarContenido(sections,clave){
+    if(clave===paginaPintada)return;
+    const anterior=paginaPintada;
+    paginaPintada=clave;
+    cancelAnimationFrame(entrada);
+    entradas.forEach(animacion=>animacion.cancel());
+    entradas=[];
+    if(!anterior||!puedeAnimar())return;
+    entrada=requestAnimationFrame(()=>{
+      if(!puedeAnimar())return;
+      for(const sec of sections){
+        if(!sectionActive(sec))continue;
+        const rect=sec.getBoundingClientRect();
+        if(!rect.height||rect.bottom<=0||rect.top>=innerHeight)continue;
+        entradas.push(sec.animate([
+          {transform:'translateY(7px)',opacity:.82},{transform:'none',opacity:1}
+        ],{duration:150,easing:'ease-out'}));
+      }
+    });
+  }
   function apply(){
     paintChatRoute();
     document.body.classList.toggle('perfil-on',cur==='perfil');
@@ -296,6 +360,7 @@ const pendingSince=new Map();
     updateSectionEffects();
     renderSub();renderEmpty();
     if(cur==='perfil')paintProfile();
+    animarContenido(sections,cur+':'+g+':'+(cur==='perfil'?profilePage:''));
   }
   function setGrp(t,k,keep){
     const anterior=gOf(t);
@@ -340,6 +405,10 @@ const pendingSince=new Map();
     chatSection.dataset.chatView=view==='propio'?'propio':view?'importado':'bandeja';
     document.body.classList.toggle('chat-area',cur==='mensajes');
     document.body.classList.toggle('chat-detalle',!!view);
+    if(view){
+      const cabecera=document.getElementById(view==='propio'?'chatCabecera':'waCabecera');
+      if(cabecera.nextElementSibling!==avisosPagina)cabecera.after(avisosPagina);
+    }else if(subBar.previousElementSibling!==avisosPagina)subBar.before(avisosPagina);
     if(cur==='mensajes')window.CHAT_PAINT?.(view);
     else window.CHAT_SUSPEND?.();
   }
@@ -371,12 +440,14 @@ const pendingSince=new Map();
     if(group&&gVis(tab,group))curG[tab]=group;
   }
   function paintCurrent(){
+    const origen=puedeAnimar()?rectPildora(nav,'.cur .tb-icon'):null;
     nav.querySelectorAll('button[data-k]').forEach(button=>{
       const active=button.dataset.k===cur;
       button.classList.toggle('cur',active);
       if(active)button.setAttribute('aria-current','page');
       else button.removeAttribute('aria-current');
     });
+    moverPildora(nav,nav.querySelector('.cur .tb-icon'),origen);
   }
   function setTab(k,keep){
     const tab=legacyTabs.get(k)||k;
@@ -494,7 +565,7 @@ const pendingSince=new Map();
     const ov=document.getElementById('hoyOv');if(ov&&ov.classList.contains('open'))document.getElementById('hoyBtn').click();
     setTimeout(()=>{if(sh&&window.__sharePhotos)__sharePhotos(sh);else if(g)(window.GO_ANY||GOTO)(g)},ov&&ov.classList.contains('open')?600:100)};
   window.addEventListener('unlocked',()=>setTimeout(after,900));
-  const off=document.createElement('div');off.className='offline';off.setAttribute('role','status');document.body.append(off);
+  const off=document.createElement('div');off.className='offline';off.setAttribute('role','status');document.getElementById('avisosTemporales').append(off);
   const net=()=>{
     const offline=navigator.onLine===false;
     off.classList.toggle('on',offline);

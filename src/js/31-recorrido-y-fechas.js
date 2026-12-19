@@ -27,7 +27,7 @@
 (function(){
   if(VIEWER()!=='yo')return;
   window.addEventListener('ggauth',()=>{if(document.getElementById('authWarn'))return;const d=document.createElement('div');d.id='authWarn';d.className='auth-warn';
-    d.innerHTML='El token del guardado compartido (Gists) venció o ya no funciona. Renuévalo en el editor → «Planes, fotos, vales…».<button aria-label="Cerrar">×</button>';d.querySelector('button').onclick=()=>d.remove();document.body.append(d)});
+    d.innerHTML='El token del guardado compartido (Gists) venció o ya no funciona. Renuévalo en el editor → «Planes, fotos, vales…».<button aria-label="Cerrar">×</button>';d.querySelector('button').onclick=()=>d.remove();document.getElementById('avisosPagina').append(d)});
 })();
 
 /* ====== Fechas especiales: Navidad, San Valentín y aniversario ====== */

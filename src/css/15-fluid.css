@@ -8,11 +8,13 @@
     --duracion-icono: 140ms;
     --alto-boton-fluid: 48px;
     --alto-tabbar-control: 48px;
+    --alto-selector: 44px;
+    --aro-seleccion: rgb(255 255 255 / .2);
   }
 
   body {
     --superficie-fluid: var(--superficie);
-    --seleccion-fluid: var(--superficie-2);
+    --seleccion-fluid: var(--superficie);
     --vidrio-cabecera: var(--superficie);
     --vidrio-barra: var(--superficie-2);
   }
@@ -63,7 +65,7 @@
   main > section:not(:where(#inicio, #chat, #perfil, #configuracion, #final, #jardin,
     #galleta, #rasca, #vales, #debo, #memorama, #rompecabezas, #adivina, #ruleta, #comida,
     #elige, #fotoreto, #probable, #bingo)) {
-    padding-block: var(--e5) var(--e6);
+    padding-block: var(--e4);
   }
 
   main > section:not(:where(#jardin, #galleta, #rasca, #vales, #debo, #memorama,
@@ -71,6 +73,7 @@
     font-size: var(--t-titulo-seccion);
     font-weight: 750;
     letter-spacing: -.02em;
+    text-wrap: balance;
   }
 
   main > section > .sub:not(:where(#jardin *, #galleta *, #rasca *, #vales *, #debo *,
@@ -78,7 +81,8 @@
     #probable *, #bingo *)) {
     font-size: var(--t-etiqueta);
     line-height: 1.5;
-    margin-bottom: var(--e5);
+    margin-bottom: var(--e3);
+    text-wrap: pretty;
   }
 
   :is(.big8, .time-card, .rch-n, .cu-n, .cap-grid, .an-n, .rs-h, .tb-prog) {
@@ -109,7 +113,7 @@
   .subtabs, html[data-letra-grande] .subtabs {
     width: max-content;
     max-width: 100%;
-    min-height: calc(var(--alto-chip) + var(--e2));
+    min-height: calc(var(--alto-selector) + var(--e2));
     margin: var(--e1) auto var(--e2);
     padding: var(--e1);
     gap: var(--e1);
@@ -123,6 +127,8 @@
   }
 
   .subtabs button {
+    min-width: var(--alto-selector);
+    min-height: var(--alto-selector);
     background: none;
     color: var(--texto);
     box-shadow: none;
@@ -131,7 +137,7 @@
   .subtabs button.cur {
     background: var(--seleccion-fluid);
     color: var(--texto);
-    box-shadow: none;
+    box-shadow: inset 0 0 0 1px var(--aro-seleccion);
   }
 
   .subtabs button:focus-visible {
@@ -188,3 +194,227 @@
       transform: scale(.96);
     }
   }
+
+  /* Avisos en el flujo, antes de las pestañas y de Ajustes. */
+  #avisosPagina {
+    display: grid;
+    gap: var(--e1);
+  }
+
+  body:is(.locked, .perfil-on, .config-on) #avisosPagina { display: none }
+
+  #avisosPagina > :is(.auth-warn, .pin-warn, .upd-bar, .nb-pill),
+  :is(.zb-toast, .ins-pop, .offline) {
+    padding: var(--e2) var(--e3);
+    border: 0;
+    border-radius: var(--radio-aviso);
+    background: var(--superficie-2);
+    color: var(--texto);
+    font: 600 var(--t-etiqueta)/1.4 var(--f-body);
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
+  }
+
+  #avisosPagina > :is(.auth-warn, .pin-warn, .upd-bar) {
+    position: relative;
+    min-height: var(--alto-selector);
+    padding-inline-end: calc(var(--alto-selector) + var(--e2));
+    align-content: center;
+  }
+
+  #avisosPagina :is(.auth-warn, .pin-warn, .upd-bar) > button {
+    position: absolute;
+    inset: 0 0 auto auto;
+    display: grid;
+    place-items: center;
+    width: var(--alto-selector);
+    height: var(--alto-selector);
+    border: 0;
+    border-radius: var(--radio-chip);
+    background: none;
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+  }
+
+  #avisosPagina .pin-warn { cursor: pointer }
+  #avisosPagina .upd-bar b { display: block }
+  #avisosPagina .upd-bar a { display: inline-flex }
+  #avisosPagina .nb-pill { min-height: var(--alto-selector); cursor: pointer }
+  #avisosTemporales .offline { display: none; text-align: center }
+  #avisosTemporales .offline.on { display: block }
+  body:has(.sync-pill:not([hidden])) #avisosTemporales .offline { display: none }
+  .chat-conversation #avisosPagina {
+    flex: none;
+    max-height: 35%;
+    overflow-y: auto;
+    margin-inline: var(--e2);
+  }
+  /* Los avisos cortos flotan arriba de la barra: se ven aunque la página esté a medio bajar. */
+  #avisosTemporales {
+    position: fixed;
+    inset-inline: var(--e3);
+    bottom: calc(var(--navH, 64px) + env(safe-area-inset-bottom, 0px) + var(--e4));
+    z-index: 99;
+    display: grid;
+    justify-items: center;
+    gap: var(--e1);
+    pointer-events: none;
+  }
+
+  #avisosTemporales > * {
+    max-width: 28rem;
+    text-align: center;
+    box-shadow: var(--vidrio-luz), var(--elevacion);
+    animation: fadeIn var(--suave) var(--curva);
+  }
+
+  .chat-conversation #avisosTemporales { bottom: calc(var(--e8) * 3 + env(safe-area-inset-bottom, 0px)) }
+  :is(dialog, .ed-panel) .zb-toast { position: sticky; top: 0; z-index: 2; text-align: center }
+  .ins-pop .e { margin-inline-end: var(--e1) }
+
+  /* El relleno y el contorno identifican la selección en todos los temas. */
+  :is(.dt-seg, .cm-chips:has(> .cur):not(:where(#debo *)), .pj-mode:has(> .cur), .dp-chips, .nb-who) {
+    gap: var(--e1);
+    padding: var(--e1);
+    border-radius: var(--radio-chip);
+    background: var(--superficie-2);
+  }
+
+  :is(.cm-chips:has(> .cur):not(:where(#debo *)), .pj-mode:has(> .cur), .dp-chips, .nb-who) {
+    width: max-content;
+    max-width: 100%;
+    margin-inline: auto;
+  }
+
+  :is(.dt-seg, .cm-chips, .pj-mode, .dp-chips, .nb-who) > button:not(:where(#debo *)) {
+    min-width: var(--alto-selector);
+    min-height: var(--alto-selector);
+    overflow-wrap: anywhere;
+  }
+
+  :is(.dt-seg, .cm-chips:has(> .cur):not(:where(#debo *)), .pj-mode:has(> .cur), .dp-chips, .nb-who) > button {
+    margin: 0;
+    background: none;
+  }
+
+  :is(.dt-seg, .cm-chips, .pj-mode, .dp-chips, .nb-who) > button:not(:where(#debo *)).cur {
+    background: var(--seleccion-fluid);
+    color: var(--texto);
+    box-shadow: inset 0 0 0 1px var(--aro-seleccion);
+  }
+
+  :is(.bebe-filtros, .cuenta-filtros) .dp-chips button, #cuenta-tipos button {
+    min-height: var(--alto-selector);
+  }
+
+  :is(.dt-seg, .cm-chips, .pj-mode, .dp-chips, .nb-who, #avisosPagina, #detalles) :focus-visible {
+    outline: 2px solid var(--texto);
+    outline-offset: -2px;
+  }
+
+  .perfil-pestanas {
+    gap: var(--e1);
+    margin-inline: 0;
+    padding: var(--e1);
+    border: 0;
+    border-radius: var(--radio-chip);
+    background: var(--superficie-2);
+  }
+
+  .perfil-pestanas button[aria-pressed="true"] {
+    background: var(--seleccion-fluid);
+    box-shadow: inset 0 0 0 1px var(--aro-seleccion);
+  }
+
+  .dt-seg {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 0;
+  }
+
+  .dt-ban {
+    margin: var(--e2) 0;
+    color: var(--texto-suave);
+    font: 400 var(--t-chico)/1.4 var(--f-body);
+    text-align: center;
+    text-wrap: pretty;
+    overflow-wrap: anywhere;
+  }
+
+  #dtTabs {
+    width: max-content;
+    max-width: 100%;
+    margin: 0 auto;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  #dtTabs > button { flex: none }
+  #dtTabs > button.cur { background: var(--seleccion-fluid) }
+  #dtBox { margin-top: var(--e2) }
+  #dtSt:empty, #dtBox .dt-ph:empty { display: none }
+
+  #detalles :is(.dt-pick, .ds-b, .dt-r button, .sh-btn) {
+    min-width: var(--alto-selector);
+    min-height: var(--alto-selector);
+  }
+
+  .dt-pick {
+    min-width: 0;
+    background: var(--superficie-2);
+    color: var(--texto);
+    font: 600 var(--t-etiqueta)/1.4 var(--f-body);
+    overflow-wrap: anywhere;
+  }
+
+  .control-icon {
+    display: inline-block;
+    line-height: 0;
+    vertical-align: middle;
+    margin-inline-end: var(--e1);
+  }
+
+  .content-empty {
+    grid-column: 1 / -1;
+    display: grid;
+    justify-items: center;
+    gap: var(--e1);
+    padding: var(--e2) var(--e3);
+    color: var(--texto-suave);
+    font: 400 var(--t-etiqueta)/1.4 var(--f-body);
+    overflow-wrap: anywhere;
+  }
+
+  .content-empty-icon {
+    display: grid;
+    place-items: center;
+    width: var(--alto-selector);
+    height: var(--alto-selector);
+    border-radius: var(--radio-chip);
+    background: var(--superficie-2);
+    color: var(--texto);
+  }
+
+  .content-empty p { margin: 0; text-wrap: balance }
+  .content-empty .btn { min-height: var(--alto-selector); margin: var(--e1) 0 0 }
+
+  html.lite .perfil-pestanas,
+  html.lite :is(.dt-seg, .cm-chips, .pj-mode, .dp-chips, .nb-who) > button:not(:where(#debo *)) {
+    transition: none;
+  }
+
+  .tb-icon{position:relative;isolation:isolate}
+  .subtabs button{isolation:isolate}
+  .pildora-en-movimiento{
+    position:absolute;z-index:-1;inset:0;pointer-events:none;transform-origin:top left;
+    border-radius:inherit;background:var(--seleccion-fluid)
+  }
+  .subtabs .pildora-en-movimiento{box-shadow:inset 0 0 0 1px var(--aro-seleccion)}
+  @media (prefers-reduced-motion:no-preference){
+    html:not(.lite) :is(.subtabs button,.tb-icon):has(>.pildora-en-movimiento){
+      background:none;box-shadow:none
+    }
+  }
+  @media (prefers-reduced-motion:reduce){.pildora-en-movimiento{display:none}}
+  html.lite .pildora-en-movimiento{display:none}

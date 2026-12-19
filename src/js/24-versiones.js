@@ -6,7 +6,7 @@
     const title=label?'Hay una versión nueva de la app ('+label+')':'Hay una versión nueva de la app';
     if(bar){if(label)bar.querySelector('b').textContent=title;return}const d=document.createElement('div');d.id='updBar';d.className='upd-bar';
     d.innerHTML=`<b>${esc(title)}</b><a href="${url}" target="_blank" rel="noopener">Actualizar</a><button aria-label="Cerrar">${icoSVG('x',20)}</button>`;
-    d.querySelector('button').onclick=()=>d.remove(); document.body.append(d)};
+    d.querySelector('button').onclick=()=>d.remove(); document.getElementById('avisosPagina').append(d)};
   window.__showUpd=label=>{if(!document.body.classList.contains('locked'))show(label);else window.addEventListener('unlocked',()=>setTimeout(()=>show(label),2500),{once:true})};
   if(!A.appVersion){window.addEventListener('unlocked',()=>setTimeout(show,2500)); if(!document.body.classList.contains('locked'))setTimeout(show,2500)}
 })();

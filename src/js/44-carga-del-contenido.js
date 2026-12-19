@@ -462,7 +462,7 @@ function showMaintenanceReminders(){
     h('div',{role:'status'},reminders.map(([, ,message])=>h('div',null,message))),
     h('a',{href:url.href,class:'btn small'},'Respaldo y tokens'),
     h('button',{type:'button','aria-label':'Cerrar',onclick:()=>notice.remove()},'×'));
-  document.body.append(notice);
+  document.getElementById('avisosPagina').append(notice);
   reminders.forEach(([key,value])=>LS.set(key,value));
 }
 function backupAttachments(name,data,ids){

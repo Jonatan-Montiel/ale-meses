@@ -64,12 +64,14 @@ if(!PV_MODE){
   window.dispatchEvent(new CustomEvent('foto-lista',{detail:{ph,u}}));clearTimeout(rz);rz=setTimeout(()=>window.dispatchEvent(new Event('resize')),300)}}
 const car=document.getElementById('car');
 /* Visor / película */
-const lb=document.createElement('div'); lb.className='lb';
+const lb=document.createElement('div'); lb.className='lb'; lb.inert=true;
 lb.innerHTML=`<button class="lb-close" aria-label="Cerrar">×</button><div class="lb-frame"></div>
 <div class="dots"></div>
 <div class="lb-bar"><button id="lbPrev" aria-label="Anterior">‹</button><div class="lb-count"></div><button id="lbNext" aria-label="Siguiente">›</button></div>`;
 document.body.appendChild(lb);
 const frame=lb.querySelector('.lb-frame'), dots=lb.querySelector('.dots');
+const lbMovimiento=transicionVisor(lb,frame);
+let lbOrigen;
 let cur=0, timer=null, carIdx=0, galMounted=false;
 function galShown(){return GAL.items.filter(x=>x.src&&!esVideoMomento(x))}
 function galRender(keep){
@@ -93,7 +95,7 @@ function galRender(keep){
     if(GAL.canEdit){const d=document.createElement('button');d.className='del';buttonIcon(d,'trash','Borrar '+tipo);
       d.onclick=e=>{e.stopPropagation();confirmAction(d,'Quitar '+tipo,()=>{GAL.remove(it.id)})};s.append(d)}
     if(!video&&it.src)keyboardClick(ph.querySelector('img'),'Ampliar foto '+(i+1));
-    s.addEventListener('click',()=>openLB(i,false));
+    s.addEventListener('click',()=>openLB(i,false,ph.querySelector('img')));
     if(!video&&it.own&&!it.src)alAcercarseFoto(s,()=>GAL.loadPhoto?.(it.id));
     car.appendChild(s);
   });
@@ -190,16 +192,45 @@ function show(i){
   lb.querySelector('.lb-count').textContent=`${cur+1} / ${n}`;
   window.dispatchEvent(new Event('visor-foto'));
 }
-function openLB(i,auto,fromProfile=false){
-  if(!galMounted&&!lb.classList.contains('open'))renderViewer();
+function openLB(i,auto,origen){
+  const inicial=!lb.classList.contains('open');
+  if(inicial){
+    if(!galMounted)renderViewer();
+    lbMovimiento.limpiar();
+    lbOrigen=origen?{img:origen,id:GAL.items[i]?.id}:null;
+    lb.classList.toggle('pelicula',auto);
+    lb.inert=false;
+  }
+  const rect=inicial&&puedeAnimar()?origenFoto(origen):null;
   lb.classList.add('open');show(i);clearInterval(timer);
-  if(fromProfile)NAV_HISTORY.open('foto-perfil');
+  if(inicial&&!videoAbierto)lbMovimiento.animar(frame.querySelector('img.on'),rect);
+  if(origen)lb.querySelector('.lb-close').focus({preventScroll:true});
+  NAV_HISTORY.open('foto-perfil');
   if(auto&&!videoAbierto)timer=setInterval(()=>show(cur+1),4000);
 }
-function closeLB(){cerrarVideoMomento();lb.classList.remove('open');clearInterval(timer);window.dispatchEvent(new Event('visor-foto'));NAV_HISTORY.close('foto-perfil')}
+function closeLB(){
+  const img=frame.querySelector('img.on');
+  const origen=lbOrigen?.id===lbOpenId?lbOrigen?.img:null;
+  const rect=puedeAnimar()?origenFoto(origen):null;
+  const animacion=lb.classList.contains('open')&&!videoAbierto?lbMovimiento.animar(img,rect,true):null;
+  cerrarVideoMomento();
+  lb.classList.remove('open');
+  lb.inert=true;
+  clearInterval(timer);
+  if(origen?.isConnected&&origen.tabIndex>=0&&!document.body.classList.contains('locked'))origen.focus({preventScroll:true});
+  const fin=()=>{
+    lbMovimiento.limpiar();
+    window.dispatchEvent(new Event('visor-foto'));
+  };
+  if(animacion)animacion.onfinish=fin;else fin();
+  NAV_HISTORY.close('foto-perfil');
+}
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&lb.classList.contains('open')){e.preventDefault();closeLB()}
+});
 lb.addEventListener('focusin',()=>clearInterval(timer));
 lb.querySelector('.lb-close').onclick=closeLB;
-NAV_HISTORY.overlay('foto-perfil',()=>{const i=GAL.items.findIndex(item=>item.id===lbOpenId);if(i>=0)openLB(i,false)},closeLB);
+NAV_HISTORY.overlay('foto-perfil',()=>{const i=GAL.items.findIndex(item=>item.id===lbOpenId);if(i>=0)openLB(i,false)},()=>{if(!lb.inert)closeLB()});
 document.getElementById('lbPrev').onclick=()=>{clearInterval(timer);show(cur-1)};
 document.getElementById('lbNext').onclick=()=>{clearInterval(timer);show(cur+1)};
 document.getElementById('playShow').onclick=()=>{openLB(0,true);burst(25)};

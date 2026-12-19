@@ -109,8 +109,8 @@ function makeBoard(B){
     const pend=live.filter(x=>x.c==='p').sort((a,b)=>a.a-b.a), done=live.filter(x=>x.c==='d').sort((a,b)=>(b.d||0)-(a.d||0));
     $('Np').textContent=pend.length; $('Nd').textContent=done.length;
     P.innerHTML=''; Dn.innerHTML='';
-    if(!pend.length)P.innerHTML='<div class="kb-empty">'+B.emptyP+'</div>';
-    if(!done.length)Dn.innerHTML='<div class="kb-empty">'+B.emptyD+'</div>';
+    if(!pend.length)P.append(contentEmpty(B.emptyP,{icon:'planes',label:'Agregar',onAdd:()=>$('In').focus()}));
+    if(!done.length)Dn.append(contentEmpty(B.emptyD,{icon:'recuerdos'}));
     pend.forEach(x=>P.append(card(x))); done.forEach(x=>Dn.append(card(x)));
   }
   function card(x){

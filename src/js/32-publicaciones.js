@@ -598,7 +598,7 @@
   const viewerStage=h('div',{class:'pub-visor-escena'},viewerImage);
   const viewerStatus=h('p',{class:'pub-visor-estado',role:'status'});
   const viewerClose=h('button',{type:'button',class:'pub-visor-cerrar',autofocus:true,'aria-label':'Cerrar visor',
-    html:icoSVG('x',24),onclick:()=>viewer.close()});
+    html:icoSVG('x',24),onclick:closeViewer});
   const viewerPrev=h('button',{type:'button',class:'pub-visor-anterior','aria-label':'Foto anterior',
     html:icoSVG('atras',24),onclick:()=>stepViewer(-1)});
   const viewerNext=h('button',{type:'button',class:'pub-visor-siguiente','aria-label':'Siguiente foto',
@@ -606,7 +606,10 @@
   viewer.append(viewerStage,viewerStatus,viewerClose,viewerPrev,viewerNext);
   document.body.append(viewer);
   NAV_HISTORY.watchDialog(viewer);
-  viewer.addEventListener('cancel',e=>{e.preventDefault();viewer.close()});
+  NAV_HISTORY.overlay(viewer.id,()=>{},closeViewer);
+  const viewerMovement=transicionVisor(viewer,viewerStage);
+  let viewerExit;
+  viewer.addEventListener('cancel',e=>{e.preventDefault();closeViewer()});
   let view, zoom=1, panX=0, panY=0, viewerPress, viewerTap;
   const pointers=new Map();
   function openViewer(post,index){
@@ -615,10 +618,22 @@
       !trigger?.isConnected||post.active!==index||!photoReady(trigger)||
       [viewer,coms,composeSheet,options,deletion].some(dialog=>dialog.open))return;
     const photos=post.elements.flatMap((element,i)=>element.tagName==='IMG'?[i]:[]);
+    const rect=puedeAnimar()?origenFoto(trigger):null;
+    viewerMovement.limpiar();
+    viewerExit=null;
     view={post,trigger,photos,index:photos.indexOf(index)};
     viewer.showModal();
     viewerClose.focus();
     void showViewerPhoto();
+    viewerMovement.animar(viewerImage,rect);
+  }
+  function closeViewer(){
+    if(!viewer.open)return;
+    const index=view?.photos[view.index], origin=view?.post.elements[index];
+    const rect=puedeAnimar()&&sheet.open&&view?.post.active===index&&
+      origin?.src===viewerImage.src?origenFoto(origin):null;
+    viewerExit=viewerMovement.animar(viewerImage,rect,true);
+    viewer.close();
   }
   async function showViewerPhoto(){
     const current=view, {post,photos,index}=current, mediaIndex=photos[index];
@@ -717,7 +732,12 @@
     if(sheet.open)(trigger?.isConnected&&!trigger.closest('[inert]')?trigger:back).focus({preventScroll:true});
     view=viewerPress=viewerTap=null;
     pointers.clear();
-    viewerImage.removeAttribute('src');
+    const limpiar=()=>{
+      viewerMovement.limpiar();
+      viewerImage.removeAttribute('src');
+      viewerExit=null;
+    };
+    if(viewerExit&&viewerExit.playState!=='finished')viewerExit.onfinish=limpiar;else limpiar();
   });
 
   /* Guardadas: privadas de quien mira y solo en este celular, como «Guardado» en Instagram. */
@@ -1182,7 +1202,7 @@
     empty.hidden=!!articles.length;
     if(coms.open&&!commentsEnabled(comId))coms.close();
     if(options.open&&!posts.has(optionsId))options.close();
-    if(viewer.open&&posts.get(view?.post.id)!==view?.post)viewer.close();
+    if(viewer.open&&posts.get(view?.post.id)!==view?.post)closeViewer();
     return all;
   }
   function open(id,view='fotos'){
