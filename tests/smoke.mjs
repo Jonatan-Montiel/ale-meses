@@ -1835,6 +1835,41 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       assert.equal(await page.evaluate(() => localStorage.getItem('recuerdo-dia')), today);
 
     if (scenario.name === 'ale') {
+      step = 'los tableros muestran una lista a la vez y guardan sus opciones en un menú';
+      await page.evaluate(() => GOTO('pelis'));
+      const ruta = () => page.evaluate(() => history.state.nuestroLugar.depth);
+      const profundidad = await ruta();
+      const tablero = () => page.evaluate(() => ({
+        vista: document.querySelector('#pelis .kb-ver .cur').dataset.c,
+        p: document.getElementById('plP').checkVisibility(), d: document.getElementById('plD').checkVisibility(),
+        titulos: [...document.querySelectorAll('#pelis .kb-t')].map(t => t.textContent),
+      }));
+      await page.type('#plIn', 'Peli sintética');
+      await page.click('#plForm button');
+      assert.deepEqual(await tablero(), { vista: 'p', p: true, d: false, titulos: ['Peli sintética'] });
+      const opcionTarjeta = async texto => {
+        await page.$eval('#pelis .kb-b button:last-child', button => button.click());
+        await page.waitForSelector('#menuTarjeta[open]', { visible: true });
+        assert.equal(await page.$eval('#tituloTarjeta', node => node.textContent), (await tablero()).titulos[0]);
+        await page.$$eval('#menuTarjeta .nav-menu-list button', (buttons, name) => buttons.find(b => b.textContent === name).click(), texto);
+        await page.waitForSelector('#menuTarjeta[open]', { hidden: true });
+      };
+      await opcionTarjeta('Editar');
+      await page.waitForFunction(() => document.activeElement.matches('#pelis .kb-t[contenteditable="true"]'));
+      await page.keyboard.type(' dos');
+      await page.keyboard.press('Enter');
+      assert.deepEqual((await tablero()).titulos, ['Peli sintética dos']);
+      await page.$eval('#pelis .kb-b button', button => button.click());
+      assert.equal(await page.$eval('#plNd', node => node.textContent), '1');
+      assert.equal((await tablero()).vista, 'p');
+      await page.$eval('#pelis .kb-ver button:last-child', button => button.click());
+      assert.deepEqual(await tablero(), { vista: 'd', p: false, d: true, titulos: ['Peli sintética dos'] });
+      await opcionTarjeta('Borrar');
+      await page.waitForSelector('.confirm-action[open]', { visible: true });
+      await page.$eval('.confirm-action[open] .btn:not(.alt)', button => button.click());
+      await page.waitForFunction(() => !document.querySelector('#pelis .kb-card'));
+      assert.equal(await ruta(), profundidad);
+
       step = 'foto de portada y visor de galería';
       await page.evaluate(() => GOTO('inicio'));
       const heroPhoto = '#inicio .portada-foto img';

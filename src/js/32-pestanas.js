@@ -4,17 +4,17 @@ const pendingSince=new Map();
   // Cada submenú reúne solo secciones relacionadas; lo que no se parece a nada va en el suyo.
   const GRP={
     recuerdos:[
-      ['canciones','Canciones',['cancion']],
-      ['cartas','Cartas y voz',['abrela','voz','tregua']],
-      ['fotos','Fotos',['momentos']]
+      ['canciones','Canciones',['cancion'],'musica'],
+      ['cartas','Cartas y voz',['abrela','voz','tregua'],'cartas'],
+      ['fotos','Fotos',['momentos'],'galeria']
     ],
     juntos:[
-      ['pl','Planes',['planes','calendario','promesa']],
-      ['listas','Listas',['pelis','aprender','lista']],
-      ['juego','Decidir',['elige','ruleta','comida','probable']],
-      ['vales','Vales',['vales']],
-      ['bebes','Bebé',['bebes']],
-      ['cuentas','Cuentas',['cuentas']]
+      ['pl','Planes',['planes','calendario','promesa'],'planes'],
+      ['listas','Listas',['pelis','aprender','lista'],'listas'],
+      ['juego','Decidir',['elige','ruleta','comida','probable'],'juegos'],
+      ['vales','Vales',['vales'],'vales'],
+      ['bebes','Bebé',['bebes'],'bebes'],
+      ['cuentas','Cuentas',['cuentas'],'cuentas']
     ]
   };
   const seccionesDe=tab=>GRP[tab].flatMap(([, ,ids])=>ids);
@@ -71,10 +71,11 @@ const pendingSince=new Map();
   perfilAgregar.innerHTML=icoSVG('agregar',24);
   perfilAgregar.onclick=()=>agregar.click();
 
-  function menu(id, opciones){
+  // «seguir»: la opción abre otra hoja, que ocupa el lugar del menú en el historial.
+  function menu(id, opciones, seguir=true){
     const dialog=document.getElementById(id);
     dialog.querySelector('.nav-menu-list').replaceChildren(...opciones.map(([label,action,icon])=>
-      h('button',{type:'button',onclick:()=>{NAV_HISTORY.close(id,true);dialog.close();action()}},
+      h('button',{type:'button',onclick:()=>{if(seguir)NAV_HISTORY.close(id,true);dialog.close();action()}},
         icon?h('span',{class:'nav-menu-icon',html:icoSVG(icon,20)}):null,h('span',null,label))),
       h('button',{type:'button',class:'nav-menu-cerrar',onclick:()=>dialog.close()},'Cerrar'));
     dialog.showModal();
@@ -85,6 +86,11 @@ const pendingSince=new Map();
     if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();
   }));
   NAV_HISTORY.watchDialog(document.getElementById('menuAgregar'),{restore:true});
+  NAV_HISTORY.watchDialog(document.getElementById('menuTarjeta'));
+  window.MENU_TARJETA=(titulo,opciones)=>{
+    document.getElementById('tituloTarjeta').textContent=titulo;
+    menu('menuTarjeta',opciones,false);
+  };
   // Los diálogos de destino reutilizan su propio formulario.
   queueMicrotask(()=>['calEditor','cuenta-dialogo','bebe-dialogo'].forEach(id=>NAV_HISTORY.watchDialog(document.getElementById(id))));
   const enfocar=control=>control.focus({preventScroll:true});
@@ -264,7 +270,7 @@ const pendingSince=new Map();
     const anteriores=new Map([...subBar.children].map(button=>[button.dataset.grp,button]));
     const actual=subBar.querySelector('.cur');
     if(actual?.dataset.grp!==selected&&puedeAnimar())origenSub=rectPildora(subBar,'.cur')||origenSub;
-    for(const [key,label] of GRP[cur]||[]){
+    for(const [key,label,,icono] of GRP[cur]||[]){
       if(!gVis(cur,key))continue;
       const active=key===selected;
       const pending=[...DOT].some(id=>{
@@ -273,8 +279,7 @@ const pendingSince=new Map();
       });
       const button=anteriores.get(key)||h('button',{
         type:'button','data-grp':key,onclick:()=>setGrp(cur,key)
-      },label);
-      if(button.textContent!==label)button.textContent=label;
+      },h('span',{class:'sub-ico','aria-hidden':'true',html:icoSVG(icono,20)}),h('span',null,label));
       button.setAttribute('aria-pressed',String(active));
       button.className=active?'cur':pending?'dot':'';
       buttons.push(button);
@@ -296,7 +301,7 @@ const pendingSince=new Map();
   let emptyKey='';
   function renderEmpty(){
     const g=gOf(cur);
-    const rows=[];
+    let rows=[];
     emptyViews.forEach(([view,marker,duo])=>{
       const sec=view.closest('section');
       const empty=view.firstElementChild?.matches(marker)&&view.childElementCount===1;
@@ -305,6 +310,11 @@ const pendingSince=new Map();
       if(!sec.classList.contains('is-empty')||isOff(sec)||sec.dataset.tab!==cur||(g&&sec.dataset.grp!==g))return;
       rows.push(sec);
     });
+    // toggle(…, true) no toca la clase si ya está: add() avisaría al observador sin fin.
+    // Si no hay nada más en la pantalla, las vacías se ven directo; si ya están abiertas, no se repiten.
+    const aLaVista=[...document.querySelectorAll('main section')].filter(sec=>sec.dataset.tab===cur&&!isOff(sec)&&(!g||sec.dataset.grp===g));
+    if(aLaVista.every(sec=>rows.includes(sec)))rows.forEach(sec=>sec.classList.toggle('empty-open',true));
+    rows=rows.filter(sec=>!sec.classList.contains('empty-open'));
     rows.sort((a,b)=>a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING?-1:1);
     const key=rows.map(sec=>sec.id).join(',');
     if(key===emptyKey)return;
@@ -317,14 +327,10 @@ const pendingSince=new Map();
       const b=document.createElement('button');b.type='button';
       b.textContent=sec.querySelector(':scope>h2').textContent;
       b.setAttribute('aria-controls',sec.id);
-      b.setAttribute('aria-expanded',String(sec.classList.contains('empty-open')));
       b.onclick=()=>{
-        const open=sec.classList.toggle('empty-open');
-        b.setAttribute('aria-expanded',String(open));
-        if(open){
-          sec.tabIndex=-1;sec.focus({preventScroll:true});
-          sec.scrollIntoView({behavior:'smooth',block:'start'});
-        }
+        sec.classList.add('empty-open');
+        sec.tabIndex=-1;sec.focus({preventScroll:true});
+        sec.scrollIntoView({behavior:'smooth',block:'start'});
       };
       emptyCard.append(b);
     });
@@ -511,10 +517,7 @@ const pendingSince=new Map();
     }
     if(sectionActive(s)&&s.id)registrarAperturasAle('sec:'+s.id);
     renderEmpty();
-    if(s.classList.contains('is-empty')){
-      s.classList.add('empty-open');
-      emptyCard.querySelector(`[aria-controls="${s.id}"]`)?.setAttribute('aria-expanded','true');
-    }
+    if(s.classList.contains('is-empty')){s.classList.add('empty-open');renderEmpty()}
     }}catch(e){}return orig.apply(this,a)};
   PEND.on(dots);
   window.GOTO=id=>{

@@ -61,8 +61,12 @@
   <div class="top-title">Nuestro lugar</div>
   <div class="top-right"><button type="button" id="navAvisos" class="bell" aria-label="Avisos"><b aria-hidden="true"></b></button></div>
 </header>
-<dialog class="nav-menu" id="menuAgregar" aria-labelledby="tituloAgregar">
+<dialog class="nav-menu menu-hoja" id="menuAgregar" aria-labelledby="tituloAgregar">
   <h2 id="tituloAgregar">Crear</h2>
+  <div class="nav-menu-list"></div>
+</dialog>
+<dialog class="nav-menu menu-hoja" id="menuTarjeta" aria-labelledby="tituloTarjeta">
+  <h2 id="tituloTarjeta"></h2>
   <div class="nav-menu-list"></div>
 </dialog>
 
@@ -262,10 +266,11 @@
       <input id="kbIn" maxlength="160" placeholder="Ej. Ver las luciérnagas en Tlaxcala">
       <button type="submit" aria-label="Agregar"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button>
     </form>
-    <div class="kb">
-      <div class="kb-col" data-c="p"><div class="kb-h"><span>Pendientes</span><b id="kbNp">0</b></div><div class="kb-list" id="kbP"></div></div>
-      <div class="kb-col done" data-c="d"><div class="kb-h"><span>¡Lo logramos!</span><b id="kbNd">0</b></div><div class="kb-list" id="kbD"></div></div>
+    <div class="dp-chips kb-ver" role="group" aria-label="Qué lista ver">
+      <button type="button" data-c="p">Pendientes <b id="kbNp">0</b></button><button type="button" data-c="d">¡Lo logramos! <b id="kbNd">0</b></button>
     </div>
+    <div class="kb-list" id="kbP"></div>
+    <div class="kb-list done" id="kbD" hidden></div>
     <div class="kb-st" id="kbSt"></div>
   </section>
 
@@ -334,10 +339,11 @@
       <input id="apIn" maxlength="160" placeholder="Ej. Aprender a hacer pan casero">
       <button type="submit" aria-label="Agregar"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button>
     </form>
-    <div class="kb">
-      <div class="kb-col" data-c="p"><div class="kb-h"><span>Por aprender</span><b id="apNp">0</b></div><div class="kb-list" id="apP"></div></div>
-      <div class="kb-col done" data-c="d"><div class="kb-h"><span>¡Ya lo aprendimos!</span><b id="apNd">0</b></div><div class="kb-list" id="apD"></div></div>
+    <div class="dp-chips kb-ver" role="group" aria-label="Qué lista ver">
+      <button type="button" data-c="p">Por aprender <b id="apNp">0</b></button><button type="button" data-c="d">¡Ya lo aprendimos! <b id="apNd">0</b></button>
     </div>
+    <div class="kb-list" id="apP"></div>
+    <div class="kb-list done" id="apD" hidden></div>
     <div class="kb-st" id="apSt"></div>
   </section>
 
@@ -349,10 +355,11 @@
       <input id="plIn" maxlength="160" placeholder="Ej. Ver Interestelar">
       <button type="submit" aria-label="Agregar"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button>
     </form>
-    <div class="kb">
-      <div class="kb-col" data-c="p"><div class="kb-h"><span>Por ver</span><b id="plNp">0</b></div><div class="kb-list" id="plP"></div></div>
-      <div class="kb-col done" data-c="d"><div class="kb-h"><span>Ya la vimos</span><b id="plNd">0</b></div><div class="kb-list" id="plD"></div></div>
+    <div class="dp-chips kb-ver" role="group" aria-label="Qué lista ver">
+      <button type="button" data-c="p">Por ver <b id="plNp">0</b></button><button type="button" data-c="d">Ya la vimos <b id="plNd">0</b></button>
     </div>
+    <div class="kb-list" id="plP"></div>
+    <div class="kb-list done" id="plD" hidden></div>
     <div class="kb-st" id="plSt"></div>
   </section>
 

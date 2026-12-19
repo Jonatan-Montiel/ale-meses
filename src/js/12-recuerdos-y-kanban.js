@@ -79,7 +79,8 @@ function makeBoard(B){
   const nowT=()=>Date.now(), uid=()=>nowT().toString(36)+Math.random().toString(36).slice(2,7);
   let cards=[]; try{cards=JSON.parse(localStorage.getItem(CACHE)||'null')||[]}catch(e){}
   if(!cards.length&&!CFG.gist){cards=(B.seed||[]).map(t=>({id:uid(),t:FILL(t),c:'p',a:nowT(),u:0}))}
-  const P=$('P'), Dn=$('D'), st=$('St');
+  const P=$('P'), Dn=$('D'), st=$('St'), sec=document.getElementById(B.sec), vistas=[...sec.querySelectorAll('.kb-ver button')];
+  let vista=null; // Se ve una lista a la vez; mientras no elijan, la que tenga algo.
   const fmtD=t=>{const d=new Date(t);return d.toLocaleDateString('es-MX',d.getFullYear()===new Date().getFullYear()?{day:'numeric',month:'short'}:{day:'numeric',month:'short',year:'2-digit'})};
   const remote=!!(CFG.gist&&CFG.token);
   const say=t=>st.textContent=t;
@@ -108,10 +109,19 @@ function makeBoard(B){
     const live=cards.filter(x=>!x.x&&NEWER(x,B.cut));
     const pend=live.filter(x=>x.c==='p').sort((a,b)=>a.a-b.a), done=live.filter(x=>x.c==='d').sort((a,b)=>(b.d||0)-(a.d||0));
     $('Np').textContent=pend.length; $('Nd').textContent=done.length;
+    const actual=vista||(pend.length||!done.length?'p':'d');
+    P.hidden=actual!=='p'; Dn.hidden=actual!=='d';
+    vistas.forEach(b=>{const on=b.dataset.c===actual;b.classList.toggle('cur',on);b.setAttribute('aria-pressed',String(on))});
     P.innerHTML=''; Dn.innerHTML='';
-    if(!pend.length)P.append(contentEmpty(B.emptyP,{icon:'planes',label:'Agregar',onAdd:()=>$('In').focus()}));
-    if(!done.length)Dn.append(contentEmpty(B.emptyD,{icon:'recuerdos'}));
+    if(!pend.length)P.append(contentEmpty(B.emptyP,{icon:B.icon,label:'Agregar',onAdd:()=>$('In').focus()}));
+    if(!done.length)Dn.append(contentEmpty(B.emptyD,{icon:B.iconD}));
     pend.forEach(x=>P.append(card(x))); done.forEach(x=>Dn.append(card(x)));
+  }
+  // Con el menú abierto, la sincronización pudo volver a pintar la tarjeta o moverla de lista.
+  function editar(id){
+    const buscar=()=>[...P.children,...Dn.children].find(c=>c.dataset.id===id);
+    if(buscar()?.parentElement.hidden){vista=cards.find(c=>c.id===id).c;render()}
+    buscar()?.editar();
   }
   function card(x){
     const el=document.createElement('div'); el.className='kb-card'; el.draggable=true; el.dataset.id=x.id;
@@ -121,15 +131,15 @@ function makeBoard(B){
     const b=document.createElement('div'); b.className='kb-b';
     const mv=document.createElement('button'); mv.className=x.c==='p'?'go':''; mv.title=x.c==='p'?B.doneTitle:'Regresar a pendientes'; buttonIcon(mv,x.c==='p'?'check':'undo',mv.title);
     mv.onclick=()=>move(x.id,x.c==='p'?'d':'p');
-    const ed=document.createElement('button'); buttonIcon(ed,'editar','Editar'); ed.title='Editar';
-    ed.onclick=()=>{t.contentEditable='true';t.focus();const r=document.createRange();r.selectNodeContents(t);r.collapse(false);const s=getSelection();s.removeAllRanges();s.addRange(r)};
+    el.editar=()=>{t.contentEditable='true';t.focus();const r=document.createRange();r.selectNodeContents(t);r.collapse(false);const s=getSelection();s.removeAllRanges();s.addRange(r)};
     t.addEventListener('blur',()=>{if(t.contentEditable!=='true')return;t.contentEditable='false';const v=t.textContent.trim().slice(0,160);
       if(v&&v!==x.t){x.t=v;x.u=nowT();changed()}else t.textContent=x.t});
     t.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();t.blur()}});
-    const del=document.createElement('button'); buttonIcon(del,'trash','Borrar'); del.title='Borrar';
-    del.onclick=()=>confirmAction(del,remote?'Borrar para los dos':'Borrar de este celular',()=>{
+    const borrar=()=>confirmAction(mas,remote?'Borrar para los dos':'Borrar de este celular',()=>{
       const cur=cards.find(y=>y.id===x.id);if(!cur||cur.x)return;cur.x=1;cur.u=nowT();changed()});
-    b.append(mv,ed,del); f.append(d,b); el.append(t,f);
+    const mas=document.createElement('button'); buttonIcon(mas,'mas','Más opciones de '+x.t,24); mas.title='Más opciones'; mas.setAttribute('aria-haspopup','dialog'); mas.disabled=PV_MODE;
+    mas.onclick=()=>MENU_TARJETA(x.t,[['Editar',()=>editar(x.id),'editar'],['Borrar',borrar,'trash']]);
+    b.append(mv,mas); f.append(t,d); el.append(f,b);
     if(B.rate&&x.c==='d'){const r=x.r||{}, vw=VIEWER(), box=document.createElement('div'); box.className='kb-rate';
       [['ella',C.ella],['yo',C.yo]].forEach(([w,nm])=>{const row=document.createElement('div');row.className='kb-rr';const l=document.createElement('span');l.textContent=nm;row.append(l);
         for(let i=1;i<=5;i++){const sb=document.createElement('button');sb.type='button';sb.className='kb-star'+(i<=(r[w]||0)?' on':'');sb.textContent='★';sb.setAttribute('aria-label',w===vw?'Calificar con '+i+' de 5 estrellas':'Calificación de '+nm+': '+(r[w]||0)+' de 5 estrellas');
@@ -166,15 +176,16 @@ function makeBoard(B){
     el.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',x.id);e.dataTransfer.effectAllowed='move'});
     return el;
   }
-  function move(id,c){const x=cards.find(y=>y.id===id);if(!x||x.c===c)return;x.c=c;x.u=nowT();if(c==='d'){avisar(`${B.avDone} ${x.t}`,B.avTipo);x.d=nowT();burst(30);if(window.confetti)confetti(70)}changed()}
-  document.querySelectorAll('#'+B.sec+' .kb-col').forEach(col=>{
+  function move(id,c){const x=cards.find(y=>y.id===id);if(!x||x.c===c)return;x.c=c;x.u=nowT();if(c==='d'){avisar(`${B.avDone} ${x.t}`,B.avTipo);x.d=nowT();burst(30);if(window.confetti)confetti(70);appToast('Pasó a «'+vistas[1].firstChild.textContent.trim()+'»')}changed()}
+  vistas.forEach(col=>{
+    col.addEventListener('click',()=>{vista=col.dataset.c;render()});
     col.addEventListener('dragover',e=>{e.preventDefault();col.classList.add('over')});
     col.addEventListener('dragleave',()=>col.classList.remove('over'));
     col.addEventListener('drop',e=>{e.preventDefault();col.classList.remove('over');move(e.dataTransfer.getData('text/plain'),col.dataset.c)});
   });
   $('Form').addEventListener('submit',e=>{
     e.preventDefault(); const i=$('In'), v=i.value.trim().slice(0,160); if(!v)return;
-    cards.push({id:uid(),t:v,c:'p',a:nowT(),u:nowT()}); avisar(`${B.avNew} ${v}`,B.avTipo); i.value=''; burst(10); changed();
+    cards.push({id:uid(),t:v,c:'p',a:nowT(),u:nowT()}); avisar(`${B.avNew} ${v}`,B.avTipo); i.value=''; vista='p'; burst(10); changed();
   });
   /* --- sincronización cifrada (gist privado) --- */
   /* misma ruta que el resto (GG): GET fresco + mezcla justo antes de escribir; formato {cards} intacto */
@@ -203,7 +214,7 @@ function makeBoard(B){
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
     window.addEventListener('online',sync);}
 }
-makeBoard({avTipo:'plan',avNew:'📝 '+C.ella+' agregó un plan:',avDone:'🎉 ¡Lo logramos! '+C.ella+' marcó como hecho:',sec:'planes',p:'kb',cut:'rpl',file:'planes.bin',cache:'planes-cache',seed:C.lista,emptyP:'¿qué hacemos? escríbelo arriba',emptyD:'aquí irán nuestros recuerdos',doneTitle:'¡Lo hicimos!',twoPhotos:true});
-makeBoard({avTipo:'peli',avNew:'🍿 '+C.ella+' quiere que veamos:',avDone:'✅ Ya la vimos: '+C.ella+' marcó',sec:'pelis',p:'pl',cut:'rpe',file:'pelis.bin',cache:'pelis-cache',seed:[],emptyP:'¿qué vemos? escríbelo arriba',emptyD:'aquí irá todo lo que ya vimos juntos',doneTitle:'¡Ya la vimos!',rate:true,noMemo:true});
-makeBoard({avTipo:'aprender',avNew:'📚 '+C.ella+' quiere que aprendamos:',avDone:'🎓 ¡Ya lo aprendimos! '+C.ella+' marcó:',sec:'aprender',p:'ap',cut:'rap',file:'aprender.bin',cache:'aprender-cache',seed:[],emptyP:'¿qué aprendemos? escríbelo arriba',emptyD:'aquí irá todo lo que ya aprendimos juntos',doneTitle:'¡Ya lo aprendimos!'});
+makeBoard({avTipo:'plan',avNew:'📝 '+C.ella+' agregó un plan:',avDone:'🎉 ¡Lo logramos! '+C.ella+' marcó como hecho:',sec:'planes',p:'kb',cut:'rpl',file:'planes.bin',cache:'planes-cache',seed:C.lista,emptyP:'¿qué hacemos? escríbelo arriba',emptyD:'aquí irán nuestros recuerdos',icon:'planes',iconD:'recuerdos',doneTitle:'¡Lo hicimos!',twoPhotos:true});
+makeBoard({avTipo:'peli',avNew:'🍿 '+C.ella+' quiere que veamos:',avDone:'✅ Ya la vimos: '+C.ella+' marcó',sec:'pelis',p:'pl',cut:'rpe',file:'pelis.bin',cache:'pelis-cache',seed:[],emptyP:'¿qué vemos? escríbelo arriba',emptyD:'aquí irá todo lo que ya vimos juntos',icon:'peli',iconD:'peli',doneTitle:'¡Ya la vimos!',rate:true,noMemo:true});
+makeBoard({avTipo:'aprender',avNew:'📚 '+C.ella+' quiere que aprendamos:',avDone:'🎓 ¡Ya lo aprendimos! '+C.ella+' marcó:',sec:'aprender',p:'ap',cut:'rap',file:'aprender.bin',cache:'aprender-cache',seed:[],emptyP:'¿qué aprendemos? escríbelo arriba',emptyD:'aquí irá todo lo que ya aprendimos juntos',icon:'aprender',iconD:'aprender',doneTitle:'¡Ya lo aprendimos!'});
 

@@ -66,6 +66,11 @@ Object.assign(ICO,{
   serie:'<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 21h8"/>'
 });
 Object.assign(ICO,{
+  listas:'<path d="M10 6h10M10 12h10M10 18h10M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>',
+  aprender:'<path d="M12 6.5C10 5 7 4.5 3.5 4.5v13c3.5 0 6.5 .5 8.5 2 2-1.5 5-2 8.5-2v-13C17 4.5 14 5 12 6.5Zm0 0v13"/>',
+  vales:'<path d="M3 7h18v3.5a1.5 1.5 0 0 0 0 3V17H3v-3.5a1.5 1.5 0 0 0 0-3ZM14 7v2m0 2v2m0 2v2"/>',
+  bebes:'<circle cx="12" cy="12.5" r="8"/><path d="M12 4.5c-1.5-1.5.5-3 1.5-1.5M9 12h.01M15 12h.01M9.5 15.5c1.5 1.3 3.5 1.3 5 0"/>',
+  cuentas:'<circle cx="8" cy="15.5" r="4.5"/><path d="m11.2 12.3 8.3-8.3M16 7.5l3 3"/>',
   agregar:'<path d="M12 5v14M5 12h14"/>',
   recuerdos:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9" r="1.5"/><path d="m4 16 4-3 3 2 4-4 5 5"/>',
   galeria:'<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="1.6"/><path d="m21 15-4.5-4.5L6 21"/>',

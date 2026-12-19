@@ -63,7 +63,6 @@
   .x{position:absolute;top:8px;right:12px;background:none;border:0;font-size:26px;color:var(--papel-rosa);cursor:pointer}
 
   /* Extras */
-  :is(#ruleta,#comida,#elige) .card{border:1px solid var(--borde)}
   .card{background:var(--superficie);border:0;border-radius:var(--radio-tarjeta);padding:var(--e4);text-align:center}
   .daily{font-family:var(--f-body);font-weight:700;font-size:22px;line-height:1.35}
   .daily-l{font-size:12px;color:var(--texto-suave);font-weight:700;margin-bottom:8px}
@@ -93,15 +92,6 @@
   .todo input:checked::after{content:"♥";color:var(--fondo);font-size:13px}
   .todo label.done span{text-decoration:line-through;opacity:.6}
   .months{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
-  /* Conserva la paleta de las piezas y los controles propios de los juegos. */
-  :where(#ruleta,#comida,#elige){
-    --superficie:#121212;
-    --superficie-2:#262626;
-    --borde:#363636;
-    --acento:#4cb5f9;
-    --acento-fondo:#006bc2;
-    --radio-tarjeta:14px;
-  }
   /* Celebración */
   .celebrate{position:fixed;inset:0;z-index:45;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:var(--superficie-2);padding:24px}
   .celebrate.open{display:flex;animation:fadeIn .5s}

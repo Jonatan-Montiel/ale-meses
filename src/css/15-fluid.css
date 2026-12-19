@@ -33,8 +33,7 @@
     text-rendering: optimizeLegibility;
   }
 
-  :is(main > section, .ed-panel, .pr-sbox, .idx-p, .pend-box, .nav-menu, .confirm-action):not(:where(#vales,
-      #ruleta, #comida, #elige, #probable)) {
+  :is(main > section, .ed-panel, .pr-sbox, .idx-p, .pend-box, .nav-menu, .confirm-action) {
     --radio-tarjeta: 26px;
     --radio-seccion: 26px;
     --radio-control: 18px;
@@ -42,8 +41,7 @@
   }
 
   /* Valores originales en los juegos y los controles de papel. */
-  :is(#vales,
-    #ruleta, #comida, #elige, #probable, .paper, .coupon, .note) {
+  :is(.paper, .coupon, .note) {
     --texto-suave: #a8a8a8;
   }
 
@@ -60,20 +58,18 @@
       + var(--e5) + env(safe-area-inset-bottom, 0px)));
   }
 
-  main > section:not(:where(#inicio, #perfil, #configuracion, #final, #vales, #ruleta, #comida,
-    #elige, #probable)) {
+  main > section:not(:where(#inicio, #perfil, #configuracion, #final)) {
     padding-block: var(--e4);
   }
 
-  main > section:not(:where(#vales, #ruleta, #comida, #elige, #probable)) > h2 {
+  main > section > h2 {
     font-size: var(--t-titulo-seccion);
     font-weight: 750;
     letter-spacing: -.02em;
     text-wrap: balance;
   }
 
-  main > section > .sub:not(:where(#vales *, #ruleta *, #comida *, #elige *,
-    #probable *)) {
+  main > section > .sub {
     font-size: var(--t-etiqueta);
     line-height: 1.5;
     margin-bottom: var(--e3);
@@ -84,13 +80,12 @@
     font-variant-numeric: tabular-nums;
   }
 
-  :is(.card, .time-card, .config-campo):not(:where(#vales *, #ruleta *, #comida *, #elige *, #probable *,
-      .paper, .paper *, .coupon, .coupon *, .note, .note *)) {
+  :is(.card, .time-card, .config-campo):not(:where(.paper, .paper *, .coupon, .coupon *, .note, .note *)) {
     background-color: var(--superficie-fluid);
     box-shadow: none;
   }
 
-  :is(.btn, .ed-save, .pr-btn):not(:where(#vales *, #ruleta *, #comida *, #elige *, #probable *, .paper *, .coupon *, .note *)) {
+  :is(.btn, .ed-save, .pr-btn):not(:where(.paper *, .coupon *, .note *)) {
     min-height: var(--alto-boton-fluid);
     border-radius: var(--radio-chip);
   }
@@ -123,6 +118,26 @@
     color: var(--texto);
     box-shadow: none;
   }
+
+  /* Ícono arriba y nombre abajo: caben los seis de Juntos sin apretarse. */
+  .subtabs button, .subtabs.tight button {
+    display: grid;
+    flex: 1 0 auto;
+    justify-items: center;
+    align-content: center;
+    gap: 2px;
+    min-width: 54px;
+    min-height: 54px;
+    padding: var(--e1) var(--e2);
+    border-radius: 20px;
+    font-size: var(--t-chico);
+  }
+
+  .subtabs.tight { gap: 2px }
+  .subtabs.tight button { min-width: 50px; padding-inline: 2px }
+  .subtabs, html[data-letra-grande] .subtabs { border-radius: 24px }
+  .sub-ico { display: grid; opacity: .8 }
+  .cur > .sub-ico { opacity: 1 }
 
   .subtabs button.cur {
     background: var(--seleccion-fluid);
@@ -167,8 +182,7 @@
       .kb-add button, .kb-b button, .dp-chips button, .cm-chips button,
       .subtabs button, .top-actions button, .tabbar button, .config-lista button,
       .config-grupo button, .nav-menu-list button, .cuenta-fila, .perfil-barra button,
-      .config-barra button, .pub-acciones button, .pad button, .cal-heading button):not(:where(#vales *, #ruleta *, #comida *,
-        #elige *, #probable *, .paper *, .coupon *, .note *,
+      .config-barra button, .pub-acciones button, .pad button, .cal-heading button):not(:where(.paper *, .coupon *, .note *,
         :disabled, [aria-disabled="true"])) {
       --presionado: scale(.96);
       transition: transform var(--duracion-presion) var(--resorte), opacity var(--duracion-icono) var(--curva);
