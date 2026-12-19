@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - index.html
+      - sorteo.html
       - 'src/**'
       - tools/build.py
       - tools/csp.py
@@ -14,6 +15,7 @@ on:
   pull_request:
     paths:
       - index.html
+      - sorteo.html
       - 'src/**'
       - tools/build.py
       - tools/csp.py
@@ -39,7 +41,7 @@ jobs:
             python3 tools/build.py
           fi
       - name: Probar la página en Chrome
-        run: cd tests && npm ci && node aviso.mjs && node smoke.mjs
+        run: cd tests && npm ci && node aviso.mjs && node sorteos.mjs && node smoke.mjs
       - name: Probar la sincronización con un gist de prueba
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
         env:

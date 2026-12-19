@@ -4,11 +4,13 @@ const registrarAcceso=(()=>{
   const base=['momentos','planes','cancion','calendario','pelis'];
   const iconos={momentos:'galeria',planes:'planes',cancion:'musica'};
   const destino=document.getElementById('accesos'), lista=destino.querySelector('.accesos-lista');
-  const secciones=new Map([...document.querySelectorAll('main > section[id]')]
-    .filter(s=>!['inicio','perfil'].includes(s.dataset.tab)&&s.querySelector(':scope > h2')).map(s=>[s.id,s]));
+  const seccion=id=>{
+    const s=document.getElementById(id);
+    if(s?.matches('main > section')&&!['inicio','perfil'].includes(s.dataset.tab)&&s.querySelector(':scope > h2'))return s;
+  };
   const titulo=s=>s.querySelector(':scope > h2').textContent.trim();
   function visible(s){
-    if(!s||s.matches('[hidden],.fuera,.oculta'))return false;
+    if(!s?.isConnected||s.matches('[hidden],.fuera,.oculta'))return false;
     const oculta=C.ocultas?.[s.id];
     return oculta!=='dos'&&(oculta!=='ella'||VIEWER()!=='ella');
   }
@@ -22,7 +24,7 @@ const registrarAcceso=(()=>{
   const valido=d=>d&&Number.isFinite(d.p)&&d.p>0&&Number.isFinite(d.t);
   const puntaje=(d,ahora)=>d.p*2**(-Math.max(0,ahora-d.t)/vidaMedia);
   function registrar(e,id){
-    if(PV_MODE||!e.isTrusted||document.body.classList.contains('locked')||!visible(secciones.get(id)))return;
+    if(PV_MODE||!e.isTrusted||document.body.classList.contains('locked')||!visible(seccion(id)))return;
     const persona=VIEWER(), datos=leer(), uso=datos[persona]||{}, anterior=uso[id], ahora=Date.now();
     if(valido(anterior)&&ahora-anterior.t<pausa&&ahora>=anterior.t)return;
     datos[persona]={...uso,[id]:{p:1+(valido(anterior)?puntaje(anterior,ahora):0),t:ahora}};
@@ -36,18 +38,17 @@ const registrarAcceso=(()=>{
 
   let orden=[], firma;
   function pintar(){
-    if(!sectionActive(destino))return;
-    const usadas=orden.filter(id=>visible(secciones.get(id))&&titulo(secciones.get(id)));
+    const usadas=orden.filter(id=>visible(seccion(id))&&titulo(seccion(id)));
     const rapido=usadas.length<2;
     const ids=[...new Set(rapido?[...usadas,...base]:usadas)]
-      .filter(id=>visible(secciones.get(id))&&titulo(secciones.get(id))).slice(0,4);
-    const botones=ids.map(id=>[id,titulo(secciones.get(id))]);
+      .filter(id=>visible(seccion(id))&&titulo(seccion(id))).slice(0,4);
+    const botones=ids.map(id=>[id,titulo(seccion(id))]);
     const siguiente=JSON.stringify([rapido,botones]);
     if(firma===siguiente)return;
     firma=siguiente;
     destino.querySelector('h2').textContent=rapido?'Accesos rápidos':'Lo que más usas';
     lista.replaceChildren(...botones.map(([id,nombre])=>{
-      const s=secciones.get(id), icono=iconos[id]||(Object.hasOwn(ICO,id)?id:s.dataset.grp==='juego'?'juegos':s.dataset.tab);
+      const s=seccion(id), icono=iconos[id]||(Object.hasOwn(ICO,id)?id:s.dataset.grp==='juego'?'juegos':s.dataset.tab);
       return h('button',{type:'button','data-acceso':id,onclick:e=>{
         if(!visible(s))return;
         registrar(e,id);
@@ -57,7 +58,7 @@ const registrarAcceso=(()=>{
   }
   function ordenar(){
     const ahora=Date.now(), uso=leer()[VIEWER()]||{};
-    orden=Object.entries(uso).filter(([id,d])=>secciones.has(id)&&valido(d))
+    orden=Object.entries(uso).filter(([id,d])=>seccion(id)&&valido(d))
       .map(([id,d])=>[id,puntaje(d,ahora)]).sort(([a,p],[b,q])=>q-p||a.localeCompare(b)).map(([id])=>id);
     pintar();
   }

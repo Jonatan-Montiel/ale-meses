@@ -110,3 +110,21 @@
     .bebe-fila{grid-template-columns:auto minmax(0,1fr) auto}
     #bebes .bebe-fila .bebe-acciones{grid-column:2/-1;justify-content:flex-end}
   }
+
+  #sorteos .romance-form[hidden]{display:none}
+  #sorteos .romance-form > .btn{justify-self:start}
+  #sorteos :is(input,textarea){font-size:var(--t-cuerpo)}
+  #sorteos textarea{min-height:var(--alto-campo);resize:vertical}
+  #sorteos :is(h3,#sorteoHistorial,.sorteos-detalle){margin-top:var(--e4)}
+  #sorteos :is(h3,summary,li){overflow-wrap:anywhere}
+  #sorteos .btn.small{margin:0}
+  #sorteos .sorteos-nombres{display:flex;flex-wrap:wrap;gap:var(--e2);margin-top:var(--e2);list-style:none}
+  #sorteos .sorteos-nombres li{display:flex;align-items:center;gap:var(--e2);max-width:100%;
+    padding-inline-start:var(--e3);background:var(--superficie-2);border-radius:var(--radio-control)}
+  #sorteos .sorteos-filas{list-style:none}
+  #sorteos .sorteos-filas li{display:flex;align-items:center;justify-content:space-between;gap:var(--e3);
+    min-height:var(--alto-fila);border-bottom:1px solid var(--borde)}
+  #sorteos .sorteos-filas button{flex:none}
+  #sorteos details{margin-top:var(--e2)}
+  #sorteos summary small{display:block;margin-top:2px;color:var(--texto-suave)}
+  #sorteos .sorteos-detalle > .btn + .btn{margin-inline-start:var(--e2)}

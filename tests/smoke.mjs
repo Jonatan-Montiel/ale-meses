@@ -294,6 +294,124 @@ async function encryptFixture(key, data) {
 
 const envioAvisos = 'https://ale-meses.vercel.app/api/aviso';
 
+async function checkSorteos(page, key) {
+  const titulo = 'Intercambio sintético de humo';
+  const nombres = ['Participante Ámbar', 'Participante Cobre', 'Participante Jade', 'Participante Plata'];
+  const peticiones = [];
+  const vigilar = request => {
+    const url = new URL(request.url());
+    if (url.hostname === 'ntfy.sh' || url.href === envioAvisos ||
+      (url.hostname === 'api.github.com' && url.pathname.startsWith('/gists')) ||
+      url.hostname === 'gist.githubusercontent.com') {
+      peticiones.push([request.url(), request.fetchPostData()]);
+    }
+  };
+  page.on('request', vigilar);
+  try {
+    await page.evaluate(() => { GOTO('sorteos'); localStorage.setItem('sorteos-privados', '{'); });
+    await page.waitForSelector('#sorteos form', { visible: true });
+    await page.$eval('#sorteos form', (form, titulo, nombres) => {
+      form.querySelector('#sorteoNombre').value = titulo;
+      const input = form.querySelector('#sorteoPersona');
+      const data = new DataTransfer();
+      data.setData('text/plain', nombres.join(',\n'));
+      input.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data }));
+      input.value = ' participanteambar ';
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      input.value = '';
+      const set = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (k, v) {
+        if (k === 'sorteos-privados') throw new DOMException('Cuota sintética', 'QuotaExceededError');
+        return set.call(this, k, v);
+      };
+      try { form.requestSubmit(); } finally { Storage.prototype.setItem = set; }
+    }, titulo, nombres);
+    assert.equal(await page.$('#sorteoNuevo [data-envio]'), null);
+    assert.equal(await page.$eval('#sorteoNombre', input => input.value), titulo);
+    assert.deepEqual(await page.$$eval('.sorteos-nombres li span', items => items.map(el => el.textContent)), nombres);
+    await page.$eval('#sorteos form', form => form.requestSubmit());
+    assert.equal(await page.$$eval('#sorteoNuevo [data-envio]', bs => bs.length), 4);
+    const mensajes = await page.evaluate(() => {
+      const anterior = window.AndroidApp, mensajes = [];
+      window.AndroidApp = { shareText(text) { mensajes.push(text); return true; } };
+      try { document.querySelectorAll('#sorteoNuevo [data-envio]').forEach(b => b.click()); }
+      finally { window.AndroidApp = anterior; }
+      return mensajes;
+    });
+    assert.equal(mensajes.length, 4);
+    const resultados = mensajes.map((mensaje, i) => {
+      assert.ok(mensaje.startsWith('Hola, ' + nombres[i] + '. Gira la ruleta para saber a quién le regalas en ' + titulo + '.'));
+      const url = new URL(mensaje.split(' ').at(-1));
+      assert.equal(url.origin + url.pathname + url.search, 'https://ale-meses.vercel.app/sorteo.html');
+      const x = JSON.parse(Buffer.from(url.hash.slice(1), 'base64url').toString());
+      assert.deepEqual(Object.keys(x), ['v', 'i', 's', 'p', 'o', 'r']);
+      assert.equal(x.v, 1); assert.equal(x.s, titulo); assert.equal(x.p, nombres[i]);
+      assert.deepEqual([...x.o].sort(), nombres.filter(p => p !== x.p).sort());
+      assert.notEqual(x.o[x.r], x.p);
+      return { id: x.i, destino: x.o[x.r] };
+    });
+    assert.equal(new Set(resultados.map(x => x.id)).size, 4);
+    assert.deepEqual(resultados.map(x => x.destino).sort(), [...nombres].sort());
+    assert.deepEqual(await page.$$eval('#sorteoNuevo [data-envio]', bs => bs.map(b => b.textContent)), Array(4).fill('Enviado'));
+    await page.$eval('#sorteoHistorial summary', el => el.click());
+    const ver = await page.waitForSelector('#sorteoHistorial button::-p-text(Ver quién le tocó a quién)');
+    assert.match(await page.$eval('#sorteoHistorial', el => el.textContent), /Aquí verás también a quién le tocaste/);
+    assert.doesNotMatch(await page.$eval('#sorteos', el => el.textContent), /→/);
+    await ver.evaluate(el => el.click());
+    assert.match(await page.$eval('#sorteoHistorial', el => el.textContent), /Participante Ámbar → Participante/);
+    await page.evaluate(() => document.body.classList.add('locked'));
+    await page.waitForSelector('#sorteoHistorial details', { hidden: true });
+    assert.doesNotMatch(await page.$eval('#sorteos', el => el.textContent), /→|Participante/);
+    await page.evaluate(() => document.body.classList.remove('locked'));
+    await page.waitForSelector('#sorteoHistorial details:not([open])');
+    const respaldo = await page.evaluate(async () => (await makeBackup(CUR.kanban)).out);
+    const antes = await page.evaluate(() => localStorage.getItem('sorteos-privados'));
+    assert.equal(JSON.parse(antes).length, 1);
+    await page.evaluate(() => {
+      const keys = ['yo-soy', 'gh-token'];
+      window.previoSorteos = keys.map(k => [k, localStorage.getItem(k)]);
+      keys.forEach(k => localStorage.removeItem(k));
+      window.dispatchEvent(new Event('viewerchange'));
+      GOTO('sorteos');
+    });
+    assert.equal(await page.$('#sorteos'), null);
+    assert.equal(await page.evaluate(() => TABNAV.cur()), 'inicio');
+    await page.evaluate(() => {
+      for (const [k, v] of window.previoSorteos) if (v !== null) localStorage.setItem(k, v);
+      window.dispatchEvent(new Event('viewerchange'));
+      GOTO('sorteos');
+    });
+    await page.waitForSelector('#sorteoHistorial details:not([open])');
+    assert.equal(await page.evaluate(() => localStorage.getItem('sorteos-privados')), antes);
+    await page.$eval('#sorteoHistorial summary', el => el.click());
+    const borrar = await page.waitForSelector('#sorteoHistorial button::-p-text(Borrar)');
+    await borrar.evaluate(el => el.click());
+    assert.match(await page.$eval('dialog.confirm-action[open]', el => el.textContent), /No se puede recuperar/);
+    await page.$eval('dialog.confirm-action[open] .btn:not(.alt)', el => el.click());
+    await page.waitForSelector('#sorteoHistorial details', { hidden: true });
+    assert.equal(await page.evaluate(() => localStorage.getItem('sorteos-privados')), '[]');
+    const carga = [respaldo];
+    for (const [url, post] of peticiones) {
+      carga.push(url, new URL(url).searchParams.toString());
+      const body = await post;
+      if (!body) continue;
+      carga.push(body);
+      let json;
+      try { json = JSON.parse(body); } catch { continue; }
+      const cifrados = Object.values(json.files || {}).map(f => f?.content);
+      if (json.message?.startsWith('nl1:')) cifrados.push(json.message.slice(4));
+      for (const cifrado of cifrados.filter(Boolean)) {
+        carga.push(await decrypt(key, cifrado).catch(() => ''));
+      }
+    }
+    for (const valor of [titulo, ...nombres, 'sorteos-privados']) {
+      assert.ok(carga.every(s => !s.includes(valor)), 'Salieron datos del sorteo en red o en el respaldo');
+    }
+  } finally {
+    page.off('request', vigilar);
+  }
+}
+
 async function checkSharedPlans(page, key, gist, pareja) {
   const notices = [];
   const onRequest = request => {
@@ -1668,7 +1786,8 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await page.click('#navAgregar');
       assert.deepEqual(await page.$$eval('#menuAgregar[open] .nav-menu-list button',
         buttons => buttons.map(button => button.textContent)), [
-        'Subir foto o video', 'Plan', 'Evento al calendario', 'Cuenta', 'Nombre de bebé', 'Cerrar',
+        'Subir foto o video', 'Plan', 'Evento al calendario', 'Cuenta', 'Nombre de bebé',
+        ...(scenario.viewer === 'yo' ? ['Intercambio de regalos'] : []), 'Cerrar',
       ]);
       await page.click('#menuAgregar button::-p-text(Evento al calendario)');
       await page.waitForSelector('#calEditor[open]');
@@ -1687,7 +1806,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       assert.equal(await page.evaluate(() => document.querySelector('nav.tabbar button.cur')?.dataset.k), 'juntos');
       step = 'los submenús reúnen solo secciones relacionadas';
       const agrupadas = await page.evaluate(async () => {
-        const dejar = ['cancion', 'abrela', 'voz', 'planes', 'calendario', 'aprender', 'pelis', 'bebes', 'cuentas', 'vales', 'elige', 'ruleta', 'comida'];
+        const dejar = ['cancion', 'abrela', 'voz', 'planes', 'calendario', 'aprender', 'pelis', 'bebes', 'cuentas', 'vales', 'elige', 'ruleta', 'comida', 'sorteos'];
         const quitadas = [...document.querySelectorAll('main section')]
           .filter(s => ['recuerdos', 'juntos'].includes(s.dataset.tab) && !dejar.includes(s.id) && !s.classList.contains('oculta'));
         const enPagina = id => !document.getElementById(id).matches('.tab-off, .oculta, [hidden]');
@@ -1745,7 +1864,8 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await page.click('#navAgregar');
       assert.deepEqual(await page.$$eval('#menuAgregar[open] .nav-menu-list button',
         buttons => buttons.map(button => button.textContent)), [
-        'Evento al calendario', 'Cuenta', 'Nombre de bebé', 'Cerrar',
+        'Evento al calendario', 'Cuenta', 'Nombre de bebé',
+        ...(scenario.viewer === 'yo' ? ['Intercambio de regalos'] : []), 'Cerrar',
       ]);
       await page.evaluate(() => {
         document.getElementById('carAdd').hidden = false;
@@ -2232,6 +2352,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
 
       step = 'publicar cambios y conservar el contenido retirado';
       const ocultas = await page.waitForSelector('.ed-sec[data-editor-title="Ocultar secciones"]');
+      assert.ok(await ocultas.$('select[aria-label="Visibilidad de Intercambio de regalos"]'));
       assert.match(await ocultas.$$eval('.ed-note.ed-ocultar', ns => ns.map(n => n.textContent).join(' ')),
         /Todas las secciones están visibles/);
       await page.evaluate(() => { window.smokeSinRecarga = true; });
@@ -2346,6 +2467,25 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
         };
       }), { forms: 0, cache: [] });
       assert.deepEqual(githubWrites, [], 'Vista previa intentó escribir en GitHub');
+    }
+    step = 'intercambio privado';
+    if (scenario.name === 'jon') {
+      await checkSorteos(page, key);
+    } else if (scenario.viewer === 'ella') {
+      assert.equal(await page.$('#sorteos, #sorteosPlantilla, [data-acceso="sorteos"], #sorteoHistorial'), null);
+      assert.equal(await page.evaluate(() => TABNAV.GRP.juntos.flatMap(g => g[2]).includes('sorteos')), false);
+      await page.evaluate(() => IDX_OPEN());
+      await page.type('.idx-p input', 'intercambio de regalos');
+      await page.waitForFunction(() => document.querySelector('.idx-p input').value === 'intercambio de regalos'
+        && /No encontré nada/.test(document.querySelector('.idx-p .idx-l').textContent));
+      await page.keyboard.press('Escape');
+      const query = new URLSearchParams(scenario.query);
+      query.set('ir', 'sorteos');
+      await page.goto(origin + '/index.html?' + query + '#k=' + key, { waitUntil: 'domcontentloaded' });
+      await unlock(page, scenario.preview);
+      await page.waitForFunction(() => TABNAV.cur() === 'inicio');
+      assert.equal(await page.$('#sorteos, #sorteoHistorial'), null);
+      assert.equal(await page.evaluate(() => localStorage.getItem('sorteos-privados')), null);
     }
   } catch (error) {
     errors.add(`${step}: ${error.message}`);

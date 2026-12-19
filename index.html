@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-qlcwRMy53ToktKOvZSoxB0p4CWzmMtHEIrCH3Fg2HzE='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://ale-meses.vercel.app/api/aviso; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-ATR7qNqKKO17to+UA8/eF6zQmEti5otm1Zzkwl38bKY='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://ale-meses.vercel.app/api/aviso; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1687,6 +1687,24 @@
     .bebe-fila{grid-template-columns:auto minmax(0,1fr) auto}
     #bebes .bebe-fila .bebe-acciones{grid-column:2/-1;justify-content:flex-end}
   }
+
+  #sorteos .romance-form[hidden]{display:none}
+  #sorteos .romance-form > .btn{justify-self:start}
+  #sorteos :is(input,textarea){font-size:var(--t-cuerpo)}
+  #sorteos textarea{min-height:var(--alto-campo);resize:vertical}
+  #sorteos :is(h3,#sorteoHistorial,.sorteos-detalle){margin-top:var(--e4)}
+  #sorteos :is(h3,summary,li){overflow-wrap:anywhere}
+  #sorteos .btn.small{margin:0}
+  #sorteos .sorteos-nombres{display:flex;flex-wrap:wrap;gap:var(--e2);margin-top:var(--e2);list-style:none}
+  #sorteos .sorteos-nombres li{display:flex;align-items:center;gap:var(--e2);max-width:100%;
+    padding-inline-start:var(--e3);background:var(--superficie-2);border-radius:var(--radio-control)}
+  #sorteos .sorteos-filas{list-style:none}
+  #sorteos .sorteos-filas li{display:flex;align-items:center;justify-content:space-between;gap:var(--e3);
+    min-height:var(--alto-fila);border-bottom:1px solid var(--borde)}
+  #sorteos .sorteos-filas button{flex:none}
+  #sorteos details{margin-top:var(--e2)}
+  #sorteos summary small{display:block;margin-top:2px;color:var(--texto-suave)}
+  #sorteos .sorteos-detalle > .btn + .btn{margin-inline-start:var(--e2)}
   /* Formas y tonos de la interfaz */
   :root {
     --texto-suave: #bac1ca;
@@ -2436,6 +2454,27 @@ document.body.dataset.t='negro';
     <div style="text-align:center"><button class="btn" id="fdSpin">Girar</button><div class="wheel-res" id="fdRes"></div></div>
   </section>
 
+  <template id="sorteosPlantilla">
+    <section id="sorteos">
+      <h2>Intercambio de regalos</h2>
+      <p class="sub">Haz el sorteo y manda un enlace a cada persona.</p>
+      <form class="planes-form romance-form" autocomplete="off">
+        <div><label for="sorteoNombre">Nombre del sorteo (opcional)</label><input id="sorteoNombre" class="ed-in" maxlength="60"></div>
+        <div>
+          <label for="sorteoPersona">Personas (de 3 a 30)</label>
+          <div class="cuenta-clave">
+            <textarea id="sorteoPersona" class="ed-in" rows="1" placeholder="Nombres separados por comas"></textarea>
+            <button type="button" class="btn alt" id="sorteoAgregar" aria-label="Agregar personas">+</button>
+          </div>
+          <ul class="sorteos-nombres" aria-label="Personas agregadas"></ul>
+        </div>
+        <button class="btn" type="submit">Hacer sorteo</button>
+      </form>
+      <div id="sorteoNuevo"></div>
+      <div id="sorteoHistorial"></div>
+    </section>
+  </template>
+
   <!-- ¿QUIÉN ES MÁS PROBABLE? -->
   <section id="probable">
     <h2>¿Quién es más probable que…?</h2>
@@ -2684,6 +2723,7 @@ function confirmAction(btn,label,onOk,detail){
   cancel.onclick=()=>dlg.close();
   dlg.onclose=()=>{dlg.remove();if(btn.isConnected)btn.focus({preventScroll:true});if(accepted)onOk()};
   actions.append(ok,cancel);dlg.append(actions);document.body.append(dlg);dlg.showModal();
+  return dlg;
 }
 /* ---- Accesibilidad sin cambiar el aspecto: nombres para campos/botones de solo ícono, diálogos y avisos de estado ---- */
 (function(){
@@ -7423,6 +7463,22 @@ const pendingSince=new Map();
     ['juntos','juntos','Juntos',seccionesDe('juntos')],
     ['perfil',null,'Perfil',['perfil','configuracion']]
   ];
+  const plantillaSorteos=document.getElementById('sorteosPlantilla');
+  const intercambio=plantillaSorteos.content.firstElementChild;
+  plantillaSorteos.remove();
+  function montarIntercambio(){
+    const mostrar=!PV_MODE&&VIEWER()==='yo';
+    if(intercambio.isConnected===mostrar)return false;
+    for(const ids of [GRP.juntos.find(([id])=>id==='juego')[2],TABS.find(([id])=>id==='juntos')[3]])
+      ids.splice(ids.indexOf('comida')+1,mostrar?0:1,...(mostrar?['sorteos']:[]));
+    if(mostrar){
+      intercambio.dataset.tab='juntos';intercambio.dataset.grp='juego';
+      intercambio.classList.toggle('oculta',C.ocultas?.sorteos==='dos');
+      document.getElementById('comida').after(intercambio);
+    }else intercambio.remove();
+    return true;
+  }
+  montarIntercambio();
   const nav=document.querySelector('nav.tabbar');
   const legacyTabs=new Map([
     ['nosotros','recuerdos'],['cartas','recuerdos'],['juegos','juntos'],['planes','juntos'],
@@ -7502,7 +7558,8 @@ const pendingSince=new Map();
       if(control.id==='calAgenda')controlAgregar('calendario','.cal-agenda-add')?.click();
     },null,'planes'],
     ['Cuenta','cuentas','#cuentaAgregar',null,null,'plus'],
-    ['Nombre de bebé','bebes','#bebeAgregar',null,null,'nosotros']
+    ['Nombre de bebé','bebes','#bebeAgregar',null,null,'nosotros'],
+    ['Intercambio de regalos','sorteos','#sorteoNombre',enfocar,null,'juegos']
   ];
   function controlAgregar(id,selector){
     const sec=document.getElementById(id), control=sec?.querySelector(selector);
@@ -7890,13 +7947,20 @@ const pendingSince=new Map();
   nav.hidden=false;
   paintTabs();
   queueMicrotask(()=>{perfilReady=true;paintProfile()});
-  {const secs=[...document.querySelectorAll('main section')], sig=()=>secs.map(s=>isOff(s)?1:0).join(''); let lastS=sig();
+  {const secs=[...new Set([...document.querySelectorAll('main section'),intercambio])], sig=()=>secs.map(s=>isOff(s)?1:0).join(''); let lastS=sig();
    const chk=()=>{const n=sig();if(n!==lastS){lastS=n;try{window.TABNAV.rebuild()}catch(e){}}};
    secs.forEach(s=>{try{new MutationObserver(chk).observe(s,{attributes:true,attributeFilter:['hidden','class']})}catch(e){}})}
   // Una pestaña sin ninguna sección visible no aparece en la barra.
   function tabVisible(k){return [...document.querySelectorAll('main section')].some(s=>s.dataset.tab===k&&!isOff(s))}
   function paintTabs(){nav.querySelectorAll('button[data-k]').forEach(b=>{b.hidden=b.dataset.k!=='perfil'&&!tabVisible(b.dataset.k)});if(cur&&cur!=='perfil'&&!tabVisible(cur))setTab('inicio')}
   window.TABNAV.rebuild=()=>{paintTabs();apply();dots();window.dispatchEvent(new Event('secciones-visibles'))};
+  window.addEventListener('viewerchange',()=>{
+    if(!montarIntercambio())return;
+    const menu=document.getElementById('menuAgregar');
+    if(menu.open)menu.close();
+    menu.querySelector('.nav-menu-list').replaceChildren();
+    window.TABNAV.rebuild();
+  });
   const orig=Element.prototype.scrollIntoView;
   Element.prototype.scrollIntoView=function(...a){try{const s=this.closest&&this.closest('main section');
     if(s&&(isOff(s)||this.closest('.oculta')||!nav.querySelector('button[data-k="'+s.dataset.tab+'"]'))){setTab('inicio');window.scrollTo(0,0);return}
@@ -9757,6 +9821,170 @@ LAZY('comida',()=>{
       avisar(`🍽️ ${C.ella} giró la rueda de la comida: hoy toca ${P[k]}`,'comida')},4600);
   };
 });
+/* ====== Intercambio de regalos ====== */
+LAZY('sorteos',()=>{
+  const sec=document.getElementById('sorteos'), form=sec.querySelector('form');
+  const nombre=sec.querySelector('#sorteoNombre'), persona=sec.querySelector('#sorteoPersona');
+  const lista=sec.querySelector('.sorteos-nombres'), nuevo=sec.querySelector('#sorteoNuevo'), historial=sec.querySelector('#sorteoHistorial');
+  const clave='sorteos-privados', encoder=new TextEncoder(), personas=[];
+  const privado=()=>!PV_MODE&&VIEWER()==='yo'&&sec.isConnected&&!document.body.classList.contains('locked');
+  const normal=s=>s.toLowerCase().normalize('NFD').replace(/[\p{M}\s]/gu,'');
+  const texto=(s,max)=>typeof s==='string'&&!!s.trim()&&s.length<=max;
+  const idValido=s=>typeof s==='string'&&/^[\da-f]{32}$/.test(s);
+  const id=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+  const dado=new Uint32Array(1);
+  function azar(n){
+    const tope=2**32-(2**32%n);
+    do{crypto.getRandomValues(dado)}while(dado[0]>=tope);
+    return dado[0]%n;
+  }
+  function barajar(xs){
+    const ys=xs.slice();
+    for(let i=ys.length-1;i>0;i--){const j=azar(i+1);[ys[i],ys[j]]=[ys[j],ys[i]]}
+    return ys;
+  }
+  function leer(){
+    if(!privado())return [];
+    try{
+      const datos=JSON.parse(localStorage.getItem(clave));
+      if(Array.isArray(datos))return datos.filter(x=>idValido(x?.id)&&texto(x.s,60)&&
+        Number.isFinite(x.t)&&Math.abs(x.t)<=8.64e15&&Array.isArray(x.enlaces)&&x.enlaces.length>=3&&x.enlaces.length<=30&&
+        x.enlaces.every(e=>idValido(e?.i)&&texto(e.p,40)&&Array.isArray(e.o)&&e.o.length===x.enlaces.length-1&&
+          e.o.every(o=>texto(o,40))&&Number.isInteger(e.r)&&e.r>=0&&e.r<e.o.length)).sort((a,b)=>b.t-a.t);
+    }catch(e){}
+    return [];
+  }
+  function guardar(datos){
+    if(!privado())return false;
+    try{localStorage.setItem(clave,JSON.stringify(datos));return true}
+    catch(e){appToast('No se pudo guardar el historial en este celular.');return false}
+  }
+  const boton=(label,onclick,attrs)=>h('button',{type:'button',class:'btn small alt',onclick,...attrs},label);
+  let reciente='', confirmacion;
+  function pintarPersonas(){
+    lista.replaceChildren(...personas.map((p,i)=>h('li',null,h('span',null,p),
+      boton('×',()=>{if(privado()){personas.splice(i,1);pintarPersonas();persona.focus()}},{'aria-label':'Quitar '+p}))));
+  }
+  function agregar(){
+    if(!privado())return false;
+    const altas=persona.value.split(/[,\r\n]+/).map(s=>s.trim()).filter(Boolean);
+    if(!altas.length)return true;
+    if(altas.some(p=>!texto(p,40)||!normal(p))){appToast('Cada nombre debe tener entre 1 y 40 caracteres.');return false}
+    const vistos=new Set(personas.map(normal));
+    for(const p of altas){
+      const k=normal(p);
+      if(vistos.has(k)){appToast('Ya hay un nombre igual en la lista.');return false}
+      vistos.add(k);
+    }
+    if(vistos.size>30){appToast('Puedes agregar hasta 30 personas.');return false}
+    personas.push(...altas);persona.value='';pintarPersonas();persona.focus();
+    return true;
+  }
+  sec.querySelector('#sorteoAgregar').onclick=agregar;
+  persona.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();agregar()}};
+  persona.onpaste=e=>{
+    const pegado=e.clipboardData?.getData('text');
+    if(!privado()||!pegado||!/[\r\n,]/.test(pegado))return;
+    e.preventDefault();
+    persona.setRangeText(pegado);agregar();
+  };
+  form.onsubmit=e=>{
+    e.preventDefault();
+    if(!privado()||!agregar())return;
+    if(personas.length<3){appToast('Agrega al menos 3 personas.');persona.focus();return}
+    const s=nombre.value.trim()||'Intercambio de regalos';
+    if(!texto(s,60)){appToast('El nombre del sorteo debe tener hasta 60 caracteres.');return}
+    let destinos;
+    // Cada barajada es uniforme. Solo se aceptan las que asignan a todos otra persona.
+    do{destinos=barajar(personas)}while(destinos.some((p,i)=>p===personas[i]));
+    const enlaces=personas.map((p,i)=>{
+      const o=barajar(personas.filter(q=>q!==p));
+      return {i:id(),p,o,r:o.indexOf(destinos[i])};
+    });
+    const registro={id:id(),s,t:Date.now(),enlaces};
+    if(!guardar([registro,...leer()]))return;
+    reciente=registro.id;form.reset();personas.length=0;pintarPersonas();pintar();
+  };
+  async function enviar(registro,i,btn){
+    const x=leer().find(x=>x.id===registro), e=x?.enlaces.find(e=>e.i===i);
+    if(!e||btn.disabled)return;
+    const {p,o,r}=e, s=x.s;
+    const carga=b64(encoder.encode(JSON.stringify({v:1,i,s,p,o,r}))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+    const url='https://ale-meses.vercel.app/sorteo.html#'+carga;
+    const text='Hola, '+p+'. Gira la ruleta para saber a quién le regalas en '+s+'. Este enlace es solo para ti: '+url;
+    btn.disabled=true;
+    try{
+      let enviado=false;
+      try{enviado=window.AndroidApp?.shareText?.(text)===true}catch(e){}
+      if(!enviado&&navigator.share){
+        try{await navigator.share({text});enviado=true}catch(e){if(e.name==='AbortError')return}
+      }
+      if(!enviado){
+        if(!privado())return;
+        await navigator.clipboard.writeText(text);
+        if(privado())appToast('Enlace copiado.');
+      }
+      const datos=leer(), actual=datos.find(x=>x.id===registro)?.enlaces.find(e=>e.i===i);
+      if(actual){
+        actual.enviado=true;guardar(datos);
+        sec.querySelectorAll('[data-envio="'+i+'"]').forEach(b=>{
+          b.textContent='Enviado';b.setAttribute('aria-label','Enviado. Volver a enviar a '+p);
+        });
+      }
+    }catch(e){if(privado())appToast('No se pudo compartir ni copiar el enlace.')}
+    finally{btn.disabled=false}
+  }
+  function participantes(x){
+    return h('ul',{class:'sorteos-filas'},x.enlaces.map(e=>{
+      const b=boton(e.enviado?'Enviado':'Enviar',()=>enviar(x.id,e.i,b),{
+        'data-envio':e.i,'aria-label':(e.enviado?'Enviado. Volver a enviar a ':'Enviar a ')+e.p
+      });
+      return h('li',null,h('span',null,e.p),b);
+    }));
+  }
+  function pintar(){
+    nuevo.replaceChildren();historial.replaceChildren();
+    form.hidden=!privado();
+    if(!privado())return;
+    const datos=leer(), ultimo=datos.find(x=>x.id===reciente);
+    if(ultimo)nuevo.append(h('h3',null,ultimo.s),h('p',{class:'ed-note'},'Listo. Manda a cada persona su propio enlace.'),participantes(ultimo));
+    historial.append(h('h3',null,'Historial'),h('p',{class:'ed-note'},'Este historial solo está en este celular'));
+    for(const x of datos){
+      const detalle=h('details',{class:'romance-entry card'},h('summary',null,x.s,' ',
+        h('small',null,new Date(x.t).toLocaleString('es-MX',{dateStyle:'medium',timeStyle:'short'}))));
+      const cuerpo=h('div',{class:'sorteos-detalle'});
+      detalle.append(cuerpo);
+      detalle.ontoggle=()=>{
+        cuerpo.replaceChildren();
+        if(!detalle.open||!privado())return;
+        const ver=boton('Ver quién le tocó a quién',()=>{
+          if(!privado())return;
+          ver.replaceWith(h('ul',{class:'sorteos-filas'},x.enlaces.map(e=>h('li',null,e.p+' → '+e.o[e.r]))));
+        });
+        const borrar=boton('Borrar',()=>{
+          if(!privado())return;
+          confirmacion=confirmAction(borrar,'Borrar',()=>{
+            if(guardar(leer().filter(a=>a.id!==x.id)))pintar();
+          },'Se borrará de este celular. No se puede recuperar.');
+        });
+        cuerpo.append(participantes(leer().find(a=>a.id===x.id)||x),
+          h('p',{class:'ed-note'},'Aquí verás también a quién le tocaste'),ver,borrar);
+      };
+      historial.append(detalle);
+    }
+  }
+  const tapar=()=>{confirmacion?.close();pintar()};
+  new MutationObserver(()=>{
+    const bloqueado=document.body.classList.contains('locked');
+    if(form.hidden!==bloqueado&&sec.isConnected)tapar();
+  }).observe(document.body,{attributes:true,attributeFilter:['class']});
+  window.addEventListener('viewerchange',()=>{
+    if(VIEWER()!=='yo'){form.reset();personas.length=0;reciente='';pintarPersonas()}
+    tapar();
+  });
+  window.addEventListener('storage',e=>{if(e.key===clave||e.key===null)tapar()});
+  pintar();
+});
 /* ====== Eventos compartidos ====== */
 const EVS=window.EVS=(()=>{
   const file='eventos.bin', cache='eventos-cache', listeners=new Set(), status=document.getElementById('evSt');
@@ -10538,7 +10766,7 @@ function registrarAperturasAle(...ids){
 }
 
 function seccionesDeUso(){
-  return [...document.querySelectorAll('main section[id]')].filter(s=>
+  return [...document.querySelectorAll('main section[id]:not(#sorteos)')].filter(s=>
     !s.hidden&&!s.matches('.oculta,.fuera')&&!['ella','dos'].includes(C.ocultas?.[s.id])
   ).map(s=>s.id);
 }
@@ -11901,11 +12129,13 @@ const registrarAcceso=(()=>{
   const base=['momentos','planes','cancion','calendario','pelis'];
   const iconos={momentos:'galeria',planes:'planes',cancion:'musica'};
   const destino=document.getElementById('accesos'), lista=destino.querySelector('.accesos-lista');
-  const secciones=new Map([...document.querySelectorAll('main > section[id]')]
-    .filter(s=>!['inicio','perfil'].includes(s.dataset.tab)&&s.querySelector(':scope > h2')).map(s=>[s.id,s]));
+  const seccion=id=>{
+    const s=document.getElementById(id);
+    if(s?.matches('main > section')&&!['inicio','perfil'].includes(s.dataset.tab)&&s.querySelector(':scope > h2'))return s;
+  };
   const titulo=s=>s.querySelector(':scope > h2').textContent.trim();
   function visible(s){
-    if(!s||s.matches('[hidden],.fuera,.oculta'))return false;
+    if(!s?.isConnected||s.matches('[hidden],.fuera,.oculta'))return false;
     const oculta=C.ocultas?.[s.id];
     return oculta!=='dos'&&(oculta!=='ella'||VIEWER()!=='ella');
   }
@@ -11919,7 +12149,7 @@ const registrarAcceso=(()=>{
   const valido=d=>d&&Number.isFinite(d.p)&&d.p>0&&Number.isFinite(d.t);
   const puntaje=(d,ahora)=>d.p*2**(-Math.max(0,ahora-d.t)/vidaMedia);
   function registrar(e,id){
-    if(PV_MODE||!e.isTrusted||document.body.classList.contains('locked')||!visible(secciones.get(id)))return;
+    if(PV_MODE||!e.isTrusted||document.body.classList.contains('locked')||!visible(seccion(id)))return;
     const persona=VIEWER(), datos=leer(), uso=datos[persona]||{}, anterior=uso[id], ahora=Date.now();
     if(valido(anterior)&&ahora-anterior.t<pausa&&ahora>=anterior.t)return;
     datos[persona]={...uso,[id]:{p:1+(valido(anterior)?puntaje(anterior,ahora):0),t:ahora}};
@@ -11933,18 +12163,17 @@ const registrarAcceso=(()=>{
 
   let orden=[], firma;
   function pintar(){
-    if(!sectionActive(destino))return;
-    const usadas=orden.filter(id=>visible(secciones.get(id))&&titulo(secciones.get(id)));
+    const usadas=orden.filter(id=>visible(seccion(id))&&titulo(seccion(id)));
     const rapido=usadas.length<2;
     const ids=[...new Set(rapido?[...usadas,...base]:usadas)]
-      .filter(id=>visible(secciones.get(id))&&titulo(secciones.get(id))).slice(0,4);
-    const botones=ids.map(id=>[id,titulo(secciones.get(id))]);
+      .filter(id=>visible(seccion(id))&&titulo(seccion(id))).slice(0,4);
+    const botones=ids.map(id=>[id,titulo(seccion(id))]);
     const siguiente=JSON.stringify([rapido,botones]);
     if(firma===siguiente)return;
     firma=siguiente;
     destino.querySelector('h2').textContent=rapido?'Accesos rápidos':'Lo que más usas';
     lista.replaceChildren(...botones.map(([id,nombre])=>{
-      const s=secciones.get(id), icono=iconos[id]||(Object.hasOwn(ICO,id)?id:s.dataset.grp==='juego'?'juegos':s.dataset.tab);
+      const s=seccion(id), icono=iconos[id]||(Object.hasOwn(ICO,id)?id:s.dataset.grp==='juego'?'juegos':s.dataset.tab);
       return h('button',{type:'button','data-acceso':id,onclick:e=>{
         if(!visible(s))return;
         registrar(e,id);
@@ -11954,7 +12183,7 @@ const registrarAcceso=(()=>{
   }
   function ordenar(){
     const ahora=Date.now(), uso=leer()[VIEWER()]||{};
-    orden=Object.entries(uso).filter(([id,d])=>secciones.has(id)&&valido(d))
+    orden=Object.entries(uso).filter(([id,d])=>seccion(id)&&valido(d))
       .map(([id,d])=>[id,puntaje(d,ahora)]).sort(([a,p],[b,q])=>q-p||a.localeCompare(b)).map(([id])=>id);
     pintar();
   }
@@ -11967,7 +12196,9 @@ const registrarAcceso=(()=>{
 (function(){
   const aliases={vales:'vales cupones',cancion:'música canciones canción',
     momentos:'fotos galería',promesa:'promesas compromisos',profunda:'pregunta respuestas semana',
-    abrela:'cartas',misavisos:'avisos campana'};
+    abrela:'cartas',misavisos:'avisos campana',sorteos:'sorteo regalitos'};
+  let drawConfig;
+  window.addEventListener('secciones-visibles',()=>drawConfig?.());
   const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   const clean=s=>String(s??'').replace(/\s+/g,' ').trim();
   const title=s=>s?.querySelector(':scope>h2')?.textContent.trim()||'';
@@ -12004,6 +12235,7 @@ const registrarAcceso=(()=>{
     const lockObserver=new MutationObserver(()=>{if(locked())close()});
     function hide(){
       lockObserver.disconnect();
+      window.removeEventListener('secciones-visibles',draw);
       ov.remove();
     }
     function close(){hide();NAV_HISTORY.close('buscador',locked())}
@@ -12029,8 +12261,8 @@ const registrarAcceso=(()=>{
       });
     }
     function draw(){
-      if(locked()){if(!host)close();return}
       list.replaceChildren();
+      if(locked()){if(!host)close();return}
       const q=norm(clean(input.value));
       const matches=t=>norm(t).includes(q);
       const secs=[...document.querySelectorAll('main section[id]')].filter(visible).flatMap(s=>{
@@ -12053,6 +12285,7 @@ const registrarAcceso=(()=>{
     input.oninput=draw;
     if(host){
       host.replaceChildren(input,list);
+      drawConfig=draw;
       draw();
       return;
     }
@@ -12060,11 +12293,13 @@ const registrarAcceso=(()=>{
     ov.onclick=e=>{if(e.target===ov)close()};
     panel.append(input,list);ov.append(panel);document.body.append(ov);
     lockObserver.observe(document.body,{attributes:true,attributeFilter:['class']});
+    window.addEventListener('secciones-visibles',draw);
     draw();
     if(record)NAV_HISTORY.open('buscador');
   }
   window.IDX_OPEN=()=>openIndex();
   window.IDX_CONFIG=()=>openIndex(false,document.getElementById('configBuscarSecciones'));
+  window.addEventListener('unlocked',()=>drawConfig?.());
 })();
 /* ====== Novedades después del desbloqueo ====== */
 (function(){

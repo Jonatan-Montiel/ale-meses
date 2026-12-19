@@ -24,6 +24,22 @@ const pendingSince=new Map();
     ['juntos','juntos','Juntos',seccionesDe('juntos')],
     ['perfil',null,'Perfil',['perfil','configuracion']]
   ];
+  const plantillaSorteos=document.getElementById('sorteosPlantilla');
+  const intercambio=plantillaSorteos.content.firstElementChild;
+  plantillaSorteos.remove();
+  function montarIntercambio(){
+    const mostrar=!PV_MODE&&VIEWER()==='yo';
+    if(intercambio.isConnected===mostrar)return false;
+    for(const ids of [GRP.juntos.find(([id])=>id==='juego')[2],TABS.find(([id])=>id==='juntos')[3]])
+      ids.splice(ids.indexOf('comida')+1,mostrar?0:1,...(mostrar?['sorteos']:[]));
+    if(mostrar){
+      intercambio.dataset.tab='juntos';intercambio.dataset.grp='juego';
+      intercambio.classList.toggle('oculta',C.ocultas?.sorteos==='dos');
+      document.getElementById('comida').after(intercambio);
+    }else intercambio.remove();
+    return true;
+  }
+  montarIntercambio();
   const nav=document.querySelector('nav.tabbar');
   const legacyTabs=new Map([
     ['nosotros','recuerdos'],['cartas','recuerdos'],['juegos','juntos'],['planes','juntos'],
@@ -103,7 +119,8 @@ const pendingSince=new Map();
       if(control.id==='calAgenda')controlAgregar('calendario','.cal-agenda-add')?.click();
     },null,'planes'],
     ['Cuenta','cuentas','#cuentaAgregar',null,null,'plus'],
-    ['Nombre de bebé','bebes','#bebeAgregar',null,null,'nosotros']
+    ['Nombre de bebé','bebes','#bebeAgregar',null,null,'nosotros'],
+    ['Intercambio de regalos','sorteos','#sorteoNombre',enfocar,null,'juegos']
   ];
   function controlAgregar(id,selector){
     const sec=document.getElementById(id), control=sec?.querySelector(selector);
@@ -491,13 +508,20 @@ const pendingSince=new Map();
   nav.hidden=false;
   paintTabs();
   queueMicrotask(()=>{perfilReady=true;paintProfile()});
-  {const secs=[...document.querySelectorAll('main section')], sig=()=>secs.map(s=>isOff(s)?1:0).join(''); let lastS=sig();
+  {const secs=[...new Set([...document.querySelectorAll('main section'),intercambio])], sig=()=>secs.map(s=>isOff(s)?1:0).join(''); let lastS=sig();
    const chk=()=>{const n=sig();if(n!==lastS){lastS=n;try{window.TABNAV.rebuild()}catch(e){}}};
    secs.forEach(s=>{try{new MutationObserver(chk).observe(s,{attributes:true,attributeFilter:['hidden','class']})}catch(e){}})}
   // Una pestaña sin ninguna sección visible no aparece en la barra.
   function tabVisible(k){return [...document.querySelectorAll('main section')].some(s=>s.dataset.tab===k&&!isOff(s))}
   function paintTabs(){nav.querySelectorAll('button[data-k]').forEach(b=>{b.hidden=b.dataset.k!=='perfil'&&!tabVisible(b.dataset.k)});if(cur&&cur!=='perfil'&&!tabVisible(cur))setTab('inicio')}
   window.TABNAV.rebuild=()=>{paintTabs();apply();dots();window.dispatchEvent(new Event('secciones-visibles'))};
+  window.addEventListener('viewerchange',()=>{
+    if(!montarIntercambio())return;
+    const menu=document.getElementById('menuAgregar');
+    if(menu.open)menu.close();
+    menu.querySelector('.nav-menu-list').replaceChildren();
+    window.TABNAV.rebuild();
+  });
   const orig=Element.prototype.scrollIntoView;
   Element.prototype.scrollIntoView=function(...a){try{const s=this.closest&&this.closest('main section');
     if(s&&(isOff(s)||this.closest('.oculta')||!nav.querySelector('button[data-k="'+s.dataset.tab+'"]'))){setTab('inicio');window.scrollTo(0,0);return}

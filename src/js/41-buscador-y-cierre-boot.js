@@ -2,7 +2,9 @@
 (function(){
   const aliases={vales:'vales cupones',cancion:'música canciones canción',
     momentos:'fotos galería',promesa:'promesas compromisos',profunda:'pregunta respuestas semana',
-    abrela:'cartas',misavisos:'avisos campana'};
+    abrela:'cartas',misavisos:'avisos campana',sorteos:'sorteo regalitos'};
+  let drawConfig;
+  window.addEventListener('secciones-visibles',()=>drawConfig?.());
   const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   const clean=s=>String(s??'').replace(/\s+/g,' ').trim();
   const title=s=>s?.querySelector(':scope>h2')?.textContent.trim()||'';
@@ -39,6 +41,7 @@
     const lockObserver=new MutationObserver(()=>{if(locked())close()});
     function hide(){
       lockObserver.disconnect();
+      window.removeEventListener('secciones-visibles',draw);
       ov.remove();
     }
     function close(){hide();NAV_HISTORY.close('buscador',locked())}
@@ -64,8 +67,8 @@
       });
     }
     function draw(){
-      if(locked()){if(!host)close();return}
       list.replaceChildren();
+      if(locked()){if(!host)close();return}
       const q=norm(clean(input.value));
       const matches=t=>norm(t).includes(q);
       const secs=[...document.querySelectorAll('main section[id]')].filter(visible).flatMap(s=>{
@@ -88,6 +91,7 @@
     input.oninput=draw;
     if(host){
       host.replaceChildren(input,list);
+      drawConfig=draw;
       draw();
       return;
     }
@@ -95,11 +99,13 @@
     ov.onclick=e=>{if(e.target===ov)close()};
     panel.append(input,list);ov.append(panel);document.body.append(ov);
     lockObserver.observe(document.body,{attributes:true,attributeFilter:['class']});
+    window.addEventListener('secciones-visibles',draw);
     draw();
     if(record)NAV_HISTORY.open('buscador');
   }
   window.IDX_OPEN=()=>openIndex();
   window.IDX_CONFIG=()=>openIndex(false,document.getElementById('configBuscarSecciones'));
+  window.addEventListener('unlocked',()=>drawConfig?.());
 })();
 /* ====== Novedades después del desbloqueo ====== */
 (function(){

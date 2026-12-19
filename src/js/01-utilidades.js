@@ -129,4 +129,5 @@ function confirmAction(btn,label,onOk,detail){
   cancel.onclick=()=>dlg.close();
   dlg.onclose=()=>{dlg.remove();if(btn.isConnected)btn.focus({preventScroll:true});if(accepted)onOk()};
   actions.append(ok,cancel);dlg.append(actions);document.body.append(dlg);dlg.showModal();
+  return dlg;
 }

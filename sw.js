@@ -1,7 +1,7 @@
 /* Service worker de «Nuestro lugar»: solo guarda la cáscara de la página (index.html, manifest, iconos)
    para que abra sin internet. NUNCA toca api.github.com, gists, ntfy ni ningún otro dominio, ni data.bin, fotos o audios:
    todo eso sigue yendo directo a la red como siempre (el contenido ya se guarda cifrado en el propio celular). */
-const V = 'nl-shell-v4';
+const V = 'nl-shell-v5';
 const SCOPE = self.registration.scope;
 const INDEX = new URL('index.html', SCOPE).href;
 const STATIC = ['manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/maskable-512.png'].map(p => new URL(p, SCOPE).href);
@@ -27,7 +27,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;            // otros dominios (GitHub, ntfy, fuentes): ni se tocan
   if (!url.href.startsWith(SCOPE)) return;
-  const isIndex = req.mode === 'navigate' || url.pathname === new URL(INDEX).pathname || url.pathname === new URL(SCOPE).pathname;
+  const isIndex = url.pathname === new URL(INDEX).pathname || url.pathname === new URL(SCOPE).pathname;
   if (isIndex) { e.respondWith(networkFirst(e, req, url.searchParams.get('pv') === '1')); return; }
   if (STATIC.includes(url.origin + url.pathname)) { e.respondWith(staleWhileRevalidate(e, req)); return; }
   // todo lo demás (data.bin, fotos, apk, sw.js…): directo a la red

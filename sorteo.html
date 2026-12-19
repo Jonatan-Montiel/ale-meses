@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3Bb6H6tTOicEaoUJyJq6fmPrItXRS5oZbn6UvAyiglk='; style-src 'sha256-alkA7QA/FHEPq3CmGnQ4RADABL0I6kumJBkvjAnTFyU='; base-uri 'none'; form-action 'none'">
+<title>Intercambio de regalos</title>
+<style>
+  :root{color-scheme:dark;background:#0c1014;color:#f5f5f5;font:1rem system-ui,sans-serif}
+  *{box-sizing:border-box}
+  body{margin:0;padding:1rem;min-height:100dvh;display:grid;place-items:center}
+  main{width:min(100%,29rem);padding:clamp(1rem,4vw,1.75rem);background:#181c20;border:1px solid #2f3439;
+    border-radius:1rem;text-align:center;overflow-wrap:anywhere}
+  h1{margin:0;font-size:1.5rem}
+  p{margin:.6rem 0;color:#d1d4da}
+  #nombre{font-weight:700}
+  .ruleta{position:relative;width:min(100%,20rem);margin:1.5rem auto 1rem}
+  .ruleta::before{content:"";position:absolute;z-index:1;top:-.4rem;left:50%;transform:translateX(-50%);
+    border:.65rem solid transparent;border-top:1.15rem solid #f5f5f5}
+  canvas{display:block;width:100%;height:auto}
+  button{font:inherit;font-weight:700;min-height:44px;padding:.55rem 1.25rem;margin:.25rem 0;border:0;
+    border-radius:.75rem;background:#4a5df9;color:#fff;cursor:pointer}
+  button:disabled{opacity:.68;cursor:default}
+  button:focus-visible{outline:2px solid #f5f5f5;outline-offset:3px}
+  #resultado{font-size:1.2rem;font-weight:700;color:#f5f5f5}
+</style>
+</head>
+<body>
+<main>
+  <p id="error" role="status" hidden>Este enlace no es válido. Pide que te lo manden otra vez</p>
+  <div id="sorteo" hidden>
+    <h1 id="saludo"></h1>
+    <p id="nombre"></p>
+    <div class="ruleta" aria-hidden="true"><canvas width="600" height="600"></canvas></div>
+    <button type="button" id="girar">Girar</button>
+    <p id="giraste" hidden>Ya giraste</p>
+    <button type="button" id="ver" hidden>Ver quién me tocó</button>
+    <p id="resultado" role="status"></p>
+    <p id="secreto" hidden>Es secreto: no se lo digas a nadie</p>
+  </div>
+</main>
+<script>
+  const $=id=>document.getElementById(id);
+  const cv=document.querySelector('canvas'), ctx=cv.getContext('2d');
+  const girar=$('girar'), ver=$('ver'), giraste=$('giraste'), secreto=$('secreto'), resultado=$('resultado');
+  const sesion=new Set(), sinMovimiento=matchMedia('(prefers-reduced-motion: reduce)');
+  const nombreValido=(s,max)=>typeof s==='string'&&!!s.trim()&&s.length<=max;
+  const clave=i=>'sorteo-girado:'+i;
+  let giro;
+  function leer(){
+    try{
+      const frag=location.hash.slice(1);
+      if(!frag||frag.length>12000||!/^[\w-]+$/.test(frag))return;
+      const bytes=Uint8Array.from(atob(frag.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+      const x=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+      if(x?.v===1&&typeof x.i==='string'&&/^[\da-f]{32}$/.test(x.i)&&nombreValido(x.s,60)&&nombreValido(x.p,40)&&
+        Array.isArray(x.o)&&x.o.length>=2&&x.o.length<=29&&x.o.every(o=>nombreValido(o,40)&&o!==x.p)&&
+        new Set(x.o).size===x.o.length&&Number.isInteger(x.r)&&x.r>=0&&x.r<x.o.length)return x;
+    }catch(e){}
+  }
+  function yaGiro(i){
+    if(sesion.has(i))return true;
+    try{return localStorage.getItem(clave(i))==='1'}catch(e){return false}
+  }
+  function guardar(i){
+    sesion.add(i);
+    try{localStorage.setItem(clave(i),'1')}catch(e){}
+  }
+  function pintar(opciones){
+    const paso=2*Math.PI/opciones.length, arriba=-Math.PI/2;
+    const colores=['#3443ab','#252d68','#413576','#293d76'];
+    ctx.clearRect(0,0,600,600);
+    opciones.forEach((nombre,i)=>{
+      ctx.beginPath();ctx.moveTo(300,300);ctx.arc(300,300,296,arriba+i*paso,arriba+(i+1)*paso);ctx.closePath();
+      ctx.fillStyle=colores[i%colores.length];ctx.fill();ctx.strokeStyle='#a9b3ff';ctx.lineWidth=2;ctx.stroke();
+      ctx.save();ctx.translate(300,300);ctx.rotate(arriba+(i+.5)*paso);ctx.textAlign='right';ctx.textBaseline='middle';
+      ctx.fillStyle='#fff';ctx.font='700 '+(opciones.length>20?19:opciones.length>10?23:27)+'px system-ui';
+      if(ctx.measureText(nombre).width>215){
+        const letras=Array.from(nombre);
+        while(ctx.measureText(letras.join('')+'…').width>215)letras.pop();
+        nombre=letras.join('')+'…';
+      }
+      ctx.fillText(nombre,276,0);ctx.restore();
+    });
+    ctx.beginPath();ctx.arc(300,300,45,0,2*Math.PI);ctx.fillStyle='#181c20';ctx.fill();
+    ctx.strokeStyle='#a9b3ff';ctx.stroke();
+  }
+  function mostrar(x){
+    resultado.textContent='Te tocó regalarle a '+x.o[x.r];
+    secreto.hidden=false;ver.hidden=true;
+  }
+  function cargar(){
+    giro?.cancel();giro=null;
+    const x=leer();
+    $('error').hidden=!!x;$('sorteo').hidden=!x;
+    resultado.textContent='';secreto.hidden=true;
+    girar.onclick=ver.onclick=null;
+    if(!x){
+      $('saludo').textContent=$('nombre').textContent='';
+      ctx.clearRect(0,0,600,600);return;
+    }
+    $('saludo').textContent='Hola, '+x.p;
+    $('nombre').textContent=x.s;
+    pintar(x.o);
+    const usada=()=>{
+      girar.hidden=true;giraste.hidden=false;ver.hidden=false;
+    };
+    girar.hidden=giraste.hidden=ver.hidden=false;
+    if(yaGiro(x.i))usada();else giraste.hidden=ver.hidden=true;
+    girar.disabled=false;
+    ver.onclick=()=>mostrar(x);
+    girar.onclick=()=>{
+      if(yaGiro(x.i)){if(!giro)usada();return}
+      guardar(x.i);girar.disabled=true;
+      const destino=360-(x.r+.5)*360/x.o.length;
+      giro=cv.animate([{transform:'rotate(0deg)'},{transform:'rotate('+((sinMovimiento.matches?0:1800)+destino)+'deg)'}],
+        {duration:sinMovimiento.matches?0:2600,easing:'cubic-bezier(.13,.72,.16,1)',fill:'forwards'});
+      giro.onfinish=()=>{girar.hidden=true;mostrar(x)};
+    };
+  }
+  window.addEventListener('hashchange',cargar);
+  cargar();
+</script>
+</body>
+</html>

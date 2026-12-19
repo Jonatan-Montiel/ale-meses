@@ -22,7 +22,7 @@ function registrarAperturasAle(...ids){
 }
 
 function seccionesDeUso(){
-  return [...document.querySelectorAll('main section[id]')].filter(s=>
+  return [...document.querySelectorAll('main section[id]:not(#sorteos)')].filter(s=>
     !s.hidden&&!s.matches('.oculta,.fuera')&&!['ella','dos'].includes(C.ocultas?.[s.id])
   ).map(s=>s.id);
 }

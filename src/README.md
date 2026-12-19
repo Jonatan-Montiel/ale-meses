@@ -11,7 +11,7 @@ El orden de los estilos y scripts está en los marcadores de inclusión de `src/
 | Inicio | Portada, accesos, contador, cumpleaños, aniversario, San Valentín, Te extraño, preguntas y versión de la app. |
 | Recuerdos | Canciones, Ábrela cuando…, voz, momentos y tregua. |
 | Juntos › Planes | Planes, calendario, promesa, lista, aprender y pelis. |
-| Juntos › Decidir | Elige, ruleta, comida y probable. |
+| Juntos › Decidir | Elige, ruleta, comida, intercambio de regalos (solo Jon) y probable. |
 | Juntos › Nuestro | Vales, nombres para bebé y cuentas. |
 | Perfil | Fotos, publicaciones y configuración, con presencia en «Cómo vamos». |
 

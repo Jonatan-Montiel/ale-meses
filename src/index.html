@@ -382,6 +382,27 @@
     <div style="text-align:center"><button class="btn" id="fdSpin">Girar</button><div class="wheel-res" id="fdRes"></div></div>
   </section>
 
+  <template id="sorteosPlantilla">
+    <section id="sorteos">
+      <h2>Intercambio de regalos</h2>
+      <p class="sub">Haz el sorteo y manda un enlace a cada persona.</p>
+      <form class="planes-form romance-form" autocomplete="off">
+        <div><label for="sorteoNombre">Nombre del sorteo (opcional)</label><input id="sorteoNombre" class="ed-in" maxlength="60"></div>
+        <div>
+          <label for="sorteoPersona">Personas (de 3 a 30)</label>
+          <div class="cuenta-clave">
+            <textarea id="sorteoPersona" class="ed-in" rows="1" placeholder="Nombres separados por comas"></textarea>
+            <button type="button" class="btn alt" id="sorteoAgregar" aria-label="Agregar personas">+</button>
+          </div>
+          <ul class="sorteos-nombres" aria-label="Personas agregadas"></ul>
+        </div>
+        <button class="btn" type="submit">Hacer sorteo</button>
+      </form>
+      <div id="sorteoNuevo"></div>
+      <div id="sorteoHistorial"></div>
+    </section>
+  </template>
+
   <!-- ¿QUIÉN ES MÁS PROBABLE? -->
   <section id="probable">
     <h2>¿Quién es más probable que…?</h2>
@@ -536,6 +557,7 @@
 //@include js/32-perfil.js
 //@include js/33-voz.js
 //@include js/35-comida.js
+//@include js/35-sorteos.js
 //@include js/36-calendario.js
 //@include js/37-contador-y-corazones.js
 //@include js/39-temporadas.js
