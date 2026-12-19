@@ -56,11 +56,17 @@
   .when small{display:block;font-weight:400;opacity:.65;font-size:12px}
   .when.read::after{content:"✓";position:absolute;top:6px;right:9px;color:var(--papel-rosa);font-size:14px}
   .when:last-child:nth-child(odd){grid-column:1/-1}
-  .modal{position:fixed;inset:0;z-index:30;background:var(--velo);display:none;align-items:center;justify-content:center;padding:20px}
+  .modal{position:fixed;inset:0;z-index:30;background:var(--velo-dialogo);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:20px}
   .modal.open{display:flex;animation:fadeIn .35s}
-  .modal .paper{max-width:420px;width:100%;margin:0;animation:pop .6s cubic-bezier(.2,.9,.3,1.3);position:relative}
-  .modal .when-t{font-family:var(--f-body);font-size:19px;color:var(--papel-rosa);margin-bottom:10px;font-weight:700}
-  .x{position:absolute;top:8px;right:12px;background:none;border:0;font-size:26px;color:var(--papel-rosa);cursor:pointer}
+  .ventana{position:relative;box-sizing:border-box;width:100%;max-width:420px;max-height:100%;overflow:auto;padding:var(--e5);
+    background:var(--superficie);color:var(--texto);border-radius:var(--radio-hoja);box-shadow:var(--elevacion);
+    font:400 var(--t-cuerpo)/1.55 var(--f-body);overflow-wrap:anywhere}
+  .ventana .when-t{min-height:40px;display:flex;flex-direction:column;justify-content:center;padding-right:52px;margin-bottom:var(--e4);font-size:var(--t-hoja);line-height:1.25;font-weight:700}
+  .ventana .when-t small{margin-top:2px;font-size:var(--t-etiqueta);font-weight:400;color:var(--texto-suave)}
+  .ventana .wtxt{white-space:pre-line}
+  .ventana .x{position:absolute;top:var(--e4);right:var(--e4);z-index:1;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--superficie-2);color:var(--texto);cursor:pointer}
+  @media (prefers-reduced-motion:no-preference){.modal.open .ventana{animation:ventana-entra var(--suave) var(--curva)}}
+  @keyframes ventana-entra{from{transform:translateY(16px) scale(.97);opacity:0}}
 
   /* Extras */
   .card{background:var(--superficie);border:0;border-radius:var(--radio-tarjeta);padding:var(--e4);text-align:center}
@@ -73,7 +79,6 @@
   .together .big8{font-family:var(--f-body);font-weight:700;font-size:112px;line-height:1;letter-spacing:-.04em;color:var(--texto)}
   .together .meses{font-size:20px;margin:0}
   @keyframes boing{50%{transform:scale(1.12)}}
-  .modal .paper{position:relative}
 
   /* Ruleta */
   .wheel-wrap{position:relative;width:300px;max-width:100%;margin:0 auto}

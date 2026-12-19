@@ -4,14 +4,15 @@
   .kb-mem-photo{aspect-ratio:4/3;background:center/cover;display:grid;place-items:center}
   .kb-mem-photo:focus-visible{outline-offset:-3px}
   .kb-memn{font-size:12.5px;color:var(--texto);cursor:pointer;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-  .memo-p{max-width:420px;max-height:100%;overflow:auto}
   .memo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-  .memo-img{border-radius:var(--radio-control);overflow:hidden;background:var(--superficie-2) center/cover;aspect-ratio:4/3;margin:6px 0 10px}
-  .memo-name{display:block;text-align:center;font-size:.85rem;color:var(--papel-tinta);opacity:.75;overflow-wrap:anywhere}
-  .memo-empty{display:grid;place-items:center;aspect-ratio:4/3;padding:8px;margin:6px 0 10px;border-radius:var(--radio-control);border:1px dashed color-mix(in srgb,var(--papel-tinta) 35%,transparent);color:var(--papel-tinta);opacity:.75;font-size:.85rem;text-align:center}
-  .memo-pick{display:block;width:100%;min-height:44px;text-align:center;border:1px dashed color-mix(in srgb,var(--papel-tinta) 35%,transparent);border-radius:var(--radio-control);padding:8px;cursor:pointer;font:700 .9rem var(--f-body);background:none;color:var(--papel-tinta);margin-bottom:10px}
+  .memo-img{border-radius:var(--radio-control);overflow:hidden;background:var(--superficie-2) center/cover;aspect-ratio:4/3;margin:0 0 var(--e2)}
+  .memo-name{display:block;text-align:center;font-size:var(--t-etiqueta);color:var(--texto-suave);margin-bottom:var(--e2);overflow-wrap:anywhere}
+  #memoN{margin:var(--e2) 0 0}
+  #memoN:empty{display:none}
+  .memo-empty{display:grid;place-items:center;aspect-ratio:4/3;padding:8px;margin:0 0 var(--e2);border-radius:var(--radio-control);border:1px dashed var(--borde);color:var(--texto-suave);font-size:.85rem;text-align:center}
+  .memo-pick{display:block;width:100%;min-height:44px;text-align:center;border:0;border-radius:var(--radio-control);padding:8px;cursor:pointer;font:600 var(--t-etiqueta) var(--f-body);background:var(--superficie-2);color:var(--texto);margin-bottom:10px}
   #memoTxt{width:100%;border:1px solid var(--borde);border-radius:12px;padding:10px;font:16px var(--f-body);resize:none;box-sizing:border-box;margin-bottom:10px;-webkit-user-select:text;user-select:text}
-  .memo-st{font:13px var(--f-body);color:var(--texto-suave);margin-top:8px;min-height:16px;text-align:center}
+  .memo-st{font:13px var(--f-body);color:var(--texto-suave);margin-top:var(--e2);text-align:center}
   #memoEdit{text-align:center}
   /* Galería */
   .pic{break-inside:avoid;margin:0 0 12px;background:var(--papel);padding:7px 7px 22px;border-radius:6px;

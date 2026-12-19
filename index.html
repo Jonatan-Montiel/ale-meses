@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-T2KD8mYBRpd39GFkVTsgF4t8vTKU1qSNuieeisGssUM='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://ale-meses.vercel.app/api/aviso; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-qwdg689swVGBN77n8dyEQ330UvoAkBg8DgDh0kf2hd0='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://ale-meses.vercel.app/api/aviso; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -187,11 +187,17 @@
   .when small{display:block;font-weight:400;opacity:.65;font-size:12px}
   .when.read::after{content:"✓";position:absolute;top:6px;right:9px;color:var(--papel-rosa);font-size:14px}
   .when:last-child:nth-child(odd){grid-column:1/-1}
-  .modal{position:fixed;inset:0;z-index:30;background:var(--velo);display:none;align-items:center;justify-content:center;padding:20px}
+  .modal{position:fixed;inset:0;z-index:30;background:var(--velo-dialogo);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:20px}
   .modal.open{display:flex;animation:fadeIn .35s}
-  .modal .paper{max-width:420px;width:100%;margin:0;animation:pop .6s cubic-bezier(.2,.9,.3,1.3);position:relative}
-  .modal .when-t{font-family:var(--f-body);font-size:19px;color:var(--papel-rosa);margin-bottom:10px;font-weight:700}
-  .x{position:absolute;top:8px;right:12px;background:none;border:0;font-size:26px;color:var(--papel-rosa);cursor:pointer}
+  .ventana{position:relative;box-sizing:border-box;width:100%;max-width:420px;max-height:100%;overflow:auto;padding:var(--e5);
+    background:var(--superficie);color:var(--texto);border-radius:var(--radio-hoja);box-shadow:var(--elevacion);
+    font:400 var(--t-cuerpo)/1.55 var(--f-body);overflow-wrap:anywhere}
+  .ventana .when-t{min-height:40px;display:flex;flex-direction:column;justify-content:center;padding-right:52px;margin-bottom:var(--e4);font-size:var(--t-hoja);line-height:1.25;font-weight:700}
+  .ventana .when-t small{margin-top:2px;font-size:var(--t-etiqueta);font-weight:400;color:var(--texto-suave)}
+  .ventana .wtxt{white-space:pre-line}
+  .ventana .x{position:absolute;top:var(--e4);right:var(--e4);z-index:1;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--superficie-2);color:var(--texto);cursor:pointer}
+  @media (prefers-reduced-motion:no-preference){.modal.open .ventana{animation:ventana-entra var(--suave) var(--curva)}}
+  @keyframes ventana-entra{from{transform:translateY(16px) scale(.97);opacity:0}}
 
   /* Extras */
   .card{background:var(--superficie);border:0;border-radius:var(--radio-tarjeta);padding:var(--e4);text-align:center}
@@ -204,7 +210,6 @@
   .together .big8{font-family:var(--f-body);font-weight:700;font-size:112px;line-height:1;letter-spacing:-.04em;color:var(--texto)}
   .together .meses{font-size:20px;margin:0}
   @keyframes boing{50%{transform:scale(1.12)}}
-  .modal .paper{position:relative}
 
   /* Ruleta */
   .wheel-wrap{position:relative;width:300px;max-width:100%;margin:0 auto}
@@ -751,14 +756,15 @@
   .kb-mem-photo{aspect-ratio:4/3;background:center/cover;display:grid;place-items:center}
   .kb-mem-photo:focus-visible{outline-offset:-3px}
   .kb-memn{font-size:12.5px;color:var(--texto);cursor:pointer;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-  .memo-p{max-width:420px;max-height:100%;overflow:auto}
   .memo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-  .memo-img{border-radius:var(--radio-control);overflow:hidden;background:var(--superficie-2) center/cover;aspect-ratio:4/3;margin:6px 0 10px}
-  .memo-name{display:block;text-align:center;font-size:.85rem;color:var(--papel-tinta);opacity:.75;overflow-wrap:anywhere}
-  .memo-empty{display:grid;place-items:center;aspect-ratio:4/3;padding:8px;margin:6px 0 10px;border-radius:var(--radio-control);border:1px dashed color-mix(in srgb,var(--papel-tinta) 35%,transparent);color:var(--papel-tinta);opacity:.75;font-size:.85rem;text-align:center}
-  .memo-pick{display:block;width:100%;min-height:44px;text-align:center;border:1px dashed color-mix(in srgb,var(--papel-tinta) 35%,transparent);border-radius:var(--radio-control);padding:8px;cursor:pointer;font:700 .9rem var(--f-body);background:none;color:var(--papel-tinta);margin-bottom:10px}
+  .memo-img{border-radius:var(--radio-control);overflow:hidden;background:var(--superficie-2) center/cover;aspect-ratio:4/3;margin:0 0 var(--e2)}
+  .memo-name{display:block;text-align:center;font-size:var(--t-etiqueta);color:var(--texto-suave);margin-bottom:var(--e2);overflow-wrap:anywhere}
+  #memoN{margin:var(--e2) 0 0}
+  #memoN:empty{display:none}
+  .memo-empty{display:grid;place-items:center;aspect-ratio:4/3;padding:8px;margin:0 0 var(--e2);border-radius:var(--radio-control);border:1px dashed var(--borde);color:var(--texto-suave);font-size:.85rem;text-align:center}
+  .memo-pick{display:block;width:100%;min-height:44px;text-align:center;border:0;border-radius:var(--radio-control);padding:8px;cursor:pointer;font:600 var(--t-etiqueta) var(--f-body);background:var(--superficie-2);color:var(--texto);margin-bottom:10px}
   #memoTxt{width:100%;border:1px solid var(--borde);border-radius:12px;padding:10px;font:16px var(--f-body);resize:none;box-sizing:border-box;margin-bottom:10px;-webkit-user-select:text;user-select:text}
-  .memo-st{font:13px var(--f-body);color:var(--texto-suave);margin-top:8px;min-height:16px;text-align:center}
+  .memo-st{font:13px var(--f-body);color:var(--texto-suave);margin-top:var(--e2);text-align:center}
   #memoEdit{text-align:center}
   /* Galería */
   .pic{break-inside:avoid;margin:0 0 12px;background:var(--papel);padding:7px 7px 22px;border-radius:6px;
@@ -1572,7 +1578,7 @@
   html[data-letra-grande] .hero{min-height:calc(100svh / var(--escala-letra) - 196px - var(--sat,0px))}
   html[data-letra-grande] :is(.th-box,.pr-sbox){max-height:calc(88dvh / var(--escala-letra))}
   html[data-letra-grande] .idx-p{max-height:calc(82dvh / var(--escala-letra))}
-  html[data-letra-grande] :is(.pend-box,#calEditor,#songEditor,.modal .paper){
+  html[data-letra-grande] :is(.pend-box,#calEditor,#songEditor,.ventana){
     max-height:calc(100dvh / var(--escala-letra) - 48px);overflow:auto
   }
   html[data-letra-grande] .lb-frame{width:calc(92vw / var(--escala-letra));height:calc(72dvh / var(--escala-letra))}
@@ -1737,7 +1743,7 @@
     text-rendering: optimizeLegibility;
   }
 
-  :is(main > section, .ed-panel, .pr-sbox, .idx-p, .pend-box, .nav-menu, .confirm-action) {
+  :is(main > section, .ed-panel, .pr-sbox, .idx-p, .pend-box, .nav-menu, .confirm-action, .ventana) {
     --radio-tarjeta: 26px;
     --radio-seccion: 26px;
     --radio-control: 18px;
@@ -2115,7 +2121,7 @@ document.body.dataset.t='negro';
   <div class="pad" id="pad"></div>
   <button class="bio-btn" id="bioBtn" hidden aria-label="Entrar con huella" title="Entrar con huella"><svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor" aria-hidden="true"><path d="M17.81 4.47c-.08 0-.16-.02-.23-.06C15.66 3.42 14 3 12.01 3c-1.98 0-3.86.47-5.57 1.41-.24.13-.54.04-.68-.2-.13-.24-.04-.55.2-.68C7.82 2.52 9.86 2 12.01 2c2.13 0 3.99.47 6.03 1.52.25.13.34.43.21.67-.09.18-.26.28-.44.28zM3.5 9.72c-.1 0-.2-.03-.29-.09-.23-.16-.28-.47-.12-.7.99-1.4 2.25-2.5 3.75-3.27C9.98 4.04 14 4.03 17.15 5.65c1.5.77 2.76 1.86 3.75 3.25.16.22.11.54-.12.7-.23.16-.54.11-.7-.12-.9-1.26-2.04-2.25-3.39-2.94-2.87-1.47-6.54-1.47-9.4.01-1.36.7-2.5 1.7-3.4 2.96-.08.14-.23.21-.39.21zm6.25 12.07c-.13 0-.26-.05-.35-.15-.87-.87-1.34-1.43-2.01-2.64-.69-1.23-1.05-2.73-1.050-4.34 0-2.970 2.540-5.390 5.660-5.390s5.66 2.42 5.66 5.39c0 .28-.22.5-.5.5s-.5-.22-.5-.5c0-2.42-2.09-4.39-4.66-4.39-2.57 0-4.66 1.970-4.66 4.390 0 1.44.32 2.77.93 3.85.64 1.15 1.08 1.64 1.85 2.42.19.2.19.51 0 .71-.11.1-.24.15-.37.15zm7.17-1.85c-1.19 0-2.24-.3-3.1-.89-1.49-1.01-2.38-2.65-2.38-4.39 0-.28.22-.5.5-.5s.5.22.5.5c0 1.41.72 2.74 1.94 3.56.71.48 1.54.71 2.54.71.24 0 .64-.03 1.04-.1.27-.05.53.13.58.41.05.27-.13.53-.41.58-.57.11-1.07.12-1.21.12zM14.91 22c-.04 0-.09-.01-.13-.02-1.59-.44-2.63-1.03-3.72-2.1-1.4-1.39-2.17-3.24-2.17-5.22 0-1.62 1.38-2.94 3.08-2.94 1.7 0 3.08 1.32 3.08 2.940 0 1.07.93 1.94 2.08 1.94s2.08-.87 2.08-1.94c0-3.77-3.25-6.83-7.25-6.83-2.84 0-5.44 1.58-6.61 4.03-.39.81-.59 1.76-.59 2.8 0 .78.07 2.01.67 3.61.1.26-.03.55-.29.64-.26.1-.55-.04-.64-.29-.49-1.31-.73-2.61-.73-3.96 0-1.2.23-2.29.68-3.24 1.33-2.79 4.28-4.6 7.51-4.6 4.55 0 8.25 3.51 8.25 7.83 0 1.62-1.38 2.94-3.08 2.94s-3.08-1.32-3.08-2.94c0-1.07-.93-1.94-2.08-1.94s-2.08.87-2.08 1.94c0 1.71.66 3.31 1.87 4.51.95.94 1.86 1.46 3.27 1.85.27.07.42.35.35.61-.05.23-.26.38-.47.38z"/></svg></button>
 </div>
-<div class="modal" id="memoM"><div class="paper memo-p"><button class="x" id="memoX" aria-label="Cerrar">×</button>
+<div class="modal" id="memoM"><div class="ventana"><button type="button" class="x" id="memoX" aria-label="Cerrar"></button>
   <div class="when-t" id="memoT"></div>
   <div id="memoRead"><div id="memoPhotos"></div><p id="memoN"></p><div style="text-align:center"><button class="btn small" id="memoEditBtn">Editar recuerdo</button></div></div>
   <div id="memoEdit" hidden><div id="memoSlots"></div>
@@ -5040,7 +5046,7 @@ const WHENS=C.abrela.map(o=>[o.emoji,FILL(o.cuando),FILL(o.texto)]);
 LAZY('abrela',()=>{
   const wrap=document.getElementById('whens');
   const m=document.createElement('div'); m.className='modal';m.setAttribute('aria-label','Ábrela cuando…');
-  m.innerHTML='<div class="paper"><button class="x" aria-label="Cerrar">×</button><div class="when-t"></div><p class="wtxt"></p><p class="sign"></p></div>';
+  m.innerHTML='<div class="ventana"><button type="button" class="x" aria-label="Cerrar">'+icoSVG('x',20)+'</button><div class="when-t"></div><p class="wtxt"></p></div>';
   document.body.appendChild(m);
   const close=()=>m.classList.remove('open');
   m.querySelector('.x').onclick=close; m.addEventListener('click',e=>{if(e.target===m)close()});
@@ -5122,7 +5128,7 @@ const MEMO=(()=>{
   const m=$('memoM'), read=$('memoRead'), photos=$('memoPhotos'), slots=$('memoSlots'),
     N=$('memoN'), ed=$('memoEdit'), txt=$('memoTxt'), st=$('memoSt'), save=$('memoSave'), eb=$('memoEditBtn');
   const close=()=>m.classList.remove('open');
-  $('memoX').onclick=close; m.addEventListener('click',e=>{if(e.target===m)close()});
+  $('memoX').innerHTML=icoSVG('x',20); $('memoX').onclick=close; m.addEventListener('click',e=>{if(e.target===m)close()});
   function photo(id,label){
     const img=h('div',{class:'memo-img',role:'group','aria-label':label,hidden:!id});
     if(id)loadPhotoInto(img,()=>GG.photo(id));
@@ -5139,7 +5145,7 @@ const MEMO=(()=>{
     slots.querySelectorAll('.memo-img').forEach(img=>{if(img._bu)URL.revokeObjectURL(img._bu)});
     slots.replaceChildren(); slots.classList.toggle('memo-grid',twoPhotos);
     st.textContent=''; save.disabled=PV_MODE;
-    $('memoT').textContent=x.t+(x.d?' ('+fmtDia(x.d)+')':'');
+    $('memoT').replaceChildren(x.t,x.d?h('small',null,fmtDia(x.d)):'');
     txt.value=x.n||''; N.textContent=x.n?'“'+x.n+'”':'';
     read.hidden=false; ed.hidden=true; eb.hidden=PV_MODE;
     eb.onclick=()=>{

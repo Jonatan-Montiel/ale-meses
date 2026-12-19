@@ -33,7 +33,7 @@
     text-rendering: optimizeLegibility;
   }
 
-  :is(main > section, .ed-panel, .pr-sbox, .idx-p, .pend-box, .nav-menu, .confirm-action) {
+  :is(main > section, .ed-panel, .pr-sbox, .idx-p, .pend-box, .nav-menu, .confirm-action, .ventana) {
     --radio-tarjeta: 26px;
     --radio-seccion: 26px;
     --radio-control: 18px;

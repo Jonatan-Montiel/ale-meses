@@ -3,7 +3,7 @@ const WHENS=C.abrela.map(o=>[o.emoji,FILL(o.cuando),FILL(o.texto)]);
 LAZY('abrela',()=>{
   const wrap=document.getElementById('whens');
   const m=document.createElement('div'); m.className='modal';m.setAttribute('aria-label','Ábrela cuando…');
-  m.innerHTML='<div class="paper"><button class="x" aria-label="Cerrar">×</button><div class="when-t"></div><p class="wtxt"></p><p class="sign"></p></div>';
+  m.innerHTML='<div class="ventana"><button type="button" class="x" aria-label="Cerrar">'+icoSVG('x',20)+'</button><div class="when-t"></div><p class="wtxt"></p></div>';
   document.body.appendChild(m);
   const close=()=>m.classList.remove('open');
   m.querySelector('.x').onclick=close; m.addEventListener('click',e=>{if(e.target===m)close()});

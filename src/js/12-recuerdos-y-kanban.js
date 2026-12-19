@@ -5,7 +5,7 @@ const MEMO=(()=>{
   const m=$('memoM'), read=$('memoRead'), photos=$('memoPhotos'), slots=$('memoSlots'),
     N=$('memoN'), ed=$('memoEdit'), txt=$('memoTxt'), st=$('memoSt'), save=$('memoSave'), eb=$('memoEditBtn');
   const close=()=>m.classList.remove('open');
-  $('memoX').onclick=close; m.addEventListener('click',e=>{if(e.target===m)close()});
+  $('memoX').innerHTML=icoSVG('x',20); $('memoX').onclick=close; m.addEventListener('click',e=>{if(e.target===m)close()});
   function photo(id,label){
     const img=h('div',{class:'memo-img',role:'group','aria-label':label,hidden:!id});
     if(id)loadPhotoInto(img,()=>GG.photo(id));
@@ -22,7 +22,7 @@ const MEMO=(()=>{
     slots.querySelectorAll('.memo-img').forEach(img=>{if(img._bu)URL.revokeObjectURL(img._bu)});
     slots.replaceChildren(); slots.classList.toggle('memo-grid',twoPhotos);
     st.textContent=''; save.disabled=PV_MODE;
-    $('memoT').textContent=x.t+(x.d?' ('+fmtDia(x.d)+')':'');
+    $('memoT').replaceChildren(x.t,x.d?h('small',null,fmtDia(x.d)):'');
     txt.value=x.n||''; N.textContent=x.n?'“'+x.n+'”':'';
     read.hidden=false; ed.hidden=true; eb.hidden=PV_MODE;
     eb.onclick=()=>{
