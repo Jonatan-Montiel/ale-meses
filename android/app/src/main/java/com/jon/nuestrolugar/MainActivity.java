@@ -41,11 +41,9 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 import android.content.ContentValues;
-import android.content.pm.ShortcutInfo;
 import android.content.pm.ShortcutManager;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
-import android.graphics.drawable.Icon;
 import android.net.ConnectivityManager;
 import android.net.NetworkCapabilities;
 import android.os.Environment;
@@ -92,8 +90,6 @@ public class MainActivity extends Activity {
     long loadedAt = 0, pausedAt = 0;
     WebView wv;
     static volatile MainActivity cur;
-    /** Zumbido con la app abierta: la página tiembla. */
-    static void zumbidoEnPagina() { MainActivity a = cur; if (a == null || a.wv == null) return; a.runOnUiThread(() -> { try { if (a.wv != null) a.wv.evaluateJavascript("window.__zumbido&&__zumbido()", null); } catch (Exception ignored) { } }); }
     static void updateAvailable(long vc) {
         MainActivity a = cur;
         if (a == null || vc <= 0) return;
@@ -112,6 +108,8 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         sp = getSharedPreferences("nl", MODE_PRIVATE);
+        Reminder.cancelLegacyAlarm(this);
+        sp.edit().remove("chat-replies").remove("pense-replies").apply();
         limpiarDatosRetirados();
         limpiarPreferenciasActualizador();
         if (sp.getBoolean("edge", false)) applyEdge(sp.getString("barBot", ""), sp.getBoolean("barLT", false), sp.getBoolean("barLB", false));
@@ -127,7 +125,6 @@ public class MainActivity extends Activity {
         else showWeb(null);
         if (getIntent() != null && getIntent().hasExtra("upd")) Updater.force(this);
         else Updater.check(this);
-        Reminder.schedule(this);
         setupShortcuts();
         handleIntent(getIntent());
         Updater.showBlockerIfAsked(this, getIntent());
@@ -225,7 +222,7 @@ public class MainActivity extends Activity {
         if (wv == null || !pageReady || (goTo == null && share == null)) return;
         String js = "(function(){var g=" + (goTo == null ? "null" : JSONObject.quote(goTo)) + ",s=" + (share == null ? "null" : share.toString()) + ";"
                 + "if(document.body.classList.contains('locked')||!window.GOTO){window.__goAfterUnlock=g;window.__pendingShare=s}"
-                + "else{if(s&&window.__sharePhotos)window.__sharePhotos(s);else if(g)(window.GO_ANY||GOTO)(g);if(g==='chat')window.importAndroidChatReplies?.()}})()";
+                + "else{if(s&&window.__sharePhotos)window.__sharePhotos(s);else if(g)(window.GO_ANY||GOTO)(g)}})()";
         goTo = null; share = null;
         wv.evaluateJavascript(js, null);
     }
@@ -316,7 +313,6 @@ public class MainActivity extends Activity {
         Updater.afterOpen(this); // «Se actualizó a la vN»
         // Si estuvo cerrada un rato, carga la versión más nueva de la página.
         if (wv != null && pausedAt > 0 && System.currentTimeMillis() - pausedAt > 2 * 60 * 1000L) { loadedAt = System.currentTimeMillis(); loadHome(null); }
-        else if (wv != null && fromOurPage()) wv.evaluateJavascript("window.importAndroidPenseReplies?.()", null);
     }
 
     @Override
@@ -894,12 +890,6 @@ public class MainActivity extends Activity {
             return true;
         }
         @JavascriptInterface
-        public void setRacha(int n) { if (!fromOurPage()) { return; } sp.edit().putInt("racha", n).apply(); }
-
-        @JavascriptInterface
-        public void visited() { if (!fromOurPage()) { return; } sp.edit().putString("visto", Reminder.today()).apply(); }
-
-        @JavascriptInterface
         public void setOther(String topic, String myName) { if (!fromOurPage()) { return; } sp.edit().putString("other", topic == null ? "" : topic.trim()).putString("myName", myName == null ? "" : myName).apply(); }
 
         @JavascriptInterface
@@ -921,29 +911,6 @@ public class MainActivity extends Activity {
                 sp.edit().putInt("pendExtrano", 0).apply();
                 return n;
             }
-        }
-
-        @JavascriptInterface
-        public String chatReplies() {
-            if (!fromOurPage()) return "{}";
-            return ChatReplyActivity.replies(MainActivity.this);
-        }
-
-        // La página confirma el ID con una lectura fresca del mes antes de retirarlo.
-        @JavascriptInterface
-        public void ackChatReply(String id) {
-            if (!fromOurPage()) return;
-            if (ChatReplyActivity.acknowledge(MainActivity.this, id)) Notif.chatSent(MainActivity.this, id);
-        }
-
-        @JavascriptInterface
-        public String penseReplies() {
-            return fromOurPage() ? Action.penseReplies(MainActivity.this) : "{}";
-        }
-
-        @JavascriptInterface
-        public boolean ackPenseReply(String id) {
-            return fromOurPage() && Action.ackPenseReply(MainActivity.this, id);
         }
 
         @JavascriptInterface

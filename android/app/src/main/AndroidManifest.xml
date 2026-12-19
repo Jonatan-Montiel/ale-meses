@@ -31,7 +31,6 @@
         <data android:mimeType="image/*"/>
       </intent-filter>
     </activity>
-    <activity android:name=".ChatReplyActivity" android:exported="false" android:theme="@android:style/Theme.NoDisplay"/>
     <service android:name=".PollJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false"/>
     <service android:name=".StreamService" android:exported="false" android:foregroundServiceType="remoteMessaging"/>
     <provider android:name=".ShareProvider" android:authorities="${applicationId}.share" android:exported="false" android:grantUriPermissions="true"/>

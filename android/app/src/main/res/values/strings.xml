@@ -2,11 +2,7 @@
 <resources>
   <string name="canal_silencio">Avisos de noche (sin sonido)</string>
   <string name="aviso_yo_tambien">Yo también</string>
-  <string name="pense_yo_tambien">💭 Yo también</string>
   <string name="aviso_te_quiero">Te quiero</string>
-  <string name="chat_reply">Responder</string>
-  <string name="chat_reply_failed">No se guardó. Escribe hasta 1000 caracteres e inténtalo otra vez.</string>
-  <string name="chat_sending">Enviando…</string>
   <string name="canal_avisos_pequenos">Avisos pequeños</string>
   <plurals name="avisos_pequenos">
     <item quantity="one">%1$d novedad de %2$s</item>

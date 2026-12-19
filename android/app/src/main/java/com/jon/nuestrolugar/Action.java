@@ -20,7 +20,6 @@ import java.util.Set;
 public class Action extends BroadcastReceiver {
     private static final Set<String> IN_FLIGHT = Collections.synchronizedSet(new HashSet<>());
     private static final int RESPONSE_FAILED_ID = 0x52737046;
-    private static final String PENSE_QUEUE = "pense-replies";
 
     @Override
     public void onReceive(final Context c, Intent i) {
@@ -29,6 +28,8 @@ public class Action extends BroadcastReceiver {
             return;
         }
         final String act = i.getStringExtra("act");
+        String tipo = tipoAviso(act);
+        if (tipo == null) return;
         int nid = i.getIntExtra("nid", 0);
         long gen = i.getLongExtra("gen", -1L);
         final PendingResult pr = goAsync();
@@ -37,7 +38,7 @@ public class Action extends BroadcastReceiver {
             pr.finish();
             return;
         }
-        send(c, act, i.getStringExtra("replyId"), () -> {
+        send(c, act, tipo, () -> {
             NotificationManager nm = c.getSystemService(NotificationManager.class);
             if (nm != null) {
                 if (nid == Notif.EXTRANO_ID) {
@@ -55,28 +56,19 @@ public class Action extends BroadcastReceiver {
         });
     }
 
-    private static void send(Context c, String act, String replyId, Runnable onSuccess, Runnable done) {
+    private static void send(Context c, String act, String tipo, Runnable onSuccess, Runnable done) {
         new Thread(() -> {
             try {
                 SharedPreferences sp = Loc.sp(c);
-                String tipo = tipoAviso(act);
-                if (tipo == null) return;
                 boolean extrano = "extrano".equals(tipo);
-                boolean pense = "pense".equals(tipo);
-                if (pense && !enqueuePense(c, replyId)) {
-                    Notif.show(c, RESPONSE_FAILED_ID, "Nuestro lugar",
-                            "No se pudo guardar tu respuesta. Inténtalo otra vez.");
-                    return;
-                }
                 JSONObject config = AvisosAle.read(c);
                 if (AvisosAle.blocked(config, tipo)) {
                     AvisosAle.showBlocked(c);
-                    if (pense && onSuccess != null) onSuccess.run();
                     return;
                 }
                 boolean sent;
                 try {
-                    sent = post(c, sp, act, tipo, config, replyId);
+                    sent = post(c, sp, act, tipo, config);
                 } catch (Exception ignored) {
                     sent = false;
                 }
@@ -86,13 +78,13 @@ public class Action extends BroadcastReceiver {
                             sp.edit().putInt("pendExtrano", sp.getInt("pendExtrano", 0) + 1).apply();
                         }
                     }
-                    if (onSuccess != null) onSuccess.run();
+                    onSuccess.run();
                 } else {
                     Notif.show(c, RESPONSE_FAILED_ID, "Nuestro lugar",
                             "No se pudo mandar tu respuesta. Inténtalo otra vez.");
                 }
             } finally {
-                if (done != null) done.run();
+                done.run();
             }
         }).start();
     }
@@ -100,59 +92,21 @@ public class Action extends BroadcastReceiver {
     private static String tipoAviso(String act) {
         if ("extrano".equals(act) || "tambien".equals(act)) return "extrano";
         if ("love".equals(act) || "tequiero".equals(act)) return "like";
-        if ("pense".equals(act)) return "pense";
         return null;
     }
 
-    static boolean validReplyId(String id) {
-        return id != null && id.matches("android:[0-9a-f-]{36}");
-    }
-
-    private static synchronized boolean enqueuePense(Context c, String id) {
-        if (!validReplyId(id)) return false;
-        try {
-            SharedPreferences sp = Loc.sp(c);
-            JSONObject queue = new JSONObject(sp.getString(PENSE_QUEUE, "{}"));
-            if (queue.has(id)) return true;
-            byte[] key = Loc.key(c);
-            if (key == null) return false;
-            JSONObject tap = new JSONObject().put("a", System.currentTimeMillis());
-            queue.put(id, Loc.enc(key, tap.toString()));
-            return sp.edit().putString(PENSE_QUEUE, queue.toString()).commit();
-        } catch (Exception ignored) {
-            return false;
-        }
-    }
-
-    static synchronized String penseReplies(Context c) {
-        return Loc.sp(c).getString(PENSE_QUEUE, "{}");
-    }
-
-    static synchronized boolean ackPenseReply(Context c, String id) {
-        if (!validReplyId(id)) return false;
-        try {
-            SharedPreferences sp = Loc.sp(c);
-            JSONObject queue = new JSONObject(sp.getString(PENSE_QUEUE, "{}"));
-            return queue.remove(id) != null && sp.edit().putString(PENSE_QUEUE, queue.toString()).commit();
-        } catch (Exception ignored) {
-            return false;
-        }
-    }
-
     private static boolean post(Context c, SharedPreferences sp, String act,
-                                String tipo, JSONObject config, String replyId) throws Exception {
+                                String tipo, JSONObject config) throws Exception {
         String topic = sp.getString("other", "").trim();
         if (topic.isEmpty()) return false;
-        boolean extrano = "extrano".equals(tipo), pense = "pense".equals(tipo);
-        String ir = extrano || pense ? tipo : "";
+        boolean extrano = "extrano".equals(tipo);
+        String ir = extrano ? tipo : "";
         byte[] key = Loc.key(c);
         if (key == null) return false;
         String me = sp.getString("myName", MainActivity.IS_JON ? "Jon" : "Ale");
         String t, m;
         if (extrano) {
             t = m = "🥺 " + me + ("tambien".equals(act) ? " también te extraña" : " te extraña");
-        } else if (pense) {
-            t = m = "💭 " + me + " también está pensando en ti";
         } else if ("tequiero".equals(act)) {
             t = m = "❤️ " + me + " te quiere";
         } else {
@@ -160,7 +114,6 @@ public class Action extends BroadcastReceiver {
             m = t + " lo que le mandaste";
         }
         JSONObject payload = new JSONObject().put("t", t).put("m", m).put("ir", ir);
-        if (pense) payload.put("replyId", replyId);
         String message = "nl1:" + Loc.enc(key, payload.toString());
         JSONObject body = new JSONObject().put("topic", topic).put("title", "Nuestro lugar")
                 .put("message", message).put("priority", 4);
@@ -168,8 +121,8 @@ public class Action extends BroadcastReceiver {
 
         HttpURLConnection h = (HttpURLConnection) new URL("https://ntfy.sh/").openConnection();
         try {
-            h.setConnectTimeout(pense ? 4000 : 15000);
-            h.setReadTimeout(pense ? 4000 : 15000);
+            h.setConnectTimeout(15000);
+            h.setReadTimeout(15000);
             h.setInstanceFollowRedirects(false);
             h.setDoOutput(true);
             h.setRequestMethod("POST");

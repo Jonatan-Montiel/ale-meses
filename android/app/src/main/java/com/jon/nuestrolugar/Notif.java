@@ -6,7 +6,6 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
-import android.app.RemoteInput;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
@@ -17,23 +16,20 @@ import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
 import android.service.notification.StatusBarNotification;
-import android.text.TextUtils;
 import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Calendar;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.Locale;
-import java.util.UUID;
 
 class Notif {
     // v30: canal nuevo con el tono propio (el sonido de un canal no se puede cambiar después de crearlo)
     // avisos4: tono «Papoi» (raw/papoi.mp3) en lugar del anterior
-    static final String CH = "avisos4", CH_ZB = "zumbido";
+    static final String CH = "avisos4";
     private static final String CH_SILENCIO = "silencio";
     private static final String CH_PEQUENOS = "avisos-pequenos";
     static final String JUNTAR_AVISOS = "juntar-avisos";
@@ -45,7 +41,6 @@ class Notif {
             "like", "cancion", "plan", "aprender", "peli", "evento", "deseo", "receta", "reto",
             "insignia", "probable", "debo", "fotocom", "racha", "entrada", "sello", "termo", "animo"));
     private static final String AVISOS_LOG = "avisos-log";
-    private static final String PENSE_SEEN = "pense-reply-seen";
     private static final String AVISOS_GROUP = "nl-avisos";
     private static final int AVISOS_SUMMARY = 4200;
     static final String AVISO_DISMISSED = "com.jon.nuestrolugar.AVISO_DISMISSED";
@@ -53,7 +48,6 @@ class Notif {
     private static Runnable pendingSummary;
     private static boolean watchingActivity;
     static final long[] VIB = {0, 250, 120, 250};
-    static final long[] VIB_ZB = {0, 400, 150, 400, 150, 700};
 
     static Uri snd(Context c, String n) { return Uri.parse("android.resource://" + c.getPackageName() + "/raw/" + n); }
 
@@ -76,14 +70,6 @@ class Notif {
             ch.enableVibration(true);
             ch.setVibrationPattern(VIB);
             nm.createNotificationChannel(ch);
-            NotificationChannel z = new NotificationChannel(CH_ZB, "Zumbidos 📳", NotificationManager.IMPORTANCE_HIGH);
-            z.setDescription("Cuando " + quien + " te manda un zumbido");
-            z.enableVibration(true);
-            z.setVibrationPattern(VIB_ZB);
-            z.enableLights(true);
-            z.setLightColor(Color.parseColor("#e85d84"));
-            z.setSound(snd(c, "zumbido"), aa);
-            nm.createNotificationChannel(z);
             NotificationChannel quiet = new NotificationChannel(CH_SILENCIO,
                 c.getString(R.string.canal_silencio), NotificationManager.IMPORTANCE_LOW);
             quiet.setSound(null, null);
@@ -94,19 +80,8 @@ class Notif {
             pequenos.setSound(null, null);
             pequenos.enableVibration(false);
             nm.createNotificationChannel(pequenos);
-            for (String old : new String[]{"avisos", "avisos2", "avisos3"}) try { nm.deleteNotificationChannel(old); } catch (Exception ignored) { }
+            for (String old : new String[]{"avisos", "avisos2", "avisos3", "zumbido"}) try { nm.deleteNotificationChannel(old); } catch (Exception ignored) { }
         }
-    }
-
-    /** Vibra fuerte (para el zumbido cuando la app está abierta). */
-    static void vibrar(Context c) {
-        try {
-            android.os.Vibrator v;
-            if (Build.VERSION.SDK_INT >= 31) v = ((android.os.VibratorManager) c.getSystemService(Context.VIBRATOR_MANAGER_SERVICE)).getDefaultVibrator();
-            else v = (android.os.Vibrator) c.getSystemService(Context.VIBRATOR_SERVICE);
-            if (v == null) return;
-            if (Build.VERSION.SDK_INT >= 26) v.vibrate(android.os.VibrationEffect.createWaveform(VIB_ZB, -1)); else v.vibrate(VIB_ZB, -1);
-        } catch (Exception ignored) { }
     }
 
     static volatile boolean appVisible = false;
@@ -215,8 +190,8 @@ class Notif {
         String id = o.optString("id", "");
         String seen = sp.getString("seen", "");
         if (!id.isEmpty() && ("," + seen + ",").contains("," + id + ",")) return;
-        String msg = o.optString("message", ""), title = o.optString("title", ""), tp = null, replyId = null;
-        boolean prueba = false, pense = false;
+        String msg = o.optString("message", ""), title = o.optString("title", ""), tp = null;
+        boolean prueba = false;
         try { String ck = o.optString("click", ""); if (!ck.isEmpty()) tp = Uri.parse(ck).getQueryParameter("ir"); } catch (Exception ignored) { }
         // aviso cifrado con la llave de la página (nl1:…): ntfy.sh no ve el texto
         if (msg.startsWith("nl1:")) {
@@ -226,11 +201,6 @@ class Notif {
                 msg = p.optString("m", "");
                 String r = p.optString("ir", "");
                 tp = r.isEmpty() ? null : r;
-                pense = "pense".equals(r);
-                if (pense) {
-                    String rid = p.optString("replyId", "");
-                    if (Action.validReplyId(rid)) replyId = rid;
-                }
                 prueba = MainActivity.IS_JON && Boolean.TRUE.equals(p.opt("prueba"));
             }
             catch (Exception e) { title = ""; msg = "Tienes algo nuevo 💗"; tp = null; }
@@ -244,46 +214,29 @@ class Notif {
                 .putString("since", id.isEmpty() ? String.valueOf(System.currentTimeMillis() / 1000) : id);
         if (prueba) {
             cursor.apply();
-            show(c, id.hashCode(), title.isEmpty() ? "💗 Nuestro lugar" : title, msg, false, null, false, true, false);
+            show(c, id.hashCode(), title.isEmpty() ? "💗 Nuestro lugar" : title, msg, false, null, false, true);
             return;
         }
         String nseen = id + "," + seen;
-        cursor.putString("seen", nseen.length() > 600 ? nseen.substring(0, 600) : nseen);
-        if (replyId != null) {
-            LinkedHashSet<String> replies = new LinkedHashSet<>(
-                    Arrays.asList(TextUtils.split(sp.getString(PENSE_SEEN, ""), ",")));
-            if (!replies.add(replyId)) {
-                cursor.apply();
-                return;
-            }
-            if (replies.size() > 50) replies.remove(replies.iterator().next());
-            cursor.putString(PENSE_SEEN, TextUtils.join(",", replies));
-        }
-        cursor.apply();
+        cursor.putString("seen", nseen.length() > 600 ? nseen.substring(0, 600) : nseen).apply();
+        // Avanza el cursor también para los avisos de secciones retiradas que manden apps viejas.
+        if ("chat".equals(tp) || "zumbido".equals(tp)) return;
 
-        boolean zb = "zumbido".equals(tp);
         JSONObject importantes = MainActivity.IS_JON && tp != null ? importantesJon(sp) : null;
         boolean pequeno = importantes != null && !importantes.has(tp);
         registrarAviso(sp, tp == null || tp.isEmpty() ? "otro" : tp);
-        if (zb && appVisible) {
-            if (!pequeno && !enSilencio(c)) vibrar(c);
-            MainActivity.zumbidoEnPagina();
-            return;
-        }
         if (appVisible) return; // ya lo está viendo en la página
         if (title.isEmpty()) title = "💗 Nuestro lugar";
         // a qué sección llevar al tocarla (…?ir=tipo, o dentro del aviso cifrado)
         String ir = (tp != null && tp.matches("[a-z]{2,20}"))
-                ? "n:" + tp + "\n" + (replyId == null ? "" : replyId + "\n") + msg : null;
+                ? "n:" + tp + "\n" + msg : null;
         boolean juntar = importantes != null ? pequeno : tp != null && TIPOS_PEQUENOS.contains(tp);
-        if (!pense && juntar && sp.getBoolean(JUNTAR_AVISOS, true)) {
+        if (juntar && sp.getBoolean(JUNTAR_AVISOS, true)) {
             agregarPequeno(c, title);
             return;
         }
-        if ("chat".equals(tp)) ir = "chat";
-        if (zb) { showZb(c, id.hashCode(), title, msg, ir, pequeno); return; }
         if ("extrano".equals(tp)) { showExtrano(c, sp, title, msg, ir, pequeno); return; }
-        show(c, id.hashCode(), title, msg, true, ir, pequeno, false, pense);
+        show(c, id.hashCode(), title, msg, true, ir, pequeno, false);
     }
 
     static synchronized boolean setJuntarAvisos(Context c, boolean on) {
@@ -342,33 +295,6 @@ class Notif {
                 .setAutoCancel(true).setOnlyAlertOnce(true).setContentIntent(pi).build());
     }
 
-    static synchronized void chatSending(Context c, int id, String replyId) {
-        NotificationManager nm = c.getSystemService(NotificationManager.class);
-        if (nm == null) return;
-        Intent open = new Intent(c, MainActivity.class).putExtra("ir", "chat")
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        PendingIntent pi = PendingIntent.getActivity(c, id, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        Notification.Builder b = Build.VERSION.SDK_INT >= 26
-                ? new Notification.Builder(c, CH_SILENCIO) : new Notification.Builder(c);
-        Bundle extras = new Bundle();
-        extras.putString("reply-id", replyId);
-        nm.notify(id, b.setSmallIcon(R.drawable.ic_stat).setContentTitle(c.getString(R.string.app_name))
-                .setContentText(c.getText(R.string.chat_sending)).setOnlyAlertOnce(true)
-                .setGroup(AVISOS_GROUP).setAutoCancel(true).setContentIntent(pi).addExtras(extras).build());
-        refreshAvisos(c);
-    }
-
-    static synchronized void chatSent(Context c, String replyId) {
-        NotificationManager nm = c.getSystemService(NotificationManager.class);
-        if (nm == null) return;
-        for (StatusBarNotification active : nm.getActiveNotifications()) {
-            if (replyId.equals(active.getNotification().extras.getString("reply-id"))) {
-                nm.cancel(active.getId());
-            }
-        }
-        refreshAvisos(c);
-    }
-
     /** «Te extraño» seguidos: una sola notificación que suma las veces y solo suena la primera. */
     static final int EXTRANO_ID = 0x45787472;
     private static boolean onlyAlertOnce = false;
@@ -388,34 +314,14 @@ class Notif {
         String base = msg.replaceAll(" te extrañ.*$", " te extraña");
         String texto = n > 1 ? base + " · " + n + " veces" : msg;
         onlyAlertOnce = seguido;
-        try { show(c, EXTRANO_ID, title, texto, true, ir, pequeno, false, false); } finally { onlyAlertOnce = false; }
+        try { show(c, EXTRANO_ID, title, texto, true, ir, pequeno, false); } finally { onlyAlertOnce = false; }
     }
 
-    private static void showZb(Context c, int id, String title, String msg, String ir, boolean pequeno) {
-        channel(c);
-        Intent i = new Intent(c, MainActivity.class);
-        i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        if (ir != null) i.putExtra("ir", ir);
-        PendingIntent pi = PendingIntent.getActivity(c, id, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        boolean silencio = enSilencio(c);
-        String canal = pequeno ? CH_PEQUENOS : CH_ZB;
-        Notification.Builder b = Build.VERSION.SDK_INT >= 26
-            ? new Notification.Builder(c, silencio ? CH_SILENCIO : canal) : new Notification.Builder(c);
-        b.setSmallIcon(R.drawable.ic_stat).setColor(Color.parseColor("#e85d84")).setContentTitle(title).setContentText(msg)
-            .setAutoCancel(true).setContentIntent(pi).setCategory(Notification.CATEGORY_MESSAGE);
-        if (Build.VERSION.SDK_INT < 26) {
-            if (pequeno) b.setPriority(Notification.PRIORITY_LOW);
-            else if (!silencio) b.setPriority(Notification.PRIORITY_HIGH).setVibrate(VIB_ZB).setSound(snd(c, "zumbido"));
-        }
-        NotificationManager nm = c.getSystemService(NotificationManager.class);
-        if (nm != null) nm.notify(id, b.build());
+    static void show(Context c, int id, String title, String msg) {
+        show(c, id, title, msg, false, null, false, false);
     }
 
-    static void show(Context c, int id, String title, String msg) { show(c, id, title, msg, false); }
-
-    static void show(Context c, int id, String title, String msg, boolean actions) { show(c, id, title, msg, actions, null, false, false, false); }
-
-    private static synchronized void show(Context c, int id, String title, String msg, boolean actions, String ir, boolean pequeno, boolean prueba, boolean pense) {
+    private static synchronized void show(Context c, int id, String title, String msg, boolean actions, String ir, boolean pequeno, boolean prueba) {
         channel(c);
         Intent i = new Intent(c, MainActivity.class);
         i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
@@ -444,27 +350,12 @@ class Notif {
             if (pequeno) b.setPriority(Notification.PRIORITY_LOW);
             else if (!silencio) b.setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_LIGHTS).setVibrate(VIB).setSound(snd(c, "papoi"));
         }
-        if (actions && "chat".equals(ir)) {
-            CharSequence label = c.getText(R.string.chat_reply);
-            Intent reply = new Intent(c, ChatReplyActivity.class).putExtra("nid", id);
-            int flags = PendingIntent.FLAG_UPDATE_CURRENT;
-            if (Build.VERSION.SDK_INT >= 31) flags |= PendingIntent.FLAG_MUTABLE;
-            PendingIntent action = PendingIntent.getActivity(c, id, reply, flags);
-            Notification.Action.Builder answer = new Notification.Action.Builder(null, label, action)
-                    .addRemoteInput(new RemoteInput.Builder(ChatReplyActivity.TEXT).setLabel(label).build());
-            if (Build.VERSION.SDK_INT >= 28) answer.setSemanticAction(Notification.Action.SEMANTIC_ACTION_REPLY);
-            if (Build.VERSION.SDK_INT >= 31) answer.setAuthenticationRequired(true);
-            b.addAction(answer.build());
-        }
         if (actions) {
-            String[][] A = pense
-                ? new String[][] {{"pense", c.getString(R.string.pense_yo_tambien)}, {"love", "❤️ Me encanta"}, {"extrano", "🥺 Te extraño"}}
-                : id == EXTRANO_ID
+            String[][] A = id == EXTRANO_ID
                 ? new String[][] {{"tambien", c.getString(R.string.aviso_yo_tambien)}, {"tequiero", c.getString(R.string.aviso_te_quiero)}}
                 : new String[][] {{"love", "❤️ Me encanta"}, {"extrano", "🥺 Te extraño"}};
             for (int k = 0; k < A.length; k++) {
                 Intent ai = new Intent(c, Action.class).putExtra("act", A[k][0]).putExtra("nid", id);
-                if ("pense".equals(A[k][0])) ai.putExtra("replyId", "android:" + UUID.randomUUID());
                 if (id == EXTRANO_ID) {
                     long gen = Loc.sp(c).getLong("ex-gen", 0L);
                     ai.putExtra("gen", gen).setData(Uri.parse("nl-action:extrano/" + gen));
