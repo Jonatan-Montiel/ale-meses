@@ -190,4 +190,3 @@
   body.locked .ed-bar,body.locked .ed-panel{display:none!important}
   body:has(#hoyOv.open) .ed-bar{display:none!important}
   .nb-m.new{box-shadow:none}
-

@@ -278,9 +278,6 @@
     font:600 var(--t-etiqueta)/1.2 var(--f-body);cursor:pointer;overflow-wrap:anywhere}
   .dp-off{position:absolute!important;left:-10000px!important;width:100%!important;height:0!important;overflow:hidden!important;visibility:hidden!important;pointer-events:none!important}
   .pj-dl{font-size:12.5px;opacity:.75;margin:4px 2px -2px;display:block;text-align:left}
-  .zb-b.wait{filter:grayscale(1);opacity:.45}.zb-b.nope{animation:zbS .35s}
-  @keyframes zbS{0%,100%{transform:translateX(0)}15%{transform:translate(-9px,2px) rotate(-1deg)}30%{transform:translate(8px,-2px) rotate(1deg)}45%{transform:translate(-7px,1px)}60%{transform:translate(6px,-1px)}75%{transform:translate(-3px,0)}}
-  body.zb main,body.zb .subtabs{animation:zbS .45s ease-in-out 3}
   .nb-vis{font-size:11.5px;opacity:.6}.nb-vis.ok{opacity:1;color:var(--texto);font-weight:700}
   .tb-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .tb-t{position:relative;text-align:left;background:var(--superficie);border:0;border-radius:var(--radio-tarjeta);padding:var(--e3);color:var(--texto);cursor:pointer;display:flex;flex-direction:column;gap:var(--e1);min-height:88px}

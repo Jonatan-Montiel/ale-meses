@@ -25,7 +25,6 @@ const AV=C.avisos||{};
    La última columna es el destino de la campana si difiere de la primera sección. */
 const AV_CATALOGO=[
   ['cancion', 'Sube una canción', ['cancion']],
-  ['chat', 'Te escribe en el chat', ['chat']],
   ['vale', 'Canjea un vale', ['vales']],
   ['nota', 'Te deja una notita en el buzón', ['buzon'], 'Te deja una notita'],
   ['ruleta', 'Gira la ruleta de citas', ['ruleta']],
@@ -79,8 +78,7 @@ const AV_CATALOGO=[
   ['pense', 'Pensé en ti hoy', ['pense']],
   ['profunda', 'Pregunta profunda de la semana', ['profunda']],
   ['cuentas', 'Nuestras cuentas', ['cuentas']],
-  ['bebes', 'Nombres para bebé', ['bebes']],
-  ['zumbido', null, ['buzon'], 'Te manda un zumbido']
+  ['bebes', 'Nombres para bebé', ['bebes']]
 ];
 const AV_ROMANTICOS=AV_CATALOGO.filter(([tipo])=>['juntos','promesa','pense','profunda','cuentas','bebes'].includes(tipo))
   .map(([tipo,etiqueta])=>[tipo,etiqueta]);
@@ -88,10 +86,10 @@ const AV_TITULOS_ROMANTICOS=Object.fromEntries(AV_ROMANTICOS);
 const AV_TIPOS=window.AV_TIPOS=AV_CATALOGO.filter(([,etiqueta])=>etiqueta).map(([tipo,etiqueta])=>[tipo,etiqueta]);
 /* El orden de Ale también se usa para los candados y los avisos recibidos. */
 const AV_ORDEN_ELLA=[
-  'entrada', 'cancion', 'chat', 'nota', 'voz', 'like', 'extrano', 'pregunta', 'animo',
+  'entrada', 'cancion', 'nota', 'voz', 'like', 'extrano', 'pregunta', 'animo',
   'diario', 'plan', 'aprender', 'peli', 'evento', 'deseo', 'receta', 'reto', 'insignia',
   'probable', 'botella', 'debo', 'dibujo', 'fotoreto', 'sello', 'fotocom', 'detalle', 'termo',
-  'foto', 'recuerdo', 'parajon', 'zumbido', 'noches', 'tregua', 'lista', 'bingo', 'historia',
+  'foto', 'recuerdo', 'parajon', 'noches', 'tregua', 'lista', 'bingo', 'historia',
   ...AV_ROMANTICOS.map(([tipo])=>tipo)
 ];
 const AV_POR_TIPO=new Map(AV_CATALOGO.map(fila=>[fila[0],fila]));
@@ -101,6 +99,7 @@ const AV_SEC=window.AV_SEC=Object.fromEntries(AV_CATALOGO.filter(([, ,secciones]
 const seccionesAvisosAle=tipo=>AV_POR_TIPO.get(tipo)?.[4]??AV_SEC[tipo];
 const seccionAviso=tipo=>AV_POR_TIPO.get(tipo)?.[5]??AV_SEC[tipo]?.[0];
 const AV_ETIQUETAS=new Map([...AV_TIPOS,...TIPOS_AVISO]);
+const tipoAvisoRetirado=tipo=>tipo==='chat'||tipo==='zumbido';
 const AV_OFF_DEF=window.AV_OFF_DEF={};
 const avOn=t=>{const off=Object.assign({},AV_OFF_DEF,(AV.off||{}));if(t==='nota'&&AV.notas===false)return false;return !off[t]};
 const AV_VE=window.AV_VE=(t,w)=>{const ids=AV_SEC[t];if(!ids)return true;const O=(C.ocultas&&typeof C.ocultas==='object')?C.ocultas:{};
@@ -218,7 +217,7 @@ function avisarElla(txt,tipo,directo=false,prefs=ELLA_PREF){
   let m=directo?txt:txt.split(C.ella+' ').join(C.yo+' ');
   if(tipo==='pregunta')m='💭 '+C.yo+' ya contestó la pregunta del día. Contesta para ver su respuesta';
   if(tipo!=='entrada'||prefs.ok(tipo))ACT_LOG(m,tipo,'yo');
-  const title=AV_TITULOS_ROMANTICOS[tipo]||({entrada:C.yo+' está en la app',vernos:'Para vernos',cancion:'Nuestras canciones',chat:'Nuestro chat',zumbido:'¡Zumbido!',noches:'Buenas noches',tregua:'Botón de tregua',lista:'Nuestra lista',bingo:'Bingo de citas',historia:'Nuestra historia',botella:'Mensaje en una botella',debo:'Me debes…',dibujo:'Un dibujito',insignia:'¡Nueva insignia!',fotoreto:'Reto de fotos',sello:'El sello del día',probable:'¿Quién es más probable?',fotocom:'Nuestras fotos',detalle:'Un detalle de '+C.yo,termo:'¿Cuánto te extraña '+C.yo+'?',nota:'Notita de '+C.yo,voz:'Mensaje de voz de '+C.yo,pregunta:'Pregunta del día',animo:'¿Cómo se siente '+C.yo+'?',cartames:'Carta del mes',plan:'Nuestros planes',aprender:'Cosas que aprender',peli:'Pelis y series',evento:'Lo que viene',foto:'Fotos nuevas',recuerdo:'Un recuerdo nuevo',abrazo:'Un abrazo de '+C.yo,deseo:'Lista de deseos',diario:'Nuestro diario',reto:'Reto de la semana',extrano:''+C.yo+' te extraña',receta:'Nuestro recetario',adivina:'Adivina la foto',like:'A '+C.yo+' le gustó',parajon:''+C.yo}[tipo])||''+C.yo;
+  const title=AV_TITULOS_ROMANTICOS[tipo]||({entrada:C.yo+' está en la app',vernos:'Para vernos',cancion:'Nuestras canciones',noches:'Buenas noches',tregua:'Botón de tregua',lista:'Nuestra lista',bingo:'Bingo de citas',historia:'Nuestra historia',botella:'Mensaje en una botella',debo:'Me debes…',dibujo:'Un dibujito',insignia:'¡Nueva insignia!',fotoreto:'Reto de fotos',sello:'El sello del día',probable:'¿Quién es más probable?',fotocom:'Nuestras fotos',detalle:'Un detalle de '+C.yo,termo:'¿Cuánto te extraña '+C.yo+'?',nota:'Notita de '+C.yo,voz:'Mensaje de voz de '+C.yo,pregunta:'Pregunta del día',animo:'¿Cómo se siente '+C.yo+'?',cartames:'Carta del mes',plan:'Nuestros planes',aprender:'Cosas que aprender',peli:'Pelis y series',evento:'Lo que viene',foto:'Fotos nuevas',recuerdo:'Un recuerdo nuevo',abrazo:'Un abrazo de '+C.yo,deseo:'Lista de deseos',diario:'Nuestro diario',reto:'Reto de la semana',extrano:''+C.yo+' te extraña',receta:'Nuestro recetario',adivina:'Adivina la foto',like:'A '+C.yo+' le gustó',parajon:''+C.yo}[tipo])||''+C.yo;
   return enviarAvisoElla(tipo,{topic:AV.ntfyElla,title,message:m,tags:['love_letter'],priority:4,
     click:location.origin+location.pathname+'?ir='+encodeURIComponent(tipo||'')},{prefs})?.catch(()=>{});
 }
@@ -234,7 +233,7 @@ function avisar(txt,tipo,destino){
   try{const k='av-last-'+tipo,l=+(localStorage.getItem(k)||AV_LAST[tipo]||0);if(gap&&Date.now()-l<gap)return;AV_LAST[tipo]=Date.now();localStorage.setItem(k,String(Date.now()))}catch(e){}
   const quien=soyYo?C.yo:C.ella;
   if(soyYo){ txt=txt.split(C.ella+' ').join(C.yo+' ').replace(/ te (dejó|mandó)/,' le $1'); }
-  const title=AV_TITULOS_ROMANTICOS[tipo]||({vernos:'Para vernos',cancion:'Nuestras canciones',chat:'Nuestro chat',zumbido:'¡Zumbido!',noches:'Buenas noches',tregua:'Botón de tregua',lista:'Nuestra lista',bingo:'Bingo de citas',historia:'Nuestra historia',botella:'Mensaje en una botella',debo:'Me debes…',dibujo:'Un dibujito',insignia:'¡Nueva insignia!',fotoreto:'Reto de fotos',sello:'El sello del día',probable:'¿Quién es más probable?',fotocom:'Nuestras fotos',detalle:'Un detalle para ti',termo:'¿Cuánto te extraña?',vale:'Vale canjeado',nota:'Notita de '+quien,ruleta:'Ruleta de citas',abrela:'Abrió una carta',abrazo:'Un abrazo',rasca:'Rasca y gana',plan:'Nuestros planes',aprender:'Cosas que aprender',evento:'Lo que viene',foto:'Fotos nuevas',recuerdo:'Un recuerdo nuevo',sorpresa:'Sorpresa del mes',capsula:'Cápsula del tiempo',secreto:'Mensaje secreto',racha:'Racha de visitas',animo:'¿Cómo se siente?',voz:'Mensaje de voz',cartames:'Carta del mes',comida:'¿Qué comemos?',especial:'Fecha especial',parajon:'Para '+C.yo,extrano:'Te extraña',receta:'Nuestro recetario',adivina:'Adivina la foto',like:'Le gustó',cumple:'Cumpleaños',pregunta:'Pregunta del día',deseo:'Lista de deseos',diario:'Nuestro diario',reto:'Reto de la semana',peli:'Pelis y series',entrada:''+quien+' está en la app'}[tipo]||''+quien); const title2=title.includes(quien)?title:title+' ('+quien+')';
+  const title=AV_TITULOS_ROMANTICOS[tipo]||({vernos:'Para vernos',cancion:'Nuestras canciones',noches:'Buenas noches',tregua:'Botón de tregua',lista:'Nuestra lista',bingo:'Bingo de citas',historia:'Nuestra historia',botella:'Mensaje en una botella',debo:'Me debes…',dibujo:'Un dibujito',insignia:'¡Nueva insignia!',fotoreto:'Reto de fotos',sello:'El sello del día',probable:'¿Quién es más probable?',fotocom:'Nuestras fotos',detalle:'Un detalle para ti',termo:'¿Cuánto te extraña?',vale:'Vale canjeado',nota:'Notita de '+quien,ruleta:'Ruleta de citas',abrela:'Abrió una carta',abrazo:'Un abrazo',rasca:'Rasca y gana',plan:'Nuestros planes',aprender:'Cosas que aprender',evento:'Lo que viene',foto:'Fotos nuevas',recuerdo:'Un recuerdo nuevo',sorpresa:'Sorpresa del mes',capsula:'Cápsula del tiempo',secreto:'Mensaje secreto',racha:'Racha de visitas',animo:'¿Cómo se siente?',voz:'Mensaje de voz',cartames:'Carta del mes',comida:'¿Qué comemos?',especial:'Fecha especial',parajon:'Para '+C.yo,extrano:'Te extraña',receta:'Nuestro recetario',adivina:'Adivina la foto',like:'Le gustó',cumple:'Cumpleaños',pregunta:'Pregunta del día',deseo:'Lista de deseos',diario:'Nuestro diario',reto:'Reto de la semana',peli:'Pelis y series',entrada:''+quien+' está en la app'}[tipo]||''+quien); const title2=title.includes(quien)?title:title+' ('+quien+')';
   const go=()=>NTFY({topic:AV.ntfy.trim(),title:title2,message:txt,tags:['heart'],priority:4,click:location.origin+location.pathname+'?ir='+encodeURIComponent(tipo||'')});
   return (tipo==='extrano'?extranoEnvio('yo',go):go()).catch(()=>{});
 }

@@ -127,7 +127,7 @@ function abrirEstado(versionAle,{ask,askTick}){
     const pending=[];
     try{
       for(const key of Object.keys(localStorage)){
-        if(key.startsWith('gg-pend:'))pending.push(key);
+        if(esPendienteGitHub(key))pending.push(key);
       }
     }catch(e){}
     const {v,actual,reciente,pendiente:actualizar}=versionAle(), last=Math.max(+v?.u||0,ultimaPresenciaAle());
@@ -204,7 +204,6 @@ function abrirEstado(versionAle,{ask,askTick}){
         if(photo)add('albumes',item,item.d||item.a,item.n||item.t||'Una foto de nuestros álbumes',()=>GG.photo(photo));
       }
     }
-    for(const item of indexChat())add('chat',item,item.a,item.t);
     for(const item of indexNotes())add('buzon',item,item.a,item.t);
     for(const item of indexDuoLetters())add(item.id,item,item.fecha||item.a,item.t);
     for(const item of datosLocales('parajon-cache')){

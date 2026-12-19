@@ -1,6 +1,6 @@
-/* ---------- Buscador de secciones, mensajes y cartas ---------- */
+/* ---------- Buscador de secciones y cartas ---------- */
 (function(){
-  const aliases={chat:'mensajes chat platicar',vales:'vales cupones',cancion:'música canciones canción',
+  const aliases={vales:'vales cupones',cancion:'música canciones canción',
     momentos:'fotos galería',juntos:'cartas abrir juntos',luna:'luna fase noche',promesa:'promesas compromisos',
     pense:'pensé corazón hoy',libro:'libro año imprimir pdf',profunda:'pregunta respuestas semana',carta:'cartas',cartames:'cartas',abrela:'cartas',misavisos:'avisos campana'};
   const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
@@ -35,7 +35,7 @@
     const locked=()=>document.body.classList.contains('locked');
     if(locked())return;
     const ov=h('div',{class:'idx-ov'}), panel=h('div',{class:'idx-p',role:'dialog','aria-label':'Todas las secciones'});
-    const input=h('input',{type:'search',placeholder:'Buscar secciones, mensajes o cartas…','aria-label':'Buscar secciones, mensajes o cartas'});
+    const input=h('input',{type:'search',placeholder:'Buscar secciones o cartas…','aria-label':'Buscar secciones o cartas'});
     const list=h('div',{class:'idx-l'});
     const lockObserver=new MutationObserver(()=>{if(locked())close()});
     function hide(){
@@ -78,10 +78,6 @@
       });
       group('Secciones',secs,q);
       if(q.length>=2){
-        if(visible(document.getElementById('chat'))){
-          const chat=indexChat().map(x=>({id:'chat',label:x.w==='yo'?C.yo:C.ella,t:clean(x.t),a:x.a}));
-          group('Chat',chat.filter(x=>matches(x.t)).sort((a,b)=>b.a-a.a),q);
-        }
         const cards=letters().flatMap(x=>{
           const sec=document.getElementById(x.id), t=clean(x.t);
           return visible(sec)&&t&&matches(t)?[{...x,t,label:title(sec)}]:[];
@@ -111,7 +107,7 @@
   const jon=VIEWER()==='yo';
   const NOVEDADES=[
     {v:1,items:[
-      'Busca mensajes y cartas: toca la lupa de arriba y escribe una palabra.',
+      'Busca secciones y cartas desde la lupa.',
       'Nuevos temas: agrupados en oscuros y claros, uno con tu color, y pueden cambiar solos con el modo del celular.',
       jon&&'Tu app guarda un respaldo cada semana y en el editor puedes ver versiones anteriores.',
       window.AndroidApp&&'Si llegan varios avisos, ahora se juntan en uno.'

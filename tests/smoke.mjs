@@ -7,7 +7,6 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { deflateRawSync } from 'node:zlib';
 import puppeteer from 'puppeteer-core';
 import { fotosHumo, makeData } from './mkdata.mjs';
 import { installMocks } from './mocks.mjs';
@@ -25,7 +24,7 @@ const scenarios = [
   { name: 'jon', viewer: 'yo', savedTheme: 'propio', query: '', identifyJon: true },
   { name: 'previa', viewer: 'ella', savedTheme: 'vino', query: '?ver=ella&pv=1', identifyJon: true, preview: true },
 ];
-const tabs = ['inicio', 'recuerdos', 'mensajes', 'juntos', 'perfil'];
+const tabs = ['inicio', 'recuerdos', 'juntos', 'perfil'];
 const romanticSections = {
   juntos: 'recuerdos', luna: 'recuerdos', promesa: 'juntos',
   pense: 'inicio', libro: 'recuerdos', profunda: 'inicio', cuentas: 'juntos', bebes: 'juntos',
@@ -1005,177 +1004,60 @@ async function checkListImport(page) {
   return { preguntas, comida };
 }
 
-function whatsappZip(entries) {
-  const headers = [], directory = [];
-  let offset = 0;
-  for (const [name, text, method] of entries) {
-    const filename = Buffer.from(name), plain = Buffer.from(text);
-    const content = method === 8 ? deflateRawSync(plain) : plain;
-    let crc = -1;
-    for (const byte of plain) {
-      crc ^= byte;
-      for (let i = 0; i < 8; i++) crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
-    }
-    crc = (crc ^ -1) >>> 0;
-    const local = Buffer.alloc(30), central = Buffer.alloc(46);
-    local.writeUInt32LE(0x04034b50);
-    local.writeUInt16LE(20, 4);
-    local.writeUInt16LE(0x800, 6);
-    local.writeUInt16LE(method, 8);
-    local.writeUInt32LE(crc, 14);
-    local.writeUInt32LE(content.length, 18);
-    local.writeUInt32LE(plain.length, 22);
-    local.writeUInt16LE(filename.length, 26);
-    central.writeUInt32LE(0x02014b50);
-    central.writeUInt16LE(20, 4);
-    local.copy(central, 6, 4, 28);
-    central.writeUInt32LE(offset, 42);
-    headers.push(local, filename, content);
-    directory.push(central, filename);
-    offset += local.length + filename.length + content.length;
-  }
-  const end = Buffer.alloc(22);
-  end.writeUInt32LE(0x06054b50);
-  end.writeUInt16LE(entries.length, 8);
-  end.writeUInt16LE(entries.length, 10);
-  end.writeUInt32LE(directory.reduce((total, part) => total + part.length, 0), 12);
-  end.writeUInt32LE(offset, 16);
-  return Buffer.concat([...headers, ...directory, end]);
-}
-
-async function checkWhatsApp(page, key) {
-  // El recuerdo del día aparece solo una vez al día y se quedaría con el gesto Atrás a mitad de la prueba.
-  await page.evaluate(() => localStorage.setItem('recuerdo-dia',
-    new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(new Date())));
-  const secret = 'wa-inventado-no-enviar-S4';
-  const record = [];
-  const track = request => {
-    record.push(Promise.resolve(request.fetchPostData()).catch(() => '').then(body => ({
-      url: request.url(), body: body || '',
-    })));
-  };
-  const onInbox = () => page.waitForSelector('#chatBandeja', {visible: true});
-  const back = async () => {
-    await page.evaluate(() => history.back());
-    await onInbox();
-  };
-  async function choose(bytes, filename, author) {
-    await page.$eval('#chatArchivo', (input, base64, filename) => {
-      const transfer = new DataTransfer();
-      transfer.items.add(new File([Uint8Array.from(atob(base64), c => c.charCodeAt(0))], filename));
-      input.files = transfer.files;
-      input.dispatchEvent(new Event('change'));
-    }, bytes.toString('base64'), filename);
-    await page.waitForSelector('#waDialog[open]', {visible: true});
-    assert.match(await page.$eval('#waDialog', node => node.innerText), /¿Quién eres tú.*[KM]B aproximadamente/s);
-    await page.click(`#waOpciones button::-p-text(${author})`);
-    await page.waitForSelector('#chatVisor #waMensajes .ch-bubble', {visible: true});
-  }
-  async function remove(title) {
-    await page.click(`#chatImportados button[aria-label="Opciones de ${title}"]`);
-    await page.click('#waDialog button::-p-text(Eliminar chat)');
-    await page.waitForFunction(title => !document.querySelector('#chatImportados').textContent.includes(title), {}, title);
-  }
-  page.on('request', track);
+async function checkLegacyRoutes(browser, origin, key) {
+  const context = await browser.createBrowserContext();
+  const errors = new Set();
+  const inicio = 'nav.tabbar button[data-k="inicio"][aria-current="page"]';
   try {
-    const txt = [
-      'Línea sin asignar',
-      '[05/04/26, 17:06:45] Iris de prueba: Ámbar ' + secret,
-      '06/04/26, 5:10 p. m. - Bruno de prueba: ámbar <Se editó este mensaje.>',
-      '06/04/26, 5:11 p. m. - Bruno de prueba: lamina.pdf (archivo adjunto)',
-    ].join('\n');
-    await choose(Buffer.from(txt), 'chat-prueba.txt', 'Iris de prueba');
-    assert.match(await page.$eval('#waCabecera', node => node.innerText), /Bruno de prueba.*3 mensajes/s);
-    assert.match(await page.$eval('#waMensajes .mine', node => node.innerText), new RegExp(secret));
-    assert.match(await page.$eval('#waMensajes', node => node.innerText), /Editado.*📎 lamina.pdf/s);
-    assert.equal(await page.$('#chatVisor .ch-compose'), null);
-    await page.click('#waLupa');
-    await page.waitForSelector('#waBuscar', {visible: true});
-    await page.type('#waBuscar', 'ambar');
-    await page.waitForFunction(() => document.getElementById('waCoincidencias').textContent === '2 de 2');
-    await page.click('#waAnterior');
-    assert.equal(await page.$eval('#waCoincidencias', node => node.textContent), '1 de 2');
+    const page = await context.newPage();
+    page.on('pageerror', error => errors.add(error.message));
+    await page.setBypassServiceWorker(true);
+    await installMocks(page, origin, false, errors);
+    await page.evaluateOnNewDocument((fixtureKey, day) => {
+      localStorage.setItem('app-key', fixtureKey);
+      localStorage.setItem('recuerdo-dia', day);
+      localStorage.setItem('novedades-v', '4');
+      const url = new URL(location.href);
+      const antigua = url.searchParams.has('sesion');
+      sessionStorage.setItem('tab', antigua ? 'mensajes' : 'perfil');
+      if (antigua) sessionStorage.setItem('grp', JSON.stringify({ mensajes: 'msj' }));
+    }, key, today);
 
-    await page.click('#waFecha');
-    await page.$eval('#waDialog input[type="date"]', input => { input.value = '2026-04-05'; });
-    await page.click('#waDialog button::-p-text(Ir a la fecha)');
-    await page.waitForSelector('#waDialog[open]', {hidden: true});
-    await page.waitForFunction(() => history.state?.nuestroLugar?.route?.overlay !== 'waDialog');
-    await back();
-    await page.type('#chatBuscar', 'ambar');
-    await page.waitForSelector('#chatResultados mark', {visible: true});
-    await page.click('#chatResultados button');
-    await page.waitForSelector('#waMensajes .wa-match-current', {visible: true});
-    await back();
-    await page.$eval('#chatBuscar', input => { input.value = ''; input.dispatchEvent(new Event('input')); });
-    await page.click('#chatImportados .chat-entry-main');
-    await page.waitForSelector('#waMensajes .mine', {visible: true});
-    await back();
-
-    const storeText='[05/04/26, 17:06:45] Uno sintético: Guardado sin compresión '+secret+
-      '\n[05/04/26, 17:07:45] Dos sintético: Otra burbuja';
-    await choose(whatsappZip([['media/imagen.jpg','ignorar',0],['_chat.txt',storeText,0]]),'almacenado.zip','Uno sintético');
-    assert.match(await page.$eval('#waMensajes .mine', node => node.innerText), new RegExp(secret));
-    await back();
-
-    const long=Array.from({length:12000},(_,i)=>`[06/04/26, 18:00:00] ${i%2?'Cuatro':'Tres'} sintético: Línea ${i}`).join('\n');
-    await choose(whatsappZip([['_chat.txt',long,8]]),'comprimido.zip','Tres sintético');
-    assert.ok(await page.$$eval('#waMensajes > div', rows => rows.length <= 120));
-    await page.$eval('#waDesplazar', input => {
-      input.value='120';input.dispatchEvent(new Event('input'));input.dispatchEvent(new Event('change'));
-    });
-    await page.waitForSelector('#waMensajes [data-wa-index="120"]');
-    await page.click('#waFinal');
-    await page.waitForSelector('#waMensajes [data-wa-index="11999"]');
-    await back();
-
-    // Un ZIP con un byte alterado (CRC que ya no coincide) se rechaza sin guardar nada.
-    const broken=whatsappZip([['_chat.txt','[05/04/26, 17:06:45] Uno sintético: Hola alterado',0]]);
-    broken[broken.indexOf('Hola alterado')]^=1;
-    await page.$eval('#chatArchivo', (input, base64) => {
-      const transfer = new DataTransfer();
-      transfer.items.add(new File([Uint8Array.from(atob(base64), c => c.charCodeAt(0))], 'danado.zip'));
-      input.files = transfer.files;
-      input.dispatchEvent(new Event('change'));
-    }, broken.toString('base64'));
-    await page.waitForFunction(()=>/dañado/.test(document.getElementById('chatImportarEstado').textContent));
-    assert.equal(await page.$('#waDialog[open]'), null);
-
-    const storage=await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage]));
-    assert.doesNotMatch(storage,new RegExp(secret+'|Iris de prueba|chat-prueba'));
-    const encrypted=await page.evaluate(async () => {
-      const db=await new Promise((resolve,reject)=>{
-        const request=indexedDB.open('nl-whatsapp-cifrado-v1');
-        request.onsuccess=()=>resolve(request.result);
-        request.onerror=()=>reject(request.error);
+    await page.goto(origin + '/index.html?sesion', { waitUntil: 'domcontentloaded' });
+    await unlock(page, false);
+    await page.waitForSelector(inicio);
+    await page.waitForSelector('#hoyOv.open #hoyBtn', { visible: true });
+    await page.click('#hoyBtn');
+    await page.waitForSelector('#hoyOv.open', { hidden: true });
+    assert.equal(await page.evaluate(() => TABNAV.gOf('recuerdos')), 'msj');
+    assert.deepEqual(await page.evaluate(() => {
+      window.__zumbido?.();
+      return ['chat', 'n:chat\nAviso antiguo', 'n:zumbido\nAviso antiguo'].map(destino => {
+        GOTO('perfil');
+        GO_ANY(destino);
+        return TABNAV.cur();
       });
-      try{
-        return await Promise.all(['indice','paginas'].map(store=>new Promise((resolve,reject)=>{
-          const request=db.transaction(store).objectStore(store).getAll();
-          request.onsuccess=()=>resolve(request.result.map(bytes=>new TextDecoder().decode(bytes)));
-          request.onerror=()=>reject(request.error);
-        })));
-      }finally{db.close()}
+    }), ['inicio', 'inicio', 'inicio']);
+    await page.evaluate(() => {
+      GOTO('perfil');
+      const state = history.state;
+      history.replaceState({
+        ...state, nuestroLugar: { ...state.nuestroLugar, route: { tab: 'mensajes', group: 'msj' } },
+      }, '');
+      GOTO('planes');
+      history.back();
     });
-    assert.equal(encrypted[0].length,3);
-    assert.ok(encrypted[1].length>=3);
-    assert.doesNotMatch(encrypted.flat().join(' '),new RegExp(secret+'|Iris de prueba|Línea 11999'));
-    await remove('Bruno de prueba');
-    await remove('Dos sintético');
-    await remove('Cuatro sintético');
-    assert.equal(await page.$$('#chatNuestro button').then(nodes=>nodes.length),1);
-    for(const {url,body} of await Promise.all(record)){
-      assert.doesNotMatch(url+body,new RegExp(secret+'|Iris de prueba|chat-prueba'));
-      if(!body)continue;
-      let payload;
-      try{payload=JSON.parse(body)}catch(e){continue}
-      for(const file of Object.values(payload.files||{})){
-        if(!file?.content)continue;
-        const decoded=await decrypt(key,file.content).catch(()=>null);
-        if(decoded)assert.doesNotMatch(decoded,new RegExp(secret+'|Iris de prueba|chat-prueba'));
-      }
+    await page.waitForSelector(inicio);
+
+    for (const url of ['/index.html?ir=chat', '/index.html#chat']) {
+      await page.goto(origin + url, { waitUntil: 'domcontentloaded' });
+      await unlock(page, false);
+      await page.waitForSelector(inicio);
     }
-  }finally{page.off('request', track)}
+    assert.deepEqual([...errors], []);
+  } finally {
+    await context.close();
+  }
 }
 
 async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) {
@@ -1240,13 +1122,6 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
         t: 'Comentario sintético en el carrusel', a, u: a,
       }] }));
     }
-    if (scenario.name === 'ale') {
-      const month=today.slice(0,7);
-      gists.get('gmain').set('chat-'+month+'.bin', await encryptFixture(key, {
-        m: [{id:'compartido-sintetico',w:'ella',k:'t',t:'Último mensaje compartido de prueba',a,u:a}],
-      }));
-    }
-
     if (scenario.preview) {
       const gist = gists.get('gmain');
       gist.set('cuentas.bin', await encryptFixture(key, { c: [{
@@ -1439,43 +1314,9 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       window.dispatchEvent(new Event('secciones-visibles'));
       return vacia && !card.classList.contains('vacia');
     }), true);
-    step = 'bandeja de Mensajes y enlace al chat compartido';
-    await page.$eval('nav [data-k="mensajes"]', button => button.click());
-    await page.waitForSelector('#chatBandeja', { visible: true });
-    assert.equal(await page.$$eval('#chatNuestro button', nodes => nodes.length), 1);
-    assert.equal(await page.$eval('#chatNuestro strong', node => node.textContent), 'Nuestro chat');
-    await page.evaluate(() => {
-      GOTO('inicio');
-      GO_ANY('chat');
-    });
-    await page.waitForSelector('#chatConversacion', { visible: true });
-    assert.equal(await page.$eval('#chatCabecera strong', node=>node.textContent),
-      pareja[scenario.viewer==='yo'?'ella':'yo']);
-    await page.evaluate(() => history.back());
-    await page.waitForSelector('#chatBandeja', { visible: true });
-    if (!scenario.preview) {
-      await page.evaluate(() => {
-        GOTO('inicio');
-        PEND.set('smoke-chat', { n: 1, sid: 'chat', t: 'Chat sintético desde la campana', go: () => GO_ANY('n:chat') });
-        document.getElementById('navAvisos').click();
-      });
-      // En ?editar el panel del editor sigue abierto encima; el clic va directo al aviso.
-      await page.$eval('.pend-ov button::-p-text(Chat sintético desde la campana)', button => button.click());
-      await page.waitForSelector('#chatConversacion', { visible: true });
-      await page.evaluate(() => {
-        PEND.set('smoke-chat', null);
-        history.back();
-      });
-      await page.waitForSelector('#chatBandeja', { visible: true });
-    }
-    if (scenario.preview) {
-      assert.equal(await page.$eval('#chatImportar', button => button.checkVisibility()), false);
-      assert.equal(await page.$('#chatImportados .chat-entry'), null);
-    }
     if (scenario.name === 'ale') {
-      await page.waitForFunction(()=>document.getElementById('chatNuestro').textContent.includes('Último mensaje compartido de prueba'));
       step = 'publicaciones del perfil como Instagram';
-      // El recuerdo del día saldría encima; la prueba de WhatsApp lo vuelve a pedir al final.
+      // El recuerdo del día saldría encima de las publicaciones. Se vuelve a pedir al terminar este bloque.
       await page.evaluate(() => localStorage.setItem('recuerdo-dia',
         new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(new Date())));
       await page.evaluate(() => GOTO('perfil'));
@@ -1678,27 +1519,13 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       assert.ok(await page.$eval('#perfil .perfil-pestanas', n => n.getBoundingClientRect().top < 140), 'Las pestañas regresan pegadas arriba');
       await page.evaluate(() => { document.getElementById('perfilFotos').style.paddingBottom = ''; window.scrollTo(0, 0); });
 
-      step = 'video en el chat desde la galería';
-      await page.evaluate(() => GO_ANY('chat'));
-      await page.$eval('#chatConversacion .ch-photo-in', input => {
-        const transfer = new DataTransfer();
-        transfer.items.add(new File([new Uint8Array(2048)], 'video-sintetico.mp4', { type: 'video/mp4' }));
-        input.files = transfer.files;
-        input.dispatchEvent(new Event('change'));
-      });
-      await page.waitForSelector('#chatConversacion .ch-video', { visible: true });
-      assert.match(await page.$eval('#chatConversacion .ch-video', b => b.textContent), /Video · 2 KB/);
-      await page.evaluate(() => history.back());
-      await page.waitForSelector('#chatBandeja', { visible: true });
-      step = 'WhatsApp local cifrado, búsquedas, navegación y borrado';
-      await checkWhatsApp(page,key);
-      // Vuelve a pedir el recuerdo del día, que se saltó mientras corría la prueba de WhatsApp.
+      // Vuelve a pedir el recuerdo del día después de revisar las publicaciones.
       await page.evaluate(() => { localStorage.removeItem('recuerdo-dia'); document.dispatchEvent(new Event('visibilitychange')); });
     }
-    step = 'Mensajes es solo el chat';
-    assert.equal(await page.evaluate(() => { GOTO('chat'); const bar = document.querySelector('.subtabs'); return !bar.checkVisibility() || ![...bar.children].some(b => b.checkVisibility()); }), true);
     assert.equal(await page.evaluate(() => { GO_ANY('cartas'); return [document.querySelector('nav.tabbar [aria-current="page"]').dataset.k, document.querySelector('.subtabs .cur')?.textContent].join(); }), scenario.preview ? 'recuerdos,Mensajes' : 'recuerdos,Cartas');
-    step = 'cinco pestañas y destinos anteriores';
+    step = 'cuatro pestañas y destinos anteriores';
+    assert.equal(await page.$('#chat, .zb-b, nav.tabbar [data-k="mensajes"]'), null);
+    assert.deepEqual(await page.evaluate(() => AV_TIPOS.filter(([tipo]) => ['chat', 'zumbido'].includes(tipo))), []);
     assert.deepEqual(await page.$$eval('nav.tabbar button', buttons => buttons.map(button => button.dataset.k)), tabs);
     assert.equal(await page.$$eval('nav.tabbar button[aria-current="page"]', buttons => buttons.length), 1);
     assert.equal(await page.$('.tab-ed'), null);
@@ -1840,7 +1667,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await page.click('#navAgregar');
       assert.deepEqual(await page.$$eval('#menuAgregar[open] .nav-menu-list button',
         buttons => buttons.map(button => button.textContent)), [
-        'Subir foto o video', 'Plan', 'Evento al calendario', 'Mensaje en el chat', 'Cuenta', 'Nombre de bebé', 'Cerrar',
+        'Subir foto o video', 'Plan', 'Evento al calendario', 'Cuenta', 'Nombre de bebé', 'Cerrar',
       ]);
       await page.click('#menuAgregar button::-p-text(Evento al calendario)');
       await page.waitForSelector('#calEditor[open]');
@@ -1913,7 +1740,6 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
         GOTO('inicio');
         document.getElementById('carAdd').hidden = true;
         document.getElementById('kbIn').disabled = true;
-        document.querySelector('#chat .ch-shell').style.display = 'none';
       });
       await page.click('#navAgregar');
       assert.deepEqual(await page.$$eval('#menuAgregar[open] .nav-menu-list button',
@@ -1923,7 +1749,6 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await page.evaluate(() => {
         document.getElementById('carAdd').hidden = false;
         document.getElementById('kbIn').disabled = false;
-        document.querySelector('#chat .ch-shell').style.removeProperty('display');
       });
 
       step = 'el candado cierra el menú Agregar';
@@ -2311,8 +2136,12 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       step = 'hoja Estado';
       const button = await page.waitForSelector('#verBox .ver-estado', { visible: true });
       assert.equal(await button.evaluate(element => element.textContent), 'Estado');
+      const pendienteRetirado = 'gg-pend:chat-2026-01.bin';
+      await page.evaluate(key => localStorage.setItem(key, '1'), pendienteRetirado);
       await button.click();
       const sheet = await page.waitForSelector('#estado-app[open]', { visible: true });
+      assert.doesNotMatch(await sheet.$eval('.estado-filas', rows => rows.textContent), /chat-2026-01\.bin/);
+      assert.equal(await page.evaluate(key => localStorage.getItem(key), pendienteRetirado), '1');
       const rows = await sheet.$$eval('dt', labels => labels.map(label => label.textContent));
       for (const label of ['Último respaldo semanal', 'Pendientes de GitHub', 'Última vez que abrió Ale',
         'App de Ale', 'Avisos a Ale', 'Conexión']) {
@@ -2595,6 +2424,8 @@ try {
   }
   console.log(`${passed}/${scenarios.length} escenarios correctos. Capturas en tests/out/.`);
   if (passed !== scenarios.length) process.exitCode = 1;
+  await checkLegacyRoutes(browser, origin, key);
+  console.log('✓ Compatibilidad de las rutas retiradas');
 } catch (error) {
   console.error(`Prueba de humo: ${error.message}`);
   process.exitCode = 1;

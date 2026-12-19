@@ -1,26 +1,3 @@
-/* ====== Zumbidos 📳 ====== */
-(function(){
-  const me=VIEWER(), oth=me==='yo'?'ella':'yo', nm=w=>w==='yo'?C.yo:C.ella;
-  const K='zb-last', GAP=60e3;
-  const last=()=>{try{return +(localStorage.getItem(K)||0)}catch(e){return 0}};
-  // Los botones se atenúan mientras pasa el minuto.
-  window.ZB_LEFT=()=>Math.max(0,GAP-(Date.now()-last()));
-  let tm=null;
-  const paint=()=>{clearTimeout(tm);const r=ZB_LEFT();
-    document.querySelectorAll('.zb-b').forEach(b=>{b.classList.toggle('wait',r>0);b.setAttribute('aria-label',r>0?'Zumbido enviado. Puedes mandar otro en '+Math.ceil(r/1000)+' s':'Mandarle un zumbido a '+nm(oth));b.title=b.getAttribute('aria-label')});
-    if(r>0)tm=setTimeout(paint,Math.min(r,1000)+20)};
-  window.ZB_PAINT=paint;
-  window.ZUMBIDO=()=>{if(PV_MODE)return;if(Date.now()-last()<GAP){paint();document.querySelectorAll('.zb-b').forEach(b=>{b.classList.remove('nope');void b.offsetWidth;b.classList.add('nope')});return}
-    try{localStorage.setItem(K,String(Date.now()))}catch(e){}
-    avisar(`📳 ${C.ella} te mandó un zumbido`,'zumbido');
-    try{navigator.vibrate&&navigator.vibrate(60)}catch(e){} burst(10); paint();
-    if(me==='yo'&&MUTE_E.on())appToast('Tus avisos a '+C.ella+' están en pausa: este zumbido no le va a llegar',3200);
-    else appToast('¡Zumbido enviado a '+nm(oth)+'!',1600)};
-  // cuando te llega uno con la app abierta (lo avisa la app de Android)
-  window.__zumbido=()=>{document.body.classList.remove('zb');void document.body.offsetWidth;document.body.classList.add('zb');setTimeout(()=>document.body.classList.remove('zb'),1500);
-    appToast('¡'+nm(oth)+' te mandó un zumbido!')};
-})();
-
 /* ====== Lo nuevo del otro en la campana (para Ale y para Jon) ====== */
 (function(){
   let show=()=>{};
@@ -36,7 +13,7 @@
   const DUP=x=>x.k==='probable'||x.k==='dibujo'||x.k==='fotoreto'||(x.k==='fotocom'&&/comentó/.test(x.t||''))||(x.k==='detalle'&&/te dejó un reto|te propone/.test(x.t||''))||x.k==='nota'||x.k==='voz'||x.k==='pregunta'||(x.k==='parajon'&&/te dejó una carta: «Ábrela|te escribió una carta$|te regaló un vale|te regaló un rasca/.test(x.t||''))||(x.k==='like'&&/notita/.test(x.t||'')&&/like/.test(x.t||''));
   const seccion=x=>{
     if(x.k==='cumple'&&ELLA)return 'cumpleyo';
-    if(['zumbido','cuentas','bebes'].includes(x.k))return;
+    if(['cuentas','bebes'].includes(x.k))return;
     return seccionAviso(x.k);
   };
   let seen=new Set(); try{seen=new Set(JSON.parse(localStorage.getItem('act-visto')||'[]'))}catch(e){}
@@ -72,7 +49,7 @@
     clearTimeout(expiry);
     if(document.hidden)return;
     const now=Date.now(), local=MXD(now), wk=now-7*864e5, today=DK(local);
-    const live=S.all().filter(x=>!x.x&&fromOther(x)&&!DUP(x)&&(x.k!=='entrada'||x.id===(x.w==='ella'?'in:':'in:yo:')+today)&&(x.a||0)>since&&(x.a||0)>wk&&!seen.has(sk(x))).sort((a,b)=>b.a-a.a).slice(0,20);
+    const live=S.all().filter(x=>!x.x&&fromOther(x)&&!tipoAvisoRetirado(x.k)&&!DUP(x)&&(x.k!=='entrada'||x.id===(x.w==='ella'?'in:':'in:yo:')+today)&&(x.a||0)>since&&(x.a||0)>wk&&!seen.has(sk(x))).sort((a,b)=>b.a-a.a).slice(0,20);
     let next=Infinity;
     for(const x of live){
       const until=x.a-wk;
@@ -269,7 +246,7 @@ function avisosUnoPorUno(){
   const silencio=h('div',{class:'uxa-grupo'},
     h('label',null,activo,' Horario de silencio'),horas,error,
     h('p',{class:'uxa-n'},'Al terminar el horario se mandan juntos los avisos pendientes, incluso los de «Siempre». Se usa la hora de este aparato.'));
-  const importantes=new Set(['chat','nota','voz','extrano','termo','parajon','zumbido']);
+  const importantes=new Set(['nota','voz','extrano','termo','parajon']);
   const acciones=[
     ['Decide '+C.ella+' en todo',()=>({})],
     ['Todo siempre',()=>Object.fromEntries(TIPOS_AVISO.map(([k])=>[k,'on']))],
@@ -286,7 +263,7 @@ function avisosUnoPorUno(){
   function pintarHistorial(){
     if(!historial.open)return;
     const visto=comparteVistoAle()?ultimaPresenciaAle():0;
-    const filas=datosLocales(AVISOS_ELLA_LOG).map(({t,tipo,r,e})=>h('div',{class:'uxa-r'},
+    const filas=datosLocales(AVISOS_ELLA_LOG).filter(({tipo})=>!tipoAvisoRetirado(tipo)).map(({t,tipo,r,e})=>h('div',{class:'uxa-r'},
       h('div',null,h('b',null,AV_ETIQUETAS.get(tipo)||tipo),h('small',null,fmtDia(t)+' · '+fmtHora(t))),
       h('div',null,resultados[r],(r==='enviado'||(r==='diferido'&&e))&&visto>Math.max(t,e||0)?h('small',null,'Entró después'):null)));
     registro.replaceChildren(...(filas.length?filas:[h('p',{class:'uxa-n'},'Todavía no hay avisos registrados.')]));

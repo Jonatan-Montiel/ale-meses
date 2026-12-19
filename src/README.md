@@ -21,11 +21,11 @@ Las declaraciones locales de `boot(C)` solo están disponibles dentro de esa fun
 | `css/02-portada-juegos.css` | 306–515 |
 | `css/03-editor.css` | 516–655 |
 | `css/04-kanban-y-carrusel.css` | 656–718 |
-| `css/05-buzon-y-chat.css` | 719–927 |
+| `css/05-buzon.css` | 719–927 |
 | `css/06-actividad-y-pestanas.css` | 928–1168 |
 | `css/07-voz-y-calendario.css` | 1169–1251 |
 | `css/08-recuerdos-y-musica.css` | 1252–1415 |
-| `css/09-chat-y-temas.css` | 1416–1477 |
+| `css/09-temas.css` | 1416–1477 |
 | `css/10-navegacion-y-tablero.css` | 1478–1656 |
 | `css/11-reacciones-y-accesibilidad.css` | 1657–1799 |
 | `js/01-utilidades.js` | 2686–2767 |
@@ -57,11 +57,10 @@ Las declaraciones locales de `boot(C)` solo están disponibles dentro de esa fun
 | `js/27-cumpleanos-y-recetario.js` | 5492–5616 |
 | `js/28-duo.js` | 5617–6018 |
 | `js/29-avisos-y-presencia.js` | 6019–6165 |
-| `js/30-zumbidos-y-pendientes.js` | 6166–6294 |
+| `js/30-pendientes.js` | 6166–6294 |
 | `js/31-recorrido-y-fechas.js` | 6295–6419 |
 | `js/32-pestanas.js` | 6420–6630 |
 | `js/33-carta-del-mes-y-voz.js` | 6631–6734 |
-| `js/34-chat.js` | 6735–7426 |
 | `js/35-comida-y-arbol.js` | 7427–7475 |
 | `js/36-eventos-y-calendario.js` | 7476–7807 |
 | `js/37-cielo-y-contador.js` | 7808–7914 |

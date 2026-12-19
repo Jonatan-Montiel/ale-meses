@@ -2,7 +2,7 @@
 
 `tools/build.py` arma `index.html` siguiendo las líneas `//@include js/…` de `src/index.html`.
 **El orden lo pone `src/index.html`, no el número del archivo**: por ejemplo, `31-historial.js` y
-`28-cartas-biblioteca.js` se cargan muy temprano, y los de WhatsApp van después de `43-defaults.js`.
+`28-cartas-biblioteca.js` se cargan muy temprano.
 Un archivo nuevo no entra a la página hasta que lo agregas ahí. Este README no se incluye en el armado.
 
 ## Antes de `boot(C)` (corren sin contenido descifrado)
@@ -25,12 +25,12 @@ Un archivo nuevo no entra a la página hasta que lo agregas ahí. Este README no
 | `08`–`27` | Una o dos secciones por archivo; el nombre dice cuáles (galería, candado, ábrela, mensaje del día, razones, rasca, vales, buzón, insignias, botella, deseos, cumpleaños…). |
 | `28-cartas-biblioteca.js` | Textos de las cartas (biblioteca). |
 | `28-duo.js` | Secciones DUO: «Para ti» / «Para el otro», `parajon.bin`. |
-| `29`–`30` | Avisos que Ale quiere recibir, presencia, zumbidos y pendientes. |
+| `29-avisos-y-presencia.js`, `30-pendientes.js` | Preferencias de avisos, presencia, actividad y campana de pendientes. |
 | `31-historial.js` | Historial del botón Atrás para hojas y diálogos. |
 | `31-recorrido-y-fechas.js` | Recorrido de bienvenida y fechas. |
 | `32-pestanas.js` | Pestañas, subpestañas y animaciones de selección y entrada. Llama a `initVisibleSection` y `updateSectionEffects`. |
 | `32-publicaciones.js`, `32-perfil.js` | Perfil, publicaciones y comentarios. |
-| `33`–`40` | Más secciones (carta del mes, chat, bandeja, comida, eventos, cielo, tablero, álbumes, foto del día, juntos, cuentas, libro del año…). |
+| `33`–`40` | Más secciones (carta del mes, comida, eventos, cielo, tablero, álbumes, foto del día, juntos, cuentas, libro del año…). |
 | `42-portada.js` | Elige la foto del día con fecha de Ciudad de México e IDs ordenados. Mide el recorte de la foto para ajustar el velo detrás de los textos. `portada-foto` conserva la elección por persona y los 60 encuadres más recientes, identificados por foto y persona. Los cambios de vista previa quedan en memoria. |
 | `42-accesos.js` | En Inicio → Hoy muestra hasta cuatro destinos visibles. `accesos-uso` guarda puntaje y fecha por sección y persona, con un registro cada 30 min y vida media de 14 días. Reordena al volver a Hoy. La vista previa y la página bloqueada no registran uso. |
 | `41-buscador-y-cierre-boot.js` | Buscador y cierre de `boot`. |
@@ -40,9 +40,12 @@ Un archivo nuevo no entra a la página hasta que lo agregas ahí. Este README no
 |---|---|
 | `42-encabezado-carga.js` | Solo el comentario que abre la parte de carga del contenido. |
 | `43-defaults.js` | `DEFAULTS`: la forma de `C`. Al agregar un campo, ponle aquí su valor por defecto. |
-| `34-whatsapp-parser.js`, `34-whatsapp-local.js` | Importar chats de WhatsApp; se guardan cifrados solo en el aparato y nunca entran al chat compartido. |
 | `44-carga-del-contenido.js` | Descifra `data.bin`, `parseLetra` y vencimiento de tokens. |
 | `45a-esquema-del-editor.js` | Esquema de campos y secciones, importación de listas y funciones auxiliares de campos y Base64. |
 | `45b-sincronizacion-de-letras.js` | Control de reproducción y sincronización de letras con `makeLetraSync`. |
 | `45c-revision-de-respaldos.js` | Lectura y revisión de respaldos desde un archivo. |
 | `45d-panel-del-editor.js` | `initEditor()`: panel, navegación, vista previa como Ale, edición de contenido, fotos y audio, versiones y publicación. |
+
+## Compatibilidad con versiones anteriores
+
+Los enlaces antiguos al chat y la pestaña guardada `mensajes` llevan a Inicio. Si había un grupo de cartas o mensajes guardado en esa pestaña, se recupera en Recuerdos. Se ignoran los marcadores `gg-pend:chat-AAAA-MM.bin` y los avisos antiguos de chat y zumbidos. Se conservan los archivos y cachés guardados, incluidas las importaciones locales de WhatsApp.

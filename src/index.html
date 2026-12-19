@@ -23,11 +23,11 @@
 <!--@include css/02-portada-juegos.css-->
 <!--@include css/03-editor.css-->
 <!--@include css/04-kanban-y-carrusel.css-->
-<!--@include css/05-buzon-y-chat.css-->
+<!--@include css/05-buzon.css-->
 <!--@include css/06-actividad-y-pestanas.css-->
 <!--@include css/07-voz-y-calendario.css-->
 <!--@include css/08-recuerdos-y-musica.css-->
-<!--@include css/09-chat-y-temas.css-->
+<!--@include css/09-temas.css-->
 <!--@include css/10-navegacion-y-tablero.css-->
 <!--@include css/11-reacciones-y-accesibilidad.css-->
 <!--@include css/12-tamano-de-letra.css-->
@@ -369,80 +369,6 @@
       <button type="submit" aria-label="Enviar"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m3 4 18 8-18 8 4-8-4-8Zm4 8h14"/></svg></button>
     </form>
     <div class="kb-st" id="nbSt"></div>
-  </section>
-
-  <section id="chat">
-    <h2>Nuestro chat</h2>
-    <div id="chatBandeja" class="chat-inbox">
-      <header class="chat-inbox-head"><strong id="chatUsuario"></strong>
-        <button type="button" id="chatImportar" aria-label="Importar chat de WhatsApp" hidden></button>
-      </header>
-      <input type="file" id="chatArchivo" accept=".txt,.zip,text/plain,application/zip" hidden>
-      <label class="chat-search-wrap"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
-        <input type="search" id="chatBuscar" class="chat-search" aria-label="Buscar chats y mensajes" placeholder="Buscar" autocomplete="off" spellcheck="false"></label>
-      <div id="chatNotas" class="chat-notes"></div>
-      <p id="chatImportarEstado" role="status" hidden></p>
-      <h3>Mensajes</h3>
-      <div id="chatNuestro"></div><div id="chatImportados"></div>
-      <div id="chatResultados" hidden></div>
-    </div>
-    <div id="chatConversacion" class="chat-conversation" hidden>
-      <header id="chatCabecera" class="chat-detail-head"></header>
-    <div class="ch-shell" hidden>
-      <div class="ch-scroll" tabindex="0" aria-label="Historial del chat">
-        <div class="ch-history"><button type="button" hidden>Ver mensajes anteriores</button></div>
-        <div class="ch-messages"></div>
-      </div>
-      <div class="ch-status" role="status" hidden></div>
-      <div class="ch-tools">
-        <div class="ch-reply" hidden></div>
-        <div class="ch-voice-preview" aria-label="Vista previa de la nota de voz" hidden>
-          <button class="btn small alt" type="button">Escuchar</button>
-          <button class="btn small alt" type="button">Descartar</button>
-          <button class="btn small" type="button">Enviar</button>
-        </div>
-        <div class="ch-menu ch-attach" hidden><button type="button" class="zb-b" id="zbChat" aria-label="Mandar un zumbido"></button></div>
-        <form class="ch-compose" autocomplete="off">
-          <button type="button" class="ch-cam" aria-label="Mandar una foto"></button>
-          <textarea rows="1" maxlength="4000" placeholder="Enviar mensaje…" aria-label="Mensaje"></textarea>
-          <button type="submit" class="ch-send" hidden>Enviar</button>
-          <button type="button" class="ch-mic" aria-label="Grabar nota de voz"></button>
-          <button type="button" class="ch-gal" aria-label="Elegir foto de la galería"></button>
-          <button type="button" class="ch-plus" aria-label="Adjuntar" aria-expanded="false"></button>
-        </form>
-        <input type="file" class="ch-photo-in" accept="image/*,video/*" hidden>
-        <input type="file" class="ch-file-in" hidden>
-      </div>
-    </div>
-    <p class="ch-unavailable kb-st" hidden>El chat necesita el guardado compartido activado</p>
-    <dialog aria-label="Foto del chat">
-      <button type="button" aria-label="Cerrar foto"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
-      <img loading="lazy" decoding="async" alt="Foto del chat">
-    </dialog>
-    </div>
-    <div id="chatVisor" class="chat-conversation" hidden>
-      <header id="waCabecera" class="chat-detail-head"></header>
-      <div id="waHerramientas" class="wa-tools" hidden>
-        <input type="search" id="waBuscar" class="chat-search" aria-label="Buscar en este chat" placeholder="Buscar en este chat" autocomplete="off" spellcheck="false">
-        <output id="waCoincidencias" aria-live="polite"></output>
-        <button type="button" id="waAnterior" aria-label="Coincidencia anterior"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg></button>
-        <button type="button" id="waSiguiente" aria-label="Coincidencia siguiente"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
-      </div>
-      <div class="wa-body">
-        <div id="waScroll" class="ch-scroll" tabindex="0" aria-label="Historial importado">
-          <button type="button" id="waPrevPagina">Ver anteriores</button>
-          <div id="waMensajes"></div>
-          <button type="button" id="waSigPagina">Ver siguientes</button>
-        </div>
-        <div id="waRapido" class="wa-fast"><output id="waFechaActual"></output>
-          <input type="range" id="waDesplazar" min="0" value="0" aria-label="Desplazamiento rápido por fecha">
-        </div>
-        <button type="button" id="waFinal" aria-label="Ir al final" hidden><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
-      </div>
-      <p class="wa-lectura">Chat importado de WhatsApp · solo lectura</p>
-      <p id="waEstado" role="status" hidden></p>
-    </div>
-    <dialog id="waDialog" aria-labelledby="waTitulo"><h3 id="waTitulo"></h3><div id="waOpciones"></div></dialog>
   </section>
 
   <!-- DIARIO -->
@@ -1099,14 +1025,12 @@
 //@include js/27-cumpleanos-y-recetario.js
 //@include js/28-duo.js
 //@include js/29-avisos-y-presencia.js
-//@include js/30-zumbidos-y-pendientes.js
+//@include js/30-pendientes.js
 //@include js/31-recorrido-y-fechas.js
 //@include js/32-pestanas.js
 //@include js/32-publicaciones.js
 //@include js/32-perfil.js
 //@include js/33-carta-del-mes-y-voz.js
-//@include js/34-chat.js
-//@include js/34-bandeja.js
 //@include js/35-comida-y-arbol.js
 //@include js/36-eventos-y-calendario.js
 //@include js/37-cielo-y-contador.js
@@ -1124,8 +1048,6 @@
 //@include js/41-buscador-y-cierre-boot.js
 //@include js/42-encabezado-carga.js
 //@include js/43-defaults.js
-//@include js/34-whatsapp-parser.js
-//@include js/34-whatsapp-local.js
 //@include js/44-carga-del-contenido.js
 //@include js/45a-esquema-del-editor.js
 //@include js/45b-sincronizacion-de-letras.js

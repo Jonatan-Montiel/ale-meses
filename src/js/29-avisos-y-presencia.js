@@ -38,7 +38,7 @@ if(!PV_MODE&&VIEWER()==='yo'&&typeof window.AndroidApp?.setLocks==='function'){
 })();
 
 function ajustesImportantesJon(){
-  const predeterminados={chat:1,abrela:1,cartames:1,cumple:1,parajon:1,nota:1,voz:1,extrano:1,zumbido:1};
+  const predeterminados={abrela:1,cartames:1,cumple:1,parajon:1,nota:1,voz:1,extrano:1};
   const tipos=new Map([...TIPOS_AVISO,...AV_TIPOS]);
   tipos.set('botella','Te manda o encuentra un mensaje en una botella');
   const A=window.AndroidApp, nativo=typeof A?.setImportantes==='function';
@@ -53,8 +53,9 @@ function ajustesImportantesJon(){
     if(!nativo)return;
     ayuda.textContent=imp?'':'Cambia un interruptor para aplicar tu selección.';
     if(!imp)return;
+    const seleccion=Object.fromEntries(Object.entries(imp).filter(([tipo])=>!tipoAvisoRetirado(tipo)));
     let ok=false;
-    try{ok=A.setImportantes(JSON.stringify(imp))}catch(e){}
+    try{ok=A.setImportantes(JSON.stringify(seleccion))}catch(e){}
     estado.textContent=ok?'':'No se pudo aplicar el ajuste en Android.';
   }
   aplicar();
@@ -206,13 +207,6 @@ let ultimaPresenciaAle=()=>0, comparteVistoAle=()=>false, presenciaEnLinea=()=>f
   const enLinea=()=>!!(pr&&pr.on&&Date.now()-pr.t<3*60e3);
   presenciaEnLinea=()=>!PV_MODE&&me===VIEWER()&&veo('online')&&enLinea();
   const ago=t=>{const m=Math.max(0,Math.round((Date.now()-t)/6e4));return m<2?'hace un momento':m<60?'hace '+m+' min':m<1440?'hace '+Math.round(m/60)+' h':(()=>{const d=Math.floor(m/1440);return d===1?'ayer':'hace '+d+' días'})()};
-  window.CHAT_PRESENCE=()=>{
-    if(PV_MODE||VIEWER()!==me)return '';
-    if(veo('online')&&enLinea())return 'En línea';
-    // «Activo(a) hace…» es presencia: solo con el permiso de en línea, nunca con el de Visto.
-    const time=veo('online')?visto():0;
-    return time?(oth==='ella'?'Activa ':'Activo ')+ago(time):'';
-  };
   /* ---------- visto (para las notitas y lo que le dejas) ---------- */
   const lvOf=id=>{let t=0;recs(oth).forEach(x=>{const v=(x.lv||{})[id]||0;if(v>t)t=v});return t};
   window.USO_VISTO=(id,t)=>{if(!veo('visto'))return null;const v=lvOf(id);return v&&v>=t?v:0};
@@ -236,7 +230,7 @@ let ultimaPresenciaAle=()=>0, comparteVistoAle=()=>false, presenciaEnLinea=()=>f
     // ruta de hoy
     if(veo('ruta')){const c=mk('div','pr-card');c.append(mk('h4',null,'Lo que vio hoy'));
       const r=(recs(oth).find(x=>x.d===today())||{}).r||[];
-      let ev=[];try{ev=(window.ACT?ACT.all():[]).filter(x=>!x.x&&x.w===oth&&x.k!=='entrada'&&DK(MXD(x.a||0))===today()).map(x=>[x.a,null,x.t])}catch(e){}
+      let ev=[];try{ev=(window.ACT?ACT.all():[]).filter(x=>!x.x&&x.w===oth&&x.k!=='entrada'&&!tipoAvisoRetirado(x.k)&&DK(MXD(x.a||0))===today()).map(x=>[x.a,null,x.t])}catch(e){}
       const A=r.map(([t,id])=>[t,id]).concat(ev).sort((a,b)=>a[0]-b[0]), L=[];
       A.forEach(x=>{const p=L[L.length-1];if(p&&!x[2]&&!p[2]&&p[1]===x[1])L[L.length-1]=x;else L.push(x)}); L.reverse();
       if(!L.length)c.append(mk('small',null,'hoy todavía no ha entrado'));

@@ -9,15 +9,13 @@
   html[data-letra-grande] body.perfil-on main{--cabecera-contenido:calc(var(--cabecera-top) / var(--escala-letra))}
   html[data-letra-grande] .subtabs{margin-inline:calc(50% - 50vw / var(--escala-letra))}
   html[data-letra-grande] .hero{min-height:calc(100svh / var(--escala-letra) - 196px - var(--sat,0px))}
-  html[data-letra-grande] body.chat-area main{--cabecera-contenido:calc(var(--cabecera-top) / var(--escala-letra))}
   html[data-letra-grande] :is(.th-box,.pr-sbox){max-height:calc(88dvh / var(--escala-letra))}
   html[data-letra-grande] .idx-p{max-height:calc(82dvh / var(--escala-letra))}
   html[data-letra-grande] :is(.pend-box,#calEditor,#songEditor,.modal .paper,.secret .paper,.hoy-card){
     max-height:calc(100dvh / var(--escala-letra) - 48px);overflow:auto
   }
   html[data-letra-grande] .lb-frame{width:calc(92vw / var(--escala-letra));height:calc(72dvh / var(--escala-letra))}
-  html[data-letra-grande] :is(#chat dialog,.confirm-action){max-width:calc(92vw / var(--escala-letra))}
-  html[data-letra-grande] #chat dialog img{max-height:calc(75dvh / var(--escala-letra))}
+  html[data-letra-grande] .confirm-action{max-width:calc(92vw / var(--escala-letra))}
   html[data-letra-grande] .sm-dlg{height:calc(100dvh / var(--escala-letra));max-height:calc(100dvh / var(--escala-letra))}
 
   .th-tamano{flex-wrap:wrap}
@@ -27,9 +25,8 @@
     white-space:normal;overflow-wrap:anywhere
   }
   html[data-letra-grande] :is(.pj-slot .pj-l .ds-f,.pj-slot .pj-l .ds-b.ed,.ver-pill){white-space:normal;height:auto}
-  html[data-letra-grande] .ch-compose{flex-wrap:wrap}
   html[data-letra-grande] .al-nm{flex-wrap:wrap}
   html[data-letra-grande] .an-ov{overflow:auto;justify-content:safe center}
-  html[data-letra-grande] :is(.ch-menu,.sh-b,.ed-head){flex-wrap:wrap}
+  html[data-letra-grande] :is(.sh-b,.ed-head){flex-wrap:wrap}
   html[data-letra-grande] .cal-day{min-height:52px;height:auto}
   html[data-letra-grande] .cal-marks{flex-wrap:wrap;justify-content:center}

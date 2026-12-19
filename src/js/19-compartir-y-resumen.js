@@ -141,7 +141,6 @@
     const lines=[];
     if(!annual&&photos.length)lines.push(photos.length+(photos.length===1?' foto nueva':' fotos nuevas'));
     const messages=[
-      ...(visible('chat')?indexChat():[]),
       ...(visible('buzon')?indexNotes():[]),
       ...indexDuoLetters().filter(item=>visible(item.id))
     ];

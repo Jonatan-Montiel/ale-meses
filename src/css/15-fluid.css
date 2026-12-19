@@ -62,7 +62,7 @@
       + var(--e5) + env(safe-area-inset-bottom, 0px)));
   }
 
-  main > section:not(:where(#inicio, #chat, #perfil, #configuracion, #final,
+  main > section:not(:where(#inicio, #perfil, #configuracion, #final,
     #galleta, #rasca, #vales, #debo, #memorama, #rompecabezas, #adivina, #ruleta, #comida,
     #elige, #fotoreto, #probable, #bingo)) {
     padding-block: var(--e4);
@@ -244,12 +244,6 @@
   #avisosTemporales .offline { display: none; text-align: center }
   #avisosTemporales .offline.on { display: block }
   body:has(.sync-pill:not([hidden])) #avisosTemporales .offline { display: none }
-  .chat-conversation #avisosPagina {
-    flex: none;
-    max-height: 35%;
-    overflow-y: auto;
-    margin-inline: var(--e2);
-  }
   /* Los avisos cortos flotan arriba de la barra: se ven aunque la página esté a medio bajar. */
   #avisosTemporales {
     position: fixed;
@@ -269,7 +263,6 @@
     animation: fadeIn var(--suave) var(--curva);
   }
 
-  .chat-conversation #avisosTemporales { bottom: calc(var(--e8) * 3 + env(safe-area-inset-bottom, 0px)) }
   :is(dialog, .ed-panel) .zb-toast { position: sticky; top: 0; z-index: 2; text-align: center }
   .ins-pop .e { margin-inline-end: var(--e1) }
 

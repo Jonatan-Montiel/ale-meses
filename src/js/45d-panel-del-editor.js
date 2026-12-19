@@ -329,7 +329,7 @@ function initEditor(){
       if(sec.special==='ocultas'){
         D.ocultas=(D.ocultas&&typeof D.ocultas==='object'&&!Array.isArray(D.ocultas))?D.ocultas:{};
         const TN={inicio:'Inicio',nosotros:'Nosotros',cartas:'Cartas',juegos:'Juegos',planes:'Planes'};
-        const ORD=['inicio','recuerdos','mensajes','juntos','perfil'];
+        const ORD=['inicio','recuerdos','juntos','perfil'];
         const secs=[...document.querySelectorAll('main section[id]')].filter(x=>x.querySelector(':scope>h2')&&!['perfil','misavisos'].includes(x.id)).sort((a,b)=>ORD.indexOf(a.dataset.tab||'inicio')-ORD.indexOf(b.dataset.tab||'inicio'));
         D.fechasVer=(D.fechasVer&&typeof D.fechasVer==='object'&&!Array.isArray(D.fechasVer))?D.fechasVer:{};
         const FECHAS=['cumple','cumpleyo','aniversario','sanvalentin','luna'];
