@@ -1,6 +1,4 @@
 /* ---- Datos compartidos (gist privado y cifrado) ---- */
-// Los marcadores de archivos retirados se conservan, pero no cuentan como envíos pendientes.
-const esPendienteGitHub=k=>k?.startsWith('gg-pend:')&&!/^gg-pend:chat-\d{4}-\d{2}\.bin$/.test(k);
 const GG=(()=>{
   const K=C.kanban||{}, on=!!(K.gist&&K.token); window.__planesTok=K.token||'';
   const H=()=>({Authorization:'Bearer '+K.token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'});

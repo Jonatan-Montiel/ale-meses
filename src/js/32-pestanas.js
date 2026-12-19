@@ -1,66 +1,48 @@
 /* ====== Pestañas ====== */
 const pendingSince=new Map();
 (function(){
-  const TABS=[['inicio','inicio','Inicio',['inicio','contador','hoy','aniversario','sanvalentin','cumple','cumpleyo','racha','resumen','insignias','animo','termo','sello','horoscopo','pregunta','profunda','pense','extrano','tablero','noches','undia','mapa','final']],
-    ['recuerdos','recuerdos','Recuerdos',['detalles','cancion','momentos','albumes','polaroid','historia','diario','libro','luna','cielo','constelacion','arbol','sorpresas','capsula','carta','cartames','juntos','abrela','buzon','voz','botella','pizarra','escribir','razones','galleta','medidor','abrazo','tregua']],
-    ['juntos','juntos','Juntos',['planes','calendario','viene','promesa','lista','bingo','aprender','pelis','recetas','reto','deseos','bebes','cuentas','probable','fotoreto','elige','debo','rasca','vales','memorama','rompecabezas','adivina','ruleta','comida']],
-    ['perfil',null,'Perfil',['perfil','configuracion']]];
+  const gruposJuntos=[
+    ['pl','Planes',['planes','calendario','promesa','lista','aprender','pelis']],
+    ['juego','Decidir',['elige','ruleta','comida','probable']],
+    ['compartido','Nuestro',['vales','bebes','cuentas']]
+  ];
+  const TABS=[
+    ['inicio','inicio','Inicio',['inicio','accesos','contador','cumple','cumpleyo','aniversario','sanvalentin','extrano','pregunta','profunda','presencia','final']],
+    ['recuerdos','recuerdos','Recuerdos',['cancion','abrela','voz','momentos','tregua']],
+    ['juntos','juntos','Juntos',gruposJuntos.flatMap(([, ,ids])=>ids)],
+    ['perfil',null,'Perfil',['perfil','configuracion']]
+  ];
   const nav=document.querySelector('nav.tabbar');
-  const legacyTabs=new Map([['nosotros','recuerdos'],['cartas','recuerdos'],['juegos','juntos'],['planes','juntos'],['avisos','perfil'],['chat','inicio']]);
-  const legacyGames=new Map([['dia','juego'],['jugar','juego'],['prem','prem']]);
-  // Cartas y mensajes vivían en su propia pestaña y ahora están en Recuerdos.
-  const legacyCartas=new Map([['leer','cartas'],['escr','cartas'],['msj','msj']]);
-  const legacyGroups=t=>t==='juegos'?(legacyGames.get(curG.juegos)||'juego'):t==='planes'?(curG.planes||'pl'):t==='cartas'?(legacyCartas.get(curG.cartas)||'cartas'):null;
-  TABS.forEach(([k,,,ids])=>ids.forEach(id=>{const s=document.getElementById(id);if(s)s.dataset.tab=k}));
-  document.querySelectorAll('main section').forEach(s=>{if(!s.dataset.tab)s.dataset.tab='inicio'});
-  {const O=(C.ocultas&&typeof C.ocultas==='object')?C.ocultas:{}, E=VIEWER()==='ella';
-    const PZ={'p-frase':['#finalQ','#moreLove','#loveMsg'],'p-creditos':['#crBtn'],'p-wa':['#wa'],'p-ver':['#verBox'],'p-vernos':['#vernos'],'p-secreto':['#secret']};
-    const box=el=>el&&(el.id==='crBtn'?el.parentNode:el.id==='wa'?el.closest('details'):el);
-    Object.entries(O).forEach(([id,v])=>{if(!(v==='dos'||(v==='ella'&&E)))return;
-      if(PZ[id])PZ[id].forEach(q=>{const e=box(document.querySelector(q));if(e)e.classList.add('oculta')});
-      else{const s=document.getElementById(id);if(s)s.classList.add('oculta')}})}
-  /* Si «Frase final y mensajitos», los créditos y WhatsApp están ocultos, la tarjeta de abajo de Inicio no se queda vacía */
-  {const fa=document.querySelector('#final .final-actions');
-   const revisa=()=>{if(!fa)return;fa.classList.toggle('vacia',!['#moreLove','#crBtn','#waActions'].some(q=>{const e=fa.querySelector(q);return e&&!e.hidden&&!e.closest('.oculta,[hidden]')}))};
-   window.addEventListener('secciones-visibles',revisa);window.addEventListener('load',revisa);requestAnimationFrame(revisa)}
-  const GRUPOS={inicio:[['hoy','Hoy'],['logros','Logros',['racha','resumen','insignias','mapa']]],
-    recuerdos:[['rec','Recuerdos',['momentos','albumes','polaroid','historia','diario','libro']],['det','Detalles',['detalles','cancion']],['esp','Especiales',['luna','cielo','constelacion','arbol','sorpresas','capsula']],
-      ['cartas','Cartas',['carta','cartames','juntos','abrela','escribir','razones','galleta','medidor','botella','pizarra']],['msj','Mensajes',['buzon','voz','tregua','abrazo']]],
-    juntos:[['pl','Planes',['planes','calendario','viene','promesa','lista','bingo']],['ideas','Ideas',['aprender','pelis','recetas','reto','deseos']],['compartido','Compartido',['bebes','cuentas']],
-      ['juego','Juegos',['probable','fotoreto','elige','memorama','rompecabezas','adivina','ruleta','comida']],['prem','Premios',['rasca','vales','debo']]]};
-  const isOff=s=>s.hidden||s.classList.contains('oculta')||s.classList.contains('fuera');
-  /* Con pocas secciones sin ocultar, cada pestaña las junta en menos subpestañas; con más, vuelve a las de siempre. */
-  const JUNTAS={recuerdos:{max:5,de:()=>[['rec','Recuerdos',['rec','det','esp','cartas','msj']]]},
-    juntos:{max:12,de:activas=>[['pl','Planes',['pl','ideas']],
-      ['juego',activas.some(id=>['probable','fotoreto','memorama','rompecabezas','adivina'].includes(id))?'Juegos':'Decidir',['juego']],
-      ['compartido','Nuestro',['compartido','prem']]]}};
-  const GRP={};
-  function agrupar(){
-    const todas=[...document.querySelectorAll('main section')];
-    for(const [t,amplios] of Object.entries(GRUPOS)){
-      const secs=todas.filter(s=>s.dataset.tab===t), activas=secs.filter(s=>!s.classList.contains('oculta')).map(s=>s.id);
-      const juntas=JUNTAS[t]&&activas.length<=JUNTAS[t].max?JUNTAS[t].de(activas):null;
-      GRP[t]=juntas||amplios;
-      const def=amplios.find(g=>!g[2])||amplios[0];
-      for(const s of secs){
-        const amplio=(amplios.find(g=>g[2]?.includes(s.id))||def)[0];
-        const grupo=juntas?juntas.find(g=>g[2].includes(amplio))[0]:amplio;
-        if(s.dataset.grp!==grupo)s.dataset.grp=grupo;
-      }
-    }
+  const legacyTabs=new Map([
+    ['nosotros','recuerdos'],['cartas','recuerdos'],['juegos','juntos'],['planes','juntos'],
+    ['avisos','perfil'],['chat','inicio'],['mensajes','inicio'],['logros','inicio'],
+    ['rec','recuerdos'],['det','recuerdos'],['esp','recuerdos'],['msj','recuerdos'],
+    ['pl','juntos'],['ideas','juntos'],['juego','juntos'],['prem','juntos'],['compartido','juntos']
+  ]);
+  const gruposViejos=new Map([['ideas','pl'],['dia','juego'],['jugar','juego'],['prem','compartido']]);
+  const grupoCanon=key=>gruposViejos.get(key)||key;
+  const tabCanon=(key,group)=>key==='mensajes'&&['leer','escr','msj','cartas'].includes(group)
+    ?'recuerdos':legacyTabs.get(key)||key;
+  const GRP={juntos:gruposJuntos};
+  const putSections=(ids,key,field)=>ids.forEach(id=>{const s=document.getElementById(id);if(s)s.dataset[field]=key});
+  TABS.forEach(([k,,,ids])=>putSections(ids,k,'tab'));
+  gruposJuntos.forEach(([k,,ids])=>putSections(ids,k,'grp'));
+  for(const [id,flag] of Object.entries(C.ocultas||{})){
+    if(flag==='dos'||flag==='ella'&&VIEWER()==='ella')
+      document.getElementById(id==='p-ver'?'verBox':id)?.classList.add('oculta');
   }
-  agrupar();
-  const curG={}; try{Object.assign(curG,JSON.parse(sessionStorage.getItem('grp')||'{}'))}catch(e){}
+  const isOff=s=>s.hidden||s.classList.contains('oculta')||s.classList.contains('fuera');
+  const curG={};try{Object.assign(curG,JSON.parse(sessionStorage.getItem('grp')||'{}'))}catch(e){}
+  curG.juntos=grupoCanon(curG.juntos);
   const saveG=()=>{if(PV_MODE)return;try{sessionStorage.setItem('grp',JSON.stringify(curG))}catch(e){}};
   const gVis=(t,k)=>[...document.querySelectorAll('main section')].some(s=>s.dataset.tab===t&&s.dataset.grp===k&&!isOff(s));
-  const gOf=t=>{const gs=GRP[t];if(!gs)return null;const k=(gs.find(g=>g[0]===curG[t])||(gs!==GRUPOS[t]&&gs.find(g=>g[2].includes(curG[t])))||[])[0];if(k&&gVis(t,k))return k;const v=gs.find(g=>gVis(t,g[0]));return (v||gs[0])[0]};
-  const avisosPagina=document.getElementById('avisosPagina');
-  const subBar=document.createElement('div'); subBar.className='subtabs'; avisosPagina.after(subBar);
-  // Al reunir ambas subpestañas se mantiene primero el bloque de diarios.
-  const juegos=GRUPOS.juntos.find(([k])=>k==='juego')[2].map(id=>document.getElementById(id)).filter(Boolean);
-  for(let i=1;i<juegos.length;i++)juegos[i-1].after(juegos[i]);
-  // Con los planes e ideas juntos, el calendario va enseguida de los planes.
-  document.getElementById('planes').after(document.getElementById('calendario'));
+  const gOf=t=>{
+    const groups=GRP[t];
+    if(!groups)return null;
+    return gVis(t,curG[t])?curG[t]:(groups.find(([k])=>gVis(t,k))||groups[0])[0];
+  };
+  const subBar=document.createElement('div');subBar.className='subtabs';
+  document.getElementById('avisosPagina').after(subBar);
 
   const topActions=document.querySelector('.top-actions');
   const agregar=document.getElementById('navAgregar');
@@ -152,7 +134,7 @@ const pendingSince=new Map();
     if(CAL.valid(C.inicio))counts.push(['Meses juntos',Math.max(0,monthsAt(MXD()))]);
     if(photos.length)counts.push(['Fotos',photos.length]);
     // El conteo se limita a las cartas compartidas cuya apertura quedó registrada.
-    const abiertas=[...openedDuoLetters(),...cartasJuntos.abiertas()].filter(({id})=>{
+    const abiertas=openedDuoLetters().filter(({id})=>{
       const sec=document.getElementById(id);return sec&&!isOff(sec);
     });
     if(abiertas.length)counts.push(['Cartas abiertas',abiertas.length]);
@@ -210,9 +192,8 @@ const pendingSince=new Map();
     pinta();new MutationObserver(pinta).observe(document.body,{attributes:true,attributeFilter:['class']});
   }
   {let on=null,q=false;const sc=()=>{q=false;const v=window.scrollY>4;if(v!==on){on=v;subBar.classList.toggle('sc',v)}};window.addEventListener('scroll',()=>{if(!q){q=true;requestAnimationFrame(sc)}},{passive:true});requestAnimationFrame(sc)}
-  const PK={botella:'botella',cartames:'cartames',dibujo:'pizarra',fotocom:'momentos',fotoreto:'fotoreto',likes:'buzon',notas:'buzon',pregunta:'pregunta',probable:'probable',resumen:'resumen',reto:'reto',voz:'voz'};
-  const legacySections=new Map([['nosotros','momentos'],['cartas','carta'],['juegos','probable'],['avisos','misavisos']]);
-  const sidOf=x=>legacySections.get(x.sid)||x.sid||legacySections.get(x.k)||PK[x.k]||(/^dt-/.test(x.k)?'detalles':/^pj-/.test(x.k)?(PJSEC[x.k.slice(3)]||'vales'):(!x.act&&document.getElementById(x.k))?x.k:null);
+  const PK={fotocom:'momentos',pregunta:'pregunta',probable:'probable',voz:'voz'};
+  const sidOf=x=>x.sid||PK[x.k]||(/^pj-/.test(x.k)?PJSEC[x.k.slice(3)]:(!x.act&&document.getElementById(x.k))?x.k:null);
   let DOT=new Set(), activeSub=null, subFrame=0, origenSub;
   const pildoras=new Map();
   function rectPildora(barra,selector){
@@ -296,7 +277,7 @@ const pendingSince=new Map();
   // Solo listas con un estado vacío inequívoco y el lado receptor de DUO.
   const emptyViews=[
     ...[...document.querySelectorAll('.dp-a > .pj-slot')].map(view=>[view,'.nb-empty',true]),
-    ...['nbList','diList','rcList','vzList','btList','dwG'].map(id=>[document.getElementById(id),'.nb-empty,.kb-empty',false])
+    ...['vzList'].map(id=>[document.getElementById(id),'.nb-empty,.kb-empty',false])
   ].filter(([view])=>view);
   const emptyCard=document.createElement('div');emptyCard.className='card empty-card';emptyCard.hidden=true;
   document.querySelector('main').append(emptyCard);
@@ -365,6 +346,9 @@ const pendingSince=new Map();
   function apply(){
     document.body.classList.toggle('perfil-on',cur==='perfil');
     document.body.classList.toggle('config-on',cur==='perfil'&&profilePage==='configuracion');
+    const version=document.getElementById('verBox');
+    const host=document.getElementById(cur==='perfil'&&profileView==='acerca'?'configAcerca':'final');
+    if(!version.classList.contains('oculta')&&version.parentElement!==host)host.append(version);
     const g=gOf(cur), sections=document.querySelectorAll('main section');
     sections.forEach(s=>s.classList.toggle('tab-off',s.dataset.tab!==cur||
       (cur==='perfil'&&s.id!==profilePage)||Boolean(g&&s.dataset.grp&&s.dataset.grp!==g)));
@@ -376,7 +360,7 @@ const pendingSince=new Map();
   }
   function setGrp(t,k,keep){
     const anterior=gOf(t);
-    curG[t]=k;saveG();
+    curG[t]=grupoCanon(k);saveG();
     if(t===cur){
       apply();
       if(gOf(t)!==anterior)registrarAperturasAle('grupo:'+t+':'+gOf(t));
@@ -388,17 +372,14 @@ const pendingSince=new Map();
   function dots(){DOT=new Set();try{(window.PEND_VIS?PEND_VIS():PEND.all()).forEach(x=>{if(!x||!(x.n>0))return;const id=sidOf(x);if(id&&id!=='inicio'&&document.getElementById(id)&&!isOff(document.getElementById(id)))DOT.add(id)})}catch(e){}
     const tabs=new Set([...DOT].filter(id=>id!=='misavisos').map(id=>document.getElementById(id).dataset.tab));
     nav.querySelectorAll('button').forEach(b=>b.classList.toggle('dot',tabs.has(b.dataset.k)&&b.dataset.k!==cur));renderSub()}
-  window.SEC_OF=sidOf; window.TABNAV={GRP:GRUPOS,grupos:()=>GRP,TABS,legacyTabs,gOf,setGrp,cur:()=>cur,dots:()=>DOT,refresh:()=>dots()};
+  window.SEC_OF=sidOf; window.TABNAV={GRP,TABS,legacyTabs,grupoCanon,tabCanon,gOf,setGrp,cur:()=>cur,dots:()=>DOT,refresh:()=>dots()};
   /* Una sola línea de contexto debajo del título. */
   {
-    const FOR={hoy:'cada',cumple:'ella',racha:'ella',escribir:'ella',medidor:'ella',adivina:'ella',
-      misavisos:VIEWER()==='ella'?'ella':null,cumpleyo:'yo'};
+    const FOR={cumple:'ella',cumpleyo:'yo'};
     const E=VIEWER()==='ella', other=E?C.yo:C.ella;
     const toMe='para ti, de '+other;
-    const labels={cada:toMe,ella:E?toMe:'para '+C.ella+'. Así lo ve ella',
-      yo:E?'para '+C.yo+'. Tú se lo dejas':toMe};
-    const nb=document.getElementById('nbSub'), vz=document.getElementById('vzSub');
-    if(nb)nb.textContent=`notitas entre ${other} y tú: los dos escriben y se contestan`;
+    const labels={ella:E?toMe:'para '+C.ella+'. Así lo ve ella',yo:E?'para '+C.yo+'. Tú se lo dejas':toMe};
+    const vz=document.getElementById('vzSub');
     if(vz)vz.textContent=`mensajes de voz entre ${other} y tú: los dos graban y escuchan`;
     document.querySelectorAll('main section[id]').forEach(sec=>{
       const title=sec.querySelector(':scope>h2'), label=labels[FOR[sec.id]];
@@ -412,6 +393,7 @@ const pendingSince=new Map();
   const route=()=>({tab:cur,group:gOf(cur),profile:cur==='perfil'?profileView:null});
   function recordPage(){if(navStarted)NAV_HISTORY.page(route())}
   function showProfile(view){
+    if(view?.startsWith('duo:')&&!DUO.some(([id])=>view==='duo:'+id))return setTab('inicio');
     profileView=view||'fotos';
     profilePage=['fotos','recibidos','guardadas'].includes(profileView)?'perfil':'configuracion';
     if(cur!=='perfil')setTab('perfil',true);
@@ -422,9 +404,10 @@ const pendingSince=new Map();
   window.PERFIL_GO=showProfile;
   window.CONFIG_GO=view=>showProfile(view||'config');
   window.PERFIL_VIEW=()=>cur==='perfil'?profileView:null;
-  function startGroup(tab,key){
-    const group=legacyGroups(key);
-    if(group&&gVis(tab,group))curG[tab]=group;
+  function startGroup(tab,key,stored){
+    if(tab!=='juntos')return;
+    const group=grupoCanon(stored||(key==='juegos'?curG.juegos||'juego':key==='planes'?curG.planes||'pl':key));
+    if(gVis(tab,group))curG[tab]=group;
   }
   function paintCurrent(){
     const origen=puedeAnimar()?rectPildora(nav,'.cur .tb-icon'):null;
@@ -455,8 +438,8 @@ const pendingSince=new Map();
     dots();
   }
   const gestureMain=document.querySelector('main');
-  const gestureControls='#momentos, .portada-encuadre, #ordenFotos, .lb-frame, #calendario, .pend-i, .pend-ov, .subtabs, .ed-panel, .voice-note-editor, #voz, input, textarea, select, canvas, [contenteditable], [role="slider"]';
-  const gestureOverlays=overlaysCandado+', dialog[open], [aria-modal="true"], [role="dialog"].open, #hoyOv.open, .pr-sheet.open, .pend-ov.open, .ed-panel.open, .idx-ov, .an-ov, .al-ov, .al-big, .celebrate.open, .sh-ask';
+  const gestureControls='#momentos, .portada-encuadre, #ordenFotos, .lb-frame, #calendario, .pend-i, .pend-ov, .subtabs, .ed-panel, #voz, input, textarea, select, canvas, [contenteditable], [role="slider"]';
+  const gestureOverlays=overlaysCandado+', dialog[open], [aria-modal="true"], [role="dialog"].open, .pr-sheet.open, .pend-ov.open, .ed-panel.open, .idx-ov, .an-ov, .celebrate.open, .sh-ask';
   const gestureBlocked=()=>document.body.classList.contains('locked')||Boolean(window.getSelection()?.toString())||
     [...document.querySelectorAll(gestureOverlays)].some(el=>el.getClientRects().length&&getComputedStyle(el).visibility==='visible');
   let tabTouch=null;
@@ -499,7 +482,7 @@ const pendingSince=new Map();
   // Una pestaña sin ninguna sección visible no aparece en la barra.
   function tabVisible(k){return [...document.querySelectorAll('main section')].some(s=>s.dataset.tab===k&&!isOff(s))}
   function paintTabs(){nav.querySelectorAll('button[data-k]').forEach(b=>{b.hidden=b.dataset.k!=='perfil'&&!tabVisible(b.dataset.k)});if(cur&&cur!=='perfil'&&!tabVisible(cur))setTab('inicio')}
-  window.TABNAV.rebuild=()=>{agrupar();paintTabs();apply();dots();window.dispatchEvent(new Event('secciones-visibles'))};
+  window.TABNAV.rebuild=()=>{paintTabs();apply();dots();window.dispatchEvent(new Event('secciones-visibles'))};
   const orig=Element.prototype.scrollIntoView;
   Element.prototype.scrollIntoView=function(...a){try{const s=this.closest&&this.closest('main section');
     if(s&&(isOff(s)||this.closest('.oculta')||!nav.querySelector('button[data-k="'+s.dataset.tab+'"]'))){setTab('inicio');window.scrollTo(0,0);return}
@@ -520,7 +503,7 @@ const pendingSince=new Map();
       s.classList.add('empty-open');
       emptyCard.querySelector(`[aria-controls="${s.id}"]`)?.setAttribute('aria-expanded','true');
     }
-    if(s.classList.contains('dash-sec')&&!s.classList.contains('dash-open')&&window.DASH_OPEN)DASH_OPEN(s.id,true)}}catch(e){}return orig.apply(this,a)};
+    }}catch(e){}return orig.apply(this,a)};
   PEND.on(dots);
   window.GOTO=id=>{
     if(id==='avisos'||id==='misavisos')return CONFIG_GO('notificaciones');
@@ -530,24 +513,23 @@ const pendingSince=new Map();
       const p=(window.PEND_VIS?PEND_VIS():[]).find(x=>/^pj-/.test(x.k)&&x.n>0);
       if(window.DUO_GO)return DUO_GO(p?PJSEC[p.k.slice(3)]:'vales','a');
     }
-    // Los IDs de secciones tienen prioridad sobre las pestañas del mismo nombre.
-    const s=document.getElementById(id);
-    if(s)return s.scrollIntoView({behavior:'smooth'});
-    const tab=legacyTabs.get(id)||id;
-    if(!TABS.some(([key])=>key===tab))return;
-    if(id==='juegos'||id==='cartas'){
-      const group=legacyGroups(id);
-      const dest=(GRUPOS[tab].find(([key])=>key===group)||[])[2]?.map(key=>document.getElementById(key)).find(sec=>sec&&!isOff(sec));
-      if(dest)return dest.scrollIntoView({behavior:'smooth'});
-    }
-    setTab(tab);
+    if(seccionesRetiradas.has(id)||tipoAvisoRetirado(id))return setTab('inicio');
+    if(id==='presencia')return window.PR_OPEN?.();
+    const section=document.getElementById(id);
+    if(section)return section.scrollIntoView({behavior:'smooth'});
+    const tab=tabCanon(id);
+    startGroup(tab,id);
+    if(tab===cur&&tab==='juntos'){apply();recordPage()}
+    return setTab(tab);
   };
-  const hash=location.hash.slice(1);
-  let legacyGo=(!PV_MODE&&new URLSearchParams(location.search).get('ir'))||
-    (legacyTabs.has(hash)||document.getElementById(hash)?.matches('main section')||hash==='parajon'?hash:'');
-  const after=()=>{const g=window.__goAfterUnlock||legacyGo,sh=window.__pendingShare;window.__goAfterUnlock=window.__pendingShare=null;legacyGo='';if(!g&&!sh)return;
-    const ov=document.getElementById('hoyOv');if(ov&&ov.classList.contains('open'))document.getElementById('hoyBtn').click();
-    setTimeout(()=>{if(sh&&window.__sharePhotos)__sharePhotos(sh);else if(g)(window.GO_ANY||GOTO)(g)},ov&&ov.classList.contains('open')?600:100)};
+  const hash=location.hash.slice(1).split('&').find(part=>part&&part!=='editar'&&!part.includes('='))||'';
+  let legacyGo=!PV_MODE?(new URLSearchParams(location.search).get('ir')||hash):'';
+  function after(){
+    const go=window.__goAfterUnlock||legacyGo, share=window.__pendingShare;
+    window.__goAfterUnlock=window.__pendingShare=null;legacyGo='';
+    if(share&&window.__sharePhotos)__sharePhotos(share);
+    else if(go)(window.GO_ANY||GOTO)(go);
+  }
   window.addEventListener('unlocked',()=>setTimeout(after,900));
   const off=document.createElement('div');off.className='offline';off.setAttribute('role','status');document.getElementById('avisosTemporales').append(off);
   const net=()=>{
@@ -576,23 +558,16 @@ const pendingSince=new Map();
     ['online','offline','storage'].forEach(ev=>window.addEventListener(ev,check));
   }
   let start='inicio'; try{start=sessionStorage.getItem('tab')||'inicio'}catch(e){}
-  curG.recuerdos??=curG.nosotros;
-  const viejaCarta=legacyCartas.get(curG.mensajes);
-  if(viejaCarta){
-    if(start==='mensajes'||!curG.recuerdos)curG.recuerdos=viejaCarta;
-    delete curG.mensajes;
-    saveG();
-  }
-  const target=legacyTabs.get(start)||start;
+  const target=tabCanon(start,curG[start]);
   startGroup(target,start);
   setTab(target);
   if(start==='avisos'&&!legacyGo&&!window.__goAfterUnlock&&!PV_MODE)showProfile('notificaciones');
   NAV_HISTORY.init(route(),next=>{
-    if(next.tab==='mensajes')return setTab('inicio');
-    if(next.group)curG[next.tab]=next.group;
-    if(next.tab==='perfil')showProfile(next.profile);
-    else if(cur===next.tab){apply();window.scrollTo(0,0)}
-    else setTab(next.tab);
+    const tab=tabCanon(next.tab,next.group);
+    startGroup(tab,next.tab,next.group);
+    if(tab==='perfil')showProfile(next.profile);
+    else if(cur===tab){apply();window.scrollTo(0,0)}
+    else setTab(tab);
   });
   navStarted=true;
 })();

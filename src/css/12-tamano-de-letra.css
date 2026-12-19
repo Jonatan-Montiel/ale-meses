@@ -1,7 +1,7 @@
   /* El zoom recalcula el espacio del contenido en px. Los controles fijos
      de navegación conservan su tamaño y su posición respecto a la pantalla. */
-  html[data-letra-grande] :is(main,#lock,.modal,.secret,.lb,.hoy-ov,.celebrate,.credits,
-    .pr-sheet,.pend-ov,.idx-ov,.an-ov,.al-ov,.al-big,.sh-ask,.ed-panel,
+  html[data-letra-grande] :is(main,#lock,.modal,.lb,.celebrate,
+    .pr-sheet,.pend-ov,.idx-ov,.an-ov,.sh-ask,.ed-panel,
     dialog:not(main dialog,.ed-panel dialog)){zoom:var(--escala-letra)}
 
   /* Las unidades de ventana y la cabecera fija se miden antes del zoom. */
@@ -11,7 +11,7 @@
   html[data-letra-grande] .hero{min-height:calc(100svh / var(--escala-letra) - 196px - var(--sat,0px))}
   html[data-letra-grande] :is(.th-box,.pr-sbox){max-height:calc(88dvh / var(--escala-letra))}
   html[data-letra-grande] .idx-p{max-height:calc(82dvh / var(--escala-letra))}
-  html[data-letra-grande] :is(.pend-box,#calEditor,#songEditor,.modal .paper,.secret .paper,.hoy-card){
+  html[data-letra-grande] :is(.pend-box,#calEditor,#songEditor,.modal .paper){
     max-height:calc(100dvh / var(--escala-letra) - 48px);overflow:auto
   }
   html[data-letra-grande] .lb-frame{width:calc(92vw / var(--escala-letra));height:calc(72dvh / var(--escala-letra))}
@@ -20,12 +20,11 @@
 
   .th-tamano{flex-wrap:wrap}
   .th-tamano select{max-width:100%}
-  html[data-letra-grande] :is(main,.th-box,.pend-box,.pr-sbox,.idx-p,.ed-panel,.al-ov){overflow-wrap:anywhere}
-  html[data-letra-grande] :is(.sm-dtitle,.pr-vi span,.rs-g>summary span,.slide figcaption,.rch-nm,.kb-rr span){
+  html[data-letra-grande] :is(main,.th-box,.pend-box,.pr-sbox,.idx-p,.ed-panel){overflow-wrap:anywhere}
+  html[data-letra-grande] :is(.sm-dtitle,.pr-vi span,.rs-g>summary span,.slide figcaption,.kb-rr span){
     white-space:normal;overflow-wrap:anywhere
   }
   html[data-letra-grande] :is(.pj-slot .pj-l .ds-f,.pj-slot .pj-l .ds-b.ed,.ver-pill){white-space:normal;height:auto}
-  html[data-letra-grande] .al-nm{flex-wrap:wrap}
   html[data-letra-grande] .an-ov{overflow:auto;justify-content:safe center}
   html[data-letra-grande] :is(.sh-b,.ed-head){flex-wrap:wrap}
   html[data-letra-grande] .cal-day{min-height:52px;height:auto}

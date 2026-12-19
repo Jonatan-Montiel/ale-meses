@@ -638,7 +638,7 @@ function ventanaGenerador(disponible,usar,copiar){
           }));
   }
 
-  let bienvenidaCerrada=false, pausaAviso=0;
+  let arranqueTerminado=false, pausaAviso=0;
   function podarMarcas(){
     if(PV_MODE)return;
     const borradas=new Set(S.all().filter(x=>x.x||!esSub(x)).map(x=>x.id)), limite=Date.now()-7*864e5;
@@ -651,8 +651,8 @@ function ventanaGenerador(disponible,usar,copiar){
   }
   function avisosCobro(){
     podarMarcas();
-    if(PV_MODE||!bienvenidaCerrada||pausaAviso||document.hidden||document.body.classList.contains('locked')||
-      !romance.visible('cuentas')||document.querySelector('dialog[open], #hoyOv.open'))return;
+    if(PV_MODE||!arranqueTerminado||pausaAviso||document.hidden||document.body.classList.contains('locked')||
+      !romance.visible('cuentas')||document.querySelector('dialog[open]'))return;
     for(const cobro of cobros(S.all().filter(x=>!x.x))){
       const {x,fecha,dias,prueba}=cobro;
       if(dias>3)break;
@@ -690,7 +690,7 @@ function ventanaGenerador(disponible,usar,copiar){
     if(!GG.on)box.append(romance.vacio('Activa el guardado compartido para agregar cuentas.'));
   }
   /* solo Jon puede exportar: un archivo en claro para guardar en su gestor de contraseñas */
-  /* «Soy Jon» del buzón no basta: hace falta la app de Jon (?editar) o su token del editor */
+  /* Identificarse como Jon no basta: hace falta la app de Jon (?editar) o su token del editor */
   const soyAdmin=()=>!PV_MODE&&VIEWER()==='yo'&&(EDIT||!!LS.get('gh-token'));
   const exportar=romance.boton('Exportar contraseñas',()=>confirmAction(exportar,'Exportar',()=>{
     if(!soyAdmin()||!visible())return;
@@ -738,7 +738,7 @@ function ventanaGenerador(disponible,usar,copiar){
     render();
   });
   if(!PV_MODE){
-    bienvenidaLista.then(()=>{bienvenidaCerrada=true;avisosCobro()});
+    desbloqueoListo.then(()=>{arranqueTerminado=true;avisosCobro()});
     window.addEventListener('unlocked',render);
     document.addEventListener('close',avisosCobro,true);
     let ultimoDia=hoyMx();

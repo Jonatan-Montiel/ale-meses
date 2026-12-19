@@ -1,51 +1,23 @@
-# Mapa de `src/js/`
+# JavaScript de Nuestro lugar
 
-`tools/build.py` arma `index.html` siguiendo las líneas `//@include js/…` de `src/index.html`.
-**El orden lo pone `src/index.html`, no el número del archivo**: por ejemplo, `31-historial.js` y
-`28-cartas-biblioteca.js` se cargan muy temprano.
-Un archivo nuevo no entra a la página hasta que lo agregas ahí. Este README no se incluye en el armado.
+El orden lo define `src/index.html`. Los primeros scripts preparan el tema, las utilidades, la accesibilidad y la identidad. `04-boot.js` abre `boot(C)` y `41-buscador-y-cierre-boot.js` lo cierra. Dentro de `boot`, `LAZY` prepara una sección al abrirla y los efectos asociados a secciones se pausan al salir o al ocultar la página.
 
-## Antes de `boot(C)` (corren sin contenido descifrado)
-| Archivo | Qué hay |
-|---|---|
-| `00-tema-inicial.js` | Tema y tamaño de letra antes del primer pintado (va en su propio `<script>` del `<head>`). |
-| `01-utilidades.js` | `PV_MODE`, `h()` y utilidades que usa todo lo demás. |
-| `02-accesibilidad.js` | Nombres para botones de solo ícono, diálogos y avisos para lectores de pantalla; también `lruBlobs()`. |
-| `03-temas.js` | Barra del sistema, temas, tamaño de letra y `VIEWER()`. |
+| Archivos | Responsabilidad |
+| --- | --- |
+| `05-datos-base.js`, `05-fotos-y-estado-local.js` | Fechas, textos y estado local de fotos. |
+| `06-compatibilidad.js`, `06-datos-compartidos.js`, `07-ruleta-y-avisos.js` | Compatibilidad con destinos y tipos antiguos, sincronización de gists, listas compartidas y catálogo de avisos. |
+| `08-galeria.js`, `08-transiciones.js`, `21-probable-y-comentarios.js`, `32-publicaciones.js`, `32-perfil.js`, `42-portada.js` | `GAL` y `fotos.bin` alimentan Momentos, la portada, el perfil, las publicaciones y el flujo de compartir desde Android. Los comentarios y reacciones de fotos se comparten entre los visores. |
+| `09-candado.js`, `09-arranque.js`, `30-pendientes.js`, `31-historial.js`, `32-pestanas.js` | Candado, arranque, campana, historial y navegación. `hoyClosed` se emite después del primer desbloqueo para los consumidores del evento. |
+| `10-abrela.js`, `17-vales.js`, `28-cartas-biblioteca.js`, `28-duo.js` | Ábrela cuando…, vales y carta del cumpleaños de Jon. `parajon.bin` conserva el contenido compartido y las versiones de cartas. |
+| `11-ruleta.js`, `12-recuerdos-y-kanban.js`, `16-cancion.js`, `23-elige.js`, `33-voz.js`, `35-comida.js`, `36-calendario.js` | Ruleta, planes y sus recuerdos, canciones, elección, voz, comida y calendario. |
+| `19-compartir-y-mesario.js`, `20-altura-portada.js`, `27-cumpleanos-y-extrano.js`, `31-recorrido-y-fechas.js`, `37-contador-y-corazones.js`, `39-temporadas.js` | Portada, celebraciones, fechas y contador. |
+| `24-versiones.js`, `25-pregunta-y-ajustes.js`, `29-avisos-y-presencia.js`, `40-avisos-recibidos.js`, `40-estado-y-recuerdos.js`, `40-foto-del-dia.js` | Versiones, ajustes, presencia, historial de avisos, estado, recuerdo del día y widget de foto. |
+| `40-cuentas-y-bebes.js`, `40-preguntas-profundas.js`, `40-promesas-y-pregunta-semanal.js`, `40-tregua-y-lista.js`, `42-accesos.js` | Cuentas, nombres, preguntas semanales, promesas, tregua, lista y accesos de Inicio. |
+| `43-defaults.js`, `44-carga-del-contenido.js` | Forma del contenido, lectura de `data.bin`, cachés y respaldos. |
+| `45a-esquema-del-editor.js`, `45b-sincronizacion-de-letras.js`, `45c-revision-de-respaldos.js`, `45d-panel-del-editor.js` | Campos editables, letras, revisión de respaldos y publicación del borrador. |
 
-## Dentro de `boot(C)` (abre en `04-boot.js`, cierra en `41-buscador-y-cierre-boot.js`)
-| Archivo | Qué hay |
-|---|---|
-| `04-boot.js` | `LAZY`, `onSectionActive`, `sectionInterval`, `sectionTimeout`, `pollVisible` (ver «Ciclo de las secciones» en `CLAUDE.md`). |
-| `05-datos-base.js` | Fechas base y cuenta de meses. |
-| `05-fotos-y-estado-local.js` | Compresión de fotos y estado guardado en el aparato. |
-| `06-datos-compartidos.js` | `GG`: gists privados y cifrados, con reintentos. |
-| `07-juegos-y-avisos.js` | `SHARED` (listas compartidas con mezcla por `id`/`u`), `NTFY`, juegos de una sola vez (rasca, ruleta), `AV_CATALOGO` y cálculo de cumpleaños. |
-| `08-transiciones.js` | Geometría y transiciones de los visores de galería y publicaciones. Comparte la condición de movimiento con la portada y las pestañas. |
-| `08`–`27` | Una o dos secciones por archivo; el nombre dice cuáles (galería, candado, ábrela, mensaje del día, razones, rasca, vales, buzón, insignias, botella, deseos, cumpleaños…). |
-| `28-cartas-biblioteca.js` | Textos de las cartas (biblioteca). |
-| `28-duo.js` | Secciones DUO: «Para ti» / «Para el otro», `parajon.bin`. |
-| `29-avisos-y-presencia.js`, `30-pendientes.js` | Preferencias de avisos, presencia, actividad y campana de pendientes. |
-| `31-historial.js` | Historial del botón Atrás para hojas y diálogos. |
-| `31-recorrido-y-fechas.js` | Recorrido de bienvenida y fechas. |
-| `32-pestanas.js` | Pestañas, subpestañas y animaciones de selección y entrada. Llama a `initVisibleSection` y `updateSectionEffects`. |
-| `32-publicaciones.js`, `32-perfil.js` | Perfil, publicaciones y comentarios. |
-| `33`–`40` | Más secciones (carta del mes, comida, eventos, cielo, tablero, álbumes, foto del día, juntos, cuentas, libro del año…). |
-| `42-portada.js` | Elige la foto del día con fecha de Ciudad de México e IDs ordenados. Mide el recorte de la foto para ajustar el velo detrás de los textos. `portada-foto` conserva la elección por persona y los 60 encuadres más recientes, identificados por foto y persona. Los cambios de vista previa quedan en memoria. |
-| `42-accesos.js` | En Inicio → Hoy muestra hasta cuatro destinos visibles. `accesos-uso` guarda puntaje y fecha por sección y persona, con un registro cada 30 min y vida media de 14 días. Reordena al volver a Hoy. La vista previa y la página bloqueada no registran uso. |
-| `41-buscador-y-cierre-boot.js` | Buscador y cierre de `boot`. |
+## Compatibilidad
 
-## Después de `boot(C)` (arranque y editor)
-| Archivo | Qué hay |
-|---|---|
-| `42-encabezado-carga.js` | Solo el comentario que abre la parte de carga del contenido. |
-| `43-defaults.js` | `DEFAULTS`: la forma de `C`. Al agregar un campo, ponle aquí su valor por defecto. |
-| `44-carga-del-contenido.js` | Descifra `data.bin`, `parseLetra` y vencimiento de tokens. |
-| `45a-esquema-del-editor.js` | Esquema de campos y secciones, importación de listas y funciones auxiliares de campos y Base64. |
-| `45b-sincronizacion-de-letras.js` | Control de reproducción y sincronización de letras con `makeLetraSync`. |
-| `45c-revision-de-respaldos.js` | Lectura y revisión de respaldos desde un archivo. |
-| `45d-panel-del-editor.js` | `initEditor()`: panel, navegación, vista previa como Ale, edición de contenido, fotos y audio, versiones y publicación. |
+El borrador se construye con el contenido completo de `data.bin`. El esquema decide qué campos muestra y modifica el editor. La publicación conserva los campos históricos, las preferencias y las claves de visibilidad. Los respaldos también incluyen los archivos antiguos y sus adjuntos.
 
-## Compatibilidad con versiones anteriores
-
-Los enlaces antiguos al chat y la pestaña guardada `mensajes` llevan a Inicio. Si había un grupo de cartas o mensajes guardado en esa pestaña, se recupera en Recuerdos. Se ignoran los marcadores `gg-pend:chat-AAAA-MM.bin` y los avisos antiguos de chat y zumbidos. Se conservan los archivos y cachés guardados, incluidas las importaciones locales de WhatsApp.
+DUO conserva los registros históricos durante la sincronización y muestra los vales, las cartas de Ábrela cuando… y la carta del cumpleaños. Los registros y marcadores de secciones retiradas se conservan y se omiten en la actividad, la campana y el indicador de sincronización. Los enlaces de secciones retiradas llevan a Inicio. Las pestañas y los grupos antiguos recuperan su destino vigente en Recuerdos o Juntos cuando corresponde.

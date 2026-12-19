@@ -33,16 +33,11 @@
     if(window.AndroidApp){alert('Actualiza la app (aviso «Hay una versión nueva») para poder compartir');return}
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='nuestro-lugar.jpg';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
   }
-  async function shareText(text){
-    try{if(window.AndroidApp&&AndroidApp.shareText){AndroidApp.shareText(text);return}}catch(e){}
-    try{if(navigator.share){await navigator.share({text});return}}catch(e){if(e&&e.name==='AbortError')return}
-    const a=document.createElement('a');a.href='https://wa.me/?text='+encodeURIComponent(text);a.target='_blank';a.rel='noopener';document.body.append(a);a.click();a.remove();
-  }
   const run=async(btn,fn)=>{const face=Array.from(btn.childNodes);btn.disabled=true;btn.textContent='Compartiendo…';try{await fn()}catch(e){console.error(e)}btn.disabled=false;btn.replaceChildren(...face)};
-  window.SHARE={card,photos,blob:shareBlob,text:shareText,run,btn:(label,fn)=>{const b=document.createElement('button');b.className='sh-btn';if(label==='📤')buttonIcon(b,'share','Compartir');else b.textContent=label?label.replace(/^📤\s+/u,''):'Compartir';b.onclick=e=>{e.stopPropagation();run(b,fn)};return b}};
+  window.SHARE={card,photos,blob:shareBlob,btn:(label,fn)=>{const b=document.createElement('button');b.className='sh-btn';if(label==='📤')buttonIcon(b,'share','Compartir');else b.textContent=label?label.replace(/^📤\s+/u,''):'Compartir';b.onclick=e=>{e.stopPropagation();run(b,fn)};return b}};
 
   /* contador */
-  {const s=document.getElementById('contador');if(s){const d=Math.floor((Date.now()-new Date(C.inicio+'T00:00:00'))/864e5);
+  {const s=document.getElementById('contador');if(s){
     const b=SHARE.btn('Compartir contador',async()=>{const n=Math.floor((Date.now()-new Date(C.inicio+'T00:00:00'))/864e5);
       SHARE.blob(await card({emoji:'💞',title:C.ella+' & '+C.yo,big:n+' días juntos',sub:'desde el '+new Date(C.inicio+'T12:00:00').toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'})+' y contando…'}))});
     s.querySelector('.time-card').append(b)}}
@@ -58,55 +53,6 @@
       window.addEventListener('carmove',()=>{const it=GAL.items[carIdx];share.hidden=Boolean(it&&esVideoMomento(it))});
     }
   }
-})();
-
-/* ====== Resumen de la semana ====== */
-(function(){
-  const $=id=>document.getElementById(id), box=$('rsBox'); if(!box)return;
-  const me=VIEWER(), oth=me==='yo'?'ella':'yo', nm=w=>w==='yo'?C.yo:C.ella;
-  const L=datosLocales;
-  const mon=(off)=>{const d=MXD();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7)+7*off);return d};
-  let off=0;
-  function stats(o){
-    const a=mon(o), b=new Date(a);b.setDate(b.getDate()+7);
-    const inW=t=>{const x=MXD(t);return x>=a&&x<b};
-    const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-    const days=[];for(let i=0;i<7;i++){const d=new Date(a);d.setDate(d.getDate()+i);days.push(ymd(d))}
-    const dset=new Set(days), live=k=>L(k).filter(x=>!x.x);
-    const cnt=(k,w)=>live(k).filter(x=>inW(x.a)&&(!w||x.w===w)).length;
-    const pq={};live('preguntas-cache').filter(x=>dset.has(x.d)).forEach(x=>{pq[x.d]=(pq[x.d]||0)+1});
-    const mp=days.filter(d=>{const A=live('probable-cache').find(x=>x.id===d+':ella'),B=live('probable-cache').find(x=>x.id===d+':yo');return A&&B&&A.v===B.v}).length;
-    const tm=w=>{const v=days.map(d=>live('detalles-cache').find(x=>x.id==='tm:'+w+':'+d)).filter(Boolean).map(x=>+x.v);return v.length?Math.round(v.reduce((s,x)=>s+x,0)/v.length):null};
-    const sellos=w=>days.map(d=>{const x=live('sellos-cache').find(y=>y.id===d+':'+w);return x?esc(x.e):'·'});
-    const vis=w=>live('racha-cache').filter(x=>w==='yo'?String(x.id).startsWith('yo:')&&dset.has(String(x.id).slice(3)):dset.has(String(x.id))).length;
-    const det=live('detalles-cache').filter(x=>x.k&&x.k!=='termo'&&inW(x.a)).length;
-    const fotos=L('fotos-ale-cache').filter(x=>!x.x&&inW(x.a)).length+live('fotoreto-cache').filter(x=>inW(x.a)).length;
-    const T=[['💌','notita|notitas',cnt('notas-cache')],['🎙️','mensaje de voz|mensajes de voz',cnt('voz-cache')],['📸','foto|fotos',fotos],['🥺','vez que se extrañaron|veces que se extrañaron',cnt('extrano-cache')],
-      ['💭','pregunta contestada por los dos|preguntas contestadas por los dos',Object.values(pq).filter(c=>c>=2).length],['🤔','coincidencia en «¿quién es más probable?»|coincidencias en «¿quién es más probable?»',mp],['📔','momento en el diario|momentos en el diario',cnt('diario-cache')],
-      ['💝','detalle|detalles',det],['🎨','dibujito|dibujitos',cnt('dibujos-cache')],['🍾','botella|botellas',cnt('botella-cache')],['🎯','reto cumplido|retos cumplidos',live('retos-cache').filter(x=>inW(x.a)).length]].filter(x=>x[2]>0).map(([e,l,n])=>[e,l.split('|')[n===1?0:1],n]);
-    const all=[...sellos('ella'),...sellos('yo')].filter(e=>e!=='·'), freq={};all.forEach(e=>freq[e]=(freq[e]||0)+1);
-    const top=Object.entries(freq).sort((x,y)=>y[1]-x[1])[0];
-    return {a,b,days,T,sel:{ella:sellos('ella'),yo:sellos('yo')},tm:{ella:tm('ella'),yo:tm('yo')},vis:{ella:vis('ella'),yo:vis('yo')},top:top?top[0]:null};
-  }
-  function render(){
-    const s=stats(off), end=new Date(s.b);end.setDate(end.getDate()-1);
-    const f=d=>d.toLocaleDateString('es-MX',{day:'numeric',month:'short'});
-    const W=['L','M','M','J','V','S','D'];
-    box.innerHTML=`<div class="card rs">
-      <div class="rs-h"><button aria-label="Semana anterior">‹</button><div><b>${off===0?'Esta semana':off===-1?'La semana pasada':'Semana del '+f(s.a)}</b><small>${f(s.a)} – ${f(end)}</small></div><button aria-label="Semana siguiente" ${off>=0?'disabled':''}>›</button></div>
-      ${s.top?`<div class="rs-top">La semana en un sello: <span>${s.top}</span></div>`:''}
-      <div class="rs-g">${s.T.length?s.T.map(([,l,n])=>`<div><b>${n}</b><small>${esc(l)}</small></div>`).join(''):'<div class="rs-empty">todavía no hay mucho esta semana… ¡a llenarla!</div>'}</div>
-      <div class="rs-s"><div class="rs-d">${W.map(x=>`<i>${x}</i>`).join('')}</div>
-        ${['ella','yo'].map(w=>`<div class="rs-row"><b>${esc(nm(w))}</b>${s.sel[w].map(e=>`<span>${e}</span>`).join('')}</div>`).join('')}</div>
-      <div class="rs-f">${['ella','yo'].map(w=>`<div>${esc(nm(w))}: entró ${s.vis[w]} de 7 días${s.tm[w]!=null?` y extrañó ${s.tm[w]}% en promedio`:''}</div>`).join('')}</div></div>`;
-    const [pv,nx]=box.querySelectorAll('.rs-h button'); pv.onclick=()=>{off--;render()}; nx.onclick=()=>{if(off<0){off++;render()}};
-    if(window.SHARE&&s.T.length){const sb=SHARE.btn('📤 Compartir la semana',async()=>SHARE.blob(await SHARE.card({emoji:s.top||'💞',title:'Nuestra semana del '+f(s.a)+' al '+f(end),big:s.T.slice(0,3).map(x=>x[2]+' '+x[0]).join('  '),sub:s.T.slice(3,7).map(x=>x[0]+' '+x[2]+' '+x[1]).join(', ')})));sb.style.cssText='display:block;margin:12px auto 0';box.querySelector('.rs').append(sb)}
-    // los domingos (y lunes) avisa que ya está el resumen
-    const dow=MXD().getDay(), wk=String(mon(dow===1?-1:0).getTime()); let seen=''; try{seen=localStorage.getItem('rs-visto')||''}catch(e){}
-    PEND.set('resumen',{n:(dow===0||dow===1)&&seen!==wk?1:0,t:'📊 Ya está su resumen de la semana',go:()=>{off=dow===1?-1:0;render();GOTO('resumen')}});
-  }
-  new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting&&!document.body.classList.contains('locked')){const dow=MXD().getDay();try{localStorage.setItem('rs-visto',String(mon(dow===1?-1:0).getTime()))}catch(_){}setTimeout(render,500)}}),{threshold:.3}).observe(box);
-  setTimeout(render,2500); setInterval(()=>{if(!document.hidden)render()},120000); window.addEventListener('unlocked',()=>setTimeout(render,3000));
 })();
 
 /* ====== Resumen del mesario ====== */
@@ -140,10 +86,7 @@
     const thumbs=photos.slice(0,annual?6:3);
     const lines=[];
     if(!annual&&photos.length)lines.push(photos.length+(photos.length===1?' foto nueva':' fotos nuevas'));
-    const messages=[
-      ...(visible('buzon')?indexNotes():[]),
-      ...indexDuoLetters().filter(item=>visible(item.id))
-    ];
+    const messages=indexDuoLetters().filter(item=>visible(item.id));
     const highlights=annual?messages.filter(item=>inPeriod(dated(item))&&typeof item.t==='string'&&item.t.trim())
       .map(item=>({item,score:['yo','ella'].reduce((n,w)=>n+Number(Boolean(item.lk?.[w]))+Number(Boolean(item.re?.[w])),0)}))
       .filter(({score})=>score>0)

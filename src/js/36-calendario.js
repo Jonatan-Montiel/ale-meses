@@ -1,8 +1,6 @@
 /* ====== Eventos compartidos ====== */
 const EVS=window.EVS=(()=>{
   const file='eventos.bin', cache='eventos-cache', listeners=new Set(), status=document.getElementById('evSt');
-  const visitId='proxima-visita', visitNotice=cache+'-vernos';
-  const visitRevision=e=>e&&!e.x?JSON.stringify([e.f,e.u]):null;
   let events=[], timer, saving=false, dirty=false;
   try{const saved=JSON.parse(localStorage.getItem(cache));if(Array.isArray(saved))events=saved}catch(e){}
   function publish(){
@@ -12,10 +10,8 @@ const EVS=window.EVS=(()=>{
   async function sync(){
     if(!GG.on||PV_MODE||saving)return;
     saving=true;dirty=false;status.textContent=navigator.onLine===false?PENDIENTE_SIN_RED:'Guardando…';
-    let notice, confirmed;
     try{
-      confirmed=await GG.update(file,remote=>{
-        notice=LS.get(visitNotice);
+      await GG.update(file,remote=>{
         events=GG.merge(events,remote&&remote.e);
         publish();
         return {e:events};
@@ -30,15 +26,6 @@ const EVS=window.EVS=(()=>{
       if(dirty){
         try{localStorage.setItem('gg-pend:'+file,'1')}catch(e){}
         schedule();
-      }
-    }
-    if(confirmed&&notice&&LS.get(visitNotice)===notice){
-      try{localStorage.removeItem(visitNotice)}catch(e){}
-      const saved=confirmed.e.find(e=>e.id===visitId);
-      const current=events.find(e=>e.id===visitId);
-      if(visitRevision(saved)===notice&&visitRevision(current)===notice){
-        const w=VIEWER(), other=w==='yo'?'ella':'yo';
-        if(AV_VE('vernos',w)&&AV_VE('vernos',other))avisar('📅 Puso la fecha para vernos','vernos');
       }
     }
   }
@@ -61,17 +48,14 @@ const EVS=window.EVS=(()=>{
   }
   const preview='En la vista previa no se guarda nada';
   const stamp=old=>Math.max(Date.now(),(+old?.u||0)+1);
-  function save(fields,schedulingVisit=false){
+  function save(fields){
     if(PV_MODE)return false;
     const old=events.find(e=>e.id===fields.id);
-    if(fields.id&&!schedulingVisit&&(!old||old.x||!NEWER(old,'rev')))return false;
-    if(schedulingVisit&&old&&!old.x&&NEWER(old,'rev')&&old.f===fields.f&&!old.r&&!old.h&&!old.ff&&!old.hf)return false;
+    if(fields.id&&(!old||old.x||!NEWER(old,'rev')))return false;
     const w=VIEWER(), u=stamp(old);
-    const event={...old,...fields,id:fields.id||u.toString(36)+Math.random().toString(36).slice(2,8),u,a:old&&!schedulingVisit?(old.a||old.u||u):u,w:old?old.w:w};
+    const event={...old,...fields,id:fields.id||u.toString(36)+Math.random().toString(36).slice(2,8),u,a:old?(old.a||old.u||u):u,w:old?old.w:w};
     events=events.filter(e=>e.id!==event.id).concat(event);
-    if(event.id===visitId&&GG.on)LS.set(visitNotice,visitRevision(event));
     change();
-    if(event.id===visitId)return true;
     const notify=w==='ella'?avisar:avisarElla, name=w==='ella'?C.ella:C.yo;
     let fd=event.f;try{fd=new Date(event.f+'T12:00:00-06:00').toLocaleDateString('es-MX',{weekday:'short',day:'numeric',month:'short'})}catch(e){}
     notify(old?'✏️ '+name+' cambió «'+event.t+'»':'🗓️ '+name+' agregó «'+event.t+'» para el '+fd+(event.h?' a las '+event.h:''),'evento');
@@ -88,8 +72,6 @@ const EVS=window.EVS=(()=>{
   refresh();
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
   return {all:()=>events.filter(e=>!e.x&&NEWER(e,'rev')),save,remove,
-    visit:()=>events.find(e=>e.id===visitId&&!e.x&&NEWER(e,'rev')),
-    scheduleVisit:f=>save({id:visitId,t:'Vernos',f,h:'',ff:'',hf:'',r:'',n:'',x:0},true),
     on:fn=>listeners.add(fn),preview};
 })();
 
@@ -217,7 +199,7 @@ const CAL=(()=>{
     aviso.firstElementChild.append(...nuevos.map(texto=>h('div',null,texto)));
   }
   const revisar=()=>mostrar().catch(()=>{});
-  bienvenidaLista.then(()=>{
+  desbloqueoListo.then(()=>{
     revisar();
     EVS.on(revisar);
     window.addEventListener('unlocked',revisar);
@@ -229,125 +211,6 @@ const CAL=(()=>{
       pendientes.clear();
     });
   });
-})();
-
-/* ====== La próxima vez que nos vemos ====== */
-(function(){
-  const box=document.getElementById('vernos'), title=document.getElementById('vernosTitle');
-  const open=document.getElementById('vernosOpen'), form=document.getElementById('vernosForm');
-  const input=form.elements.fecha;
-  function render(){
-    const today=CAL.today(), f=EVS.visit()?.f;
-    const next=CAL.valid(f)&&f>=today;
-    const days=next?(CAL.date(f)-CAL.date(today))/86400000:0;
-    box.hidden=PV_MODE&&!next;
-    open.hidden=PV_MODE||!form.hidden;
-    input.min=today;
-    title.textContent=next?(days===0?'¡Hoy nos vemos!':days===1?'Falta 1 día para vernos':'Faltan '+days+' días para vernos'):'Ganas de vernos 💛';
-    open.textContent=next?'Cambiar fecha':'Poner fecha';
-  }
-  function toggle(edit){
-    form.hidden=!edit;
-    open.hidden=edit||PV_MODE;
-    open.setAttribute('aria-expanded',String(edit));
-    (edit?input:open).focus();
-  }
-  open.onclick=()=>{
-    if(PV_MODE)return;
-    const f=EVS.visit()?.f;
-    input.value=CAL.valid(f)&&f>=CAL.today()?f:'';
-    toggle(true);
-  };
-  document.getElementById('vernosCancel').onclick=()=>toggle(false);
-  form.onsubmit=e=>{
-    e.preventDefault();
-    if(PV_MODE)return;
-    input.min=CAL.today();
-    if(!CAL.valid(input.value)||!input.reportValidity())return;
-    EVS.scheduleVisit(input.value);
-    toggle(false);
-  };
-  EVS.on(render);
-  window.addEventListener('viewerchange',render);
-  window.addEventListener('unlocked',render);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
-  render();
-  pollVisible(render,30000);
-})();
-
-/* ====== Lo que viene ====== */
-(function(){
-  const list=document.getElementById('evList'), st=document.getElementById('evSt');
-  const at=(date,time)=>new Date(date+'T'+time+':00-06:00');
-  const when=x=>at(x.f,x.h||'23:59');
-  const hour=x=>when(x).toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit',timeZone:'America/Mexico_City'});
-  const dateParam=d=>d.replaceAll('-','');
-  const timeParam=d=>d.toISOString().replace(/[-:]|\.\d{3}/g,'');
-  const isFuture=(x,now,today)=>!x.enCurso&&(x.f>today||(x.f===today&&(!x.h||when(x)>now)));
-  function openCalendar(x){
-    if(PV_MODE||!isFuture(x,new Date(),CAL.today()))return;
-    let dates;
-    const start=x.h?when(x):null;
-    if(start&&Number.isFinite(+start)){
-      const end=x.hf?at(x.end,x.hf):null;
-      const impliedEnd=x.end===x.f?new Date(+start+3600000):at(CAL.shift(x.end,1),'00:00');
-      dates=timeParam(start)+'/'+timeParam(end>start?end:impliedEnd);
-    }else{
-      dates=dateParam(x.f)+'/'+dateParam(CAL.shift(x.end,1));
-    }
-    const params=new URLSearchParams({action:'TEMPLATE',text:x.t,dates,details:'Desde Nuestro lugar'});
-    const link=document.createElement('a');
-    link.href='https://calendar.google.com/calendar/render?'+params;
-    // La navegación en la misma WebView pasa por shouldOverrideUrlLoading.
-    link.target=window.AndroidApp?'_self':'_blank';
-    link.rel='noopener';
-    document.body.append(link);link.click();link.remove();
-  }
-  function render(){
-    const now=new Date(), today=CAL.today(), live=EVS.all().filter(x=>CAL.valid(x.f));
-    const hoyOc=CAL.occurrences(today,today);
-    const up=live.map(x=>{
-      const ongoing=hoyOc.find(o=>o.id===x.id);
-      const f=ongoing?.start??(x.r?CAL.next(x,today):x.f);
-      if(!f)return null;
-      const enCurso=!!ongoing&&f<today;
-      return {...x,f,h:enCurso?'':x.h,enCurso,end:CAL.shift(f,CAL.span(x))};
-    }).filter(x=>x&&(x.enCurso||x.f>=today)).sort(CAL.order);
-    const past=live.length-up.length;
-    list.innerHTML=up.length?'':'<div class="nb-empty">agrega la próxima cita, un viaje o un cumpleaños</div>';
-    up.forEach(x=>{
-      const days=(CAL.date(x.f)-CAL.date(today))/86400000;
-      let n,u; if(x.enCurso){n='En curso';u=''} else if(days===0){n='¡Hoy!';u=x.h?('a las '+hour(x)):'es hoy'} else if(days===1){n='1';u='día'} else {n=String(days);u='días'}
-      if(days===0&&x.h&&!x.enCurso){const ms=when(x)-now; if(ms>0){const hh=Math.floor(ms/3600000),mm=Math.floor(ms%3600000/60000);n=hh?hh+'h':mm+'m';u=hh?('y '+mm+' min'):'min'}else{n='Ahora';u=''}}
-      const d=document.createElement('div'); d.className='ev'+(days===0?' today':'');
-      d.innerHTML=`<div class="ev-n"><b>${esc(n)}</b>${u?`<span>${esc(u)}</span>`:''}</div><div class="ev-b"><div class="ev-t"></div><div class="ev-d"></div></div>`;
-      d.querySelector('.ev-t').textContent=x.t;
-      d.querySelector('.ev-d').textContent=CAL.format(x.f,{weekday:'long',day:'numeric',month:'long'})+(x.h?' a las '+hour(x):'');
-      if(!PV_MODE&&isFuture(x,now,today)){
-        const calendar=document.createElement('button');
-        calendar.type='button';
-        calendar.className='ev-cal';
-        calendar.append(...iconText('planes','Al calendario'));
-        calendar.onclick=()=>openCalendar(x);
-        d.querySelector('.ev-b').append(calendar);
-      }
-      const b=document.createElement('button'); b.className='ev-x'; buttonIcon(b,'x','Quitar evento'); b.title='Quitar';
-      b.onclick=()=>{confirmAction(b,'Eliminar evento para los dos',()=>{EVS.remove(x.id)})};
-      d.append(b); list.append(d);
-    });
-    if(past){const p=document.createElement('div');p.className='ev-past';p.textContent=past===1?'1 evento ya pasó':past+' eventos ya pasaron';list.append(p)}
-  }
-  const form=document.getElementById('evForm'), fIn=document.getElementById('evF');
-  fIn.min=CAL.today();
-  form.addEventListener('submit',e=>{
-    e.preventDefault();
-    if(PV_MODE){st.textContent=EVS.preview;return}
-    const t=document.getElementById('evT').value.trim(), f=fIn.value, h=document.getElementById('evH').value;
-    if(!t||!CAL.valid(f)){st.textContent=!t?'Escribe qué es':'Elige la fecha';return}
-    if(EVS.save({t,f,h})){form.reset();burst(12)}
-  });
-  EVS.on(render);render();pollVisible(render,30000);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden){fIn.min=CAL.today();render()}});
 })();
 
 /* ====== Nuestro calendario ====== */
@@ -496,4 +359,3 @@ const CAL=(()=>{
   pollVisible(()=>{const now=today();if(now!==lastDay){lastDay=now;render()}},60000);
   EVS.on(render);render();
 })();
-

@@ -6,7 +6,8 @@ const cors = {
 export async function installMocks(page, origin, preview, errors) {
   const gists = new Map([['gmain', new Map()]]);
   let nextId = 0;
-  const repo = { published: null };
+  // raw: data.bin en base64 que baja el respaldo; si es null, la descarga se corta.
+  const repo = { published: null, raw: null };
 
   function gist(id) {
     const files = [...gists.get(id)].map(([name, content]) => [name, {
@@ -30,7 +31,7 @@ export async function installMocks(page, origin, preview, errors) {
       return request.continue();
     }
     const isEditor = url.hostname === 'api.github.com' && url.pathname === '/repos/mock/humo/contents/data.bin'
-      && !request.headers().accept?.includes('raw+json');
+      && (method === 'OPTIONS' || repo.raw || !request.headers().accept?.includes('raw+json'));
     if (!isGist && !isRawGist && !isNtfy && !isEditor) return request.abort('blockedbyclient');
 
     const headers = {
@@ -45,6 +46,9 @@ export async function installMocks(page, origin, preview, errors) {
     }
     if (method === 'OPTIONS') {
       return request.respond({ status: 204, headers });
+    }
+    if (isEditor && repo.raw && request.headers().accept?.includes('raw+json')) {
+      return request.respond({ status: 200, headers, body: Buffer.from(repo.raw, 'base64') });
     }
     if (isEditor) {
       if (method === 'PUT') repo.published = JSON.parse(await request.fetchPostData()).content;

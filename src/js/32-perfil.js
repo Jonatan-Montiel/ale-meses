@@ -137,7 +137,6 @@
     location.assign(url.href);
   }
   const duoTitle=(id)=>{
-    if(id==='hoy')return 'Mensaje de hoy';
     const sec=$(id);
     return (sec?.querySelector(':scope>h2')||sec?.querySelector('h2,.daily-l'))?.textContent.trim()||id;
   };
@@ -172,14 +171,13 @@
       let fallback='inicio';
       for(const sec of SCHEMA){
         if(sec.g){
-          fallback=({Inicio:'inicio',Nosotros:'recuerdos',Cartas:'recuerdos',Juegos:'juntos',Planes:'juntos'})[sec.g];
+          fallback=({Inicio:'inicio',Recuerdos:'recuerdos',Decidir:'juntos',Planes:'juntos'})[sec.g];
           continue;
         }
         if(special.has(sec.t)||sec.special==='ocultas')continue;
         // Las secciones ocultas (para Ale o para los dos) no salen aquí: se vuelven a mostrar en «Ocultar secciones».
-        const pieza={'Frase final y mensajitos':'p-frase','WhatsApp':'p-wa','Créditos de película':'p-creditos','Mensaje secreto (easter egg)':'p-secreto'}[sec.t];
         const secId=sec.sec||(sec.special==='kanban'?'planes':null);
-        if([secId,pieza].some(id=>id&&!duoVisible(id)))continue;
+        if(secId&&!duoVisible(secId))continue;
         const tab=$(sec.sec)?.dataset.tab||fallback;
         const entry=[sec.label||sec.t,()=>editor(sec.t),'editar'];
         if(!titles.has(tab)){other.push(entry);continue}
@@ -208,7 +206,7 @@
         ...(!PV_MODE?[['Recuerdos de hace un año',()=>CONFIG_GO('recuerdos'),'recuerdos']]:[]),
         ['Novedades',()=>CONFIG_GO('novedades'),'avisos']
       ]],
-      ...($('configAcerca').contains($('verBox'))?[['Acerca de',[['Versión de la app',()=>CONFIG_GO('acerca'),'ajustes']]]]:[])
+      ...(!$('verBox').classList.contains('oculta')?[['Acerca de',[['Versión de la app',()=>CONFIG_GO('acerca'),'ajustes']]]]:[])
     );
     return pairs;
   }

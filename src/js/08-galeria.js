@@ -73,7 +73,6 @@ const frame=lb.querySelector('.lb-frame'), dots=lb.querySelector('.dots');
 const lbMovimiento=transicionVisor(lb,frame);
 let lbOrigen;
 let cur=0, timer=null, carIdx=0, galMounted=false;
-function galShown(){return GAL.items.filter(x=>x.src&&!esVideoMomento(x))}
 function galRender(keep){
   if(!galMounted){
     if(lb.classList.contains('open'))renderViewer();

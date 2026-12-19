@@ -9,7 +9,6 @@ const MW=NUMW[MONTHS]||String(MONTHS), MWC=MW.charAt(0).toUpperCase()+MW.slice(1
 const MESES=MONTHS===1?'mes':'meses';
 const TOQ=MONTHS===1?'Un toque para un mes':`${MWC} toques para ${MW} meses`;
 const FILL=x=>String(x??'').replace(/\{ella\}/g,C.ella).replace(/\{yo\}/g,C.yo).replace(/\{meses\}/g,MONTHS+' '+MESES).replace(/\{Meses\}/g,(MONTHS===1?'Un':MWC)+' '+MESES).replace(/\{toques\}/g,TOQ);
-const RICH=x=>esc(FILL(x)).replace(/\*([^*]+)\*/g,'<em>$1</em>').replace(/\n/g,'<br>');
 const INI=(C.ella[0]||'A').toUpperCase()+' ♥ '+(C.yo[0]||'J').toUpperCase();
 const SIGN='— '+C.yo+' ♥';
 const RK=String(C.reinicio||'');
@@ -26,11 +25,4 @@ document.getElementById('vinylLabel').textContent=INI;
 document.getElementById('songTitle').textContent=C.cancion.titulo;
 document.getElementById('songArtist').textContent=C.cancion.artista;
 document.getElementById('playSong').href=C.cancion.link||'#';
-document.getElementById('letterBody').innerHTML=FILL(C.carta).split(/\n\s*\n/).map(p=>'<p>'+esc(p).replace(/\n/g,'<br>')+'</p>').join('');
-document.getElementById('secretTxt').innerHTML=RICH(C.secreto);
-document.getElementById('prizeE').textContent=C.rasca.emoji; document.getElementById('prizeT').textContent=FILL(C.rasca.titulo); document.getElementById('prizeX').textContent=FILL(C.rasca.texto);
-document.getElementById('skySub').textContent=fdate(C.inicio)+' en Ciudad de México';
-{const h=+C.horaCielo.slice(0,2), mi=C.horaCielo.slice(3,5); const hh=h%12||12; document.getElementById('skyTxt').textContent=`Así estaban las estrellas sobre nosotros a las ${hh}${mi!=='00'?':'+mi:''} de la ${h<12?'mañana':(h<19?'tarde':'noche')} del día que empezó todo`}
-document.getElementById('capTxt').textContent='Se abre el '+fdate(C.capsula.fecha);
-document.getElementById('finalQ').innerHTML=RICH(C.fraseFinal);
 const photoURL=p=>/^(https?:|data:|blob:)/.test(p)?p:p;

@@ -33,29 +33,3 @@ LAZY('abrela',()=>{
 });
 
 /* ====== Cápsula del tiempo ====== */
-LAZY('capsula',()=>{
-  const OPEN=new Date(C.capsula.fecha+'T00:00:00-06:00');
-  const btn=document.getElementById('capBtn');
-  const dec=()=>FILL(C.capsula.texto);
-  let ready=false;
-  function tick(){
-    const ms=OPEN-new Date();
-    if(ms<=0){
-      if(!ready){ready=true;btn.disabled=false;
-        document.getElementById('capTxt').textContent='¡Ya llegó el día! Ábrela, mi amor';}
-      ['kD','kH','kM','kS'].forEach(id=>document.getElementById(id).textContent='0');return;
-    }
-    const s=Math.floor(ms/1000);
-    document.getElementById('kD').textContent=Math.floor(s/86400);
-    document.getElementById('kH').textContent=Math.floor(s%86400/3600);
-    document.getElementById('kM').textContent=Math.floor(s%3600/60);
-    document.getElementById('kS').textContent=s%60;
-  }
-  sectionInterval('capsula',tick,1000,{immediate:true});
-  const m=document.createElement('div'); m.className='modal';m.setAttribute('aria-label','Cápsula del tiempo');
-  m.innerHTML='<div class="paper"><button class="x" aria-label="Cerrar">×</button><div class="when-t">Para mi amor del futuro</div><p class="ctxt"></p><p class="sign"></p></div>';
-  document.body.appendChild(m);
-  m.querySelector('.x').onclick=()=>m.classList.remove('open');
-  btn.onclick=()=>{if(!ready)return;avisar(`⏳ ${C.ella} abrió la cápsula del tiempo`,'capsula');m.querySelector('.ctxt').textContent=dec();m.classList.add('open');burst(50)};
-});
-

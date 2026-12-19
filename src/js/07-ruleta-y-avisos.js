@@ -1,7 +1,7 @@
-/* ---- Juegos de una sola vez (rasca y gana, ruleta): se guardan y se sincronizan ---- */
+/* ---- Ruleta de citas: estado y sincronización ---- */
 const JUEGOS=(()=>{
   const LK='juegos-cache'; let st={}; try{st=JSON.parse(localStorage.getItem(LK)||'{}')||{}}catch(e){}
-  const keyOf=n=>RK+'.'+String(n==='rasca'?(C.rr||0):(C.rq||0));
+  const keyOf=n=>RK+'.'+String(C.rq||0);
   const save=()=>{try{localStorage.setItem(LK,JSON.stringify(st))}catch(e){}};
   const get=n=>{const x=st[n];return x&&x.k===keyOf(n)?x:null};
   const subs=[];
@@ -11,8 +11,8 @@ const JUEGOS=(()=>{
       return Object.assign({},a,{u:Math.max(a.u||0,b.u||0),used:Object.values(m).sort((p,q)=>p.at-q.at)})}
     return (b.u||0)>(a.u||0)?b:a;
   }
-  async function push(){ if(!GG.on)return; try{await GG.update('juegos.bin',r=>{r=r||{};['rasca','ruleta'].forEach(n=>{st[n]=mergeOne(n,st[n],r[n])});save();return st});GG.ok('juegos')}catch(e){GG.retry('juegos',push)} }
-  async function refresh(){ if(!GG.on)return; try{const r=await GG.pull('juegos.bin')||{}; const before=JSON.stringify(st); ['rasca','ruleta'].forEach(n=>{st[n]=mergeOne(n,st[n],r[n])}); if(JSON.stringify(st)!==before){save();subs.forEach(f=>f())}}catch(e){} }
+  async function push(){ if(!GG.on)return; try{await GG.update('juegos.bin',r=>{r=r||{};st.ruleta=mergeOne('ruleta',st.ruleta,r.ruleta);save();return {...r,ruleta:st.ruleta}});GG.ok('juegos')}catch(e){GG.retry('juegos',push)} }
+  async function refresh(){ if(!GG.on)return; try{const r=await GG.pull('juegos.bin')||{}; const before=JSON.stringify(st); st.ruleta=mergeOne('ruleta',st.ruleta,r.ruleta); if(JSON.stringify(st)!==before){save();subs.forEach(f=>f())}}catch(e){} }
   function set(n,v){st[n]=Object.assign({k:keyOf(n),u:Date.now(),at:Date.now()},v);save();push()}
   setTimeout(refresh,300); document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
   GG.pending('juegos.bin',push,1800);
@@ -26,70 +26,40 @@ const AV=C.avisos||{};
 const AV_CATALOGO=[
   ['cancion', 'Sube una canción', ['cancion']],
   ['vale', 'Canjea un vale', ['vales']],
-  ['nota', 'Te deja una notita en el buzón', ['buzon'], 'Te deja una notita'],
   ['ruleta', 'Gira la ruleta de citas', ['ruleta']],
   ['abrela', 'Abre una carta «Ábrela cuando…»', ['abrela']],
-  ['abrazo', 'Te manda un abrazo (corazón presionado)', ['abrazo']],
-  ['rasca', 'Raspa el rasca y gana', ['rasca']],
   ['plan', 'Agrega o cumple un plan', ['planes']],
   ['aprender', 'Agrega o aprende algo nuevo', ['aprender'], 'Cosas que aprender'],
-  ['vernos', 'Pone la fecha para vernos', ['contador']],
-  ['evento', 'Agrega algo a «Lo que viene»', ['viene']],
-  ['foto', 'Sube fotos al carrusel', ['momentos', 'albumes', 'polaroid'], 'Sube fotos'],
-  ['recuerdo', 'Guarda un recuerdo de algo que hicieron', ['momentos', 'albumes', 'diario', 'planes'], 'Guarda un recuerdo', ['momentos', 'albumes', 'diario'], 'planes'],
-  ['sorpresa', 'Abre la sorpresa del mes', ['sorpresas']],
-  ['capsula', 'Abre la cápsula del tiempo', ['capsula']],
-  ['racha', 'Desbloquea un premio de su racha', ['racha']],
-  ['insignia', 'Desbloquean una insignia', ['insignias']],
+  ['evento', 'Agrega un evento al calendario', ['calendario']],
+  ['foto', 'Sube fotos al carrusel', ['momentos'], 'Sube fotos'],
+  ['recuerdo', 'Guarda un recuerdo de algo que hicieron', ['momentos', 'planes'], 'Guarda un recuerdo', ['momentos', 'planes'], 'planes'],
   ['probable', 'Vota en «¿Quién es más probable?»', ['probable']],
-  ['botella', 'Encuentra tu mensaje en una botella', ['botella']],
-  ['debo', 'Anota o paga algo en «Me debes…»', ['debo']],
-  ['dibujo', 'Te manda un dibujito', ['pizarra']],
-  ['fotoreto', 'Sube su foto del reto de la semana', ['fotoreto']],
-  ['sello', 'Elige el sello de su día', ['sello']],
-  ['fotocom', 'Comenta o le da like a una foto', ['momentos', 'albumes'], 'Comenta o le da a una foto'],
-  ['detalle', 'Te deja un detalle (canción, reto, foto o antojo)', ['detalles']],
-  ['termo', 'Te dice cuánto te extraña', ['termo']],
-  ['animo', 'Dice cómo se siente', ['animo']],
+  ['fotocom', 'Comenta o le da like a una foto', ['momentos'], 'Comenta o le da a una foto'],
   ['voz', 'Te manda un mensaje de voz', ['voz']],
-  ['cartames', 'Abre la carta del mes', ['cartames']],
   ['comida', 'Gira la rueda de la comida', ['comida']],
   ['pregunta', 'Responde la pregunta del día', ['pregunta'], 'Contesta la pregunta del día'],
-  ['deseo', 'Agrega algo a su lista de deseos', ['deseos'], 'Lista de deseos'],
-  ['diario', 'Guarda un momento en el diario', ['diario']],
-  ['reto', 'Cumplen el reto de la semana', ['reto'], 'Reto de la semana'],
   ['extrano', 'Te dice que te extraña', ['extrano']],
-  ['receta', 'Agrega una receta', ['recetas']],
-  ['adivina', 'Adivina una foto', ['adivina']],
-  ['like', 'Le da like a tus notitas o audios', ['buzon', 'voz'], 'Le da like a lo tuyo', ['buzon'], 'voz'],
+  ['like', 'Le da like a tus audios', ['voz'], 'Le da like a tus audios', ['voz'], 'voz'],
   ['cumple', 'Abre su carta de cumpleaños', null, null, null, 'cumple'],
   ['especial', 'Fechas especiales (San Valentín, aniversario)', ['sanvalentin', 'aniversario']],
-  ['parajon', 'Te deja algo en «Para ti» (vales, cartas, rasca…)', ['vales', 'rasca', 'carta', 'cartames', 'abrela', 'razones', 'galleta', 'sorpresas', 'capsula'], 'Usa lo que le dejas en «Para ti»', null, 'parajon'],
+  ['parajon', 'Te deja algo en «Para ti» (vales y cartas)', ['vales', 'abrela', 'cumpleyo'], 'Usa lo que le dejas en «Para ti»', null, 'parajon'],
   ['peli', 'Agrega, ve o califica una peli o serie', ['pelis'], 'Pelis y series'],
-  ['secreto', 'Encuentra el mensaje secreto', null, null, null, 'final'],
-  ['noches', 'Te da las buenas noches', ['noches'], 'Te manda las buenas noches'],
   ['tregua', 'Usa el botón de tregua', ['tregua']],
   ['lista', 'Agrega algo a la lista', ['lista'], 'Agrega algo a «Nuestra lista»'],
-  ['bingo', 'Marca una cita del bingo', ['bingo'], 'Marca algo en el bingo de citas'],
-  ['historia', 'Agrega un momento a nuestra historia', ['historia'], 'Agrega un momento a «Nuestra historia»'],
   ['entrada', 'Entra a la app (cada vez que entra)', null, 'Entra a la app', null, 'inicio'],
-  ['juntos', 'Carta para abrir juntos', ['juntos']],
   ['promesa', 'Nuestras promesas', ['promesa']],
-  ['pense', 'Pensé en ti hoy', ['pense']],
   ['profunda', 'Pregunta profunda de la semana', ['profunda']],
   ['cuentas', 'Nuestras cuentas', ['cuentas']],
   ['bebes', 'Nombres para bebé', ['bebes']]
 ];
-const AV_ROMANTICOS=AV_CATALOGO.filter(([tipo])=>['juntos','promesa','pense','profunda','cuentas','bebes'].includes(tipo))
+const AV_ROMANTICOS=AV_CATALOGO.filter(([tipo])=>['promesa','profunda','cuentas','bebes'].includes(tipo))
   .map(([tipo,etiqueta])=>[tipo,etiqueta]);
 const AV_TITULOS_ROMANTICOS=Object.fromEntries(AV_ROMANTICOS);
 const AV_TIPOS=window.AV_TIPOS=AV_CATALOGO.filter(([,etiqueta])=>etiqueta).map(([tipo,etiqueta])=>[tipo,etiqueta]);
 /* El orden de Ale también se usa para los candados y los avisos recibidos. */
 const AV_ORDEN_ELLA=[
-  'entrada', 'cancion', 'nota', 'voz', 'like', 'extrano', 'pregunta', 'animo',
-  'diario', 'plan', 'aprender', 'peli', 'evento', 'deseo', 'receta', 'reto', 'insignia',
-  'probable', 'botella', 'debo', 'dibujo', 'fotoreto', 'sello', 'fotocom', 'detalle', 'termo',
-  'foto', 'recuerdo', 'parajon', 'noches', 'tregua', 'lista', 'bingo', 'historia',
+  'entrada','cancion','voz','like','extrano','pregunta','plan','aprender','peli',
+  'evento','probable','fotocom','foto','recuerdo','parajon','tregua','lista',
   ...AV_ROMANTICOS.map(([tipo])=>tipo)
 ];
 const AV_POR_TIPO=new Map(AV_CATALOGO.map(fila=>[fila[0],fila]));
@@ -99,14 +69,12 @@ const AV_SEC=window.AV_SEC=Object.fromEntries(AV_CATALOGO.filter(([, ,secciones]
 const seccionesAvisosAle=tipo=>AV_POR_TIPO.get(tipo)?.[4]??AV_SEC[tipo];
 const seccionAviso=tipo=>AV_POR_TIPO.get(tipo)?.[5]??AV_SEC[tipo]?.[0];
 const AV_ETIQUETAS=new Map([...AV_TIPOS,...TIPOS_AVISO]);
-const tipoAvisoRetirado=tipo=>tipo==='chat'||tipo==='zumbido';
 const AV_OFF_DEF=window.AV_OFF_DEF={};
-const avOn=t=>{const off=Object.assign({},AV_OFF_DEF,(AV.off||{}));if(t==='nota'&&AV.notas===false)return false;return !off[t]};
+const avOn=t=>{const off=Object.assign({},AV_OFF_DEF,(AV.off||{}));return !off[t]};
 const AV_VE=window.AV_VE=(t,w)=>{const ids=AV_SEC[t];if(!ids)return true;const O=(C.ocultas&&typeof C.ocultas==='object')?C.ocultas:{};
   return ids.some(id=>O[id]!=='dos'&&(w!=='ella'||O[id]!=='ella'))};
-const AV_LAST={};
 const ACT_Q=window.ACT_Q=[];
-function ACT_LOG(t,k,w){if(k==='secreto'&&w!=='ella')return;try{window.ACT_PUT?ACT_PUT(t,k,w):ACT_Q.push([t,k,w])}catch(e){}}
+function ACT_LOG(t,k,w){if(avisoRetirado(k,t))return;try{window.ACT_PUT?ACT_PUT(t,k,w):ACT_Q.push([t,k,w])}catch(e){}}
 /* ntfy: si la app del que recibe ya sabe descifrar (v26+), el aviso viaja cifrado con la llave */
 /* link para bajar la app: dentro de la app de Android tiene que ser de otro sitio (GitHub) para que se abra en el navegador y se descargue;
    un link de la misma página se quedaba cargando dentro de la app y no pasaba nada */
@@ -213,27 +181,35 @@ function enviarAvisoElla(tipo,o,{at=0,prefs=ELLA_PREF}={}){
   return tipo==='extrano'?extranoEnvio('ella',go):go();
 }
 function avisarElla(txt,tipo,directo=false,prefs=ELLA_PREF){
-  if(PV_MODE||VIEWER()!=='yo'||tipo==='secreto')return;
+  if(PV_MODE||VIEWER()!=='yo'||avisoRetirado(tipo,txt))return;
   let m=directo?txt:txt.split(C.ella+' ').join(C.yo+' ');
   if(tipo==='pregunta')m='💭 '+C.yo+' ya contestó la pregunta del día. Contesta para ver su respuesta';
   if(tipo!=='entrada'||prefs.ok(tipo))ACT_LOG(m,tipo,'yo');
-  const title=AV_TITULOS_ROMANTICOS[tipo]||({entrada:C.yo+' está en la app',vernos:'Para vernos',cancion:'Nuestras canciones',noches:'Buenas noches',tregua:'Botón de tregua',lista:'Nuestra lista',bingo:'Bingo de citas',historia:'Nuestra historia',botella:'Mensaje en una botella',debo:'Me debes…',dibujo:'Un dibujito',insignia:'¡Nueva insignia!',fotoreto:'Reto de fotos',sello:'El sello del día',probable:'¿Quién es más probable?',fotocom:'Nuestras fotos',detalle:'Un detalle de '+C.yo,termo:'¿Cuánto te extraña '+C.yo+'?',nota:'Notita de '+C.yo,voz:'Mensaje de voz de '+C.yo,pregunta:'Pregunta del día',animo:'¿Cómo se siente '+C.yo+'?',cartames:'Carta del mes',plan:'Nuestros planes',aprender:'Cosas que aprender',peli:'Pelis y series',evento:'Lo que viene',foto:'Fotos nuevas',recuerdo:'Un recuerdo nuevo',abrazo:'Un abrazo de '+C.yo,deseo:'Lista de deseos',diario:'Nuestro diario',reto:'Reto de la semana',extrano:''+C.yo+' te extraña',receta:'Nuestro recetario',adivina:'Adivina la foto',like:'A '+C.yo+' le gustó',parajon:''+C.yo}[tipo])||''+C.yo;
+  const title=AV_TITULOS_ROMANTICOS[tipo]||({entrada:C.yo+' está en la app',cancion:'Nuestras canciones',
+    tregua:'Botón de tregua',lista:'Nuestra lista',probable:'¿Quién es más probable?',fotocom:'Nuestras fotos',
+    voz:'Mensaje de voz de '+C.yo,pregunta:'Pregunta del día',plan:'Nuestros planes',aprender:'Cosas que aprender',
+    peli:'Pelis y series',evento:'Nuestro calendario',foto:'Fotos nuevas',recuerdo:'Un recuerdo nuevo',
+    extrano:C.yo+' te extraña',like:'A '+C.yo+' le gustó'}[tipo])||C.yo;
   return enviarAvisoElla(tipo,{topic:AV.ntfyElla,title,message:m,tags:['love_letter'],priority:4,
     click:location.origin+location.pathname+'?ir='+encodeURIComponent(tipo||'')},{prefs})?.catch(()=>{});
 }
 function avisar(txt,tipo,destino){
-  if(PV_MODE)return;
+  if(PV_MODE||avisoRetirado(tipo,txt))return;
   const soyYo=VIEWER()==='yo';
   if(destino==='ella')return avisarElla(txt,tipo,true);
   if(!destino&&soyYo)avisarElla(txt,tipo); else ACT_LOG(txt,tipo,'ella');
   if(!AV.ntfy)return;
   if(soyYo&&AV.yo!==true)return;
   if(!avOn(tipo)||!AV_VE(tipo,'yo'))return;
-  const gap=({abrazo:1,secreto:1}[tipo]?60*1000:0);
-  try{const k='av-last-'+tipo,l=+(localStorage.getItem(k)||AV_LAST[tipo]||0);if(gap&&Date.now()-l<gap)return;AV_LAST[tipo]=Date.now();localStorage.setItem(k,String(Date.now()))}catch(e){}
   const quien=soyYo?C.yo:C.ella;
   if(soyYo){ txt=txt.split(C.ella+' ').join(C.yo+' ').replace(/ te (dejó|mandó)/,' le $1'); }
-  const title=AV_TITULOS_ROMANTICOS[tipo]||({vernos:'Para vernos',cancion:'Nuestras canciones',noches:'Buenas noches',tregua:'Botón de tregua',lista:'Nuestra lista',bingo:'Bingo de citas',historia:'Nuestra historia',botella:'Mensaje en una botella',debo:'Me debes…',dibujo:'Un dibujito',insignia:'¡Nueva insignia!',fotoreto:'Reto de fotos',sello:'El sello del día',probable:'¿Quién es más probable?',fotocom:'Nuestras fotos',detalle:'Un detalle para ti',termo:'¿Cuánto te extraña?',vale:'Vale canjeado',nota:'Notita de '+quien,ruleta:'Ruleta de citas',abrela:'Abrió una carta',abrazo:'Un abrazo',rasca:'Rasca y gana',plan:'Nuestros planes',aprender:'Cosas que aprender',evento:'Lo que viene',foto:'Fotos nuevas',recuerdo:'Un recuerdo nuevo',sorpresa:'Sorpresa del mes',capsula:'Cápsula del tiempo',secreto:'Mensaje secreto',racha:'Racha de visitas',animo:'¿Cómo se siente?',voz:'Mensaje de voz',cartames:'Carta del mes',comida:'¿Qué comemos?',especial:'Fecha especial',parajon:'Para '+C.yo,extrano:'Te extraña',receta:'Nuestro recetario',adivina:'Adivina la foto',like:'Le gustó',cumple:'Cumpleaños',pregunta:'Pregunta del día',deseo:'Lista de deseos',diario:'Nuestro diario',reto:'Reto de la semana',peli:'Pelis y series',entrada:''+quien+' está en la app'}[tipo]||''+quien); const title2=title.includes(quien)?title:title+' ('+quien+')';
+  const title=AV_TITULOS_ROMANTICOS[tipo]||({cancion:'Nuestras canciones',tregua:'Botón de tregua',lista:'Nuestra lista',
+    probable:'¿Quién es más probable?',fotocom:'Nuestras fotos',vale:'Vale canjeado',ruleta:'Ruleta de citas',
+    abrela:'Abrió una carta',plan:'Nuestros planes',aprender:'Cosas que aprender',evento:'Nuestro calendario',
+    foto:'Fotos nuevas',recuerdo:'Un recuerdo nuevo',voz:'Mensaje de voz',comida:'¿Qué comemos?',especial:'Fecha especial',
+    parajon:'Para '+C.yo,extrano:'Te extraña',like:'Le gustó',cumple:'Cumpleaños',pregunta:'Pregunta del día',
+    peli:'Pelis y series',entrada:quien+' está en la app'}[tipo]||quien);
+  const title2=title.includes(quien)?title:title+' ('+quien+')';
   const go=()=>NTFY({topic:AV.ntfy.trim(),title:title2,message:txt,tags:['heart'],priority:4,click:location.origin+location.pathname+'?ir='+encodeURIComponent(tipo||'')});
   return (tipo==='extrano'?extranoEnvio('yo',go):go()).catch(()=>{});
 }
@@ -253,14 +229,6 @@ function cartaLeida(seccion,id,primera,titulo,textoInicial,tipo='parajon'){
   const texto=primera?textoInicial(nombre):`📖 ${nombre} volvió a leer tu carta «${titulo}»`;
   Promise.resolve().then(()=>avisar(texto,tipo,destino)).then(r=>{if(!r?.ok)libera()},libera);
 }
-function cartaLeidaLocal(seccion,id,clave,titulo,textoInicial,tipo){
-  if(PV_MODE||VIEWER()!=='ella')return;
-  let primera=true;
-  try{primera=localStorage.getItem(clave)!=='1';localStorage.setItem(clave,'1')}catch(e){}
-  cartaLeida(seccion,id,primera,titulo,textoInicial,tipo);
-}
-/* Quién mira (una sola regla para toda la página): la vista previa siempre es Ale; Jon se reconoce por ?editar,
-   por «Soy Jon» en el buzón (yo-soy) o por el token del editor (gh-token, que solo existe en sus dispositivos). */
 /* ---- Aviso a Jon cuando un token de GitHub está por vencer (≤30, ≤7, ≤1 días o vencido); un aviso por umbral ---- */
 (function(){
   if(PV_MODE)return;
@@ -305,18 +273,22 @@ const MXD=(()=>{let F=null;try{F=new Intl.DateTimeFormat('en-US',{timeZone:'Amer
 const DK=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const UID=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 /* lista compartida y cifrada en el gist (se combina por id) */
-function SHARED(file,field,LK,max,onChange,{readOnly=false,retain=null,encryptedCache=false,merge=GG.merge,verify=GG.contains,onSynced}={}){
+function SHARED(file,field,LK,max,onChange,{readOnly=false,retain=null,encryptedCache=false,merge=GG.merge,verify=GG.contains,onSynced,preserve}={}){
   readOnly=readOnly||PV_MODE;
   let L=datosLocales(LK);
   let lastCached=encryptedCache?JSON.stringify(L):null;
   const CUT=(()=>{try{return +((C.resets||{})[file])||0}catch(e){return 0}})();
   const prune=()=>{
-    if(CUT)L=L.filter(x=>(x.a||x.u||0)>CUT);
+    if(CUT)L=L.filter(x=>preserve?.(x)||(x.a||x.u||0)>CUT);
     if(retain)L=retain(L);
   };
-  const recuerdo=['diario-cache','sellos-cache','fotoreto-cache'].includes(LK);
   function keep(){
-    prune();L=L.sort((a,b)=>(a.a||0)-(b.a||0)).slice(-max);
+    prune();
+    const sorted=L.sort((a,b)=>(a.a||0)-(b.a||0));
+    if(preserve){
+      const active=new Set(sorted.filter(x=>!preserve(x)).slice(-max));
+      L=sorted.filter(x=>preserve(x)||active.has(x));
+    }else L=sorted.slice(-max);
     if(readOnly)return;
     try{
       const value=JSON.stringify(L);
@@ -327,9 +299,7 @@ function SHARED(file,field,LK,max,onChange,{readOnly=false,retain=null,encrypted
         }
         return;
       }
-      if(recuerdo&&localStorage.getItem(LK)===value)return;
       localStorage.setItem(LK,value);
-      if(recuerdo)window.dispatchEvent(new Event('cache-recuerdos'));
     }catch(e){}
   }
   prune();
@@ -387,7 +357,8 @@ const PEND=window.PEND=(()=>{
   const m={}, subs=[], fields=['n','t','at','act','sid'];
   return {
     set(k,v){
-      const previous=m[k], next=v?.n?{...v,k}:null;
+      const previous=m[k], next=v?.n&&!tipoAvisoRetirado(k)&&
+        !(v.sid!=='juntos'&&seccionesRetiradas.has(v.sid))?{...v,k}:null;
       if(next)m[k]=next;else delete m[k];
       if((next&&previous&&fields.every(field=>next[field]===previous[field]))||(!next&&!previous))return;
       subs.forEach(f=>{try{f()}catch(e){}});

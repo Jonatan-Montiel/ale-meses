@@ -3,60 +3,48 @@
   .re-pk button{background:var(--superficie);border:0;border-radius:var(--radio-chip);padding:3px 7px;font-size:13px;color:inherit;cursor:pointer}
   /* Cartas, contadores y accesos */
   .cu:not(.today){background:transparent;border-color:transparent}
-  .cap-grid span,.since,.scrollhint,.daily-l,.hoy-date{
+  .since,.scrollhint,.daily-l{
     color:var(--texto-suave);opacity:1;font-family:var(--f-body)
   }
-  .tb-t.new::after,.subtabs button.dot::after,nav.tabbar button.dot::after{
+  .subtabs button.dot::after,nav.tabbar button.dot::after{
     background:var(--acento-fondo);border:1px solid var(--fondo)
   }
   .song{border-radius:var(--radio-tarjeta)}
-  .paper,.note,.fortune{background:var(--papel);border:1px solid var(--papel-borde);border-radius:var(--radio-papel)}
+  .paper,.note{background:var(--papel);border:1px solid var(--papel-borde);border-radius:var(--radio-papel)}
   .pq-a,.vz-m{background:var(--papel);color:var(--papel-tinta);border-color:var(--papel-borde)}
   .vz-m .vz-bar{background:var(--papel-borde)}
   .vz-m .vz-bar i{background:var(--papel-tinta)}
-  .coupon,.when,.month:not(.locked){border:1px solid var(--papel-borde)}
-  .al-c div{color:var(--blanco)}
-  .lb-bar button,.cr-x{color:var(--texto)}
+  .coupon,.when{border:1px solid var(--papel-borde)}
+  .lb-bar button{color:var(--texto)}
   .ma-r i::after{background:var(--texto)}
   .paper{padding:24px;box-shadow:none}
   .pq-a.me,.vz-m.me{background:var(--papel-tinte);color:var(--papel-tinta)}
-  .letter.show{max-height:none}
   .c-txt .c-when{color:var(--exito)}
   main section>h2::before{background:none;border:0;box-shadow:none}
   main section.is-empty:not(.empty-open){display:none}
   .empty-card{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;margin:18px 0 calc(96px + env(safe-area-inset-bottom,0px));color:var(--texto-suave);font-size:13px;text-align:left;padding:8px 14px}
-  .empty-card button,.final-actions>div>button,.final-actions summary,#contador .sh-btn{
+  .empty-card button,#contador .sh-btn{
     border:0;background:none;color:var(--texto);font:700 13px/1.4 var(--f-body);
     padding:8px 4px;min-height:36px;cursor:pointer
   }
   .empty-card[hidden]{display:none}
   .empty-card button[aria-expanded="true"]{text-decoration:underline}
   .nb-empty,.kb-empty{text-align:center;font:400 13px/1.45 var(--f-body);color:var(--texto-suave);opacity:1;padding:10px 0}
-  .final-actions{text-align:left;padding:10px 14px;margin-top:12px}
-  .final-actions summary{list-style:none}
-  .final-actions summary::-webkit-details-marker{display:none}
-  .final-actions summary::after{content:" ›"}
-  .final-actions details[open]>summary::after{content:" ⌄"}
-  .final-actions #loveMsg{min-height:0;margin:0}
-  .final-actions #loveMsg:not(:empty){padding:4px 0 8px}
-  .final-actions #waS{font-size:13px;color:var(--texto-suave)}
-  :is(button,a,input,select,textarea,summary,[tabindex],[contenteditable],[role="button"],[onclick]):not(:where(.pub-coms .pub-coms-in)):focus-visible,
-  .ds-sw input:focus-visible+i,.ma-r input:focus-visible+i{
+  :is(button,a,input,select,textarea,summary,[tabindex],[contenteditable],[role="button"],[onclick]):not(:where(.pub-coms .pub-coms-in)):focus-visible,.ma-r input:focus-visible+i{
     outline:2px solid var(--acento)!important;outline-offset:2px;
     box-shadow:0 0 0 2px var(--fondo)!important
   }
   :is(.paper,.coupon,.note) :focus-visible{outline-color:var(--papel-rosa)!important}
   /* La respuesta táctil compartida deja intactas las piezas y los controles de papel. */
-  :is(.btn,.ed-btn,.ed-save,.tb-t,.kb-add button,.kb-b button,.dp-chips button,.nb-who button,
+  :is(.btn,.ed-btn,.ed-save,.kb-add button,.kb-b button,.dp-chips button,
     .subtabs button,.top-actions button,.tabbar button,.config-lista button,.config-grupo button,
     .nav-menu-list button,.cuenta-fila,.perfil-barra button,.config-barra button,.pub-acciones button):not(:where(.paper *,.coupon *,.note *)){
     transition:transform var(--rapido) var(--curva),opacity var(--rapido) var(--curva),background-color var(--suave) var(--curva)
   }
   @media (hover:hover){
     :where(button:not(:disabled):not(:active),a.btn):hover{opacity:.94}
-    .tb-t:not(:disabled):hover{background:var(--superficie-2)}
   }
-  :is(.btn,.ed-btn,.ed-save,.tb-t,.kb-add button,.kb-b button,.dp-chips button,.nb-who button,
+  :is(.btn,.ed-btn,.ed-save,.kb-add button,.kb-b button,.dp-chips button,
     .subtabs button,.top-actions button,.tabbar button,.config-lista button,.config-grupo button,
     .nav-menu-list button,.cuenta-fila,.perfil-barra button,.config-barra button,.pub-acciones button):not(:where(:disabled,.paper *,.coupon *,.note *)):active{
     transform:var(--presionado,scale(.97));opacity:.85
@@ -70,9 +58,6 @@
     *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
     :root{--presionado:none}
     #hearts,.confetti{display:none!important}
-    .cline{stroke-dashoffset:0}
-    .credits.open{overflow-y:auto}
-    .cr-roll{position:relative;top:auto;padding:56px 24px 24px}
   }
   .confirm-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--e2);margin-top:var(--e4)}
   .confirm-actions .btn{margin:0}
@@ -89,9 +74,6 @@
   .boot-dot{display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:var(--texto-suave)}
   #inicio{min-height:calc(100svh - 110px - var(--sat,0px));padding-bottom:90px;box-sizing:border-box}
   #inicio .since{font-size:12.5px;opacity:.6;margin-top:6px}
-  /* 3. editor en la portada: enlace discreto mientras está cerrado */
-  #inicio .sec-ed:not(.open){border:0;background:none;width:auto;margin:14px auto 0}
-  #inicio .sec-ed:not(.open) .sec-ed-h{font:600 12.5px var(--f-body);color:var(--texto-suave);text-align:center;padding:6px 10px;text-decoration:underline;text-underline-offset:3px}
   /* 4. flecha para bajar */
   #inicio .scrollhint{margin-top:26px;opacity:.5;transition:opacity .3s}
   #inicio .scrollhint svg{display:block;margin:0 auto;animation:hint-bob 2.2s ease-in-out infinite}
@@ -101,30 +83,15 @@
   body.scrolled #inicio .scrollhint{opacity:0}
   #inicio .beat{font-size:26px;margin-top:20px}
   #inicio .cu-banner{font-size:12px;background:none;padding:0;color:var(--texto);opacity:.8}
-  body:has(:is(.pr-sheet.open,.idx-ov,.lb.open,.al-ov,.al-big,#memoM.open,dialog[open])) .sync-pill{display:none}
+  body:has(:is(.pr-sheet.open,.idx-ov,.lb.open,#memoM.open,dialog[open])) .sync-pill{display:none}
   .sync-pill{position:fixed;z-index:43;top:calc(21px + var(--sat,0px));left:62px;max-width:calc(100vw - 230px);padding:3px 7px;border:1px solid var(--borde);border-radius:var(--radio-chip);background:var(--superficie);color:var(--texto);font-size:11px;text-align:center}
-  body.locked .sync-pill,body:has(:is(#hoyOv.open,.an-ov,.pend-ov.open)) .sync-pill{display:none}
+  body.locked .sync-pill,body:has(:is(.an-ov,.pend-ov.open)) .sync-pill{display:none}
   .photo-status{display:grid;place-items:center;min-height:32px;padding:4px;text-align:center;font:600 12px var(--f-body);color:var(--texto);background:var(--superficie-2)}
   .photo-status button,.photo-batch-retry{border:1px solid var(--borde);border-radius:var(--radio-chip);padding:5px 8px;background:var(--superficie);color:var(--texto);font:inherit;cursor:pointer}
   .photo-bg-status{position:relative}
   .photo-bg-status>.photo-status,.lb-frame>.photo-status{position:absolute;inset:0;z-index:1}
   .lb-frame>.photo-status[hidden]{display:none}
   img.photo-wait:not([src]),img.photo-wait[src*="#nlf-"]{display:none}
-  .al-thumb{position:relative;aspect-ratio:1}.al-thumb>.photo-status{position:absolute;inset:0}
-  #pola>.photo-status{position:absolute;inset:12px 12px 52px}
-  .al-cover{position:relative;min-width:0}.al-cover .al-c{width:100%;display:block}
-  .al-cover>.photo-status{position:absolute;inset:0 0 auto;z-index:1}
-  .pz>.photo-status,.mc .fr>.photo-status{font-size:10px;overflow-wrap:anywhere}
-  .tr-photo-cell{position:relative;min-width:0}.tr-photo-cell>button{width:100%}
-  .tr-photo-cell>.photo-status{position:absolute;inset:0;z-index:1;font-size:10px;overflow-wrap:anywhere}
   .photo-status[hidden],.top-actions .bell[hidden],.sync-pill[hidden]{display:none}
   .ed-ph:has(.photo-status){height:auto;min-height:80px}
-
-
-  .voice-note,.voice-note-editor{margin-block:8px}
-  .voice-note{display:flex;align-items:center;justify-content:center;gap:8px}
-  .voice-note:empty,.voice-note-editor:empty{display:none}
-  .voice-note-editor > span,.voice-note > span{color:var(--texto-suave);font-size:.85em}
-  .voice-note-editor > span:not(:empty){display:block;margin-top:6px}
-  .voice-note-editor button[hidden]{display:none}
   /* Página inactiva para Ale: un ícono en el menú de arriba en lugar de la barra */

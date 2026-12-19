@@ -45,27 +45,4 @@ function sectionInterval(id,fn,ms,{immediate=false}={}){
     timer=setInterval(fn,ms);
   });
 }
-function sectionTimeout(id){
-  const pending=new Set();
-  let active=false;
-  function arm(task){
-    task.due=performance.now()+task.remaining;
-    task.timer=setTimeout(()=>{pending.delete(task);task.fn()},task.remaining);
-  }
-  onSectionActive(id,next=>{
-    active=next;
-    for(const task of pending){
-      if(active)arm(task);
-      else{
-        clearTimeout(task.timer);
-        task.remaining=Math.max(0,task.due-performance.now());
-      }
-    }
-  });
-  return (fn,remaining)=>{
-    const task={fn,remaining};
-    pending.add(task);
-    if(active)arm(task);
-  };
-}
 const pollVisible=(fn,ms)=>setInterval(()=>{if(!document.hidden)fn()},ms);

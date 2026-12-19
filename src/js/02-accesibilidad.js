@@ -22,11 +22,11 @@
     const all=(sel)=>{const r=[...root.querySelectorAll(sel)];if(root.matches&&root.matches(sel))r.unshift(root);return r};
     all('input,textarea,select').forEach(lab);
     all('button,a[href],[role=button]').forEach(btn);
-    all('dialog,.modal,.lb,.secret').forEach(d=>{
+    all('dialog,.modal,.lb').forEach(d=>{
       if(!d.hasAttribute('role'))d.setAttribute('role','dialog');
       if(!d.hasAttribute('aria-modal'))d.setAttribute('aria-modal','true');
       if(!d.hasAttribute('aria-label')&&!d.hasAttribute('aria-labelledby')&&!d.matches('dialog')){
-        const nombres={secret:'Mensaje secreto',memoM:'Recuerdo'};
+        const nombres={memoM:'Recuerdo'};
         d.setAttribute('aria-label',nombres[d.id]||(d.matches('.lb')?'Fotos':'Carta'));
       }
     });
@@ -39,7 +39,7 @@
   window.__a11y=pass;
 })();
 /* caché de blob: URLs (clave -> URL), SIN expulsión: una URL puesta en un <img>/background no se revoca nunca mientras la página vive
-   (un tope LRU dejaba en blanco las fotos más nuevas del diario al haber >60). set() con una clave ya existente conserva la URL
+   (un tope LRU dejaba en blanco las fotos más nuevas al haber >60). set() con una clave ya existente conserva la URL
    que ya puede estar en pantalla y libera la nueva (carreras de dos descargas de la misma foto). */
 function lruBlobs(){const m=new Map();return {get:k=>m.get(k),has:k=>m.has(k),
   set(k,v){if(m.has(k)){const old=m.get(k);if(old!==v){try{URL.revokeObjectURL(v)}catch(e){}}return old}m.set(k,v);return v},

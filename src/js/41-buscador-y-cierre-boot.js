@@ -1,8 +1,8 @@
 /* ---------- Buscador de secciones y cartas ---------- */
 (function(){
   const aliases={vales:'vales cupones',cancion:'música canciones canción',
-    momentos:'fotos galería',juntos:'cartas abrir juntos',luna:'luna fase noche',promesa:'promesas compromisos',
-    pense:'pensé corazón hoy',libro:'libro año imprimir pdf',profunda:'pregunta respuestas semana',carta:'cartas',cartames:'cartas',abrela:'cartas',misavisos:'avisos campana'};
+    momentos:'fotos galería',promesa:'promesas compromisos',profunda:'pregunta respuestas semana',
+    abrela:'cartas',misavisos:'avisos campana'};
   const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   const clean=s=>String(s??'').replace(/\s+/g,' ').trim();
   const title=s=>s?.querySelector(':scope>h2')?.textContent.trim()||'';
@@ -23,8 +23,7 @@
   }
   function letters(){
     const now=MXD(), today=DK(now);
-    const out=indexNotes().map(x=>({id:'buzon',t:x.t,a:x.a}));
-    out.push(...cartasJuntos.abiertas(),...indexDuoLetters(),{id:'escribir',t:FILL(C.cartaSola)});
+    const out=indexDuoLetters();
     if(today.slice(5)===String(C.cumple||'').slice(5))
       out.push({id:'cumple',t:FILL(C.cartaCumple),a:now.getTime()});
     if(today.slice(5)==='02-14'&&VIEWER()==='ella')
@@ -102,7 +101,7 @@
   window.IDX_OPEN=()=>openIndex();
   window.IDX_CONFIG=()=>openIndex(false,document.getElementById('configBuscarSecciones'));
 })();
-/* ====== Novedades después de la bienvenida ====== */
+/* ====== Novedades después del desbloqueo ====== */
 (function(){
   const jon=VIEWER()==='yo';
   const NOVEDADES=[
@@ -119,26 +118,20 @@
       'Nuevo widget con la foto del día (con la app nueva).'
     ]},
     {v:3,items:[
-      'El día de nuestro mes, Inicio te muestra un resumen con fotos.',
       'Desliza a los lados para cambiar de pestaña.',
       'Las cartas pueden traer una nota de voz.',
       'Letra más grande: en el botón de temas, «Tamaño de letra».',
-      'Las fotos de cada día se juntan en los álbumes.',
       window.AndroidApp&&'Horario sin sonido de noche en «Mis avisos», y en «Te extraña» puedes responder «Yo también» o «Te quiero».'
     ]},
     {v:4,items:[
-      'Abran una carta juntos, aunque estén en lugares distintos.',
-      'Miren la fase de la luna de los dos desde las 6 de la tarde.',
       'Escríbanse promesas y guarden cuándo las cumplieron.',
-      'Manden un corazón desde «Pensé en ti hoy».',
-      'Creen su libro del año para imprimirlo o guardarlo en PDF.',
       'Una pregunta profunda cada semana para contestar entre los dos.'
     ]}
   ];
   const NOVEDADES_V=Math.max(...NOVEDADES.map(({v})=>v));
   const marcar=()=>LS.set('novedades-v',String(NOVEDADES_V));
   const nombre=jon?C.yo:C.ella;
-  const abiertos=overlaysCandado+', dialog[open], [role="dialog"].open, #hoyOv.open, .pr-sheet.open, .pend-ov.open, .idx-ov, .an-ov, .al-ov, .al-big, .celebrate.open';
+  const abiertos=overlaysCandado+', dialog[open], [role="dialog"].open, .pr-sheet.open, .pend-ov.open, .idx-ov, .an-ov, .celebrate.open';
   let reintentos=0;
   const recientes=visto=>NOVEDADES.filter(({v})=>v>visto).sort((a,b)=>b.v-a.v)
     .flatMap(({items})=>items).filter(Boolean).slice(0,6);
@@ -186,7 +179,7 @@
   window.NOVEDADES_OPEN=()=>mostrar(true);
   if(estadoNovedades==='omitir')return;
   if(estadoNovedades==='primera'){marcar();return}
-  if(Number(LS.get('novedades-v'))<NOVEDADES_V)Promise.all([arranqueListo,bienvenidaLista]).then(()=>mostrar());
+  if(Number(LS.get('novedades-v'))<NOVEDADES_V)Promise.all([arranqueListo,desbloqueoListo]).then(()=>mostrar());
 })();
 
 } /* fin de boot() */

@@ -1,11 +1,11 @@
 /* ====== Historial de avisos recibidos en el celular de Ale ====== */
 const ARCHIVO_AVISOS='avisos.bin';
-function diasDeAvisos(datos,today,dias=14){
+function diasDeAvisos(datos,today,dias=14,retirado=()=>false){
   const desde=CAL.shift(today,1-dias);
   return Object.fromEntries(Object.entries(datos||{}).filter(([fecha,tipos])=>
     CAL.valid(fecha)&&fecha>=desde&&fecha<=today&&tipos&&typeof tipos==='object'&&!Array.isArray(tipos)
-  ).map(([fecha,tipos])=>[fecha,Object.fromEntries(Object.entries(tipos).filter(([,n])=>
-    Number.isSafeInteger(n)&&n>0
+  ).map(([fecha,tipos])=>[fecha,Object.fromEntries(Object.entries(tipos).filter(([tipo,n])=>
+    !retirado(tipo)&&Number.isSafeInteger(n)&&n>0
   ))]));
 }
 
@@ -27,9 +27,22 @@ function seccionesDeUso(){
   ).map(s=>s.id);
 }
 
-function unirConteos(remoto,local,today,dias){
+function aperturaRetirada(id){
+  const [tipo,tab,grupo]=id.split(':');
+  if(tipo==='sec')return seccionesRetiradas.has(tab);
+  if(['chat','mensajes','logros'].includes(tab))return true;
+  return tipo==='grupo'&&['inicio','recuerdos','nosotros','cartas'].includes(tab)||
+    tipo==='tab'&&tab!=='juntos'&&seccionesRetiradas.has(tab);
+}
+
+function unirConteos(remoto,local,today,dias,retirado){
   const merged=diasDeAvisos(remoto,today,dias);
-  for(const [fecha,tipos] of Object.entries(diasDeAvisos(local,today,dias))){
+  for(const [fecha,tipos] of Object.entries(remoto||{})){
+    if(Object.hasOwn(merged,fecha)||!tipos||typeof tipos!=='object')continue;
+    const historicos=Object.entries(tipos).filter(([tipo])=>retirado(tipo));
+    if(historicos.length)merged[fecha]=Object.fromEntries(historicos);
+  }
+  for(const [fecha,tipos] of Object.entries(diasDeAvisos(local,today,dias,retirado))){
     const anteriores=new Map(Object.entries(merged[fecha]||{}));
     for(const [tipo,n] of Object.entries(tipos))anteriores.set(tipo,Math.max(n,anteriores.get(tipo)||0));
     merged[fecha]=Object.fromEntries(anteriores);
@@ -48,8 +61,8 @@ function unirConteos(remoto,local,today,dias){
     try{
       let log;
       try{if(typeof A?.avisosLog==='function')log=JSON.parse(A.avisosLog())}catch(e){}
-      const today=CAL.today(), d=diasDeAvisos(log,today), u=Date.now();
-      const tiempos=leerTiemposAle(), aperturas=leerAperturasAle(today), visibles=seccionesDeUso();
+      const today=CAL.today(), d=diasDeAvisos(log,today,14,tipoAvisoRetirado), u=Date.now();
+      const tiempos=leerTiemposAle(), aperturas=diasDeAvisos(leerAperturasAle(today),today,30,aperturaRetirada), visibles=seccionesDeUso();
       const firma=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify({d,tiempos,aperturas,visibles})));
       const publicado=b64(new Uint8Array(firma));
       if(VIEWER()!=='ella'||!cacheVigente())return;
@@ -58,9 +71,9 @@ function unirConteos(remoto,local,today,dias){
       }
       await GG.update(ARCHIVO_AVISOS,remoto=>{
         const hoy=CAL.today();
-        return {...remoto,d:unirConteos(remoto?.d,d,hoy,14),u:Math.max(u,+remoto?.u||0),
+        return {...remoto,d:unirConteos(remoto?.d,d,hoy,14,tipoAvisoRetirado),u:Math.max(u,+remoto?.u||0),
           ...(tiempos.length?{tiempos}:{}),
-          aperturas:unirConteos(remoto?.aperturas,aperturas,hoy,30),visibles};
+          aperturas:unirConteos(remoto?.aperturas,aperturas,hoy,30,aperturaRetirada),visibles};
       });
       enviado=publicado;
       LS.set(clave,publicado);
@@ -90,7 +103,7 @@ function resumenUsoAle(remoto){
   const nombres=new Map();
   for(const [id,,nombre] of TABNAV.TABS){
     nombres.set('tab:'+id,nombre);
-    for(const [grupo,titulo] of [...TABNAV.GRP[id]||[],...TABNAV.grupos()[id]||[]])nombres.set('grupo:'+id+':'+grupo,nombre+' › '+titulo);
+    for(const [grupo,titulo] of TABNAV.GRP[id]||[])nombres.set('grupo:'+id+':'+grupo,nombre+' › '+titulo);
   }
   for(const s of document.querySelectorAll('main section[id]')){
     const titulo=s.querySelector(':scope>h2')?.textContent.trim();
@@ -100,8 +113,9 @@ function resumenUsoAle(remoto){
   for(const dia of Object.values(diasDeAvisos(remoto?.aperturas,CAL.today(),30))){
     for(const [id,n] of Object.entries(dia)){
       const [tipo,tab,grupo]=id.split(':');
-      const canon=TABNAV.legacyTabs.get(tab)||tab;
-      const grupoCanon=tab==='juegos'&&(grupo==='dia'||grupo==='jugar')?'juego':grupo;
+      const canon=TABNAV.tabCanon(tab,grupo);
+      if(aperturaRetirada(id))continue;
+      const grupoCanon=TABNAV.grupoCanon(grupo);
       const clave=tipo==='tab'?'tab:'+canon:tipo==='grupo'?'grupo:'+canon+':'+grupoCanon:id;
       if(nombres.has(clave))totales.set(clave,(totales.get(clave)||0)+n);
     }
@@ -126,9 +140,9 @@ function historialAvisos(){
     h('h4',{id:'estado-avisos-titulo'},'Avisos que le llegaron a Ale'),resumen);
   if(GG.on)GG.pull(ARCHIVO_AVISOS).then(remoto=>{
     if(remoto?.tiempos||remoto?.aperturas)seccion.after(resumenUsoAle(remoto));
-    const today=CAL.today(), datos=diasDeAvisos(remoto?.d,today);
+    const today=CAL.today(), datos=diasDeAvisos(remoto?.d,today,14,tipoAvisoRetirado);
     const fechas=Array.from({length:7},(_,i)=>CAL.shift(today,-i));
-    if(!fechas.some(fecha=>Object.prototype.hasOwnProperty.call(datos,fecha))){resumen.textContent=sinDatos;return}
+    if(!fechas.some(fecha=>Object.keys(datos[fecha]||{}).length)){resumen.textContent=sinDatos;return}
     const nombres=new Map(TIPOS_AVISO);
     const formato=new Intl.DateTimeFormat('es-MX',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});
     resumen.replaceChildren(h('dl',{class:'estado-filas'},fechas.map(fecha=>{

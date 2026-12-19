@@ -6,6 +6,24 @@ export const fotosHumo = ['#3a6ea5', '#a55a3a', '#52845a'].map(color =>
     '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="750"><rect width="600" height="750" fill="' + color + '"/></svg>',
   ).toString('base64'));
 
+// Contenido histórico sintético para comprobar el ciclo completo de publicación.
+export const camposRetiradosHumo = {
+  carta: 'Carta anterior de prueba.',
+  razones: ['Una razón anterior'],
+  fortunas: ['Una fortuna anterior'],
+  diario: { entrada: 'Entrada anterior', fotos: [] },
+  capsula: { texto: 'Cápsula anterior' },
+  rasca: { titulo: 'Premio anterior' },
+  whatsapp: { mensajes: [] },
+  mensajesDia: ['Mensaje de humo en formato original'],
+  programados: [
+    { id: 'mensaje-archivado', campo: 'mensajesDia', t: 'Mensaje archivado', desde: '2099-01-01',
+      voz: { g: '1'.repeat(32), mt: 'audio/webm', d: 12 } },
+  ],
+  ocultas: { cartames: 'ella', capsula: 'dos', bingo: 'dos', parajon: 'ella', 'pj-rasca': 'dos', 'p-vernos': 'dos' },
+  fechasVer: { luna: 'siempre' },
+};
+
 export async function makeData(html, destination) {
   const defaults = html.match(/^const DEFAULTS = (.+);\s*$/m);
   if (!defaults) throw new Error('Falta la línea JSON de DEFAULTS en index.html');
@@ -18,21 +36,9 @@ export async function makeData(html, destination) {
     inicio: '2025-03-14',
     cumple: '2027-05-02',
     cumpleYo: '2027-08-20',
-    pantallaDia: { ella: true, yo: true },
-    // Fotos sintéticas (rectángulos de color) para el perfil y sus «Publicaciones».
     fotos: fotosHumo,
-    // Secciones DUO ocultas: no deben aparecer en «Para…» de Configuración.
-    // Nombre completo solo para Jon: Ale usa su nombre corto junto a la foto.
     nombreCompleto: { yo: 'Jon Sintético Prueba', ella: '' },
-    ocultas: { ...(data.ocultas || {}), cartames: 'ella', capsula: 'dos', bingo: 'dos', 'p-vernos': 'dos', 'p-secreto': 'dos' },
-    // Sin modo noche: entre 11 pm y 5 am cambiaría el tema y la prueba dependería de la hora.
-    modoNoche: { ...(data.modoNoche || {}), on: false },
-    mensajesDia: ['Mensaje de humo en formato original'],
-    programados: [
-      { id: 'mensaje-publicado', campo: 'mensajesDia', t: 'Mensaje de humo publicado', desde: '2000-01-01' },
-      { id: 'mensaje-futuro', campo: 'mensajesDia', t: 'Mensaje de humo futuro', desde: '2099-01-01' },
-    ],
-    cartaSola: 'Una carta de humo con un zafiro.',
+    ...camposRetiradosHumo,
     kanban: { ...data.kanban, gist: 'gmain', token: 'tok-prueba' },
     // Canal sintético: ntfy está simulado y la prueba cuenta los avisos que salen.
     avisos: { ...(data.avisos || {}), ntfyElla: 'aviso-sintetico' },

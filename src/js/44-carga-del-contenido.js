@@ -337,11 +337,13 @@ function inactiveScreen(c){
       (enc?encBuf(new TextEncoder().encode(JSON.stringify({t:title,m:message,ir:''}))).then(b=>{let x='';b.forEach(k=>x+=String.fromCharCode(k));return go({topic:t,title:'Nuestro lugar',message:'nl1:'+btoa(x),priority:4})}).catch(claro):claro()).catch(()=>{})}}
 }
 const ghH=tok=>Object.assign({Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},tok?{Authorization:'Bearer '+tok}:{});
+// Estos objetos se publican con la misma forma que tenían en el archivo anterior.
+const objetosHistoricos=new Set(['rasca','capsula','whatsapp']);
 function mergeC(a,b){
   const o=JSON.parse(JSON.stringify(a));
   for(const k in (b||{})){
     const v=b[k];
-    if(v&&typeof v==='object'&&!Array.isArray(v)&&o[k]&&typeof o[k]==='object'&&!Array.isArray(o[k])) o[k]=Object.assign({},o[k],v);
+    if(!objetosHistoricos.has(k)&&v&&typeof v==='object'&&!Array.isArray(v)&&o[k]&&typeof o[k]==='object'&&!Array.isArray(o[k])) o[k]=Object.assign({},o[k],v);
     else o[k]=v;
   }
   return o;
@@ -618,22 +620,10 @@ let CUR=null;
   clearTimeout(openingTimer);
   CUR=mergeC(DEFAULTS,remote); DG('contenido listo, cargando fotos');
   const carga=performance.now()-ARRANQUE_INICIO;
-  /* migración silenciosa: el viejo grupo «De Ale» (ocultas['pj-*'] y ocultas.parajon) ya no existe; se borran sus claves (las secciones DUO solo se ocultan con su propia fila) */
-  if(CUR.ocultas&&typeof CUR.ocultas==='object'&&!Array.isArray(CUR.ocultas))Object.keys(CUR.ocultas).forEach(k=>{if(k==='parajon'||/^pj-/.test(k))delete CUR.ocultas[k]});
   // no esperamos las fotos: se abre con un marcador y cada foto se pone en cuanto se descifra
   const PH=i=>'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7#nlf-'+i+'-';
   const paths=(CUR.fotos||[]).slice();
   const VIEW=Object.assign({},CUR,{fotos:paths.map((p,i)=>/\.bin$/.test(p)?(PHOTO_CACHE.get(p)||PH(i)):p),fotoPaths:paths});
-  VIEW.programados=(Array.isArray(CUR.programados)?CUR.programados:[])
-    .filter(x=>x?.desde&&pubOk(x)&&typeof x.t==='string'&&
-      (x.campo==='mensajesDia'||x.campo==='mensajitos'));
-  VIEW.vozProgramada={};
-  for(const campo of ['mensajesDia','mensajitos']){
-    const items=VIEW.programados.filter(x=>x.campo===campo);
-    VIEW[campo]=CUR[campo].map(pubTexto).concat(items.map(x=>x.t));
-    VIEW.vozProgramada[campo]=Array(CUR[campo].length);
-    VIEW.vozProgramada[campo].push(...items.map(x=>x.voz));
-  }
   paths.forEach((path,i)=>{
     if(/\.bin$/.test(path)&&!PHOTO_CACHE.has(path))repoPhotoStates.set(PH(i),{path});
   });
@@ -685,7 +675,7 @@ let CUR=null;
     document.body.append(h('div',{class:'pv-pill'},'Vista previa. Así lo ve '+(CUR.ella||'Ale')));
     const ir=(new URLSearchParams(location.search).get('ir')||'').trim(), ps=(new URLSearchParams(location.search).get('pvshow')||'').trim();
     if(ps){const el=document.getElementById(ps);if(el){const fix=()=>{if(el.hidden||el.classList.contains('oculta')){el.hidden=false;el.classList.remove('oculta');try{window.TABNAV&&TABNAV.rebuild&&TABNAV.rebuild()}catch(e){}}};fix();try{new MutationObserver(fix).observe(el,{attributes:true,attributeFilter:['hidden','class']})}catch(e){}}}
-    if(ir)window.addEventListener('unlocked',()=>setTimeout(()=>{try{const sc=document.getElementById(ir);if(window.DUO_GO&&sc?.querySelector(':scope>.dp-chips'))DUO_GO(ir,'a');else(window.GO_ANY||window.GOTO||(()=>sc?.scrollIntoView({behavior:'smooth'})))(ir)}catch(e){}},800),{once:true});
+    if(ir)window.addEventListener('unlocked',()=>setTimeout(()=>window.GO_ANY?.(ir),800),{once:true});
   }
 })();
 

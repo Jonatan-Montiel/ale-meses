@@ -1,16 +1,17 @@
 /* ====== Lo nuevo del otro en la campana (para Ale y para Jon) ====== */
 (function(){
   let show=()=>{};
-  const S=window.ACT=SHARED('actividad.bin','e','actividad-cache',150,()=>show());
-  window.ACT_PUT=(t,k,w)=>{const now=Date.now();
+  const S=window.ACT=SHARED('actividad.bin','e','actividad-cache',150,()=>show(),{preserve:x=>avisoRetirado(x.k,x.t)});
+  window.ACT_PUT=(t,k,w)=>{if(avisoRetirado(k,t))return;const now=Date.now();
     if(k==='entrada'){const id=(w==='ella'?'in:':'in:yo:')+DK(MXD()),ex=S.all().find(x=>x.id===id);if(ex){ex.n=(ex.n||1)+1;ex.a=ex.u=now;S.save()}else S.add({id,k,w,n:1,t,a:now,u:now});return}
-    if(k==='animo'||k==='termo'||k==='sello'){const id=k.slice(0,2)+':'+w+':'+DK(MXD()),ex=S.all().find(x=>x.id===id);if(ex){ex.t=t;ex.a=ex.u=now;S.save()}else S.add({id,k,w,t,a:now,u:now});return}
     S.add({id:UID(),t,k,w,a:now,u:now})};
   ACT_Q.splice(0).forEach(x=>ACT_PUT(...x));
   const ELLA=VIEWER()==='ella', fromOther=x=>VIEWER()==='ella'?x.w!=='ella':x.w==='ella';
   window.addEventListener('viewerchange',()=>show());
   // lo que ya tiene su propio pendiente en la campana no se repite
-  const DUP=x=>x.k==='probable'||x.k==='dibujo'||x.k==='fotoreto'||(x.k==='fotocom'&&/comentó/.test(x.t||''))||(x.k==='detalle'&&/te dejó un reto|te propone/.test(x.t||''))||x.k==='nota'||x.k==='voz'||x.k==='pregunta'||(x.k==='parajon'&&/te dejó una carta: «Ábrela|te escribió una carta$|te regaló un vale|te regaló un rasca/.test(x.t||''))||(x.k==='like'&&/notita/.test(x.t||'')&&/like/.test(x.t||''));
+  const DUP=x=>['probable','voz','pregunta'].includes(x.k)||
+    x.k==='fotocom'&&/comentó/.test(x.t||'')||
+    x.k==='parajon'&&/te dejó una carta: «Ábrela|te regaló un vale/.test(x.t||'');
   const seccion=x=>{
     if(x.k==='cumple'&&ELLA)return 'cumpleyo';
     if(['cuentas','bebes'].includes(x.k))return;
@@ -20,36 +21,34 @@
   let since=+(localStorage.getItem('act-desde')||0); if(!since){since=PV_MODE?0:Date.now();if(!PV_MODE)try{localStorage.setItem('act-desde',String(since))}catch(e){}}
   const save=()=>{if(PV_MODE)return;try{localStorage.setItem('act-visto',JSON.stringify([...seen].slice(-300)))}catch(e){}};
   const sk=x=>x.id+'@'+(x.u||0);
-  // Android manda «n:tipo\nmensaje», con una línea de ID antes del mensaje si es «Yo también».
+  // Android manda «n:tipo\nmensaje».
   window.GO_ANY=g=>{
     g=String(g||'');
     if(/^(n:)?actualizar(\n|$)/.test(g)&&window.VER_GO)return window.VER_GO();
-    if(!g.startsWith('n:'))return GOTO(g==='vernos'?'contador':g);
+    if(!g.startsWith('n:'))return GOTO(seccion({k:g})||g);
     const i=g.indexOf('\n'), k=g.slice(2,i<0?undefined:i);
-    let t=i<0?'':g.slice(i+1);
-    const reply=k==='pense'&&/^android:[0-9a-f-]{36}(?=\n)/.exec(t);
-    if(reply)t=t.slice(reply[0].length+1); // los repetidos ya los descarta Android
-    ir({k,t});
+    return ir({k,t:i<0?'':g.slice(i+1)});
   };
-  const sidA=x=>{const t=x.t||'';if(x.k==='entrada')return null;if(x.k==='like')return /notita/.test(t)?'buzon':'voz';if(x.k==='nota')return 'buzon';if(x.k==='detalle')return 'detalles';if(x.k==='parajon')return /cumpleaños/.test(t)?'cumpleyo':'parajon';if(x.k==='especial')return /año en números/.test(t)?'aniversario':'sanvalentin';return seccion(x)||null};
-  function ir(x){const t=x.t||'';
-    if(x.k==='like')return GOTO(/notita/.test(t)?'buzon':'voz');
-    if(x.k==='nota')return GOTO('buzon');
-    if(x.k==='detalle'&&window.DT_GO){const tb=/canción|playlist/.test(t)?'song':/reto/.test(t)?'reto':/foto/.test(t)?'foto':/propone|respondió/.test(t)?'antojo':'song';
-      const mine=/cumplió tu reto|respondió a/.test(t);return DT_GO(tb,mine?'dar':'mi')}
-    if(x.k==='parajon'){const tb=/cumpleaños/.test(t)?null:/carta de los \d+ meses/.test(t)?'mes':/Ábrela cuando/.test(t)?'carta':/escribió una carta|abrió la carta que le/.test(t)?'cartaj':/vale/.test(t)?'vale':/rasca/.test(t)?'rasca':/razón|frasco/.test(t)?'razon':'msg';
-      if(!tb)return GOTO('cumpleyo'); if(window.PJ_GO)return PJ_GO(tb)}
-    if(x.k==='especial')return GOTO(/año en números/.test(t)?'aniversario':'sanvalentin');
-    GOTO(seccion(x)||(window.TABNAV?.legacyTabs.has(x.k)?x.k:'inicio'))}
+  const sidA=x=>{
+    if(x.k==='entrada')return null;
+    if(x.k==='parajon')return duoDestinoAviso(x.t||'');
+    if(x.k==='especial')return /año en números/.test(x.t||'')?'aniversario':'sanvalentin';
+    return seccion(x)||null;
+  };
+  function ir(x){
+    if(x.k==='parajon'&&!x.t)return GOTO('parajon');
+    if(avisoRetirado(x.k,x.t)||['cuentas','bebes'].includes(x.k))return GOTO('inicio');
+    return GOTO(sidA(x)||x.k);
+  }
   const hora=t=>new Date(t).toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit',timeZone:'America/Mexico_City'});
   const txt=x=>x.k==='entrada'?`👀 ${x.w==='ella'?C.ella:C.yo} entró a la app${x.n>1?' '+x.n+' veces hoy. La última fue':''} a las ${hora(x.a)}`:x.t;
   let shown=[], shownKey, expiry;
-  window.ACT_SEEN_ALL=()=>{S.all().forEach(x=>seen.add(sk(x)));save();show()};
+  window.ACT_SEEN_ALL=()=>{S.all().filter(x=>!avisoRetirado(x.k,x.t)).forEach(x=>seen.add(sk(x)));save();show()};
   show=function(){
     clearTimeout(expiry);
     if(document.hidden)return;
     const now=Date.now(), local=MXD(now), wk=now-7*864e5, today=DK(local);
-    const live=S.all().filter(x=>!x.x&&fromOther(x)&&!tipoAvisoRetirado(x.k)&&!DUP(x)&&(x.k!=='entrada'||x.id===(x.w==='ella'?'in:':'in:yo:')+today)&&(x.a||0)>since&&(x.a||0)>wk&&!seen.has(sk(x))).sort((a,b)=>b.a-a.a).slice(0,20);
+    const live=S.all().filter(x=>!x.x&&fromOther(x)&&!avisoRetirado(x.k,x.t)&&!DUP(x)&&(x.k!=='entrada'||x.id===(x.w==='ella'?'in:':'in:yo:')+today)&&(x.a||0)>since&&(x.a||0)>wk&&!seen.has(sk(x))).sort((a,b)=>b.a-a.a).slice(0,20);
     let next=Infinity;
     for(const x of live){
       const until=x.a-wk;
@@ -68,9 +67,8 @@
   show(); document.addEventListener('visibilitychange',()=>show());
 })();
 
-/* ====== Pendientes en la pantalla del mensaje + campana ====== */
+/* ====== Campana de pendientes ====== */
 (function(){
-  const P=document.getElementById('hoyPend');
   const bell=document.getElementById('navAvisos');
   bell.insertAdjacentHTML('afterbegin',icoSVG('avisos',24));
   const globe=bell.querySelector('b');
@@ -188,7 +186,7 @@
   new MutationObserver(()=>{if(document.body.classList.contains('locked')&&ps.classList.contains('open')){
     hideList();NAV_HISTORY.close('pendientes',true);
   }}).observe(document.body,{attributes:true,attributeFilter:['class']});
-  let queued=false, badgeCount, hoyKey;
+  let queued=false, badgeCount;
   function update(){
     if(document.hidden)return;
     const visible=VIS(), n=visible.length;
@@ -196,19 +194,6 @@
       badgeCount=n;globe.textContent=n||'';bell.classList.toggle('has',n>0);
       paintBellLabel();
     }
-    if(!P)return;
-    const rows=visible.filter(v=>v.k!=='notas'&&!v.act);
-    const key=JSON.stringify(rows.map(v=>[v.k,v.t]));
-    if(key===hoyKey)return;
-    hoyKey=key;P.replaceChildren();
-    rows.forEach(v=>{
-      const b=document.createElement('button');b.textContent=v.t+' →';
-      b.onclick=()=>{
-        document.getElementById('hoyBtn').click();
-        setTimeout(()=>PEND.all().find(x=>x.k===v.k)?.go?.(),520);
-      };
-      P.append(b);
-    });
   }
   function schedule(){
     if(queued||document.hidden)return;

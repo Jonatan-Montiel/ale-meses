@@ -1,55 +1,3 @@
-/* ====== ¿Cómo te sientes hoy? ====== */
-(function(){
-  /* Caritas extra: se agregan después de las del editor; si el editor ya tiene ese emoji, gana el del editor */
-  const EXTRA=[['🤩','Emocionada','¡Así me gusta! Cuéntame qué te tiene así 🤩'],['😌','Tranquila','Qué bonito que estés en paz. Disfruta tu día, mi amor 😌'],
-    ['🙏','Agradecida','Yo también agradezco tenerte en mi vida 🙏💗'],['🥺','Con ganas de verte','Yo también, mi amor. Ya falta menos para abrazarte 🥺💗'],
-    ['🤗','Con ganas de apapachos','Te mando todos los apapachos del mundo 🤗'],['😬','Nerviosa','Respira conmigo: inhala, exhala. Todo va a salir bien y aquí estoy 💗'],
-    ['😟','Preocupada','Cuéntame qué pasa. Lo que sea, lo vemos juntos 💗'],['🤒','Enferma','Ay, mi amor. Toma agüita, descansa y cuídate mucho. Te mando apapachos 🤒💗'],
-    ['🥱','Aburrida','¿Aburrida? Mándame mensaje y te hago compañía 😜'],['😋','Con hambre','¡Ve por algo rico y luego me cuentas qué comiste! 😋'],
-    ['🥳','De fiesta','¡Disfruta mucho! Y mándame fotos 🥳'],['💪','Motivada','¡Así se hace! Hoy te comes el mundo 💪💗'],
-    ['😂','Divertida','¡Me encanta cuando andas así! Cuéntame el chisme 😂'],['🤔','Pensativa','¿En qué piensas, mi amor? Si quieres platicarlo, aquí estoy 💭'],
-    ['😪','Con sueño','Ve a dormir tantito, que mañana te quiero con energía 😴💗'],['🥶','Con frío','Ponte una cobija y hazte de cuenta que te estoy abrazando 🥶🤗'],
-    ['🥵','Con calor','¡Toma agüita fría y busca sombra! 🥵💧'],['😇','Consentida','Te lo mereces todo, mi amor 😇💗'],
-    ['🥹','Sentimental','Ven, déjame abrazarte. Aquí estoy para lo que necesites 🥹'],['😎','Orgullosa','¡Y yo de ti! Siempre 😎💗']];
-  const VISIBLES=8;let todas=false;
-  const M=[...(C.animo||[]).filter(o=>o.emoji).map(o=>({e:o.emoji,n:FILL(o.nombre),r:FILL(o.respuesta)}))];
-  EXTRA.forEach(([e,n,r])=>{if(!M.some(m=>m.e===e))M.push({e,n,r})});
-  const $=id=>document.getElementById(id), grid=$('anGrid'), res=$('anRes'), hoy=$('anHoy');
-  const S=SHARED('animo.bin','e','animo-cache',60,render);
-  const yo=()=>VIEWER(), today=()=>DK(MXD());
-  const CUT=Math.max(+C.ra||0,+RK>1e11?+RK:0);
-  const lastOf=w=>S.all().filter(x=>!x.x&&x.a>CUT&&x.w===w&&DK(MXD(x.a))===today()).sort((a,b)=>b.a-a.a)[0];
-  let shown=false;
-  function render(){
-    const mine=lastOf(yo());
-    $('anSub').textContent=yo()==='yo'?'¿y tú cómo te sientes hoy?':'toca una carita y cuéntame';
-    grid.innerHTML='';
-    /* solo las primeras caritas a la vista; la elegida hoy siempre se ve; el resto en «Más emociones» */
-    const iSel=mine?M.findIndex(m=>m.e===mine.m):-1;
-    const orden=iSel>=VISIBLES?[...M.slice(0,VISIBLES-1),M[iSel],...M.filter((_,i)=>i>=VISIBLES-1&&i!==iSel)]:M;
-    orden.forEach((m,i)=>{const b=document.createElement('button');b.type='button';b.className='an-b'+(mine&&mine.m===m.e?' sel':'');b.innerHTML=`<span aria-hidden="true">${esc(m.e)}</span>${esc(GEN(m.n))}`;b.setAttribute('aria-label',GEN(m.n));if(i>=VISIBLES&&!todas)b.hidden=true;b.onclick=()=>pick(m);grid.append(b)});
-    if(orden.length>VISIBLES){const mas=document.createElement('button');mas.type='button';mas.className='an-mas';mas.setAttribute('aria-expanded',String(todas));
-      mas.textContent=todas?'Menos emociones ▴':'Más emociones ('+(orden.length-VISIBLES)+') ▾';
-      mas.onclick=()=>{todas=!todas;render();if(todas)grid.querySelectorAll('.an-b')[VISIBLES]?.focus({preventScroll:true})};grid.append(mas)}
-    const L=[['ella',C.ella],['yo',C.yo]].map(([w,nm])=>{const x=lastOf(w);return x?`Hoy ${esc(nm)} se siente ${esc(x.m)} ${esc(GEN(x.n||'',w).toLowerCase())} <span style="opacity:.6">· ${fmtHora(x.a)}</span>`:''}).filter(Boolean);
-    hoy.innerHTML=L.join('<br>');
-    if(mine&&!shown){shown=true;respond(M.find(m=>m.e===mine.m),false)}
-  }
-  function respond(m,fresh){
-    if(!m){res.hidden=true;return}
-    res.hidden=false;
-    if(yo()==='ella')res.innerHTML=`<div class="daily-l">${esc(m.e)} ${esc(m.n)}</div><div class="daily">${esc(m.r)}</div><div class="sg">${esc(SIGN)}</div>`;
-    else res.innerHTML=`<div class="daily-l">${esc(m.e)} ${esc(GEN(m.n))}</div><div class="daily">Listo, ${esc(C.ella)} va a ver cómo te sientes hoy</div>`;
-    if(fresh){res.style.animation='none';void res.offsetWidth;res.style.animation=''}
-  }
-  function pick(m){
-    S.add({id:UID(),w:yo(),m:m.e,n:m.n,a:Date.now(),u:Date.now()});
-    respond(m,true); burst(12);
-    avisar(`🌤️ ${C.ella} se siente ${m.e} ${GEN(m.n).toLowerCase()} hoy`,'animo');
-  }
-  render();
-})();
-
 /* ====== Pregunta del día ====== */
 (function(){
   const Q=(C.preguntas||[]).map(FILL).filter(x=>x.trim()); if(!Q.length)return;
@@ -99,7 +47,6 @@
   if(!PV_MODE)try{localStorage.removeItem('gg-pend:tema.bin');localStorage.removeItem('tema-cache-pend')}catch(e){}
   if(!document.getElementById('inicio'))return;
   const apariencia=document.getElementById('configApariencia'),candado=document.getElementById('configCandado');
-  {const vb=document.getElementById('verBox'),w=document.getElementById('configAcerca');if(vb&&w&&!vb.classList.contains('oculta'))w.append(vb)}
   {const lc=apariencia.querySelector('.th-ligero');const sync=()=>{lc.checked=document.documentElement.classList.contains('lite')};sync();window.addEventListener('lite',sync);
    lc.disabled=PV_MODE;lc.onchange=()=>{if(PV_MODE)return;try{localStorage.setItem('modo-ligero',lc.checked?'1':'0')}catch(e){}window.LITE=lc.checked;document.documentElement.classList.toggle('lite',lc.checked)}}
   const letra=apariencia.querySelector('.th-tamano select');
@@ -121,4 +68,3 @@ try{if(window.AndroidApp&&!PV_MODE){const E=VIEWER()==='ella';window.AndroidApp.
   if(AndroidApp.setOther)AndroidApp.setOther(E?(AV.ntfy||''):(MUTE_E.on()&&!AndroidApp.setLocks?'':(AV.ntfyElla||'')),E?C.ella:C.yo);
   window.addEventListener('unlocked',()=>{try{AndroidApp.visited&&AndroidApp.visited()}catch(e){}});
   if(EDIT)try{AndroidApp.visited&&AndroidApp.visited()}catch(e){}}}catch(e){}
-

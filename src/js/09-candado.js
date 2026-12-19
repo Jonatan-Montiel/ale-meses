@@ -1,5 +1,5 @@
 /* ====== Candado ====== */
-const overlaysCandado='.lb.open,.modal.open,.secret.open,.credits.open';
+const overlaysCandado='.lb.open,.modal.open';
 (function(){
   const CODE=String(C.pin||'').padStart(4,'0'), lock=document.getElementById('lock'), pad=document.getElementById('pad'), dots=document.querySelectorAll('#pinDots i'), msg=document.getElementById('pinMsg');
   const MAX=5, WAIT=5*60*1000, IDLE=5*60*1000, AWAY=2*60*1000;
@@ -277,4 +277,3 @@ const overlaysCandado='.lb.open,.modal.open,.secret.open,.credits.open';
     },'Tendrás que abrir de nuevo el link especial.');
   };
 })();
-

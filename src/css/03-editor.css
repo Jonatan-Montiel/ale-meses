@@ -36,24 +36,6 @@
   .ed-row .ed-in{flex:1}
   .ed-tools{display:flex;gap:4px;flex:0 0 auto}
   .ed-tool{width:40px;height:40px;border-radius:var(--radio-chip);border:0;background:var(--superficie-2);cursor:pointer;font-size:14px;color:var(--texto)}
-  .ed-card{background:var(--superficie);border:0;border-radius:var(--radio-tarjeta);padding:var(--e3)}
-  .ed-card .ed-lab.emoji .ed-in{width:80px;font-size:20px;text-align:center}
-  .ed-card-tools{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--texto)}
-  .ed-cal{margin:0 0 14px}
-  .ed-cal summary{cursor:pointer;font-weight:700;padding:10px 0}
-  .ed-cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
-  .ed-cal-head{padding:0 8px;font-size:12px;color:var(--texto-suave)}
-  .ed-cal-week{border:1px solid var(--borde);border-radius:12px;padding:8px;margin:6px 0;font-size:13px}
-  .ed-cal-week.empty{background:var(--fondo)}
-  .ed-cal-week strong{display:block;margin-bottom:4px}
-  .ed-cal-day{display:grid;place-items:center;min-height:38px;border:1px solid transparent;border-radius:8px;color:var(--texto);font:inherit}
-  button.ed-cal-day{background:var(--superficie-2);border-color:var(--texto);font-weight:700;cursor:pointer;padding:0}
-  time.ed-cal-day.special{border-color:var(--borde);font-weight:700}
-  .ed-cal-day.today{text-decoration:underline;text-underline-offset:3px}
-  .ed-cal-empty,.ed-cal-events{margin:5px 0 0}
-  .ed-cal-empty{font-weight:600;color:var(--texto-suave)}
-  .ed-cal-events{padding-left:18px;overflow-wrap:anywhere}
-  .ed-card[tabindex]:focus{outline:2px solid var(--texto);outline-offset:-2px}
   .ed-add{border:1px dashed var(--borde);color:var(--texto);background:var(--superficie-2);border-radius:var(--radio-tarjeta);padding:10px;font:700 14px var(--f-body);cursor:pointer}
   .ed-btn{background:var(--superficie-2);color:var(--texto);border:0;border-radius:var(--radio-control);min-height:var(--alto-boton);padding:var(--e2) var(--e4);font:600 var(--t-subtitulo)/1.4 var(--f-body);cursor:pointer;margin:4px 0 8px}
   .ed-note{font-size:13px;color:var(--texto-suave);margin:6px 0;line-height:1.4}
@@ -72,28 +54,7 @@
   .ed-status{font-size:13px;min-height:18px;margin-bottom:8px;color:var(--texto-suave)}
   .ed-status.ok{color:var(--texto)}.ed-status.bad{color:var(--peligro-texto)}
   /* Edición dentro de cada sección (solo Jon) */
-  .sec-ed{border:1px dashed var(--borde);border-radius:var(--radio-tarjeta);margin:18px auto 0;max-width:560px;background:var(--superficie);color:var(--texto);text-align:left;box-sizing:border-box;width:calc(100% - 32px)}
-  .sec-ed-h{display:block;width:100%;text-align:left;background:none;border:0;color:var(--texto);font:700 14.5px var(--f-body);padding:13px 16px;cursor:pointer}
-  .sec-ed-b{display:none;padding:2px 16px 16px}
-  .sec-ed.open .sec-ed-b{display:block}
-  .sec-ed .ed-lab>span,.sec-ed .ed-flab{color:var(--texto)}
-  .sec-ed .ed-in{color-scheme:var(--esquema)}
-  .sec-ed textarea.ed-in{min-height:58px}
-  .sec-ed .pj-sc{scrollbar-gutter:stable}
-  .sec-ed .pj-sc{max-height:360px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:var(--borde) transparent;padding:2px 4px 6px 2px;margin:0 -2px 10px 0;border-radius:var(--radio-tarjeta)}
-  .sec-ed .pj-sc::-webkit-scrollbar{width:5px}.sec-ed .pj-sc::-webkit-scrollbar-thumb{background:var(--superficie-2);border-radius:var(--radio-seccion)}.sec-ed .pj-sc::-webkit-scrollbar-track{background:transparent}
-  .sec-ed .pj-sc.more{-webkit-mask-image:linear-gradient(var(--negro) calc(100% - 38px),transparent);mask-image:linear-gradient(var(--negro) calc(100% - 38px),transparent)}
-  .sec-ed .sec-cnt{font-size:12px;color:var(--texto-suave);margin:0 0 6px}
-  .sec-ed .ed-list{display:block}.sec-ed .pj-sc{display:grid;gap:8px}
-  .sec-ed .ed-row{flex-direction:column;gap:4px;align-items:stretch}
-  .sec-ed .ed-row .ed-in{flex:none}
-  .sec-ed .ed-row .ed-tools,.sec-ed .ed-card-tools .ed-tools{justify-content:flex-end}
-  .sec-ed .ed-tool{width:28px;height:28px;font-size:13px}
-  .sec-ed .ed-add{width:100%;display:block}
-  .sec-ed-f{margin-top:10px}.sec-ed-f .ed-status{margin:4px 0 0;color:var(--texto)}
-  .sec-ed-f{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.sec-ed-f .ed-status{flex:1 1 100%}
   .ed-head .ed-btn.pv-all{display:block;margin-top:12px;border:1px solid var(--borde)}
-  .sec-ed-f .ed-btn.pv-b{border:1px solid var(--borde)}
   .ale-pv{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;background:var(--fondo)}
   .ale-pv-h{display:flex;align-items:center;gap:10px;padding:calc(10px + var(--sat,0px)) 12px 10px 16px;background:var(--superficie-2);color:var(--texto);font:700 14px var(--f-body)}
   .ale-pv-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -122,8 +83,6 @@
   .ed-tools .ed-tool{min-width:40px;min-height:40px}
   .ed-tool:last-child{margin-left:6px}
   .ed-photos{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))!important}
-  .ed-sec .ed-card{border-radius:var(--radio-control);margin-bottom:var(--e2)}
-  .ed-card-tools{color:var(--texto-suave)!important}
   .ed-note{color:var(--texto-suave)!important}.ed-note.ok{color:var(--texto)!important}.ed-note.bad{color:var(--peligro-texto)!important}
   .ed-how{color:var(--texto-suave)!important}.ed-how summary{color:var(--texto-suave)!important}
   .ed-ph{background:var(--superficie-2)!important}.ed-ph.add{background:var(--superficie-2)!important;border-color:var(--borde)!important;color:var(--texto-suave)!important}
@@ -131,7 +90,6 @@
   .ed-status{color:var(--texto-suave)!important}.ed-status.ok{color:var(--texto)!important}.ed-status.bad{color:var(--peligro-texto)!important}
   .ed-panel input[type=checkbox]{accent-color:var(--texto);width:18px;height:18px}
   .ed-save{width:100%;background:var(--acento-fondo);color:var(--acento-texto);border:0;border-radius:var(--radio-control);min-height:var(--alto-boton);padding:var(--e3) var(--e4);font:600 var(--t-subtitulo)/1.4 var(--f-body);cursor:pointer;box-shadow:none}
-
 
   .ed-publish h3{margin:0 0 10px}
   .ed-publish ul{padding-inline-start:20px;max-height:48vh;overflow:auto}

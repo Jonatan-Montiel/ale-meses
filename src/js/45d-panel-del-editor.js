@@ -7,7 +7,6 @@ function initEditor(){
     if(!e.sec||!e.f||OCU[e.sec]||e.sec==='sanvalentin')return false;
     const el=document.getElementById(e.sec);
     if(!el||!el.hidden||el.classList.contains('oculta')||el.classList.contains('fuera'))return false;
-    if(e.sec==='fotoreto')return !(CUR.retosFoto||[]).filter(Boolean).length;
     return true;
   }
   function grpShown(i){for(let j=i+1;j<SCHEMA.length&&!SCHEMA[j].g;j++){if(!emptyEnt(SCHEMA[j]))return true}return false}
@@ -98,25 +97,19 @@ function initEditor(){
      y nunca con cambios sin publicar (ni una nota de voz sin adjuntar): esos se quedan hasta el siguiente cierre */
   let recargaPend=null;
   function recargarSiPublico(abierto){
-    if(!recargaPend||publishing||dirty||voicePending())return;
+    if(!recargaPend||publishing||dirty)return;
     const back=recargaPend.back; recargaPend=null;
     try{sessionStorage.setItem('ed-open',abierto?'1':'');if(back)sessionStorage.setItem('ed-sec-back',back);sessionStorage.setItem('ed-unlock',String(Date.now()+60000))}catch(e){}
     location.reload();
   }
   const inSt=[], inBtn=[];
   const say=(t,kind)=>{status.textContent=t;status.className='ed-status '+(kind||'');inSt.forEach(e=>{e.textContent=t;e.className='ed-status '+(kind||'')})};
-  const voicePending=()=>window.voiceNoteEditor?.hasPending();
-  const voiceWait='Espera a que termine de subir la nota de voz';
   let publishing=false;
   function syncPublishButtons(){
-    const pending=voicePending();
     saveBtn.textContent=editorTarget?'Guardar':dirty?'Publicar cambios •':'Publicar cambios';
-    saveBtn.disabled=publishing||pending||Boolean(editorTarget&&!dirty);
-    inBtn.forEach(b=>b.disabled=publishing||pending);
-    if(pending)say(voiceWait,'bad');
-    else if(status.textContent===voiceWait)say('');
+    saveBtn.disabled=publishing||Boolean(editorTarget&&!dirty);
+    inBtn.forEach(b=>b.disabled=publishing);
   }
-  window.addEventListener('voice-note-pending',syncPublishButtons);
   window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
 
   // Ayuda de comodines
@@ -127,9 +120,9 @@ function initEditor(){
   function tokBanner(){try{const L=[];
       [['planes',{kanban:D.kanban}],['editor',null]].forEach(([k,c])=>{const e=TOK.info(k,c);if(e&&e.days<=30)L.push(TOK.text(e))});
       tokBn.hidden=!L.length;tokBn.innerHTML='';L.forEach(t=>{const d=document.createElement('div');d.textContent=sinEmoji(t).replace(/ {2,}/g,' ');tokBn.append(d)});
-      fab.textContent=L.length?'Editar · Revisar tokens':'Editar'}catch(e){}}
+    }catch(e){}}
   window.addEventListener('tokexp',tokBanner);setTimeout(tokBanner,600);
-  body.append(h('div',{class:'ed-help',html:'Puedes escribir <b>{ella}</b>, <b>{yo}</b>, <b>{meses}</b> (ej. «8 meses»), <b>{Meses}</b> (ej. «Ocho meses») y <b>{toques}</b>: se actualizan solos cada mes.'}));
+  body.append(h('div',{class:'ed-help',html:'Puedes escribir <b>{ella}</b>, <b>{yo}</b>, <b>{meses}</b> (ej. «8 meses»), <b>{Meses}</b> (ej. «Ocho meses»). Se actualizan solos cada mes.'}));
 
   // Conexión GitHub
   const R0=ghRepo()||{owner:'',repo:'',branch:'main'};
@@ -201,7 +194,7 @@ function initEditor(){
         const date=formatVersionDate(commit.committer.date);
         const btn=h('button',{class:'ed-btn',type:'button'},'Cargar en el editor');
         btn.onclick=()=>{
-          if(loadingVersion||publishing||voicePending()||backupBusy)return;
+          if(loadingVersion||publishing||backupBusy)return;
           confirmAction(btn,'Cargar en el editor',()=>loadVersion(base,branch,sha,date),
             `¿Cargar la versión del ${date}? Reemplazará el contenido que tienes en el editor, incluidos los cambios sin publicar.`);
         };
@@ -213,7 +206,7 @@ function initEditor(){
     finally{listBtn.disabled=false}
   }
   async function loadVersion(base,branch,sha,date){
-    if(PV_MODE||VIEWER()!=='yo'||loadingVersion||publishing||voicePending()||backupBusy)return;
+    if(PV_MODE||VIEWER()!=='yo'||loadingVersion||publishing||backupBusy)return;
     loadingVersion=true;
     const revision=draftRevision;
     listBtn.disabled=true;
@@ -228,7 +221,7 @@ function initEditor(){
         old=await decodeContent(await r.arrayBuffer());
         if(!old||typeof old!=='object'||Array.isArray(old))throw new Error('Formato inválido');
       }catch(e){throw new Error('No pude abrir esta versión con la llave actual.')}
-      if(revision!==draftRevision||backupBusy||voicePending())throw new Error('El borrador cambió mientras se cargaba la versión. Intenta de nuevo.');
+      if(revision!==draftRevision||backupBusy)throw new Error('El borrador cambió mientras se cargaba la versión. Intenta de nuevo.');
       const next=mergeC(DEFAULTS,old);
       try{renderContent(next)}catch(e){renderContent(D);throw new Error('No pude mostrar el contenido de esta versión en el editor.')}
       D=next;
@@ -253,8 +246,8 @@ function initEditor(){
     const contentEventsForDraft=contentEvents;
     const markDirty=()=>{if(!contentEventsForDraft.signal.aborted)setDirty()};
     const renderLists=new Map();
-    const draftField=(fd,inl)=>{
-      const control=field(fd,inl,D,markDirty,renderLists);
+    const draftField=fd=>{
+      const control=field(fd,D,markDirty,renderLists);
       if(control instanceof HTMLElement)control.dataset.edPath=fd[0];
       return control;
     };
@@ -317,7 +310,7 @@ function initEditor(){
       }
       if(sec.special==='actividad'){
         D.actividad=(D.actividad&&typeof D.actividad==='object'&&!Array.isArray(D.actividad))?D.actividad:{}; const A=D.actividad, E=D.ella||'Ale';
-        const rows=[['online','En línea ahora','si tiene la app abierta en este momento, o cuándo entró por última vez'],['visto','✓✓ Visto','si ya vio las notitas, voces y dibujitos que le dejas'],
+        const rows=[['online','En línea ahora','si tiene la app abierta en este momento, o cuándo entró por última vez'],['visto','✓✓ Visto','si ya vio los mensajes de voz que le dejas'],
           ['ruta','Lo que vio hoy','las secciones que abrió y lo que hizo, con la hora'],['resumen','Resumen de la semana','días que entró, tiempo aproximado y lo que más ve'],['inactiva','Días sin entrar','avisa en la campanita cuando lleve varios días sin entrar']];
         const cb=(f,w)=>{const c=h('input',{type:'checkbox'});const o=A[f]||{};c.checked=w==='yo'?o.yo!==false:o.ella===true;c.addEventListener('change',()=>{A[f]=A[f]||{};A[f][w]=c.checked;markDirty()});return h('label',{style:'display:flex;gap:6px;align-items:center;font-size:13px;font-weight:600'},c,w==='yo'?'Yo veo lo de '+E:E+' ve lo mío')};
         const list=h('div',null); rows.forEach(([f,t,d])=>list.append(h('div',{style:'padding:10px 0;border-top:1px solid var(--borde)'},h('div',{style:'font-weight:600;font-size:14.5px'},t),h('div',{class:'ed-note',style:'margin:2px 0 6px'},d),h('div',{style:'display:flex;flex-wrap:wrap;gap:6px 16px'},cb(f,'yo'),cb(f,'ella')))));
@@ -328,18 +321,21 @@ function initEditor(){
       }
       if(sec.special==='ocultas'){
         D.ocultas=(D.ocultas&&typeof D.ocultas==='object'&&!Array.isArray(D.ocultas))?D.ocultas:{};
-        const TN={inicio:'Inicio',nosotros:'Nosotros',cartas:'Cartas',juegos:'Juegos',planes:'Planes'};
+        const TN={inicio:'Inicio',recuerdos:'Recuerdos',juntos:'Juntos',perfil:'Perfil'};
         const ORD=['inicio','recuerdos','juntos','perfil'];
         const secs=[...document.querySelectorAll('main section[id]')].filter(x=>x.querySelector(':scope>h2')&&!['perfil','misavisos'].includes(x.id)).sort((a,b)=>ORD.indexOf(a.dataset.tab||'inicio')-ORD.indexOf(b.dataset.tab||'inicio'));
         D.fechasVer=(D.fechasVer&&typeof D.fechasVer==='object'&&!Array.isArray(D.fechasVer))?D.fechasVer:{};
-        const FECHAS=['cumple','cumpleyo','aniversario','sanvalentin','luna'];
+        const FECHAS=['cumple','cumpleyo','aniversario','sanvalentin'];
         const cnt=h('div',{class:'ed-note'}), list=h('div',null);
-        const paintC=ch=>{const n=Object.values(D.ocultas).filter(Boolean).length;cnt.textContent=(n?('Tienes '+n+(n===1?' sección oculta.':' secciones ocultas.')):'Todas las secciones están visibles.')+(ch?' Se aplica al publicar los cambios.':'')};
-        let last='';
-        const rows=secs.map(x=>({id:x.id,t:x.dataset.tab||'inicio',n:x.id==='tablero'?'Hoy (tablero y «Hoy te falta»)':x.querySelector(':scope>h2').textContent.trim()}));
-        const hoyI=rows.findIndex(r=>r.t==='inicio'); rows.splice(Math.max(0,hoyI),0,{id:'hoy',t:'inicio',n:'Mensaje del día'});
+        const rows=secs.map(x=>({id:x.id,t:x.dataset.tab||'inicio',n:x.querySelector(':scope>h2').textContent.trim()}));
         const finI=rows.map(r=>r.t).lastIndexOf('inicio')+1;
-        rows.splice(finI,0,{id:'p-frase',t:'inicio',n:'Frase final y «un poquito más de amor»'},{id:'p-creditos',t:'inicio',n:'Ver los créditos'},{id:'p-wa',t:'inicio',n:'Estoy pensando en ti (WhatsApp)'},{id:'p-ver',t:'inicio',n:'Versiones de la app'},{id:'p-vernos',t:'inicio',n:'Ganas de vernos'},{id:'p-secreto',t:'inicio',n:'Mensaje secreto al tocar los meses'});
+        rows.splice(finI,0,{id:'p-ver',t:'inicio',n:'Versiones de la app'});
+        const paintC=ch=>{
+          const n=rows.filter(({id})=>['ella','dos'].includes(D.ocultas[id])).length;
+          cnt.textContent=(n?('Tienes '+n+(n===1?' sección oculta.':' secciones ocultas.')):'Todas las secciones están visibles.')+
+            (ch?' Se aplica al publicar los cambios.':'');
+        };
+        let last='';
         rows.forEach(x=>{const t=x.t;if(t!==last){last=t;list.append(h('div',{class:'ed-flab',style:'margin-top:12px'},TN[t]||t))}
           const sel=h('select',{class:'ed-in ed-ocultar','aria-label':'Visibilidad de '+x.n,style:'max-width:150px;padding:6px 8px'});
           [['','Visible'],['ella','Ocultar a '+(D.ella||'Ale')],['dos','Ocultar a los dos']].forEach(([v,l])=>{const o=h('option',{value:v},l);if((D.ocultas[x.id]||'')===v)o.selected=true;sel.append(o)});
@@ -347,7 +343,7 @@ function initEditor(){
           let ctl=sel;
           if(FECHAS.includes(x.id)){
             const fs=h('select',{class:'ed-in ed-fecha','aria-label':'Cuándo mostrar '+x.n,style:'max-width:190px;padding:6px 8px;font-size:12px'});
-            [['auto',x.id==='luna'?'Solo de noche':'Solo cerca de su fecha'],['siempre','Mostrar siempre']].forEach(([v,l])=>{const o=h('option',{value:v},l);if((D.fechasVer[x.id]||'auto')===v)o.selected=true;fs.append(o)});
+            [['auto','Solo cerca de su fecha'],['siempre','Mostrar siempre']].forEach(([v,l])=>{const o=h('option',{value:v},l);if((D.fechasVer[x.id]||'auto')===v)o.selected=true;fs.append(o)});
             fs.addEventListener('change',()=>{if(fs.value==='siempre')D.fechasVer[x.id]='siempre';else delete D.fechasVer[x.id];markDirty();paintC(true)});
             ctl=h('div',{style:'display:flex;flex-direction:column;gap:4px;align-items:flex-end'},sel,fs);
           }
@@ -360,7 +356,6 @@ function initEditor(){
       if(sec.special==='avisos'){
         D.avisos=D.avisos||{}; const A=D.avisos;
         const inp=(k,ph,type)=>{const i=h('input',{class:'ed-in',type:type||'text',placeholder:ph||'',value:A[k]||'',autocomplete:'off'});i.addEventListener('input',()=>{A[k]=i.value.trim();markDirty()});return i};
-        const notas=h('input',{type:'checkbox'}); notas.checked=A.notas!==false; notas.addEventListener('change',()=>{A.notas=notas.checked;markDirty()});
         const msg=h('div',{class:'ed-note'});
         async function test(e){
           const boton=e.currentTarget;
@@ -384,8 +379,8 @@ function initEditor(){
                 '<li>Regresa aquí y toca <b>Enviar prueba</b>: te debe llegar una notificación.</li>'+
                 '<li>Cópialo tal cual y no lo compartas: quien tenga ese nombre podría ver los avisos.</li>'})))})(),
           h('div',{class:'ed-flab',style:'margin-top:6px'},'¿De qué quieres que te avise?'),
-          h('div',{class:'ed-list'},AV_TIPOS.map(([k,l])=>{const cb=h('input',{type:'checkbox'});const off=Object.assign({},AV_OFF_DEF,A.off||{});cb.checked=!(off[k]||(k==='nota'&&A.notas===false));
-            cb.addEventListener('change',()=>{A.off=Object.assign({},AV_OFF_DEF,A.off||{});A.off[k]=cb.checked?0:1;if(k==='nota')A.notas=cb.checked;markDirty()});
+          h('div',{class:'ed-list'},AV_TIPOS.map(([k,l])=>{const cb=h('input',{type:'checkbox'});const off=Object.assign({},AV_OFF_DEF,A.off||{});cb.checked=!(off[k]);
+            cb.addEventListener('change',()=>{A.off=Object.assign({},AV_OFF_DEF,A.off||{});A.off[k]=cb.checked?0:1;markDirty()});
             return h('label',{class:'ed-lab',style:'display:flex;gap:10px;align-items:center;margin:0'},cb,h('span',{style:'margin:0;font-size:14px;color:var(--texto);font-weight:600'},l))})),
           h('button',{class:'ed-btn',onclick:test},'Enviar prueba'),msg,
           (()=>{const cb=h('input',{type:'checkbox'}); cb.checked=A.yo===true; cb.addEventListener('change',()=>{A.yo=cb.checked;markDirty()});
@@ -459,7 +454,7 @@ function initEditor(){
           }catch(e){msg.textContent='No se pudo activar: '+e.message+'.';msg.className='ed-note bad'}
         }
         content.append(section(sec.t,[
-          h('div',{class:'ed-note',html:'Ale puede agregar planes, cosas que aprender, notitas, eventos y recuerdos, <b>subir fotos al carrusel</b> y canjear vales desde su celular, sin entrar al editor. Para que se guarden en línea (y tú también los veas) se usa un <b>gist privado y cifrado</b> de GitHub con un token que <b>solo</b> puede tocar gists, nunca tu repo.'}),
+          h('div',{class:'ed-note',html:'Ale puede agregar planes, cosas que aprender, eventos y recuerdos, <b>subir fotos al carrusel</b> y canjear vales desde su celular, sin entrar al editor. Para que se guarden en línea (y tú también los veas) se usa un <b>gist privado y cifrado</b> de GitHub con un token que <b>solo</b> puede tocar gists, nunca tu repo.'}),
           h('label',{class:'ed-lab'},h('span',null,'Token solo de Gists'),tk),
           h('button',{class:'ed-btn',onclick:activate},D.kanban.gist?'Actualizar token':'Activar planes compartidos'),msg,
           D.kanban.gist?h('button',{class:'ed-btn',style:'background:var(--superficie-2)',onclick:restore},'Mostrar de nuevo las fotos ocultas'):null,restMsg,
@@ -482,7 +477,7 @@ function initEditor(){
         window.addEventListener('backupchange',updateLast,{signal:contentEvents.signal});
         async function backup(){
           if(PV_MODE||VIEWER()!=='yo'||backupBusy)return;
-          const K=D.kanban||{}; if(!K.gist||!K.token){msg.textContent='Toca «Activar planes compartidos» en «Planes, fotos, vales, notitas y eventos de Ale».';msg.className='ed-note bad';return}
+          const K=D.kanban||{}; if(!K.gist||!K.token){msg.textContent='Toca «Activar planes compartidos» en «Planes, fotos, vales y eventos de Ale».';msg.className='ed-note bad';return}
           backupBusy=download.disabled=true;
           msg.textContent='Armando el respaldo… (puede tardar un poco por las fotos y audios)';msg.className='ed-note';
           try{
@@ -519,7 +514,7 @@ function initEditor(){
         window.addEventListener('tokexp',()=>{try{if(D.kanban&&D.kanban.token){const hv=TOK.hdr('planes',D.kanban.token);if(hv){vdP.value=hv;if(D.kanban.vence!==hv){D.kanban.vence=hv;markDirty()}}}
           const he=TOK.hdr('editor',ghToken());if(he)vdE.value=he}catch(e){}},{signal:contentEvents.signal});
         const respaldo=section(sec.t,[
-          h('div',{class:'ed-note',html:'Descarga en un archivo <b>todo</b> lo de la página: notitas, audios, diario, fotos, cartas, respuestas, planes… (sigue cifrado). Hazlo de vez en cuando y guárdalo en tu Drive o compu.'}),
+          h('div',{class:'ed-note',html:'Descarga en un archivo <b>todo</b> lo de la página: audios, fotos, cartas, respuestas, planes… (sigue cifrado). Hazlo de vez en cuando y guárdalo en tu Drive o compu.'}),
           download,backupReview(),last,msg,
           h('div',{class:'ed-flab',style:'margin-top:14px'},'Vencimiento de tus tokens'),
           h('div',{class:'ed-note'},'Si vence el token del editor, no puedes publicar. Si vence el de Gists, el guardado compartido deja de sincronizar.'),
@@ -532,7 +527,7 @@ function initEditor(){
         return;
       }
       if(sec.special==='reset'){
-        const E=D.ella||'Ale', Y=D.yo||'Jon';
+        const E=D.ella||'Ale';
         const msg=h('div',{class:'ed-note'});
         const done=(wrap,note)=>{markDirty();msg.textContent='Listo: '+note+' Se aplicará al publicar los cambios.';msg.className='ed-note ok';wrap.after(msg)};
         const item=(b,note)=>h('div',{class:'rs-i'},b,h('div',{class:'rs-n'},note));
@@ -548,67 +543,46 @@ function initEditor(){
         const groups=[
           grp('Lo que le dejas a '+E,[
             R('Sus vales','rpev','todos sus vales vuelven a estar sin usar.'),
-            R('Su rasca y gana','rper','los premios que le dejaste vuelven a estar disponibles y sus rascas ya usados se borran.'),
-            R('Volver a cerrar sus cartas y sorpresas','rpec','su carta, las cartas del mes, «Ábrela cuando…», sorpresas y cápsula vuelven a estar sin abrir.')]),
+            R('Volver a cerrar sus cartas','rpec','sus cartas de «Ábrela cuando…» vuelven a estar sin abrir.')]),
           grp('Lo que te deja '+E,[
             R('Tus vales','rpjv','tus vales vuelven a estar sin canjear.'),
-            R('Tu rasca y gana','rpjr','los premios vuelven a estar disponibles y no quedan rascas pendientes.'),
-            R('Volver a cerrar tus cartas','rpjc','su carta, las cartas del mes y las «Ábrela cuando» vuelven a estar sin abrir.'),
-            X('todo lo que se han dejado los dos','rpj','se borra todo lo que se dejan en las secciones de los dos (vales, cartas, razones…), incluida la carta de cumpleaños.')]),
-          grp('Inicio (Hoy y Logros)',[
-            R('Pantalla del mensaje de hoy','rhoy','la próxima vez que '+E+' desbloquee la página le vuelve a salir la pantalla del mensaje del día (aunque ya la haya visto hoy).'),
-            R('¿Cómo te sientes hoy?','ra','las caritas vuelven a estar sin elegir para los dos.'),
+            R('Volver a cerrar tus cartas','rpjc','tus cartas de «Ábrela cuando…» vuelven a estar sin abrir.'),
+            X('vales y cartas de los dos','rpj','se quitan los vales y las cartas de «Ábrela cuando…», incluida la carta de cumpleaños.')]),
+          grp('Inicio',[
             R('Pregunta del día','rpr','se borran las respuestas y la pregunta de hoy queda sin contestar.'),
-            R('Racha de visitas','rrc','la racha vuelve a empezar desde hoy y los premios se vuelven a bloquear.'),
             R('Te extraño','rex','los contadores de «Te extraño» vuelven a cero.'),
-            F('El sello de tu día','sellos.bin','el sello del día queda como nuevo.'),
-            F('Buenas noches y su racha','noches.bin','Buenas noches y su racha quedan como nuevos.'),
-            F('Insignias','insignias.bin','las insignias quedan en cero (se vuelven a ganar solas).'),
-            F('Fechas especiales','especiales.bin','las fechas especiales (San Valentín y aniversario) quedan como nuevas.'),
+            F('Fechas especiales','especiales.bin','las fechas especiales quedan como nuevas.'),
             F('Campana: lo nuevo del otro','actividad.bin','la campana queda sin avisos.')]),
-          grp('Nosotros',[
-            F('Detalles y termómetro','detalles.bin','Detalles (canciones, retos, fotos, antojos) y el termómetro quedan como nuevos.'),
+          grp('Recuerdos',[
             F('Comentarios y likes de fotos','fotocom.bin','los comentarios y corazones de las fotos se quitan.'),
-            F('Nombres de los álbumes','albumes.bin','los álbumes vuelven a su nombre original.'),
-            F('Momentos agregados a Nuestra historia','historia.bin','se quitan los momentos que agregaron a «Nuestra historia».'),
-            X('Nuestro diario','rdi','el diario queda vacío.')]),
-          grp('Cartas y mensajes',[
-            X('Notitas del buzón','rnb','el buzón queda vacío.'),
             X('Mensajes de voz','rvz','los mensajes de voz quedan vacíos.'),
-            F('Mensajes en una botella','botella.bin','los mensajes en una botella quedan vacíos.'),
-            F('Pizarra','dibujos.bin','la pizarra queda en blanco.'),
             F('Botón de tregua','tregua.bin','el botón de tregua queda como nuevo.')]),
-          grp('Juegos',[
+          grp('Decidir',[
             R('Ruleta de citas','rq','todas las opciones de la ruleta vuelven a estar disponibles.'),
             F('¿Quién es más probable que…?','probable.bin','«¿Quién es más probable?» queda como nuevo.'),
-            F('Reto de fotos','fotoreto.bin','el reto de fotos queda como nuevo.'),
-            F('¿Quién elige hoy?','elige.bin','«¿Quién elige hoy?» queda como nuevo.'),
-            F('Me debes…','debo.bin','«Me debes…» queda vacío.')]),
+            F('¿Quién elige hoy?','elige.bin','«¿Quién elige hoy?» queda como nuevo.')]),
           grp('Planes',[
-            R('Reto de la semana','rre','los retos cumplidos se borran y el de esta semana queda pendiente.'),
             X('Nuestros planes','rpl','el tablero de planes queda vacío.'),
             X('Cosas que aprender juntos','rap','el tablero de aprender queda vacío.'),
             X('Pelis y series','rpe','la lista de pelis y series queda vacía.'),
-            X('Lista de deseos','rds','la lista de deseos queda vacía.'),
-            X('Nuestro recetario','rrt','el recetario queda vacío.'),
-            X('Lo que viene','rev','la cuenta regresiva queda vacía.'),
-            F('Nuestra lista','lista.bin','Nuestra lista queda vacía.'),
-            F('Bingo de citas','bingo.bin','el bingo de citas queda como nuevo.')])];
+            X('Eventos del calendario','rev','los eventos compartidos se quitan del calendario.'),
+            F('Nuestra lista','lista.bin','Nuestra lista queda vacía.')])];
         const danger=h('div',{class:'rs-danger'},
           h('div',{class:'ed-flab'},'Reiniciar todo'),
-          btD('Reiniciar todo',()=>{D.reinicio=String(Date.now());D.rpev=D.rper=D.rpec=Date.now()},'vales sin usar, cartas sin abrir, rasca y gana, ruleta y «¿Cómo te sientes hoy?» listos para usarse otra vez (planes, notitas, eventos y fotos no se borran).','all'));
+          btD('Reiniciar todo',()=>{D.reinicio=String(Date.now());D.rpev=D.rpec=Date.now()},
+            'Los vales vuelven a estar sin usar, las cartas vuelven a cerrarse y la ruleta vuelve a empezar.','all'));
         content.append(section(sec.t,[
           h('div',{class:'ed-note'},'Los botones con ↺ reinician el progreso (por ejemplo, vuelven a cerrar cartas). Los botones «Borrar…» piden confirmación. Publica los cambios para aplicar lo que elegiste.'),
           ...groups,danger]));
         return;
       }
-      content.append(section(sec.t, [...sec.f.map(fd=>draftField(fd,false)),previewButton(sec)],false,sec.label));
+      content.append(section(sec.t, [...sec.f.map(draftField),previewButton(sec)],false,sec.label));
     });
     if(emptyEnts.length){
       content.append(h('div',{class:'ed-group',id:'edg-vacias'},'Secciones vacías'),
         h('div',{class:'ed-note'},'Agrega contenido y publica los cambios para que aparezca en la app.'));
       emptyEnts.forEach(sec=>{
-        const card=section(sec.t,[...sec.f.map(fd=>draftField(fd,false)),previewButton(sec)],false,sec.label);
+        const card=section(sec.t,[...sec.f.map(draftField),previewButton(sec)],false,sec.label);
         card.classList.add('ed-vacia');
         card.prepend(h('h3',{class:'ed-vacia-titulo'},sec.label||sec.t));
         content.append(card);
@@ -627,185 +601,27 @@ function initEditor(){
       h('button',{class:'ed-sec-h',onclick:()=>{s.classList.toggle('open');try{sessionStorage.setItem(key,s.classList.contains('open')?'1':'')}catch(e){};s.querySelectorAll('textarea').forEach(autosize)}},h('span',null,label),h('i',null,'⌄')),content);
     return s;
   }
-  function scBox(box,n,unit){
-    const c=h('div',{class:'sec-cnt'},n+' '+(n===1?unit.slice(0,-1).replace(/^frase$/,'frase'):unit));
-    const sc=h('div',{class:'pj-sc sc-ed-sc'});
-    const upd=()=>sc.classList.toggle('more',sc.scrollHeight-sc.scrollTop-sc.clientHeight>6);
-    sc.addEventListener('scroll',upd,{passive:true}); box.append(c,sc); setTimeout(upd,60); sc._upd=upd; return sc;
-  }
-  function calendarioProgramados(draft,go){
-    const mx=new Intl.DateTimeFormat('es-MX',{timeZone:'America/Mexico_City',
-      year:'numeric',month:'2-digit',day:'2-digit'});
-    const parts=Object.fromEntries(mx.formatToParts(new Date()).map(({type,value})=>[type,value]));
-    const today=parts.year+'-'+parts.month+'-'+parts.day;
-    const date=f=>new Date(f+'T00:00:00Z');
-    const shift=(f,n)=>new Date(+date(f)+n*864e5).toISOString().slice(0,10);
-    const first=shift(today,-((date(today).getUTCDay()+6)%7)), last=shift(today,59);
-    const format=(f,options)=>date(f).toLocaleDateString('es-MX',{...options,timeZone:'UTC'});
-    const short=f=>format(f,{day:'numeric',month:'long'});
-    const byDay=new Map();
-    for(const item of draft.programados)
-      if(item.desde>=today&&item.desde<=last){
-        if(!byDay.has(item.desde))byDay.set(item.desde,[]);
-        byDay.get(item.desde).push(item);
-      }
-    const stored=[draft.eventos,draft.especiales].flatMap(group=>
-      Array.isArray(group)?group:Array.isArray(group?.e)?group.e:[]);
-    const custom=[...stored,...(window.EVS?.all()||[])].flatMap(item=>{
-      if(typeof item==='string')return [{f:item,t:'Fecha especial'}];
-      if(!item||item.x)return [];
-      return [{...item,f:item.f||item.fecha||item.d,t:sinEmoji(String(item.t||item.titulo||item.nombre||'Fecha especial'))}];
-    }).filter(e=>/^\d{4}-\d{2}-\d{2}$/.test(e.f||'')&&!isNaN(date(e.f)));
-    function eventNames(f){
-      const md=f.slice(5), day=md.slice(3);
-      const labels=[];
-      if(md===draft.cumple?.slice(5))labels.push('Cumpleaños de '+(draft.ella||'Ale'));
-      if(md===draft.cumpleYo?.slice(5))labels.push('Cumpleaños de '+(draft.yo||'Jon'));
-      if(draft.inicio&&f>=draft.inicio&&day===draft.inicio.slice(8))
-        labels.push(md===draft.inicio.slice(5)?'Aniversario':'Mesario');
-      const seasonal={'02-14':'San Valentín','12-24':'Nochebuena','12-25':'Navidad','12-31':'Fin de año','01-01':'Año Nuevo'};
-      if(seasonal[md])labels.push(seasonal[md]);
-      for(const e of custom){
-        const duration=e.ff>=e.f&&!isNaN(date(e.ff))?Math.floor((date(e.ff)-date(e.f))/864e5):0;
-        const max={semana:6,mes:27,'año':364}[e.r]??366;
-        for(let offset=0;offset<=Math.min(duration,max);offset++){
-          const start=offset?shift(f,-offset):f;
-          if(start<e.f)break;
-          if(start===e.f||(e.r==='semana'&&(date(start)-date(e.f))%(7*864e5)===0)||
-            (e.r==='mes'&&start.slice(8)===e.f.slice(8))||(e.r==='año'&&start.slice(5)===e.f.slice(5))){
-            labels.push(e.t);break;
-          }
-        }
-      }
-      return [...new Set(labels.map(sinEmoji).filter(Boolean))];
-    }
-    const weeks=[];
-    for(let week=first;week<=last;week=shift(week,7)){
-      const days=[], events=[];
-      let count=0;
-      for(let i=0;i<7;i++){
-        const f=shift(week,i);
-        if(f<today||f>last){days.push(h('span',{'aria-hidden':'true'}));continue}
-        const items=byDay.get(f)||[], names=eventNames(f);
-        count+=items.length;
-        const label=[short(f),items.length?(items.length===1?'1 mensaje programado':items.length+' mensajes programados'):'',...names].filter(Boolean).join(', ');
-        const cls='ed-cal-day'+(names.length?' special':'')+(f===today?' today':'');
-        days.push(h(items.length?'button':'time',{class:cls,'aria-label':label,title:label,
-          ...(items.length?{type:'button',onclick:()=>go(items[0])}:{datetime:f})},String(+f.slice(8))));
-        names.forEach(name=>events.push(h('li',null,short(f)+' · '+name)));
-      }
-      weeks.push(h('div',{class:'ed-cal-week'+(count?'':' empty')},
-        h('strong',null,short(week)+' al '+short(shift(week,6))),
-        h('div',{class:'ed-cal-grid'},days),
-        count?null:h('p',{class:'ed-cal-empty'},'Semana sin nada nuevo'),
-        events.length?h('ul',{class:'ed-cal-events'},events):null));
-    }
-    return [
-      h('p',{class:'ed-note'},'Próximos 60 días. Toca un día marcado para ir al mensaje programado.'),
-      h('div',{class:'ed-cal-grid ed-cal-head','aria-hidden':'true'},
-        ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map(day=>h('span',null,day))),
-      ...weeks
-    ];
-  }
-
-  function programadosEditor(draft,markDirty){
-    const list=h('div',{class:'ed-list'});
-    const weeks=h('div');
-    const calendar=h('details',{class:'ed-cal'},h('summary',null,'Calendario'),weeks);
-    const targets=new Map(), voices=new WeakMap();
-    const refreshCalendar=()=>{
-      if(calendar.open)weeks.replaceChildren(...calendarioProgramados(draft,item=>{
-        const card=targets.get(item);
-        card?.focus({preventScroll:true});
-        card?.scrollIntoView({block:'center'});
-      }));
-    };
-    calendar.addEventListener('toggle',refreshCalendar);
-    const format=new Intl.DateTimeFormat('es-MX',{day:'numeric',month:'short'});
-    function render(){
-      const items=draft.programados;
-      targets.clear();
-      const cards=[...items].sort((a,b)=>a.desde.localeCompare(b.desde)).map(item=>{
-        const where=h('select',{class:'ed-in'},
-          h('option',{value:'mensajesDia'},'Mensaje del día'),
-          h('option',{value:'mensajitos'},'Mensajito'));
-        where.value=item.campo;
-        where.onchange=()=>{item.campo=where.value;markDirty()};
-        const text=h('textarea',{class:'ed-in',rows:2,required:true});
-        text.value=item.t;
-        text.oninput=()=>{item.t=text.value;markDirty();autosize(text)};
-        const date=h('input',{class:'ed-in',type:'date',required:true,value:item.desde});
-        date.onchange=()=>{item.desde=date.value;markDirty();render()};
-        const status=item.desde?(pubOk(item)?'Ya publicado':
-          'Se publica el '+format.format(new Date(item.desde+'T12:00:00')).replace(/\.$/,'')):'';
-        let voice=voices.get(item);
-        if(!voice&&window.voiceNoteEditor){
-          voice=window.voiceNoteEditor(item.voz,voz=>{if(voz)item.voz=voz;else delete item.voz;markDirty()});
-          voices.set(item,voice);
-        }
-        const remove=h('button',{type:'button',class:'ed-btn',onclick:()=>{
-          if(voice?.voicePending?.()&&!confirm('¿Quitar este mensaje y descartar la nota de voz pendiente?'))return;
-          voice?.discardVoice?.();
-          items.splice(items.indexOf(item),1);markDirty();render();
-        }},'Quitar');
-        const card=h('div',{class:'ed-card',tabindex:'-1'},
-          h('label',{class:'ed-lab'},h('span',null,'Dónde'),where),
-          h('label',{class:'ed-lab'},h('span',null,'Texto'),text),
-          h('label',{class:'ed-lab'},h('span',null,'Publicar el'),date),
-          voice,
-          h('div',{class:'ed-card-tools'},h('span',{class:'ed-note'},status),remove));
-        targets.set(item,card);
-        return card;
-      });
-      list.replaceChildren(...cards,h('button',{type:'button',class:'ed-add',onclick:()=>{
-        items.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),campo:'mensajesDia',t:'',desde:''});markDirty();render();
-      }},'+ Agregar programado'));
-      refreshCalendar();
-    }
-    render();
-    return h('div',null,calendar,list);
-  }
-
-  function field([path,label,type,extra],inl,D,markDirty,renderLists){
+  function field([path,label,type,extra],D,markDirty,renderLists){
     if(path==='apellidos.ella'||path==='nombreCompleto.ella')label=label.replace('{ella}',()=>D.ella||'tu pareja');
     const wrap=h('div',{class:'ed-field'});
     const lab=h('div',{class:'ed-flab'},label);
-    if(type==='text'||type==='date'||type==='time'||type==='number'){
-      const i=h('input',{class:'ed-in',type:type==='text'?'text':type,value:getP(D,path)??''});
-      i.addEventListener('input',()=>{setP(D,path,type==='number'?(+i.value||1):i.value);markDirty()});
+    if(type==='text'||type==='date'){
+      const i=h('input',{class:'ed-in',type,value:getP(D,path)??''});
+      i.addEventListener('input',()=>{setP(D,path,i.value);markDirty()});
       wrap.append(h('label',{class:'ed-lab'},h('span',null,label),i));
-    }else if(type==='switch'){
-      const cb=h('input',{type:'checkbox',style:'width:22px;height:22px;flex:none;accent-color:var(--texto)'});cb.checked=getP(D,path)!==false;
-      cb.addEventListener('change',()=>{setP(D,path,cb.checked);markDirty()});
-      wrap.append(h('label',{class:'ed-lab',style:'display:flex;align-items:center;gap:10px;cursor:pointer'},cb,h('span',{style:'font-weight:700'},String(label).replace(/\{ella\}/g,D.ella||'Ale').replace(/\{yo\}/g,D.yo||'Jon'))));
     }else if(type==='textarea'){
       const t=h('textarea',{class:'ed-in',rows:extra||4});t.value=getP(D,path)??'';
       t.addEventListener('input',()=>{setP(D,path,t.value);markDirty();autosize(t)});
       wrap.append(h('label',{class:'ed-lab'},h('span',null,label),t));
-    }else if(type==='programados'){
-      wrap.append(programadosEditor(D,markDirty));
     }else if(type==='list'){
       wrap.append(lab); const box=h('div',{class:'ed-list'}); wrap.append(box);
-      const render=(goEnd)=>{box.innerHTML='';const arr=getP(D,path)||[];const it=inl?scBox(box,arr.length,'frases'):box;
+      const render=()=>{box.innerHTML='';const arr=getP(D,path)||[];
         arr.forEach((v,i)=>{const t=h('textarea',{class:'ed-in',rows:1});t.value=v;
           t.addEventListener('input',()=>{arr[i]=t.value;markDirty();autosize(t)});
-          it.append(h('div',{class:'ed-row'},t,tools(arr,i,render,markDirty)));setTimeout(()=>autosize(t))});
-        box.append(h('button',{class:'ed-add',onclick:()=>{arr.push('');setP(D,path,arr);markDirty();render(true);const last=box.querySelectorAll('textarea');last[last.length-1]?.focus()}},'+ Agregar'));
-        if(inl&&goEnd===true)setTimeout(()=>{it.scrollTop=it.scrollHeight;it._upd()},30)};
+          box.append(h('div',{class:'ed-row'},t,tools(arr,i,render,markDirty)));setTimeout(()=>autosize(t))});
+        box.append(h('button',{class:'ed-add',onclick:()=>{arr.push('');setP(D,path,arr);markDirty();render();const last=box.querySelectorAll('textarea');last[last.length-1]?.focus()}},'+ Agregar'));
+      };
       renderLists.set(path,render);
-      render();
-    }else if(type==='objlist'){
-      wrap.append(lab); const box=h('div',{class:'ed-list'}); wrap.append(box);
-      const render=(goEnd)=>{box.innerHTML='';const arr=getP(D,path)||[];const it=inl?scBox(box,arr.length,'elementos'):box;
-        arr.forEach((o,i)=>{const card=h('div',{class:'ed-card'});
-          extra.forEach(([k,l,tp,rows])=>{
-            const inp=tp==='textarea'?h('textarea',{class:'ed-in',rows:rows||3}):h('input',{class:'ed-in',type:tp==='date'?'date':'text'});
-            inp.value=o[k]??''; inp.addEventListener('input',()=>{o[k]=inp.value;markDirty();if(tp==='textarea')autosize(inp)});
-            card.append(h('label',{class:'ed-lab'+(k==='emoji'?' emoji':'')},h('span',null,l),inp)); if(tp==='textarea')setTimeout(()=>autosize(inp));
-          });
-          card.append(h('div',{class:'ed-card-tools'},h('span',null,'#'+(i+1)),tools(arr,i,render,markDirty)));it.append(card)});
-        box.append(h('button',{class:'ed-add',onclick:()=>{const n={};extra.forEach(([k])=>n[k]='');arr.push(n);setP(D,path,arr);markDirty();render(true)}},'+ Agregar'));
-        if(inl&&goEnd===true)setTimeout(()=>{it.scrollTop=it.scrollHeight;it._upd()},30)};
       render();
     }else if(type==='letra'){
       wrap.append(lab);
@@ -910,8 +726,6 @@ function initEditor(){
       }
     }
     const units={
-      mensajesDia:['mensaje','mensajes'],mensajitos:['mensaje','mensajes'],
-      programados:['mensaje','mensajes'],
       fotos:['foto','fotos','a']
     };
     const lines=[];
@@ -959,12 +773,8 @@ function initEditor(){
   }
   let publicationDialog;
   function save(back){
-    if(PV_MODE||VIEWER()!=='yo'||loadingVersion||publishing||voicePending()||publicationDialog?.open)return;
+    if(PV_MODE||VIEWER()!=='yo'||loadingVersion||publishing||publicationDialog?.open)return;
     const snapshot=JSON.parse(JSON.stringify(D));
-    if(snapshot.programados.some(x=>!/^\d{4}-\d{2}-\d{2}$/.test(x.desde)||!x.t.trim())){
-      const message='Completa el texto y la fecha de cada mensaje en «Programados».';
-      say(message,'bad');appToast(message);return;
-    }
     const summary=publicationSummary(published,snapshot);
     if(!summary.length){say('No hay cambios por publicar');appToast('No hay cambios por publicar');return}
     const revision=draftRevision, trigger=document.activeElement;
@@ -992,17 +802,15 @@ function initEditor(){
   }
   function endPublishing(){
     publishing=false;
-    if(window.voiceNoteEditor)window.voiceNoteEditor.publishing=false;
     syncPublishButtons();
   }
   async function publish(back,snapshot,revision){
-    if(PV_MODE||VIEWER()!=='yo'||loadingVersion||publishing||voicePending())return;
+    if(PV_MODE||VIEWER()!=='yo'||loadingVersion||publishing)return;
     const R=ghRepo(),t=ghToken();
     if(!R||!t){say('Primero conecta GitHub en «Conexión con GitHub».','bad');if(!editorTarget){conSec.classList.add('open');conSec.scrollIntoView({behavior:'smooth'})}return}
     if(!/^\d{4}-\d{2}-\d{2}$/.test(snapshot.inicio||'')){say('Revisa la fecha en que empezó todo.','bad');return}
     if(snapshot.cancion&&snapshot.cancion.link&&!/^https:\/\//.test(snapshot.cancion.link)){say('El link de la canción debe empezar con https://','bad');return}
     publishing=true;
-    if(window.voiceNoteEditor)window.voiceNoteEditor.publishing=true;
     syncPublishButtons();say('Publicando…');
     try{
       const url=`https://api.github.com/repos/${R.owner}/${R.repo}/contents/data.bin`;

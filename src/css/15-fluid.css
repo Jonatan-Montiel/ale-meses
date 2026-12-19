@@ -33,10 +33,8 @@
     text-rendering: optimizeLegibility;
   }
 
-  :is(main > section, .ed-panel, .hoy-card, .pr-sbox, .idx-p, .pend-box, .nav-menu, .confirm-action):not(
-    :where(#galleta, #rasca, #vales, #debo, #memorama, #rompecabezas, #adivina,
-      #ruleta, #comida, #elige, #fotoreto, #probable, #bingo)
-  ) {
+  :is(main > section, .ed-panel, .pr-sbox, .idx-p, .pend-box, .nav-menu, .confirm-action):not(:where(#vales,
+      #ruleta, #comida, #elige, #probable)) {
     --radio-tarjeta: 26px;
     --radio-seccion: 26px;
     --radio-control: 18px;
@@ -44,12 +42,12 @@
   }
 
   /* Valores originales en los juegos y los controles de papel. */
-  :is(#galleta, #rasca, #vales, #debo, #memorama, #rompecabezas, #adivina,
-    #ruleta, #comida, #elige, #fotoreto, #probable, #bingo, .paper, .coupon, .note, .fortune) {
+  :is(#vales,
+    #ruleta, #comida, #elige, #probable, .paper, .coupon, .note) {
     --texto-suave: #a8a8a8;
   }
 
-  :is(.paper, .coupon, .note, .fortune) {
+  :is(.paper, .coupon, .note) {
     --radio-tarjeta: 16px;
     --radio-seccion: 16px;
     --radio-control: 12px;
@@ -62,45 +60,37 @@
       + var(--e5) + env(safe-area-inset-bottom, 0px)));
   }
 
-  main > section:not(:where(#inicio, #perfil, #configuracion, #final,
-    #galleta, #rasca, #vales, #debo, #memorama, #rompecabezas, #adivina, #ruleta, #comida,
-    #elige, #fotoreto, #probable, #bingo)) {
+  main > section:not(:where(#inicio, #perfil, #configuracion, #final, #vales, #ruleta, #comida,
+    #elige, #probable)) {
     padding-block: var(--e4);
   }
 
-  main > section:not(:where(#galleta, #rasca, #vales, #debo, #memorama,
-    #rompecabezas, #adivina, #ruleta, #comida, #elige, #fotoreto, #probable, #bingo)) > h2 {
+  main > section:not(:where(#vales, #ruleta, #comida, #elige, #probable)) > h2 {
     font-size: var(--t-titulo-seccion);
     font-weight: 750;
     letter-spacing: -.02em;
     text-wrap: balance;
   }
 
-  main > section > .sub:not(:where(#galleta *, #rasca *, #vales *, #debo *,
-    #memorama *, #rompecabezas *, #adivina *, #ruleta *, #comida *, #elige *, #fotoreto *,
-    #probable *, #bingo *)) {
+  main > section > .sub:not(:where(#vales *, #ruleta *, #comida *, #elige *,
+    #probable *)) {
     font-size: var(--t-etiqueta);
     line-height: 1.5;
     margin-bottom: var(--e3);
     text-wrap: pretty;
   }
 
-  :is(.big8, .time-card, .rch-n, .cu-n, .cap-grid, .an-n, .rs-h, .tb-prog) {
+  :is(.big8, .time-card, .cu-n, .an-n) {
     font-variant-numeric: tabular-nums;
   }
 
-  :is(.card, .time-card, .capsule, .rch-prizes, .tb-t, .config-campo, .hoy-card):not(
-    :where(#galleta *, #rasca *, #vales *, #debo *, #memorama *, #rompecabezas *,
-      #adivina *, #ruleta *, #comida *, #elige *, #fotoreto *, #probable *, #bingo *,
-      .paper, .paper *, .coupon, .coupon *, .note, .note *, .fortune, .fortune *)
-  ) {
+  :is(.card, .time-card, .config-campo):not(:where(#vales *, #ruleta *, #comida *, #elige *, #probable *,
+      .paper, .paper *, .coupon, .coupon *, .note, .note *)) {
     background-color: var(--superficie-fluid);
     box-shadow: none;
   }
 
-  :is(.btn, .ed-save, .pr-btn):not(:where(#galleta *, #rasca *, #vales *,
-    #debo *, #memorama *, #rompecabezas *, #adivina *, #ruleta *, #comida *, #elige *,
-    #fotoreto *, #probable *, #bingo *, .paper *, .coupon *, .note *, .fortune *)) {
+  :is(.btn, .ed-save, .pr-btn):not(:where(#vales *, #ruleta *, #comida *, #elige *, #probable *, .paper *, .coupon *, .note *)) {
     min-height: var(--alto-boton-fluid);
     border-radius: var(--radio-chip);
   }
@@ -173,24 +163,19 @@
       transition: opacity var(--duracion-icono) var(--curva);
     }
 
-    :is(.btn, .ed-btn, .ed-save, .pr-btn, .tb-t, .ins, .al-c, .tr-b, .config-campo,
-      .kb-add button, .kb-b button, .dp-chips button, .nb-who button, .dt-seg button, .cm-chips button,
+    :is(.btn, .ed-btn, .ed-save, .pr-btn, .tr-b, .config-campo,
+      .kb-add button, .kb-b button, .dp-chips button, .cm-chips button,
       .subtabs button, .top-actions button, .tabbar button, .config-lista button,
       .config-grupo button, .nav-menu-list button, .cuenta-fila, .perfil-barra button,
-      .config-barra button, .pub-acciones button, .pad button, .cal-heading button):not(
-        :where(#galleta *, #rasca *,
-        #vales *, #debo *, #memorama *, #rompecabezas *, #adivina *, #ruleta *, #comida *,
-        #elige *, #fotoreto *, #probable *, #bingo *, .paper *, .coupon *, .note *, .fortune *,
-        :disabled, [aria-disabled="true"])
-    ) {
+      .config-barra button, .pub-acciones button, .pad button, .cal-heading button):not(:where(#vales *, #ruleta *, #comida *,
+        #elige *, #probable *, .paper *, .coupon *, .note *,
+        :disabled, [aria-disabled="true"])) {
       --presionado: scale(.96);
       transition: transform var(--duracion-presion) var(--resorte), opacity var(--duracion-icono) var(--curva);
     }
 
-    :is(.pr-btn, .ins, .al-c, .tr-b, .config-campo, .dt-seg button, .cm-chips button,
-      .pad button, .cal-heading button):not(
-      :where(:disabled, [aria-disabled="true"])
-    ):active {
+    :is(.pr-btn, .tr-b, .config-campo, .cm-chips button,
+      .pad button, .cal-heading button):not(:where(:disabled, [aria-disabled="true"])):active {
       transform: scale(.96);
     }
   }
@@ -203,7 +188,7 @@
 
   body:is(.locked, .perfil-on, .config-on) #avisosPagina { display: none }
 
-  #avisosPagina > :is(.auth-warn, .pin-warn, .upd-bar, .nb-pill),
+  #avisosPagina > :is(.auth-warn, .pin-warn, .upd-bar),
   :is(.zb-toast, .ins-pop, .offline) {
     padding: var(--e2) var(--e3);
     border: 0;
@@ -240,7 +225,6 @@
   #avisosPagina .pin-warn { cursor: pointer }
   #avisosPagina .upd-bar b { display: block }
   #avisosPagina .upd-bar a { display: inline-flex }
-  #avisosPagina .nb-pill { min-height: var(--alto-selector); cursor: pointer }
   #avisosTemporales .offline { display: none; text-align: center }
   #avisosTemporales .offline.on { display: block }
   body:has(.sync-pill:not([hidden])) #avisosTemporales .offline { display: none }
@@ -267,31 +251,31 @@
   .ins-pop .e { margin-inline-end: var(--e1) }
 
   /* El relleno y el contorno identifican la selección en todos los temas. */
-  :is(.dt-seg, .cm-chips:has(> .cur):not(:where(#debo *)), .pj-mode:has(> .cur), .dp-chips, .nb-who) {
+  :is(.cm-chips:has(> .cur), .pj-mode:has(> .cur), .dp-chips) {
     gap: var(--e1);
     padding: var(--e1);
     border-radius: var(--radio-chip);
     background: var(--superficie-2);
   }
 
-  :is(.cm-chips:has(> .cur):not(:where(#debo *)), .pj-mode:has(> .cur), .dp-chips, .nb-who) {
+  :is(.cm-chips:has(> .cur), .pj-mode:has(> .cur), .dp-chips) {
     width: max-content;
     max-width: 100%;
     margin-inline: auto;
   }
 
-  :is(.dt-seg, .cm-chips, .pj-mode, .dp-chips, .nb-who) > button:not(:where(#debo *)) {
+  :is(.cm-chips, .pj-mode, .dp-chips) > button {
     min-width: var(--alto-selector);
     min-height: var(--alto-selector);
     overflow-wrap: anywhere;
   }
 
-  :is(.dt-seg, .cm-chips:has(> .cur):not(:where(#debo *)), .pj-mode:has(> .cur), .dp-chips, .nb-who) > button {
+  :is(.cm-chips:has(> .cur), .pj-mode:has(> .cur), .dp-chips) > button {
     margin: 0;
     background: none;
   }
 
-  :is(.dt-seg, .cm-chips, .pj-mode, .dp-chips, .nb-who) > button:not(:where(#debo *)).cur {
+  :is(.cm-chips, .pj-mode, .dp-chips) > button.cur {
     background: var(--seleccion-fluid);
     color: var(--texto);
     box-shadow: inset 0 0 0 1px var(--aro-seleccion);
@@ -301,7 +285,7 @@
     min-height: var(--alto-selector);
   }
 
-  :is(.dt-seg, .cm-chips, .pj-mode, .dp-chips, .nb-who, #avisosPagina, #detalles) :focus-visible {
+  :is(.cm-chips, .pj-mode, .dp-chips, #avisosPagina) :focus-visible {
     outline: 2px solid var(--texto);
     outline-offset: -2px;
   }
@@ -318,54 +302,6 @@
   .perfil-pestanas button[aria-pressed="true"] {
     background: var(--seleccion-fluid);
     box-shadow: inset 0 0 0 1px var(--aro-seleccion);
-  }
-
-  .dt-seg {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    margin: 0;
-  }
-
-  .dt-ban {
-    margin: var(--e2) 0;
-    color: var(--texto-suave);
-    font: 400 var(--t-chico)/1.4 var(--f-body);
-    text-align: center;
-    text-wrap: pretty;
-    overflow-wrap: anywhere;
-  }
-
-  #dtTabs {
-    width: max-content;
-    max-width: 100%;
-    margin: 0 auto;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: thin;
-  }
-
-  #dtTabs > button { flex: none }
-  #dtTabs > button.cur { background: var(--seleccion-fluid) }
-  #dtBox { margin-top: var(--e2) }
-  #dtSt:empty, #dtBox .dt-ph:empty { display: none }
-
-  #detalles :is(.dt-pick, .ds-b, .dt-r button, .sh-btn) {
-    min-width: var(--alto-selector);
-    min-height: var(--alto-selector);
-  }
-
-  .dt-pick {
-    min-width: 0;
-    background: var(--superficie-2);
-    color: var(--texto);
-    font: 600 var(--t-etiqueta)/1.4 var(--f-body);
-    overflow-wrap: anywhere;
-  }
-
-  .control-icon {
-    display: inline-block;
-    line-height: 0;
-    vertical-align: middle;
-    margin-inline-end: var(--e1);
   }
 
   .content-empty {
@@ -393,7 +329,7 @@
   .content-empty .btn { min-height: var(--alto-selector); margin: var(--e1) 0 0 }
 
   html.lite .perfil-pestanas,
-  html.lite :is(.dt-seg, .cm-chips, .pj-mode, .dp-chips, .nb-who) > button:not(:where(#debo *)) {
+  html.lite :is(.cm-chips, .pj-mode, .dp-chips) > button {
     transition: none;
   }
 

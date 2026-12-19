@@ -173,7 +173,7 @@ function abrirEstado(versionAle,{ask,askTick}){
   );
 
   if(EDIT)return;
-  const abiertos=overlaysCandado+', dialog[open], [role="dialog"].open, #hoyOv.open, .pr-sheet.open, .pend-ov.open, .idx-ov, .an-ov, .al-ov, .al-big, .celebrate.open, .sh-ask';
+  const abiertos=overlaysCandado+', dialog[open], [role="dialog"].open, .pr-sheet.open, .pend-ov.open, .idx-ov, .an-ov, .celebrate.open, .sh-ask';
   const locked=()=>document.body.classList.contains('locked');
   const visible=id=>{
     const sec=document.getElementById(id), flag=C.ocultas?.[id];
@@ -195,34 +195,14 @@ function abrirEstado(versionAle,{ask,askTick}){
       add('momentos',photo,diaFotoGaleria(photo),photo.titulo||photo.pie||photo.t||'Una foto de nuestra galería',
         photo.src||photo.own?()=>fuenteFotoGaleria(photo):null);
     }
-    for(const item of datosLocales('diario-cache')){
-      if(item&&NEWER(item,'rdi'))add('diario',item,item.d||item.a,item.t,item.ph?()=>GG.photo(item.ph):null);
-    }
-    for(const cache of ['planes-cache','fotoreto-cache','bingo-cache']){
-      for(const item of datosLocales(cache)){
-        const photo=cache==='planes-cache'?(item?.ph||item?.phy):item?.g;
-        if(photo)add('albumes',item,item.d||item.a,item.n||item.t||'Una foto de nuestros álbumes',()=>GG.photo(photo));
-      }
-    }
-    for(const item of indexNotes())add('buzon',item,item.a,item.t);
     for(const item of indexDuoLetters())add(item.id,item,item.fecha||item.a,item.t);
-    for(const item of datosLocales('parajon-cache')){
-      if(item?.k==='msg'&&(item.para||'yo')===VIEWER()&&NEWER(item,'rpj'))
-        add('hoy',item,item.a,FILL(item.t));
-    }
-    if(VIEWER()==='ella'){
-      for(const item of C.programados){
-        if(item.campo==='mensajesDia')add('hoy',item,item.desde,FILL(pubTexto(item)));
-      }
-    }else{
+    if(VIEWER()==='yo'){
       for(const item of datosLocales('especiales-cache')){
         const year=/^sv-ella-(\d{4})$/.exec(item?.id)?.[1];
         if(year)add('sanvalentin',item,year+'-02-14',item.t);
       }
     }
-    for(const item of EVS.all())add('viene',item,item.f,item.t);
-    for(const item of datosLocales('historia-cache'))
-      add('historia',item,item.d,item.t,item.g?()=>GG.photo(item.g):null);
+    for(const item of EVS.all())add('calendario',item,item.f,item.t);
     add('aniversario',{},C.inicio,'El día que empezó todo');
     add('cumple',{},C.cumple,'Cumpleaños de '+C.ella);
     add('cumpleyo',{},C.cumpleYo,'Cumpleaños de '+C.yo);
@@ -249,7 +229,7 @@ function abrirEstado(versionAle,{ask,askTick}){
     const title='Hace '+(n===1?'1 mes':n===6?'6 meses':years+(years===1?' año':' años'));
     const content=h('div',{class:'recuerdo-contenido'});
     const caption=String(item.body||'').replace(/\s+/g,' ').trim();
-    content.append(h('p',null,caption.length>160?caption.slice(0,157)+'…':caption||'Una foto de nuestro diario'));
+    content.append(h('p',null,caption.length>160?caption.slice(0,157)+'…':caption||'Una foto de nuestra galería'));
     const go=h('button',{type:'button',class:'btn small'},'Ir a la sección');
     const close=hojaLocal('recuerdo-hoja',title,content,go);
     go.onclick=()=>close(()=>{
@@ -268,7 +248,7 @@ function abrirEstado(versionAle,{ask,askTick}){
     LS.set('recuerdo-dia',today);
   }
 
-  Promise.all([arranqueListo,bienvenidaLista]).then(()=>{
+  Promise.all([arranqueListo,desbloqueoListo]).then(()=>{
     const wait=()=>{clearTimeout(timer);timer=setTimeout(show,2000)};
     if(!locked())wait();
     window.addEventListener('unlocked',wait);

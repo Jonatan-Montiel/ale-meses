@@ -2,17 +2,10 @@
 (function(){
   if(VIEWER()!=='ella')return;
   const T={cumpleyo:'Escríbele su carta de cumpleaños cuando quieras: queda sellada y '+C.yo+' solo la puede leer ese día',
-    diario:'Guarden juntos los momentos que no quieren olvidar, con foto y fecha',
     voz:'Toca «Grabar mensaje», escúchalo y envíalo. Le llega a '+C.yo+' al instante',
     pregunta:'Cada día hay una pregunta nueva. Contesta para ver lo que respondió '+C.yo+'',
-    animo:'Toca la carita de cómo te sientes y '+C.yo+' te responde',
     extrano:'Tócalo cuando lo extrañes y le llega un aviso',
-    recetas:'Guarden lo que cocinan juntos y quién lo hizo mejor',
-    deseos:'Anota lo que te gusta; '+C.yo+' lo ve (y puede apartarlo sin que te enteres)',
-    reto:'Cada lunes hay un reto nuevo para los dos. Al cumplirlo, toca «¡Lo cumplimos!»',
-    adivina:'Aclara la foto poco a poco y adivina dónde o cuándo fue',
     pelis:'Lo que quieren ver juntos; al terminar cada quien pone sus estrellas',
-    racha:'Entra todos los días para subir tu racha y desbloquear premios',
     misavisos:'Aquí eliges de qué cosas te llegan avisos al celular'};
   Object.entries(T).forEach(([id,t])=>{
     const s=document.getElementById(id); let seen=false; try{seen=localStorage.getItem('tip-'+id)==='1'}catch(e){}
@@ -77,30 +70,27 @@
   }
   renderSV();
   /* --- Aniversario: «Nuestro año en números» --- */
-  const an=document.getElementById('aniversario'), anb=document.getElementById('anBox');
+  const anb=document.getElementById('anBox');
   const yrs=Math.floor(MONTHS/12), nextA=new Date(SY+yrs+1,SM-1,SD), today=new Date(Y,M-1,Dd);
   const isAnniv=MONTHS>=12&&M===SM&&Dd===SD;
   const n1=yrs>=1?yrs:1, from=new Date(SY+(yrs>=1?yrs-1:0),SM-1,SD).getTime(), to=yrs>=1?new Date(SY+yrs,SM-1,SD+1).getTime():Date.now();
   function stats(){
     const L=datosLocales, inR=x=>{const t=x.a||x.u||0;return t>=from&&t<to&&!x.x};
-    const notas=L('notas-cache').filter(inR), voz=L('voz-cache').filter(inR), diario=L('diario-cache').filter(inR), retos=L('retos-cache').filter(inR),
-      pelis=L('pelis-cache').filter(x=>!x.x&&x.c==='d'), planes=L('planes-cache').filter(x=>!x.x&&x.c==='d'), recetas=L('recetas-cache').filter(inR),
+    const voz=L('voz-cache').filter(inR),
+      pelis=L('pelis-cache').filter(x=>!x.x&&x.c==='d'), planes=L('planes-cache').filter(x=>!x.x&&x.c==='d'),
       ex=L('extrano-cache').filter(inR), preg=L('preguntas-cache').filter(inR), fotosAle=L('fotos-ale-cache');
     const days=Math.round(((yrs>=1?Math.min(Date.now(),to):Date.now())-START)/864e5);
     const pq=new Set(); const by={}; preg.forEach(x=>{by[x.d]=(by[x.d]||0)+1}); Object.entries(by).forEach(([d,c])=>{if(c>=2)pq.add(d)});
-    const likes=notas.filter(x=>x.lk&&(x.lk.yo||x.lk.ella)).length;
-    return [['💞',days,'días juntos','y cada uno valió la pena'],['💌',notas.length,'notitas en el buzón',likes?`y ${likes} con like`:''],['🎙️',voz.length,'mensajes de voz',''],
-      ['📸',(C.fotos||[]).length+(Array.isArray(fotosAle)?fotosAle.length:0),'fotos juntos',''],['📔',diario.length,'momentos en el diario',''],['💭',pq.size,'preguntas que contestamos los dos',''],
-      ['🎯',retos.length,'retos cumplidos',''],['🍿',pelis.length,'pelis y series que vimos',''],['🎉',planes.length,'planes que logramos',''],['🍳',recetas.length,'recetas que cocinamos',''],
+    return [['💞',days,'días juntos','y cada uno valió la pena'],['🎙️',voz.length,'mensajes de voz',''],
+      ['📸',(C.fotos||[]).length+(Array.isArray(fotosAle)?fotosAle.length:0),'fotos juntos',''],['💭',pq.size,'preguntas que contestamos los dos',''],
+      ['🍿',pelis.length,'pelis y series que vimos',''],['🎉',planes.length,'planes que logramos',''],
       ['🥺',ex.length,'veces que nos extrañamos',`${C.ella}: ${ex.filter(x=>x.w==='ella').length} y ${C.yo}: ${ex.filter(x=>x.w==='yo').length}`]].filter(s=>s[1]>0);
   }
   function show(){
-    const st=stats(), di=(()=>{try{return JSON.parse(localStorage.getItem('diario-cache')||'[]').filter(x=>!x.x&&(x.a||0)>=from&&(x.a||0)<to)}catch(e){return []}})();
-    const fav=di.sort(()=>Math.random()-.5).slice(0,3);
+    const st=stats();
     const slides=[`<h2>${n1===1?'Nuestro primer año':'Nuestro año '+n1}</h2><p>${esc(C.ella)} & ${esc(C.yo)} en números</p>`]
       .concat(st.map(([,n,l,x])=>`<div class="an-n">${n.toLocaleString('es-MX')}</div><p>${esc(l)}</p>${x?`<small>${esc(x)}</small>`:''}`));
     if(C.cancion&&C.cancion.titulo)slides.push(`<p>La canción de nuestro año</p><div class="an-n" style="font-size:30px">${esc(C.cancion.titulo)}</div><small>${esc(C.cancion.artista||'')}</small>`);
-    fav.forEach(x=>slides.push(`<p>Un momento que guardamos</p><div class="an-q">“${esc(x.t||'')}”</div><small>${esc(x.d||'')}</small>`));
     slides.push(`<h2>Por muchos años más</h2><p>${J?'te amo, '+esc(C.ella):'te amo, mi amor'}</p>`);
     const ov=document.createElement('div');ov.className='an-ov';ov.setAttribute('role','dialog');ov.setAttribute('aria-label','Nuestro aniversario');let i=0;
     const paint=()=>{ov.innerHTML=`<div class="an-bar">${slides.map((_,k)=>`<i class="${k<=i?'on':''}"></i>`).join('')}</div><button class="an-x" aria-label="Cerrar">×</button><div class="an-s">${slides[i]}</div><div class="an-h">${i<slides.length-1?'toca para seguir →':'toca para cerrar'}</div>`;

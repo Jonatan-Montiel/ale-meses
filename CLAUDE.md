@@ -57,7 +57,8 @@ Commits en español, descriptivos.
 - Caché de fotos `lruBlobs()` **sin expulsión** (revocar URLs en uso deja fotos en blanco).
 - Quién mira: `VIEWER()` es la única regla (vista previa = Ale; Jon por `?editar`, `localStorage['yo-soy']==='yo'` o `gh-token`). Úsala en todo lo nuevo; no hagas detecciones propias.
 - Avisos: `NTFY(o)` cifra `nl1:` si el otro tiene app ≥ v26; si no, solo manda un texto genérico (nunca contenido en claro).
-- Secciones DUO (vales, rasca, carta, cartames, abrela, razones, galleta, sorpresas, cápsula, mensaje del día): «Para ti» / «Para el otro», datos en `parajon.bin` (`para:'yo'|'ella'`), con ✏️ Editar en «Lo que le dejaste…».
+- Secciones DUO (vales, abrela): «Para ti» / «Para el otro», datos en `parajon.bin` (`para:'yo'|'ella'`), con ✏️ Editar en «Lo que le dejaste…».
+- Secciones retiradas: `06-compatibilidad.js` guarda sus ids; sus enlaces viejos abren Inicio y sus datos (`data.bin`, gist, cachés) se conservan sin mostrarse. La app anterior está en la etiqueta `copia-antes-de-quitar-secciones`.
 - Ocultar secciones: `C.ocultas[id]` = `'ella'` | `'dos'`; fechas: `C.fechasVer[id]` = `'auto'` | `'siempre'`. Cada sección se edita dentro de sí misma solo cuando está visible; las vacías aparecen en el panel ✏️ Editar → «Secciones vacías».
 - Vista previa (`PV_MODE`, `?ver=ella&pv=1`) nunca debe escribir ni avisar.
 - **Ciclo de las secciones** (`04-boot.js`): una sección está activa si se ve y la página no está oculta.

@@ -7,18 +7,11 @@
     --superficie: #181c20;
     --superficie-2: #25292e;
     --borde: #2f3439;
-    --actividad-0: var(--superficie-2);
-    --actividad-1: color-mix(in srgb,var(--texto) 24%,var(--superficie));
-    --actividad-2: color-mix(in srgb,var(--texto) 44%,var(--superficie));
-    --actividad-3: color-mix(in srgb,var(--texto) 66%,var(--superficie));
-    --actividad-4: var(--texto);
     --texto: #f5f5f5;
     --texto-suave: #a8a8a8;
     --acento: #8c9bff;
     --acento-fondo: #4a5df9;
     --acento-texto: #ffffff;
-    --memorama-dorso: #006bc2;
-    --memorama-par: #efc68b;
     --exito: #38774f;
     --exito-texto: #aee2bd;
     --peligro: #a8334d;
@@ -27,10 +20,8 @@
     --velo: rgba(0, 0, 0, .78);
     --negro: #160f16;
     --blanco: #fff;
-    --estrella: #fff1f8;
     --papel: #fff1e3;
     --papel-tinte: #efd3c6;
-    --papel-pliegue: #dfae9e;
     --papel-borde: #ca9d91;
     --papel-tinta: #4a2633;
     --papel-rosa: #962c50;
@@ -59,7 +50,6 @@
     --alto-chip: 36px;
     --alto-fila: 52px;
     --elevacion: 0 8px 32px rgb(0 0 0 / .45);
-    --fondo-flotante: color-mix(in srgb, var(--superficie) 85%, transparent);
     --velo-dialogo: rgb(0 0 0 / .6);
     /* Vidrio líquido: capas de navegación translúcidas con brillo en el borde. */
     --vidrio: color-mix(in srgb, var(--superficie-2) 55%, transparent);
@@ -70,7 +60,6 @@
     --rapido: 120ms;
     --suave: 220ms;
     --curva: cubic-bezier(.2,.8,.2,1);
-    --f-display: 'Fraunces', Georgia, serif;
     --f-body: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
     --f-hand: 'Caveat', cursive;
     --vinilo-1: #1a1a1a;
@@ -108,7 +97,7 @@
   main section{padding:var(--e4) 0}
   /* Campos de texto y selectores. Los controles de papel conservan su acabado. */
   :where(:is(input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=hidden],
-    [type=button],[type=submit],[type=reset],[type=color],[type=image]),select,textarea):not(.paper *,#adivina input)){
+    [type=button],[type=submit],[type=reset],[type=color],[type=image]),select,textarea):not(.paper *)){
     min-width:0;max-width:100%;min-height:var(--alto-campo);padding:0 var(--e4);
     color:var(--texto);background:var(--superficie-2);border:0;border-radius:var(--radio-control);
     font:400 var(--t-cuerpo)/1.45 var(--f-body);user-select:text;-webkit-user-select:text
@@ -119,4 +108,3 @@
     [type=button],[type=submit],[type=reset],[type=color],[type=image]),select,textarea):not(.paper *)):focus{
     outline:2px solid var(--acento);outline-offset:2px
   }
-

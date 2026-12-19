@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
-import { fotosHumo, makeData } from './mkdata.mjs';
+import { camposRetiradosHumo, fotosHumo, makeData } from './mkdata.mjs';
 import { installMocks } from './mocks.mjs';
 
 const repo = fileURLToPath(new URL('../', import.meta.url));
@@ -26,8 +26,7 @@ const scenarios = [
 ];
 const tabs = ['inicio', 'recuerdos', 'juntos', 'perfil'];
 const romanticSections = {
-  juntos: 'recuerdos', luna: 'recuerdos', promesa: 'juntos',
-  pense: 'inicio', libro: 'recuerdos', profunda: 'inicio', cuentas: 'juntos', bebes: 'juntos',
+  promesa: 'juntos', profunda: 'inicio', cuentas: 'juntos', bebes: 'juntos',
 };
 const testService = 'Servicio de prueba';
 const testPassword = 'clave-inventada-123';
@@ -45,10 +44,9 @@ let memoryYear = Number(today.slice(0, 4)) - 1;
 while (today.endsWith('-02-29') && new Date(Date.UTC(memoryYear, 1, 29)).getUTCMonth() !== 1) memoryYear--;
 const memoryYears = Number(today.slice(0, 4)) - memoryYear;
 const memory = {
-  id: 'evento-humo',
-  t: 'Recuerdo sintético del calendario',
+  id: 'c'.repeat(32),
+  t: 'Recuerdo sintético de la galería',
   f: memoryYear + today.slice(4),
-  u: Date.now(),
 };
 
 async function startServer(directory) {
@@ -408,7 +406,7 @@ async function checkSharedPlans(page, key, gist, pareja) {
       localStorage.removeItem('gh-token');
       return { hidden, exp: window.__exp };
     }, token);
-    // «Soy Jon» del buzón (sin la app de Jon ni su token) no puede exportar
+    // Identificarse como Jon sin la app de Jon ni su token no puede exportar
     const blocked = await tryExport(false);
     assert.equal(blocked.hidden, true);
     assert.equal(blocked.exp, null);
@@ -884,38 +882,24 @@ async function checkLetterImport(page, key, gist, initial) {
     const confirm = 'dialog.confirm-action[aria-label="Importar"][open]';
     const paste = value => page.$eval(input, (textarea, text) => { textarea.value = text; }, value);
 
-    await paste('[mes 121]\nTexto fuera de rango');
+    await paste('[abrela prueba]\n' + 'x'.repeat(2001));
     await page.$eval(review, button => button.click());
-    assert.match(await page.$eval('.pj-import [role="status"]', status => status.textContent), /entre 1 y 120/);
-    await paste('[mensajes]\nUn mensaje\n[sorpresa 2099-1-01 Regalo]\nTexto');
+    assert.match(await page.$eval('.pj-import [role="status"]', status => status.textContent), /2000 caracteres/);
+    await paste('[abrela necesites una pausa]\nUna carta\n[abrela NECESITES UNA PAUSA]\nOtra');
     await page.$eval(review, button => button.click());
-    assert.match(await page.$eval('.pj-import [role="status"]', status => status.textContent), /AAAA-MM-DD/);
+    assert.match(await page.$eval('.pj-import [role="status"]', status => status.textContent), /ya incluiste/);
     assert.equal(await page.$(confirm), null);
 
     await paste([
-      '[carta]\nTexto principal de prueba.\n\nSegundo párrafo.',
-      '[mes 3] Título nuevo\nTexto del tercer mes.',
-      '[mes 4]\nTexto del cuarto mes.\n[Posdata] Fin de la prueba.',
       '[abrela 💧ESTÉS SIN ENERGÍA]\nTexto que ya existía.\n  ---  \nVersión agregada.',
       '[abrela necesites una pausa]\nTexto de pausa.\n---\nPrimera variante.\n---\nSegunda variante.',
       '[vales]\n☕ Bebida de prueba | Detalle de prueba\nPase de prueba',
-      '[razones]\n  RAZÓN    EXISTENTE  \nRazón nueva',
-      '[galletas]\nFortuna de prueba\nFORTUNA    DE PRUEBA',
-      '[mensajes]\nMensaje DUO de prueba',
-      '[sorpresa 2099-01-01 🎁 Prueba]\nTexto de sorpresa.\n\nSegundo párrafo.',
-      '[sorpresa 2099-01-01 ⭐  OTRA   PRUEBA]\nTexto actualizado.',
     ].join('\r\n\r\n'));
     await page.$eval(review, button => button.click());
     const dialog = await page.waitForSelector(confirm, { visible: true });
     assert.deepEqual(await dialog.$$eval('p', lines => lines.map(line => line.textContent)), [
-      'Carta principal: se reemplaza',
-      'Cartas del mes: 1 nuevas, 1 actualizadas (meses 3, 4)',
-      'Ábrela cuando: 1 nuevas, 1 actualizadas',
-      'Vales: 2 nuevos (0 ya estaban)',
-      'Razones: 1 nuevos (1 ya estaban)',
-      'Galletas: 1 nuevos (1 ya estaban)',
-      'Mensajes: 1 nuevos (0 ya estaban)',
-      'Sorpresas: 1 nuevas, 1 actualizadas',
+      'Ábrela cuando… · 1 nuevas, 1 actualizadas',
+      'Vales · 2 nuevos',
     ]);
     await dialog.$eval('button::-p-text(Cancelar)', button => button.click());
     await page.waitForSelector(confirm, { hidden: true });
@@ -933,30 +917,19 @@ async function checkLetterImport(page, key, gist, initial) {
 
     const { p } = JSON.parse(await decrypt(key, gist.get('parajon.bin')));
     const fields = records => records.map(({ k, m, h, w, t, v, o }) => ({ k, m, h, w, t, v, o }));
-    const opened = JSON.parse(await decrypt(key, initial)).p.find(x => x.id === 'cuando-existente').o;
-    assert.deepEqual(fields(p.filter(x => x.para === 'ella' && !x.x && ['cartaj', 'mes', 'carta'].includes(x.k))), fields([
-      { k: 'cartaj', t: 'Texto principal de prueba.\n\nSegundo párrafo.', o: 0 },
-      { k: 'mes', m: 3, h: 'Título nuevo', t: 'Texto del tercer mes.', o: 0 },
+    const { p: antes } = JSON.parse(await decrypt(key, initial));
+    const opened = antes.find(x => x.id === 'cuando-existente').o;
+    assert.deepEqual(fields(p.filter(x => x.para === 'ella' && !x.x && x.k === 'carta')), fields([
       { k: 'carta', w: 'estés sin energía', t: 'Texto que ya existía.', v: ['Versión agregada.'], o: opened },
-      { k: 'mes', m: 4, h: '', t: 'Texto del cuarto mes.\n[Posdata] Fin de la prueba.' },
       { k: 'carta', w: 'necesites una pausa', t: 'Texto de pausa.', v: ['Primera variante.', 'Segunda variante.'] },
     ]));
-    assert.equal(p.find(x => x.id === 'principal-existente')?.o, 0);
-    assert.equal(p.find(x => x.id === 'mes-existente')?.o, 0);
     assert.equal(p.find(x => x.id === 'para-jon')?.t, 'Texto de otro destinatario.');
+    assert.deepEqual(p.filter(x => !['carta', 'vale'].includes(x.k)), antes.filter(x => x.k !== 'carta'));
     const paraAle = k => p.filter(x => x.para === 'ella' && !x.x && x.k === k);
     assert.deepEqual(paraAle('vale').map(({ id, a, u, para, ...vale }) => vale), [
       { k: 'vale', t: 'Bebida de prueba', d: 'Detalle de prueba', e: '☕' },
       { k: 'vale', t: 'Pase de prueba', d: '', e: '🎟️' },
     ]);
-    assert.deepEqual(paraAle('razon').map(x => x.t), ['Razón existente', 'Razón nueva']);
-    assert.deepEqual(paraAle('fortuna').map(x => x.t), ['Fortuna de prueba']);
-    assert.deepEqual(paraAle('msg').map(x => x.t), ['Mensaje DUO de prueba']);
-    assert.deepEqual(paraAle('sorpresa').map(({ f, e, n, t, o }) => ({ f, e, n, t, o })), [
-      { f: '2099-01-01', e: '⭐', n: 'Otra prueba', t: 'Texto actualizado.', o: 0 },
-      { f: '2099-01-01', e: '🎁', n: 'Prueba', t: 'Texto de sorpresa.\n\nSegundo párrafo.', o: undefined },
-    ]);
-    assert.equal(paraAle('sorpresa')[0].id, 'sorpresa-existente');
     await page.evaluate(() => GOTO('inicio'));
   } finally {
     page.off('request', track);
@@ -1019,41 +992,64 @@ async function checkLegacyRoutes(browser, origin, key) {
       localStorage.setItem('novedades-v', '4');
       const url = new URL(location.href);
       const antigua = url.searchParams.has('sesion');
-      sessionStorage.setItem('tab', antigua ? 'mensajes' : 'perfil');
-      if (antigua) sessionStorage.setItem('grp', JSON.stringify({ mensajes: 'msj' }));
+      const premio = url.searchParams.has('premios');
+      sessionStorage.setItem('tab', antigua ? 'mensajes' : premio ? 'juegos' : 'perfil');
+      if (antigua || premio) sessionStorage.setItem('grp', JSON.stringify(antigua ? { mensajes: 'msj' } : { juegos: 'prem' }));
     }, key, today);
 
     await page.goto(origin + '/index.html?sesion', { waitUntil: 'domcontentloaded' });
     await unlock(page, false);
-    await page.waitForSelector(inicio);
-    await page.waitForSelector('#hoyOv.open #hoyBtn', { visible: true });
-    await page.click('#hoyBtn');
-    await page.waitForSelector('#hoyOv.open', { hidden: true });
-    assert.equal(await page.evaluate(() => TABNAV.gOf('recuerdos')), 'msj');
-    assert.deepEqual(await page.evaluate(() => {
-      window.__zumbido?.();
-      return ['chat', 'n:chat\nAviso antiguo', 'n:zumbido\nAviso antiguo'].map(destino => {
-        GOTO('perfil');
-        GO_ANY(destino);
-        return TABNAV.cur();
-      });
-    }), ['inicio', 'inicio', 'inicio']);
+    await page.waitForSelector('nav.tabbar button[data-k="recuerdos"][aria-current="page"]');
+    assert.equal(await page.evaluate(() => TABNAV.gOf('recuerdos')), null);
+    const destinos = ['chat', 'hoy', 'diario', 'rasca', 'p-vernos', 'juntos', 'n:chat\nAviso antiguo',
+      'n:zumbido\nAviso antiguo', 'n:parajon\nTe dejó una sorpresa', 'n:detalle\nAviso antiguo'];
+    assert.deepEqual(await page.evaluate(ids => ids.map(id => {
+      GOTO('perfil');
+      GO_ANY(id);
+      return TABNAV.cur();
+    }), destinos), destinos.map(() => 'inicio'));
+    assert.deepEqual(await page.evaluate(() => [
+      () => DUO_GO('capsula', 'b'), () => PJ_GO('rasca'), () => DT_GO('reto'),
+    ].map(go => { GOTO('perfil'); go(); return TABNAV.cur(); })), ['inicio', 'inicio', 'inicio']);
     await page.evaluate(() => {
       GOTO('perfil');
       const state = history.state;
       history.replaceState({
-        ...state, nuestroLugar: { ...state.nuestroLugar, route: { tab: 'mensajes', group: 'msj' } },
+        ...state, nuestroLugar: { ...state.nuestroLugar, route: { tab: 'diario' } },
       }, '');
       GOTO('planes');
       history.back();
     });
     await page.waitForSelector(inicio);
 
-    for (const url of ['/index.html?ir=chat', '/index.html#chat']) {
+    for (const url of ['/index.html?ir=chat', '/index.html#chat', '/index.html?ir=cartames',
+      '/index.html#pizarra', '/index.html?ir=vernos', '/index.html#desconocido']) {
       await page.goto(origin + url, { waitUntil: 'domcontentloaded' });
       await unlock(page, false);
       await page.waitForSelector(inicio);
     }
+    await page.goto(origin + '/index.html?premios', { waitUntil: 'domcontentloaded' });
+    await unlock(page, false);
+    assert.equal(await page.$eval('.subtabs .cur', button => button.textContent), 'Nuestro');
+
+    await page.goto(origin + '/index.html', { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('nav.tabbar button[data-k="inicio"]');
+    await page.evaluate(() => { window.__goAfterUnlock = 'pizarra'; });
+    await unlock(page, false);
+    await page.waitForSelector(inicio);
+
+    await page.goto(origin + '/index.html', { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('nav.tabbar button[data-k="inicio"]');
+    await page.evaluate(() => {
+      window.__goAfterUnlock = 'diario';
+      window.__pendingShare = ['data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII='];
+    });
+    await unlock(page, false);
+    const compartir = await page.waitForSelector('.sh-ask', { visible: true });
+    assert.match(await compartir.$eval('b', texto => texto.textContent), /1 foto compartida/);
+    assert.equal(await page.evaluate(() => TABNAV.cur()), 'recuerdos');
+    assert.deepEqual(await page.evaluate(() => [window.__pendingShare, window.__goAfterUnlock]), [null, null]);
+    await compartir.$eval('.no', boton => boton.click());
     assert.deepEqual([...errors], []);
   } finally {
     await context.close();
@@ -1091,7 +1087,8 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       if (message.type() !== 'error' || message.text().includes(
         'Failed to load resource: net::ERR_BLOCKED_BY_CLIENT',
       )) return;
-      errors.add(`console.error: ${message.text()}`);
+      const detalle = message.args().map(arg => arg.remoteObject().description).filter(Boolean).join(' ');
+      errors.add(`console.error: ${detalle || message.text()}`);
     });
     // Las peticiones de la página deben pasar por la intercepción aunque se registre el worker.
     await page.setBypassServiceWorker(true);
@@ -1167,7 +1164,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
     if (scenario.name === 'ale' && sharedPrefs.ciphertext) {
       gists.get('gmain').set('prefs.bin', sharedPrefs.ciphertext);
     }
-    await page.evaluateOnNewDocument(({ savedTheme, identifyJon, name }, event) => {
+    await page.evaluateOnNewDocument(({ savedTheme, identifyJon, name }) => {
       localStorage.setItem('tema', savedTheme);
       localStorage.setItem('tema-hora', '1');
       localStorage.setItem('tema-par', '1');
@@ -1181,9 +1178,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
         const a = Date.now();
         localStorage.setItem('versiones-cache', JSON.stringify([{id: 'ella', a, u: a, v: '26'}]));
       }
-      if (name === 'ale' || name === 'previa') {
-        localStorage.setItem('eventos-cache', JSON.stringify([event]));
-      }
+
       if (name === 'ale') {
         window.AndroidApp = {
           appVersion: () => 26,
@@ -1212,7 +1207,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
           }
         };
       }
-    }, scenario, memory);
+    }, scenario);
     await page.goto(`${origin}/index.html${scenario.query}#k=${key}`, { waitUntil: 'domcontentloaded' });
     await checkCsp(page);
 
@@ -1229,16 +1224,13 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       assert.deepEqual(await page.evaluate(() => window.testEdge), ['#0c1014', false, false]);
     }
 
-    step = 'bienvenida';
-    await page.waitForSelector('#hoyOv.open #hoyBtn', { visible: true });
-    await page.$eval('#hoyBtn', button => button.click());
-    assert.equal(await page.$('#novedades[open]'), null, 'Novedades no debe tapar la bienvenida');
-    await page.waitForFunction(() => !document.querySelector('#hoyOv.open'));
+    step = 'arranque después del candado';
+    assert.equal(await page.$('#hoyOv, #hoyBtn'), null);
     if (scenario.name === 'ale' || scenario.name === 'jon') {
       const novedades = await page.waitForSelector('#novedades[open]');
       const info = await novedades.evaluate(dialog => ({
         foco: dialog.contains(document.activeElement),
-        respaldo: dialog.textContent.includes('carta juntos'),
+        respaldo: dialog.textContent.includes('pregunta profunda'),
         visto: localStorage.getItem('novedades-v'),
       }));
       assert.deepEqual(info, { foco: true, respaldo: true, visto: '4' });
@@ -1257,7 +1249,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
 
     if (scenario.preview) {
       assert.equal(await page.$eval('nav.tabbar [aria-current="page"]', button => button.dataset.k), 'recuerdos');
-      assert.equal(await page.$eval('.subtabs .cur', button => button.textContent), 'Mensajes');
+      assert.equal(await page.$('.subtabs .cur'), null);
     }
     if (scenario.name === 'ale' || scenario.name === 'jon') {
       step = 'recuerdos de planes con una y dos fotos';
@@ -1304,16 +1296,6 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await page.screenshot({ path: join(output, `${scenario.name}-recuerdo-editar.png`) });
       await page.$eval('#memoX', button => button.click());
     }
-    step = 'tarjeta final vacía';
-    assert.equal(await page.evaluate(() => {
-      const card = document.querySelector('#final .final-actions');
-      ['#moreLove', '#crBtn', '#waActions'].forEach(q => (q === '#crBtn' ? card.querySelector(q).parentNode : card.querySelector(q)).classList.add('oculta'));
-      window.dispatchEvent(new Event('secciones-visibles'));
-      const vacia = card.classList.contains('vacia');
-      ['#moreLove', '#crBtn', '#waActions'].forEach(q => (q === '#crBtn' ? card.querySelector(q).parentNode : card.querySelector(q)).classList.remove('oculta'));
-      window.dispatchEvent(new Event('secciones-visibles'));
-      return vacia && !card.classList.contains('vacia');
-    }), true);
     if (scenario.name === 'ale') {
       step = 'publicaciones del perfil como Instagram';
       // El recuerdo del día saldría encima de las publicaciones. Se vuelve a pedir al terminar este bloque.
@@ -1520,9 +1502,15 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await page.evaluate(() => { document.getElementById('perfilFotos').style.paddingBottom = ''; window.scrollTo(0, 0); });
 
       // Vuelve a pedir el recuerdo del día después de revisar las publicaciones.
+      const foto = { id: memory.id, a: Date.parse(memory.f + 'T12:00:00-06:00'), pie: memory.t, u: Date.now() };
+      const gist = gists.get('gmain');
+      const fotos = gist.has('fotos.bin') ? JSON.parse(await decrypt(key, gist.get('fotos.bin'))).fotos : [];
+      gist.set('fotos.bin', await encryptFixture(key, { fotos: [...fotos, foto] }));
+      // La página reutiliza su última lectura del gist durante 5 segundos.
+      await new Promise(resolve => setTimeout(resolve, 5100));
       await page.evaluate(() => { localStorage.removeItem('recuerdo-dia'); document.dispatchEvent(new Event('visibilitychange')); });
     }
-    assert.equal(await page.evaluate(() => { GO_ANY('cartas'); return [document.querySelector('nav.tabbar [aria-current="page"]').dataset.k, document.querySelector('.subtabs .cur')?.textContent].join(); }), scenario.preview ? 'recuerdos,Mensajes' : 'recuerdos,Cartas');
+    assert.equal(await page.evaluate(() => { GO_ANY('cartas'); return [document.querySelector('nav.tabbar [aria-current="page"]').dataset.k, document.querySelector('.subtabs .cur')?.textContent].join(); }), 'recuerdos,');
     step = 'cuatro pestañas y destinos anteriores';
     assert.equal(await page.$('#chat, .zb-b, nav.tabbar [data-k="mensajes"]'), null);
     assert.deepEqual(await page.evaluate(() => AV_TIPOS.filter(([tipo]) => ['chat', 'zumbido'].includes(tipo))), []);
@@ -1534,7 +1522,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       return document.querySelector('nav.tabbar [aria-current="page"]').dataset.k;
     })), ['juntos', 'perfil', 'recuerdos', 'recuerdos', 'juntos']);
     await page.evaluate(() => GO_ANY('n:juegos\nAviso de prueba'));
-    assert.equal(await page.$eval('.subtabs .cur', button => button.textContent), 'Juegos');
+    assert.equal(await page.$eval('.subtabs .cur', button => button.textContent), 'Decidir');
     await page.evaluate(() => GO_ANY('avisos'));
     await page.waitForSelector('#misavisos', { visible: true });
     await page.evaluate(() => GOTO('perfil'));
@@ -1640,7 +1628,17 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await page.waitForSelector('#perfilConfig', { visible: true });
 
       step = 'respaldo y revisión de adjuntos de Perfil';
-      const backup = await page.evaluate(async () => JSON.parse((await makeBackup(CUR.kanban)).out));
+      const notaRetirada = camposRetiradosHumo.programados[0].voz.g;
+      gists.set(notaRetirada, new Map([['f.bin', await encryptFixture(key, Buffer.from('audio histórico'))]]));
+      githubRepo.raw = await encryptFixture(key, { programados: camposRetiradosHumo.programados });
+      const backup = await page.evaluate(async () => {
+        const antes = localStorage.getItem('gh-repo');
+        localStorage.setItem('gh-repo', JSON.stringify({ owner: 'mock', repo: 'humo', branch: 'main' }));
+        try { return JSON.parse((await makeBackup(CUR.kanban)).out); }
+        finally { antes === null ? localStorage.removeItem('gh-repo') : localStorage.setItem('gh-repo', antes); }
+      });
+      githubRepo.raw = null;
+      assert.equal(await decrypt(key, backup.media[notaRetirada]['f.bin']), 'audio histórico');
       for (const id of [profile.yo.f, profileFixture.aleId, profileFixture.legacyId]) {
         assert.equal(backup.media[id]?.['f.bin'], gists.get(id).get('f.bin'));
       }
@@ -1678,14 +1676,14 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await page.evaluate(() => GOTO('cuentas'));
       const compartido = 'document.querySelector(\'.subtabs button[data-grp="compartido"]\')';
       await page.waitForFunction(compartido + '?.disabled === false');
-      await page.evaluate(() => ['bebes', 'cuentas'].forEach(id => document.getElementById(id).classList.add('oculta')));
+      await page.evaluate(() => ['vales', 'bebes', 'cuentas'].forEach(id => document.getElementById(id).classList.add('oculta')));
       await page.waitForFunction('!' + compartido);
       await page.evaluate(() => document.getElementById('cuentas').classList.remove('oculta'));
       await page.waitForFunction(compartido + '?.disabled === false');
       await page.evaluate(() => GOTO('cuentas'));
       assert.equal(await page.evaluate(() => document.querySelector('nav.tabbar button.cur')?.dataset.k), 'juntos');
-      await page.evaluate(() => document.getElementById('bebes').classList.remove('oculta'));
-      step = 'con pocas secciones las subpestañas se juntan';
+      await page.evaluate(() => ['vales', 'bebes'].forEach(id => document.getElementById(id).classList.remove('oculta')));
+      step = 'las subpestañas de Juntos conservan su estructura';
       const agrupadas = await page.evaluate(async () => {
         const dejar = ['cancion', 'abrela', 'voz', 'planes', 'calendario', 'aprender', 'pelis', 'bebes', 'cuentas', 'vales', 'elige', 'ruleta', 'comida'];
         const quitadas = [...document.querySelectorAll('main section')]
@@ -1708,8 +1706,8 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       });
       assert.deepEqual(agrupadas, {
         guardado: 'compartido',
-        recuerdos: [['Recuerdos'], true], juntos: [['Planes', 'Decidir', 'Nuestro'], 'Nuestro', true], cartas: 'recuerdos',
-        despues: ['Planes', 'Ideas', 'Compartido', 'Juegos', 'Premios'],
+        recuerdos: [[], true], juntos: [['Planes', 'Decidir', 'Nuestro'], 'Nuestro', true], cartas: 'recuerdos',
+        despues: ['Planes', 'Decidir', 'Nuestro'],
       });
 
       step = 'una petición colgada no detiene la sincronización';
@@ -1778,9 +1776,8 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       return Object.fromEntries(ids.map(id => {
         const section = document.getElementById(id);
         window.GOTO(id);
-        const daytimeMoon = id === 'luna' && hour >= 6 && hour < 18;
         if (!section?.querySelector('h2')?.textContent
-          || !section.matches(daytimeMoon ? '.fuera' : ':not(.fuera,.tab-off,.oculta,[hidden])')) return [id, null];
+          || !section.matches(':not(.fuera,.tab-off,.oculta,[hidden])')) return [id, null];
         return [id, section.dataset.tab];
       }));
     }, Object.keys(romanticSections));
@@ -1790,36 +1787,11 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await checkSharedPlans(page, key, gists.get('gmain'), pareja);
       step = 'secciones nuevas de pareja';
     }
-    if (scenario.name === 'ale' || scenario.name === 'jon') {
-      const synced = page.waitForResponse(response => response.request().method() === 'PATCH'
-        && response.url().endsWith('/gists/gmain') && response.ok() && gists.get('gmain').has('pense.bin'));
-      await page.evaluate(() => window.GOTO('pense'));
-      await page.$eval('#pense button', button => button.click());
-      await synced;
-      const { p: taps } = JSON.parse(await decrypt(key, gists.get('gmain').get('pense.bin')));
-      assert.equal(taps.length, 1);
-      assert.equal(taps[0].w, scenario.viewer);
-    }
-    await page.evaluate(() => window.GOTO('libro'));
-    await page.$eval('#libroBox button', button => button.click());
-    const book = await page.waitForSelector('.libro-vista', { visible: true });
-    assert.equal(await book.$eval('h2', title => title.textContent), 'Nuestro libro del año');
-    assert.equal(await book.$eval('.libro-ano', year => year.textContent), today.slice(0, 4));
-    if (scenario.name === 'ale') {
-      await book.$eval('.libro-controles button:nth-child(2)', button => button.click());
-      await page.waitForFunction(() => document.querySelector('.libro-estado')?.textContent
-        === 'Ábrelo desde el navegador para guardarlo en PDF');
-    }
-    await book.$eval('button', button => button.click());
     if (scenario.name === 'ale') {
       step = 'secciones de pareja con letra más grande a 320 px';
       await page.setViewport({ ...page.viewport(), width: 320 });
       const overflow = await page.evaluate(ids => {
         aplicarTamanoLetra('1.3');
-        const realNow = Date.now;
-        Date.now = () => Date.UTC(2026, 11, 1, 5);
-        window.dispatchEvent(new Event('presencia-en-linea'));
-        Date.now = realNow;
         const spills = element => element.scrollWidth > element.clientWidth + 1
           || element.getBoundingClientRect().right > innerWidth + 1;
         const issues = [];
@@ -1828,15 +1800,10 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
           const section = document.getElementById(id);
           if (!section.checkVisibility() || spills(section)) issues.push(id);
         }
-        document.querySelector('#libroBox button').click();
-        const book = document.querySelector('.libro-vista');
-        if (!book || spills(book)) issues.push('vista del libro');
-        book?.querySelector('button').click();
         window.GOTO('inicio');
         const accesos = document.querySelector('#accesos');
         if (!accesos.checkVisibility() || spills(accesos) || [...accesos.querySelectorAll('button')].some(button =>
           button.getBoundingClientRect().height < 44 || spills(button))) issues.push('accesos');
-        window.dispatchEvent(new Event('presencia-en-linea'));
         aplicarTamanoLetra('1');
         return issues;
       }, Object.keys(romanticSections));
@@ -1856,15 +1823,13 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       });
       assert.deepEqual(fixed, { disabled: true, checked: false });
 
-      step = 'mensaje del día programado';
-      assert.deepEqual(await page.evaluate(() => CUR.mensajesDia), ['Mensaje de humo en formato original']);
-      assert.equal(await page.evaluate(() => document.body.textContent.includes('Mensaje de humo futuro')), false);
-
       step = 'recuerdo de hace un año';
       const sheet = await page.waitForSelector('#recuerdo-hoja[open]', { visible: true });
       assert.equal(await sheet.$eval('h3', title => title.textContent),
         memoryYears === 1 ? 'Hace 1 año' : `Hace ${memoryYears} años`);
       assert.equal(await sheet.$eval('.recuerdo-contenido p', caption => caption.textContent), memory.t);
+      const img = await sheet.waitForSelector('img[alt="Foto del recuerdo"]', { visible: true });
+      assert.ok(await img.evaluate(photo => photo.complete && photo.naturalWidth > 0));
       await sheet.$eval('button::-p-text(Cerrar)', button => button.click());
       await page.waitForFunction(() => !document.querySelector('#recuerdo-hoja') && !history.state?.hojaLocal);
       assert.equal(await page.evaluate(() => localStorage.getItem('recuerdo-dia')), today);
@@ -1928,8 +1893,8 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       step = 'buscador de cartas';
       await openConfig(page);
       await page.click('#configGrupos button::-p-text(Buscar secciones)');
-      await page.type('#configBuscarSecciones input[type="search"]', 'záfiro');
-      await page.waitForFunction(() => document.querySelector('#configBuscarSecciones .idx-l button mark')?.textContent === 'zafiro');
+      await page.type('#configBuscarSecciones input[type="search"]', 'abrela');
+      await page.waitForFunction(() => document.querySelector('#configBuscarSecciones .idx-l button mark')?.textContent.toLowerCase() === 'ábrela');
       await page.click('#configAtras');
       await page.waitForSelector('#configBuscar', { visible: true });
     }
@@ -1984,14 +1949,14 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
         await page.waitForFunction(id => history.state?.nuestroLugar?.route.overlay !== id, {}, id);
       }
 
-      step = 'editor enfocado de Buenas noches';
-      await openEditorFromConfig(page, 'Buenas noches (11 pm – 5 am)');
+      step = 'editor enfocado de Pregunta del día';
+      await openEditorFromConfig(page, 'Pregunta del día');
       const focused = await page.waitForSelector('.ed-panel.open.ed-enfocado');
       assert.ok(await focused.evaluate(panel => panel.getBoundingClientRect().width === document.documentElement.clientWidth));
       assert.equal(await focused.$eval('.ed-save', button => button.disabled), true);
       assert.deepEqual(await focused.$$eval('.ed-intro, .ed-sec-h', nodes => nodes.filter(node => node.checkVisibility()).map(node => node.textContent)), []);
-      assert.ok(await focused.$eval('[data-ed-path="modoNoche.on"]', field => field.checkVisibility()));
-      await page.screenshot({ path: join(output, 'jon-config-buenas-noches.png') });
+      assert.ok(await focused.$eval('[data-ed-path="preguntas"]', field => field.checkVisibility()));
+      await page.screenshot({ path: join(output, 'jon-config-pregunta.png') });
       await focused.$eval('.config-barra .ed-x', button => button.click());
       await page.waitForSelector('#configBuscar', { visible: true });
       await page.waitForSelector('.ed-panel.open', { hidden: true });
@@ -2012,16 +1977,16 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       assert.deepEqual(editorRequests.slice(requestCount), []);
       await page.$eval('.ed-panel.open .ed-x', button => button.click());
 
-      step = 'cancelar publicación de un mensaje';
-      await openEditorFromConfig(page, 'Mensaje del día');
-      await page.$eval('.ed-sec[data-editor-title="Mensaje del día"] .ed-list textarea', input => {
+      step = 'cancelar publicación de una pregunta';
+      await openEditorFromConfig(page, 'Pregunta del día');
+      await page.$eval('.ed-sec[data-editor-title="Pregunta del día"] .ed-list textarea', input => {
         input.value += ' Editado en la prueba de humo.';
         input.dispatchEvent(new Event('input', { bubbles: true }));
       });
       await page.waitForSelector(save, { visible: true });
       await page.$eval(save, button => button.click()); // el panel todavía se desliza
       const dialog = await page.waitForSelector('.ed-publish[open]', { visible: true });
-      assert.match(await dialog.$eval('ul', list => list.textContent), /Mensaje del día · .*mensaje/);
+      assert.match(await dialog.$eval('ul', list => list.textContent), /Pregunta del día · .*elemento/);
       await dialog.$eval('button::-p-text(Seguir editando)', button => button.click());
       await page.waitForFunction(() => !document.querySelector('.ed-publish'));
       await page.waitForNetworkIdle({ idleTime: 300, timeout: 8000 });
@@ -2037,11 +2002,11 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await page.$eval(selector, button => button.click());
       assert.equal(await page.$eval('nav.tabbar button[aria-current="page"]', button => button.dataset.k), tab);
       const subtabs = await page.$$eval('.subtabs > button', buttons => buttons.map(b => b.textContent));
-      if (tab === 'perfil') {
+      if (tab !== 'juntos') {
         assert.deepEqual(subtabs, []);
         await checkStructure(page, step);
-      } else assert.ok(subtabs.length, `Faltan subpestañas en ${tab}`);
-      if (tab === 'juntos') assert.deepEqual(subtabs, ['Planes', 'Ideas', 'Compartido', 'Juegos', 'Premios']);
+      }
+      if (tab === 'juntos') assert.deepEqual(subtabs, ['Planes', 'Decidir', 'Nuestro']);
       const availableSubtabs = await page.$$eval('.subtabs > button:not(:disabled)', buttons => buttons.map(b => b.textContent));
       for (const subtab of availableSubtabs) {
         step = `${tab} / ${subtab}`;
@@ -2136,12 +2101,12 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       step = 'hoja Estado';
       const button = await page.waitForSelector('#verBox .ver-estado', { visible: true });
       assert.equal(await button.evaluate(element => element.textContent), 'Estado');
-      const pendienteRetirado = 'gg-pend:chat-2026-01.bin';
-      await page.evaluate(key => localStorage.setItem(key, '1'), pendienteRetirado);
+      const pendientesRetirados = ['gg-pend:chat-2026-01.bin', 'gg-pend:racha.bin', 'diario-cache-pend'];
+      await page.evaluate(keys => keys.forEach(key => localStorage.setItem(key, '1')), pendientesRetirados);
       await button.click();
       const sheet = await page.waitForSelector('#estado-app[open]', { visible: true });
-      assert.doesNotMatch(await sheet.$eval('.estado-filas', rows => rows.textContent), /chat-2026-01\.bin/);
-      assert.equal(await page.evaluate(key => localStorage.getItem(key), pendienteRetirado), '1');
+      assert.doesNotMatch(await sheet.$eval('.estado-filas', rows => rows.textContent), /chat-2026-01\.bin|racha\.bin|diario-cache-pend/);
+      assert.deepEqual(await page.evaluate(keys => keys.map(key => localStorage.getItem(key)), pendientesRetirados), ['1', '1', '1']);
       const rows = await sheet.$$eval('dt', labels => labels.map(label => label.textContent));
       for (const label of ['Último respaldo semanal', 'Pendientes de GitHub', 'Última vez que abrió Ale',
         'App de Ale', 'Avisos a Ale', 'Conexión']) {
@@ -2162,10 +2127,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
     await page.$eval('nav.tabbar button[data-k="inicio"]', button => button.click());
     await page.waitForNetworkIdle({ idleTime: 300, timeout: 8000, concurrency: idleSlack });
     await page.screenshot({ path: join(output, `${scenario.name}-inicio.png`) });
-    // «Ganas de vernos» y el mensaje secreto ocultos desde «Ocultar secciones».
-    assert.ok(await page.$eval('#vernos', node => node.classList.contains('oculta')), '«Ganas de vernos» sigue visible');
-    await page.$eval('#big8', node => { for (let i = 0; i < 40; i++) node.click(); });
-    assert.equal(await page.$eval('#secret', node => node.classList.contains('open')), false, 'El mensaje secreto se abrió estando oculto');
+    assert.equal(await page.$('#vernos, #secret'), null);
     if (scenario.name === 'editar') {
       step = 'restaurar fotos ocultas y sus publicaciones';
       const gist = gists.get('gmain');
@@ -2186,7 +2148,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
         { id: solo, f: [suelta], x: 1, t: revision, u: revision },
         intacta,
       ] }));
-      await openEditorFromConfig(page, 'Planes, fotos, vales, notitas y eventos de Ale');
+      await openEditorFromConfig(page, 'Planes, fotos, vales y eventos de Ale');
       await page.click('.ed-destino button::-p-text(Mostrar de nuevo las fotos ocultas)');
       await page.waitForFunction(() => [...document.querySelectorAll('.ed-destino .ed-note.ok')]
         .some(note => note.textContent.includes('Se volvieron a mostrar')));
@@ -2202,6 +2164,21 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await page.$eval('.ed-panel.open .ed-x', button => button.click());
     }
     if (scenario.name === 'editar') {
+      step = 'grabar y enviar un mensaje de voz';
+      await page.evaluate(() => GOTO('voz'));
+      await page.$eval('#vzBtn', button => button.click());
+      await page.waitForFunction(() => document.getElementById('vzBtn').classList.contains('rec'));
+      await page.$eval('#vzBtn', button => button.click());
+      await page.waitForSelector('#vzPrev:not([hidden])');
+      await page.$eval('#vzSend', button => button.click());
+      await page.waitForFunction(() => document.getElementById('vzSt').textContent === 'Enviado');
+      await page.waitForNetworkIdle({ idleTime: 300, timeout: 8000 });
+      const { v: voces } = JSON.parse(await decrypt(key, gists.get('gmain').get('voz.bin')));
+      const note = voces.at(-1);
+      assert.match(note.g, /^[0-9a-f]{32}$/);
+      assert.equal(note.mt, 'audio/webm');
+      assert.equal(await decrypt(key, gists.get(note.g).get('f.bin')), 'audio sintético');
+
       step = 'importar listas en el borrador';
       const save = '.ed-panel.open .ed-save';
       await openEditorFromConfig(page);
@@ -2217,24 +2194,10 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       }, Object.values(apellidosHumo));
       assert.deepEqual(etiquetasApellidos, ['Tu apellido', 'Apellido de ' + pareja.ella]);
 
-      step = 'grabar y publicar la nota de voz de un mensaje programado';
-      const recorder = await page.evaluateHandle(() => {
-        const heading = [...document.querySelectorAll('.ed-panel .ed-sec-h')]
-          .find(button => button.firstElementChild.textContent === 'Programados');
-        heading.click();
-        return heading.closest('.ed-sec').querySelector('.ed-card .voice-note-editor');
-      });
-      const voice = recorder.asElement();
-      assert.ok(voice, 'Falta el grabador del mensaje programado');
-      await voice.$eval('button::-p-text(Grabar nota de voz)', button => button.click());
-      await voice.waitForSelector('button::-p-text(Detener grabación)');
-      assert.equal(await page.$eval(save, button => button.disabled), true);
-      await voice.$eval('button::-p-text(Detener grabación)', button => button.click());
-      const attach = await voice.waitForSelector('button::-p-text(Adjuntar nota)', { visible: true });
-      await attach.evaluate(button => button.click());
-      await page.waitForFunction(selector => document.querySelector(selector)?.disabled === false, {}, save);
-      assert.equal(await voice.$eval(':scope > [role="status"]', status => status.textContent), 'Nota adjunta');
-
+      step = 'publicar cambios y conservar el contenido retirado';
+      const ocultas = await page.waitForSelector('.ed-sec[data-editor-title="Ocultar secciones"]');
+      assert.match(await ocultas.$$eval('.ed-note.ed-ocultar', ns => ns.map(n => n.textContent).join(' ')),
+        /Todas las secciones están visibles/);
       await page.evaluate(() => { window.smokeSinRecarga = true; });
       await page.$eval(save, button => button.click());
       const dialog = await page.waitForSelector('.ed-publish[open]');
@@ -2246,12 +2209,9 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       assert.deepEqual(content.preguntas, imported.preguntas);
       assert.deepEqual(content.comida, imported.comida);
       assert.deepEqual(content.apellidos, apellidosHumo);
-      const note = content.programados.find(item => item.id === 'mensaje-publicado')?.voz;
-      assert.match(note?.g || '', /^[0-9a-f]{32}$/);
-      assert.equal(note.mt, 'audio/webm');
-      const attachment = gists.get(note.g)?.get('f.bin');
-      assert.ok(attachment, 'Falta el adjunto en el gist');
-      assert.equal(await decrypt(key, attachment), 'audio sintético');
+      for (const [campo, valor] of Object.entries(camposRetiradosHumo)) {
+        assert.deepEqual(content[campo], valor, `El editor cambió el campo retirado ${campo}`);
+      }
 
       step = 'publicar no recarga; cerrar el editor sí';
       await new Promise(resolve => setTimeout(resolve, 1500));
@@ -2298,16 +2258,16 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
         const g = groups.find(x => x.firstElementChild.textContent.startsWith('Para '));
         return g ? [...g.querySelectorAll('button')].map(b => b.children[1].textContent) : [];
       });
-      assert.ok(para.includes('Mensaje de hoy'));
-      assert.ok(!para.includes('Carta del mes') && !para.includes('Cápsula del tiempo'), para.join());
+      assert.deepEqual(para, ['Vales de amor', 'Ábrela cuando…']);
       await page.evaluate(() => {
         [...document.querySelectorAll('#configGrupos button')]
           .find(button => button.closest('.config-grupo').firstElementChild.textContent.startsWith('Para ')
-            && button.children[1].textContent === 'Mensaje de hoy').click();
+            && button.children[1].textContent === 'Ábrela cuando…').click();
       });
-      await page.waitForSelector('#configDuo [data-duo-editor="hoy"]:not([hidden])');
-      await page.$eval('#configDuo [data-duo-editor="hoy"] form', form => {
-        form.querySelector('textarea').value = 'Esto no se guarda en vista previa';
+      await page.waitForSelector('#configDuo [data-duo-editor="abrela"]:not([hidden])');
+      await page.$eval('#configDuo [data-duo-editor="abrela"] form', form => {
+        form.elements.w.value = 'quieras leer';
+        form.elements.t.value = 'Esto no se guarda en vista previa';
         form.requestSubmit();
       });
       assert.deepEqual(await page.evaluate(() => [JSON.stringify(localStorage), JSON.stringify(sessionStorage)]), before);
@@ -2344,14 +2304,11 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       assert.equal(await page.$('#configRecuerdos label'), null);
       assert.equal(await page.evaluate(() => localStorage.getItem('recuerdo-dia')), null);
       assert.deepEqual(await page.evaluate(() => {
-        const heart = document.querySelector('#pense button');
-        heart.click();
         return {
-          disabled: heart.disabled,
-          forms: document.querySelectorAll('#juntos form, #promesa form, #profunda form').length,
-          cache: Object.keys(localStorage).filter(k => /^(?:gg-pend:)?(?:juntos|promesas|pense|profunda)(?:-cache|\.bin)/.test(k)),
+          forms: document.querySelectorAll('#promesa form, #profunda form').length,
+          cache: Object.keys(localStorage).filter(k => /^(?:gg-pend:)?(?:promesas|profunda)(?:-cache|\.bin)/.test(k)),
         };
-      }), { disabled: true, forms: 0, cache: [] });
+      }), { forms: 0, cache: [] });
       assert.deepEqual(githubWrites, [], 'Vista previa intentó escribir en GitHub');
     }
   } catch (error) {

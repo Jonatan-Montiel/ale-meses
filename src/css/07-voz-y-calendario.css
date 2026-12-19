@@ -23,14 +23,7 @@
   .kb-star.on{color:var(--texto)}
   .kb-star:disabled{cursor:default}
   /* Árbol */
-  .tree{display:block;margin:0 auto;background:none;border:0;cursor:pointer;width:290px;max-width:100%}
-  .tree svg{width:100%;display:block;overflow:visible}
-  .tr-sway{transform-origin:150px 268px}
-  @keyframes sway{0%,100%{transform:rotate(-1.2deg)}50%{transform:rotate(1.2deg)}}
-  .tree.shake .tr-sway{animation:shakeT .7s ease-in-out}
-  @keyframes shakeT{0%,100%{transform:rotate(0)}25%{transform:rotate(-4deg)}50%{transform:rotate(3deg)}75%{transform:rotate(-2deg)}}
-  .tr-leaf{animation:leafIn .6s ease both}
-  @keyframes leafIn{from{opacity:0}to{opacity:1}}
+
   :root{
     --cal-rosa:#dc789e;--cal-vino:#a63a65;--cal-dorado:#bc872a;
     --cal-azul:#5689ce;--cal-verde:#539466;--cal-lila:#9b73c5;
@@ -83,4 +76,4 @@
   #calColors{display:flex;flex-wrap:wrap;gap:4px}
   #calColors button{font-size:.75rem;min-height:34px;padding:3px 5px;border-bottom:3px solid var(--cal-color)}
   #calColors button[aria-pressed="true"]{background:var(--texto);color:var(--fondo);border-color:transparent;border-bottom-color:var(--cal-color)}
-
+  #evSt:empty{display:none}
