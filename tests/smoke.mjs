@@ -2501,6 +2501,24 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await page.waitForFunction(() => [...document.querySelectorAll('#plP .kb-t')].some(t => t.textContent === 'Peli de Ale'),
         { timeout: 30000 });
       assert.ok(await page.$eval('#plP .kb-t', t => t.checkVisibility()));
+      step = 'se envía la peli que se quedó solo en este celular';
+      const enGist = async () => JSON.parse(await decrypt(key, gist.get('pelis.bin'))).cards.map(x => x.t).sort();
+      await page.evaluate(() => {
+        // Agregar y cerrar antes de enviar: queda marcada como pendiente desde el primer momento.
+        document.getElementById('plIn').value = 'Peli pendiente';
+        document.getElementById('plForm').requestSubmit();
+        if (localStorage.getItem('gg-pend:pelis.bin') !== '1') throw new Error('La peli no quedó marcada como pendiente');
+        // Así quedaban las de antes: en la caché, pero sin marca.
+        const cards = JSON.parse(localStorage.getItem('pelis-cache'));
+        cards.push({ id: 'peli-atorada', t: 'Peli atorada', c: 'p', a: Date.now(), u: Date.now() });
+        localStorage.setItem('pelis-cache', JSON.stringify(cards));
+        localStorage.removeItem('gg-pend:pelis.bin');
+      });
+      assert.deepEqual(await enGist(), ['Peli de Ale']);
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await unlock(page, scenario.preview);
+      for (let i = 0; i < 100 && (await enGist()).length < 3; i++) await new Promise(resolve => setTimeout(resolve, 100));
+      assert.deepEqual(await enGist(), ['Peli atorada', 'Peli de Ale', 'Peli pendiente']);
       step = 'editar un plan después de una consulta sin cambios';
       await page.evaluate(() => GOTO('planes'));
       await new Promise(resolve => setTimeout(resolve, 6000));

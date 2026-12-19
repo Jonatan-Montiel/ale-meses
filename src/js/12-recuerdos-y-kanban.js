@@ -80,6 +80,7 @@ function makeBoard(B){
   let cards=[]; try{cards=JSON.parse(localStorage.getItem(CACHE)||'null')||[]}catch(e){}
   if(!cards.length&&!CFG.gist){cards=(B.seed||[]).map(t=>({id:uid(),t:FILL(t),c:'p',a:nowT(),u:0}))}
   const P=$('P'), Dn=$('D'), st=$('St'), sec=document.getElementById(B.sec), vistas=[...sec.querySelectorAll('.kb-ver button')];
+  let porPintar=false;
   let vista=null; // Se ve una lista a la vez; mientras no elijan, la que tenga algo.
   const fmtD=t=>{const d=new Date(t);return d.toLocaleDateString('es-MX',d.getFullYear()===new Date().getFullYear()?{day:'numeric',month:'short'}:{day:'numeric',month:'short',year:'2-digit'})};
   const remote=!!(CFG.gist&&CFG.token);
@@ -106,6 +107,7 @@ function makeBoard(B){
     return [...byId.values()];
   }
   function render(){
+    porPintar=false;
     const live=cards.filter(x=>!x.x&&NEWER(x,B.cut));
     const pend=live.filter(x=>x.c==='p').sort((a,b)=>a.a-b.a), done=live.filter(x=>x.c==='d').sort((a,b)=>(b.d||0)-(a.d||0));
     $('Np').textContent=pend.length; $('Nd').textContent=done.length;
@@ -133,7 +135,10 @@ function makeBoard(B){
     mv.onclick=()=>move(x.id,x.c==='p'?'d':'p');
     el.editar=()=>{t.contentEditable='true';t.focus();const r=document.createRange();r.selectNodeContents(t);r.collapse(false);const s=getSelection();s.removeAllRanges();s.addRange(r)};
     t.addEventListener('blur',()=>{if(t.contentEditable!=='true')return;t.contentEditable='false';const v=t.textContent.trim().slice(0,160);
-      if(v&&v!==x.t){x.t=v;x.u=nowT();changed()}else t.textContent=x.t});
+      const cur=cards.find(y=>y.id===x.id)||x; // un guardado pudo cambiar el objeto mientras se editaba
+      if(v&&v!==cur.t&&v!==x.t){cur.t=v;cur.u=nowT();changed()}else{t.textContent=cur.t;
+        // Después del clic que cerró la edición, para no quitarle su botón.
+        if(porPintar)setTimeout(()=>{if(porPintar&&!editando())render()},300)}});
     t.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();t.blur()}});
     const borrar=()=>confirmAction(mas,remote?'Borrar para los dos':'Borrar de este celular',()=>{
       const cur=cards.find(y=>y.id===x.id);if(!cur||cur.x)return;cur.x=1;cur.u=nowT();changed()});
@@ -191,26 +196,36 @@ function makeBoard(B){
   /* misma ruta que el resto (GG): GET fresco + mezcla justo antes de escribir; formato {cards} intacto */
   const pull=async()=>{const r=await GG.pull(FILE);return (r&&r.cards)||[]};
   let timer=null, busy=false, again=false;
-  async function sync(){
+  const faltaEnviar=r=>!GG.contains(cards.filter(x=>x.u&&NEWER(x,B.cut)&&(!x.x||r.some(y=>y.id===x.id))),r);
+  // rescate: solo escribe si la lectura fresca confirma que falta algo.
+  async function sync(rescate){
     if(PV_MODE||!remote)return; if(busy){again=true;return} busy=true; say(navigator.onLine===false?PENDIENTE_SIN_RED:'Guardando…');
     let memos;
     try{
-      await GG.update(FILE,r=>{memos=new Map(pendingMemos);cards=merge(cards,r?.cards||[]);return {cards}},
+      await GG.update(FILE,r=>{memos=new Map(pendingMemos);if(rescate===true&&!memos.size&&!faltaEnviar(r?.cards||[]))return;cards=merge(cards,r?.cards||[]);return {cards}},
         (written,remote)=>GG.contains(written.cards,remote?.cards,(x,y)=>{
           const pending=memos.get(x.id);
           return !pending?.id||y.x||x[pending.field]===y[pending.field];
         }));
       for(const [id,pending] of memos)if(pendingMemos.get(id)===pending)pendingMemos.delete(id);
-      GG.ok('kb:'+FILE);keep();render();say('Guardado. '+C.yo+' también lo ve');
+      GG.ok('kb:'+FILE);keep();
+      if(editando())porPintar=true;else render();
+      // Lo que cambió durante este guardado sigue pendiente, aunque el anterior ya se confirmó.
+      if(timer||again)marcar();
+      say('Guardado. '+C.yo+' también lo ve');
     }
     catch(e){say(navigator.onLine===false?PENDIENTE_SIN_RED:'No se pudo guardar ahorita, lo intento de nuevo en un momento');GG.retry('kb:'+FILE,sync)}
     busy=false; if(again){again=false;sync()}
   }
+  const marcar=()=>{if(!PV_MODE)try{localStorage.setItem('gg-pend:'+FILE,'1')}catch(e){}};
+  const editando=()=>!!sec.querySelector('.kb-t[contenteditable="true"]');
   if(remote)GG.pending(FILE,sync,1800);
-  function changed(){keep();render(); if(remote){if(navigator.onLine===false)say(PENDIENTE_SIN_RED);clearTimeout(timer);timer=setTimeout(sync,700)} else say('Guardado en este celular')}
+  function changed(){keep();render(); if(remote){
+    // Se marca desde ya: si cierran la app antes de enviarlo, se manda al volver a abrirla.
+    marcar();
+    if(navigator.onLine===false)say(PENDIENTE_SIN_RED);clearTimeout(timer);timer=setTimeout(()=>{timer=null;sync()},700)} else say('Guardado en este celular')}
   // Mientras falte guardar algo, el estado que importa es ese.
   const porGuardar=()=>{try{return busy||localStorage.getItem('gg-pend:'+FILE)==='1'}catch(e){return busy}};
-  const editando=()=>!!sec.querySelector('.kb-t[contenteditable="true"]');
   async function refresh(){
     if(!remote||editando())return;
     try{
@@ -221,7 +236,10 @@ function makeBoard(B){
       // Sin cambios se conservan los mismos objetos: las tarjetas pintadas los usan al editar.
       if(JSON.stringify(next)!==JSON.stringify(cards)){cards=next;render()}
       keep();
-      if(!porGuardar())say('Al día');
+      if(porGuardar())return;
+      say('Al día');
+      // Rescata lo que se quedó solo en este celular sin marca de pendiente.
+      if(faltaEnviar(r))sync(true);
     }catch(e){if(!porGuardar())say(navigator.onLine===false?'Sin internet: puede faltar lo más reciente':'No se pudo actualizar, lo intento de nuevo en un momento')}
   }
   render(); say(remote?'Cargando…':'Guardado en este celular');

@@ -82,7 +82,10 @@ export async function installMocks(page, origin, preview, errors) {
     const files = gists.get(id);
     if (!files) return json(404, { message: 'Not Found' });
     if (creating || method === 'PATCH') {
-      const payload = JSON.parse(await request.fetchPostData());
+      const body = await request.fetchPostData();
+      // Una recarga puede cortar la petición antes de leer su cuerpo: no llegó a guardarse.
+      if (body === undefined) return request.abort().catch(() => {});
+      const payload = JSON.parse(body);
       for (const [name, file] of Object.entries(payload.files)) {
         if (file === null) files.delete(name);
         else files.set(name, file.content);
