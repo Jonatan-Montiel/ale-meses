@@ -420,8 +420,18 @@ async function loadContent(){
   const guardado=await copia;
   try{
     if(!guardado||EDIT)return await net;
-    const contenido=await Promise.race([net,new Promise(ok=>setTimeout(()=>ok(null),2500))]);
-    return contenido||guardado;
+    // Con una copia guardada no se espera a un internet lento; lo nuevo queda guardado para la próxima vez.
+    const contenido=await Promise.race([net,new Promise(ok=>setTimeout(()=>ok(null),900))]);
+    if(contenido)return contenido;
+    // Lo único que no puede esperar es que la página se haya puesto inactiva (o activa otra vez).
+    net.then(async nuevo=>{
+      if(!!nuevo.inactiva===!!guardado.inactiva||!cacheVigente())return;
+      await escrituraContenido;
+      // Una sola vez por sesión: si no se pudo guardar la copia, no debe recargar sin fin.
+      try{if(sessionStorage.getItem('recarga-inactiva'))return;sessionStorage.setItem('recarga-inactiva','1')}catch(e){return}
+      location.reload();
+    }).catch(()=>{});
+    return guardado;
   }catch(e){
     if(guardado){window.__offline=1;return guardado}
     if(e instanceof DOMException&&e.name==='OperationError')throw e;

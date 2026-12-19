@@ -34,7 +34,7 @@
   }
 
   :is(main > section, .ed-panel, .hoy-card, .pr-sbox, .idx-p, .pend-box, .nav-menu, .confirm-action):not(
-    :where(#jardin, #galleta, #rasca, #vales, #debo, #memorama, #rompecabezas, #adivina,
+    :where(#galleta, #rasca, #vales, #debo, #memorama, #rompecabezas, #adivina,
       #ruleta, #comida, #elige, #fotoreto, #probable, #bingo)
   ) {
     --radio-tarjeta: 26px;
@@ -43,8 +43,8 @@
     --alto-boton: var(--alto-boton-fluid);
   }
 
-  /* Valores originales en el jardín, los juegos y los controles de papel. */
-  :is(#jardin, #galleta, #rasca, #vales, #debo, #memorama, #rompecabezas, #adivina,
+  /* Valores originales en los juegos y los controles de papel. */
+  :is(#galleta, #rasca, #vales, #debo, #memorama, #rompecabezas, #adivina,
     #ruleta, #comida, #elige, #fotoreto, #probable, #bingo, .paper, .coupon, .note, .fortune) {
     --texto-suave: #a8a8a8;
   }
@@ -62,13 +62,13 @@
       + var(--e5) + env(safe-area-inset-bottom, 0px)));
   }
 
-  main > section:not(:where(#inicio, #chat, #perfil, #configuracion, #final, #jardin,
+  main > section:not(:where(#inicio, #chat, #perfil, #configuracion, #final,
     #galleta, #rasca, #vales, #debo, #memorama, #rompecabezas, #adivina, #ruleta, #comida,
     #elige, #fotoreto, #probable, #bingo)) {
     padding-block: var(--e4);
   }
 
-  main > section:not(:where(#jardin, #galleta, #rasca, #vales, #debo, #memorama,
+  main > section:not(:where(#galleta, #rasca, #vales, #debo, #memorama,
     #rompecabezas, #adivina, #ruleta, #comida, #elige, #fotoreto, #probable, #bingo)) > h2 {
     font-size: var(--t-titulo-seccion);
     font-weight: 750;
@@ -76,7 +76,7 @@
     text-wrap: balance;
   }
 
-  main > section > .sub:not(:where(#jardin *, #galleta *, #rasca *, #vales *, #debo *,
+  main > section > .sub:not(:where(#galleta *, #rasca *, #vales *, #debo *,
     #memorama *, #rompecabezas *, #adivina *, #ruleta *, #comida *, #elige *, #fotoreto *,
     #probable *, #bingo *)) {
     font-size: var(--t-etiqueta);
@@ -90,7 +90,7 @@
   }
 
   :is(.card, .time-card, .capsule, .rch-prizes, .tb-t, .config-campo, .hoy-card):not(
-    :where(#jardin *, #galleta *, #rasca *, #vales *, #debo *, #memorama *, #rompecabezas *,
+    :where(#galleta *, #rasca *, #vales *, #debo *, #memorama *, #rompecabezas *,
       #adivina *, #ruleta *, #comida *, #elige *, #fotoreto *, #probable *, #bingo *,
       .paper, .paper *, .coupon, .coupon *, .note, .note *, .fortune, .fortune *)
   ) {
@@ -98,7 +98,7 @@
     box-shadow: none;
   }
 
-  :is(.btn, .ed-save, .pr-btn):not(:where(#jardin *, #galleta *, #rasca *, #vales *,
+  :is(.btn, .ed-save, .pr-btn):not(:where(#galleta *, #rasca *, #vales *,
     #debo *, #memorama *, #rompecabezas *, #adivina *, #ruleta *, #comida *, #elige *,
     #fotoreto *, #probable *, #bingo *, .paper *, .coupon *, .note *, .fortune *)) {
     min-height: var(--alto-boton-fluid);
@@ -178,7 +178,7 @@
       .subtabs button, .top-actions button, .tabbar button, .config-lista button,
       .config-grupo button, .nav-menu-list button, .cuenta-fila, .perfil-barra button,
       .config-barra button, .pub-acciones button, .pad button, .cal-heading button):not(
-        :where(#jardin *, #galleta *, #rasca *,
+        :where(#galleta *, #rasca *,
         #vales *, #debo *, #memorama *, #rompecabezas *, #adivina *, #ruleta *, #comida *,
         #elige *, #fotoreto *, #probable *, #bingo *, .paper *, .coupon *, .note *, .fortune *,
         :disabled, [aria-disabled="true"])
@@ -418,3 +418,27 @@
   }
   @media (prefers-reduced-motion:reduce){.pildora-en-movimiento{display:none}}
   html.lite .pildora-en-movimiento{display:none}
+
+  #accesos{container-type:inline-size;padding-block:var(--e2) var(--e3)}
+  #accesos:has(.accesos-lista:empty){display:none}
+  #accesos > h2{
+    margin:0 0 var(--e2);text-align:start;color:var(--texto-suave);
+    font:700 var(--t-etiqueta)/1.35 var(--f-body)
+  }
+  .accesos-lista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--e2)}
+  @container (min-width:420px){
+    .accesos-lista{grid-template-columns:repeat(4,minmax(0,1fr))}
+  }
+  .accesos-lista button{
+    display:flex;align-items:center;gap:var(--e2);min-width:44px;min-height:44px;
+    padding:var(--e2);text-align:start;overflow-wrap:anywhere;border:1px solid var(--borde);
+    border-radius:var(--radio-control);background:var(--superficie);color:var(--texto);
+    font:600 var(--t-etiqueta)/1.25 var(--f-body);cursor:pointer
+  }
+  .accesos-lista button > span:first-child{display:flex;flex:none;color:var(--texto-suave)}
+  .accesos-lista button > span:last-child{min-width:0}
+  .accesos-lista button:focus-visible{outline:2px solid var(--acento);outline-offset:2px}
+
+  html[data-letra-grande] #inicio.hero{
+    min-height:calc(100svh / var(--escala-letra) - 110px - var(--sat,0px))
+  }

@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-8Iv14Dm/sy3n3lVv9CCKXWNqbGbwh3FzAaKkpZCC53M='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-REmPuViO45Opz/86wq7EFVmQkB7Wx2LtH8eJrJs1wBo='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -104,8 +104,9 @@
     --etiqueta-texto: #fff;
     --fondo-imagen: none;
     --visor-fondo: #000;
-    --portada-velo-borde: color-mix(in srgb, var(--fondo) 12%, transparent);
-    --portada-velo: color-mix(in srgb, var(--fondo) 56%, transparent);
+    --portada-tinta: var(--visor-fondo);
+    --portada-texto: var(--blanco);
+    --portada-opacidad: 56%;
     --tinte-amanecer: rgb(249 170 141 / .06);
     --tinte-dia: rgb(140 195 246 / .045);
     --tinte-atardecer: rgb(243 143 119 / .065);
@@ -379,17 +380,19 @@
     position:absolute;z-index:-1;inset:0 calc(-1 * var(--e5));overflow:hidden;pointer-events:none;
     visibility:hidden
   }
-  .portada-foto{-webkit-mask-image:linear-gradient(transparent,var(--negro) 14%);mask-image:linear-gradient(transparent,var(--negro) 14%)}
   .portada-foto.lista{visibility:visible}
-  #inicio.con-foto :is(.couple,.together,.since){text-shadow:0 1px 10px var(--fondo),0 0 3px var(--portada-velo)}
+  #inicio.con-foto :is(.couple,.couple i,.together,.big8,.since){
+    color:var(--portada-texto);text-shadow:0 1px 5px var(--portada-tinta)
+  }
   .portada-foto img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
   .portada-foto::after{
+    --portada-velo:color-mix(in srgb,var(--portada-tinta) var(--portada-opacidad),transparent);
     content:'';position:absolute;inset:0;
-    background:linear-gradient(to bottom,var(--portada-velo-borde),var(--portada-velo) 34% 70%,var(--fondo) 96%)
+    background:linear-gradient(to bottom,var(--fondo),var(--portada-velo)
+      var(--portada-inicio-texto,34%) var(--portada-fin-texto,70%),var(--fondo))
   }
   #inicio.con-foto .since,#inicio.con-foto .cu-banner{opacity:1}
-  #inicio.con-foto .cu-banner{background:var(--portada-velo)}
-  #inicio.con-foto :is(.since,.couple i){color:var(--texto)}
+  #inicio.con-foto .cu-banner{background:var(--portada-tinta);color:var(--portada-texto);padding:var(--e2) var(--e3)}
   .portada-control{position:absolute;z-index:2;inset:var(--e1) 0 auto auto;text-align:start}
   .portada-control>button,.portada-control>div{
     background:var(--superficie);color:var(--texto);border:1px solid var(--borde)
@@ -413,6 +416,30 @@
   }
   .portada-control button:disabled{opacity:.55;cursor:default}
   .portada-control button:focus-visible{outline:2px solid var(--texto);outline-offset:-3px}
+  #inicio.ajustando-portada > :is(.couple,.together,.since,.scrollhint,.cu-banner,.nite,.portada-control){
+    visibility:hidden
+  }
+  #inicio.ajustando-portada .portada-foto::after{
+    background:color-mix(in srgb,var(--portada-tinta) 15%,transparent)
+  }
+  .portada-encuadre{
+    position:absolute;inset:0;z-index:3;touch-action:none;cursor:grab
+  }
+  .portada-encuadre:active{cursor:grabbing}
+  .portada-acciones{
+    position:sticky;top:var(--cabecera-contenido,0px);
+    display:flex;flex-wrap:wrap;justify-content:center;gap:var(--e2);padding:var(--e2);
+    background:var(--superficie);color:var(--texto);border-radius:var(--radio-control);
+    font:600 var(--t-etiqueta)/1.35 var(--f-body);cursor:default
+  }
+  .portada-acciones p{flex-basis:100%}
+  .portada-acciones button{
+    min-width:44px;min-height:44px;padding:0 var(--e3);border:0;border-radius:var(--radio-control);
+    background:var(--superficie-2);color:inherit;font:inherit;cursor:pointer
+  }
+  .portada-encuadre:focus-visible,.portada-acciones button:focus-visible{
+    outline:2px solid var(--acento);outline-offset:-3px
+  }
 
   .fondo-hora{
     position:fixed;z-index:0;inset:0;pointer-events:none;
@@ -2506,59 +2533,6 @@
   }
 
 .final-actions.vacia{display:none}
-  .jardin-escena{
-    position:relative;width:100%;height:min(70vh,640px);height:min(70svh,640px);
-    overflow:hidden;border-radius:var(--radio-tarjeta);background:var(--superficie-2)
-  }
-  .jardin-escena canvas,.jardin-plantar{position:absolute;inset:0;width:100%;height:100%}
-  .jardin-plantar{border:0;background:transparent;cursor:pointer;touch-action:manipulation}
-  .con-video .jardin-plantar{touch-action:pan-y;cursor:grab}
-  .con-video .jardin-plantar:active{cursor:grabbing}
-  .jardin-plantar:focus-visible{outline:2px solid var(--blanco);outline-offset:-4px;border-radius:inherit}
-  .jardin-dedicatoria{
-    position:absolute;inset:0 0 auto;padding:clamp(var(--e4),5vh,44px) var(--e2) var(--e6);
-    text-align:center;pointer-events:none;color:var(--blanco);
-    text-shadow:0 1px 7px rgb(12 20 42 / .7);
-    background:linear-gradient(180deg,rgb(12 20 42 / .36),transparent)
-  }
-  .jardin-hora{display:block;color:inherit;opacity:.8;font:400 var(--t-chico)/1 var(--f-body);font-variant-numeric:tabular-nums;letter-spacing:.14em}
-  .jardin-texto{margin-top:var(--e3);font:italic 400 clamp(var(--t-titulo),6vw,32px)/1.16 var(--f-display);text-wrap:balance}
-  .jardin-conteo{margin-top:var(--e3);text-align:center;color:var(--texto-suave);font-size:var(--t-subtitulo)}
-
-  /* Videos reales del campo: se alternan con un fundido para repetirse sin corte. */
-  .jardin-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;pointer-events:none}
-  .jardin-video.atras{opacity:1;z-index:1}
-  .jardin-video.on{opacity:1;z-index:2}
-  @media (prefers-reduced-motion:no-preference){.jardin-video{transition:opacity .6s ease}}
-  .jardin-petalo{
-    position:absolute;width:10px;height:6px;margin:-3px 0 0 -5px;border-radius:50% 50% 50% 0;background:var(--tono);
-    pointer-events:none;animation:jardin-petalo 1.1s ease-out forwards
-  }
-  @keyframes jardin-petalo{
-    to{transform:translate(var(--dx),var(--dy)) rotate(var(--giro));opacity:0}
-  }
-  #jardin:has(.con-video) .jardin-conteo{display:none}
-
-  /* Recorrer: la vista la mueve la persona; el camino avanza solo, muy despacio. */
-  .jardin-vista,.jardin-camino{position:absolute;inset:0;transform-origin:50% 50%}
-  .jardin-vista{will-change:transform}
-  .jardin-vista.suave{transition:transform .45s cubic-bezier(.2,.7,.2,1)}
-  .jardin-pista{
-    position:absolute;left:50%;bottom:var(--e4);translate:-50% 0;margin:0;padding:var(--e1) var(--e3);
-    border-radius:999px;font-size:var(--t-chico);color:var(--blanco);white-space:nowrap;pointer-events:none;
-    background:var(--vidrio-fuerte);box-shadow:var(--vidrio-luz);-webkit-backdrop-filter:var(--vidrio-filtro);backdrop-filter:var(--vidrio-filtro);
-    opacity:0;visibility:hidden
-  }
-  .con-video.con-pista .jardin-pista{opacity:1;visibility:visible}
-  @media (prefers-reduced-motion:no-preference){
-    .jardin-pista{transition:opacity .4s,visibility .4s}
-    .con-video .jardin-camino{animation:jardin-avanza 28s ease-in-out infinite alternate}
-    .quieta .jardin-camino{animation-play-state:paused}
-  }
-  @keyframes jardin-avanza{
-    from{transform:scale(1) translate(0,0)}
-    to{transform:scale(1.14) translate(-1.5%,1.2%)}
-  }
   /* Formas y tonos de la interfaz */
   :root {
     --texto-suave: #bac1ca;
@@ -2595,7 +2569,7 @@
   }
 
   :is(main > section, .ed-panel, .hoy-card, .pr-sbox, .idx-p, .pend-box, .nav-menu, .confirm-action):not(
-    :where(#jardin, #galleta, #rasca, #vales, #debo, #memorama, #rompecabezas, #adivina,
+    :where(#galleta, #rasca, #vales, #debo, #memorama, #rompecabezas, #adivina,
       #ruleta, #comida, #elige, #fotoreto, #probable, #bingo)
   ) {
     --radio-tarjeta: 26px;
@@ -2604,8 +2578,8 @@
     --alto-boton: var(--alto-boton-fluid);
   }
 
-  /* Valores originales en el jardín, los juegos y los controles de papel. */
-  :is(#jardin, #galleta, #rasca, #vales, #debo, #memorama, #rompecabezas, #adivina,
+  /* Valores originales en los juegos y los controles de papel. */
+  :is(#galleta, #rasca, #vales, #debo, #memorama, #rompecabezas, #adivina,
     #ruleta, #comida, #elige, #fotoreto, #probable, #bingo, .paper, .coupon, .note, .fortune) {
     --texto-suave: #a8a8a8;
   }
@@ -2623,13 +2597,13 @@
       + var(--e5) + env(safe-area-inset-bottom, 0px)));
   }
 
-  main > section:not(:where(#inicio, #chat, #perfil, #configuracion, #final, #jardin,
+  main > section:not(:where(#inicio, #chat, #perfil, #configuracion, #final,
     #galleta, #rasca, #vales, #debo, #memorama, #rompecabezas, #adivina, #ruleta, #comida,
     #elige, #fotoreto, #probable, #bingo)) {
     padding-block: var(--e4);
   }
 
-  main > section:not(:where(#jardin, #galleta, #rasca, #vales, #debo, #memorama,
+  main > section:not(:where(#galleta, #rasca, #vales, #debo, #memorama,
     #rompecabezas, #adivina, #ruleta, #comida, #elige, #fotoreto, #probable, #bingo)) > h2 {
     font-size: var(--t-titulo-seccion);
     font-weight: 750;
@@ -2637,7 +2611,7 @@
     text-wrap: balance;
   }
 
-  main > section > .sub:not(:where(#jardin *, #galleta *, #rasca *, #vales *, #debo *,
+  main > section > .sub:not(:where(#galleta *, #rasca *, #vales *, #debo *,
     #memorama *, #rompecabezas *, #adivina *, #ruleta *, #comida *, #elige *, #fotoreto *,
     #probable *, #bingo *)) {
     font-size: var(--t-etiqueta);
@@ -2651,7 +2625,7 @@
   }
 
   :is(.card, .time-card, .capsule, .rch-prizes, .tb-t, .config-campo, .hoy-card):not(
-    :where(#jardin *, #galleta *, #rasca *, #vales *, #debo *, #memorama *, #rompecabezas *,
+    :where(#galleta *, #rasca *, #vales *, #debo *, #memorama *, #rompecabezas *,
       #adivina *, #ruleta *, #comida *, #elige *, #fotoreto *, #probable *, #bingo *,
       .paper, .paper *, .coupon, .coupon *, .note, .note *, .fortune, .fortune *)
   ) {
@@ -2659,7 +2633,7 @@
     box-shadow: none;
   }
 
-  :is(.btn, .ed-save, .pr-btn):not(:where(#jardin *, #galleta *, #rasca *, #vales *,
+  :is(.btn, .ed-save, .pr-btn):not(:where(#galleta *, #rasca *, #vales *,
     #debo *, #memorama *, #rompecabezas *, #adivina *, #ruleta *, #comida *, #elige *,
     #fotoreto *, #probable *, #bingo *, .paper *, .coupon *, .note *, .fortune *)) {
     min-height: var(--alto-boton-fluid);
@@ -2739,7 +2713,7 @@
       .subtabs button, .top-actions button, .tabbar button, .config-lista button,
       .config-grupo button, .nav-menu-list button, .cuenta-fila, .perfil-barra button,
       .config-barra button, .pub-acciones button, .pad button, .cal-heading button):not(
-        :where(#jardin *, #galleta *, #rasca *,
+        :where(#galleta *, #rasca *,
         #vales *, #debo *, #memorama *, #rompecabezas *, #adivina *, #ruleta *, #comida *,
         #elige *, #fotoreto *, #probable *, #bingo *, .paper *, .coupon *, .note *, .fortune *,
         :disabled, [aria-disabled="true"])
@@ -2979,6 +2953,30 @@
   }
   @media (prefers-reduced-motion:reduce){.pildora-en-movimiento{display:none}}
   html.lite .pildora-en-movimiento{display:none}
+
+  #accesos{container-type:inline-size;padding-block:var(--e2) var(--e3)}
+  #accesos:has(.accesos-lista:empty){display:none}
+  #accesos > h2{
+    margin:0 0 var(--e2);text-align:start;color:var(--texto-suave);
+    font:700 var(--t-etiqueta)/1.35 var(--f-body)
+  }
+  .accesos-lista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--e2)}
+  @container (min-width:420px){
+    .accesos-lista{grid-template-columns:repeat(4,minmax(0,1fr))}
+  }
+  .accesos-lista button{
+    display:flex;align-items:center;gap:var(--e2);min-width:44px;min-height:44px;
+    padding:var(--e2);text-align:start;overflow-wrap:anywhere;border:1px solid var(--borde);
+    border-radius:var(--radio-control);background:var(--superficie);color:var(--texto);
+    font:600 var(--t-etiqueta)/1.25 var(--f-body);cursor:pointer
+  }
+  .accesos-lista button > span:first-child{display:flex;flex:none;color:var(--texto-suave)}
+  .accesos-lista button > span:last-child{min-width:0}
+  .accesos-lista button:focus-visible{outline:2px solid var(--acento);outline-offset:2px}
+
+  html[data-letra-grande] #inicio.hero{
+    min-height:calc(100svh / var(--escala-letra) - 110px - var(--sat,0px))
+  }
 </style>
 </head>
 <body class="locked">
@@ -3051,6 +3049,11 @@ document.body.dataset.t='negro';
     <div class="together"><span class="big8" id="big8">8</span><span class="meses" id="mesesTxt">meses juntos</span></div>
     <div class="since" id="since"></div>
     <div class="scrollhint" aria-label="Desliza hacia abajo" role="img"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
+  </section>
+
+  <section id="accesos" data-tab="inicio">
+    <h2>Accesos rápidos</h2>
+    <div class="accesos-lista"></div>
   </section>
 
   <!-- CONTADOR -->
@@ -3775,12 +3778,6 @@ document.body.dataset.t='negro';
   </section>
 
   <!-- CIELO -->
-  <section id="jardin">
-    <h2>Nuestro jardín</h2>
-    <div class="jardin-escena"></div>
-    <p class="jardin-conteo"></p>
-  </section>
-
   <section id="luna" class="fuera">
     <h2>La luna de los dos</h2>
     <div id="lunaBox"></div>
@@ -5722,8 +5719,74 @@ LAZY('inicio',()=>{
   const hero=document.getElementById('inicio'), clave='portada-foto';
   const capa=h('div',{class:'portada-foto','aria-hidden':'true'});
   let preferencias={};
-  try{preferencias=JSON.parse(LS.get(clave))||{}}catch(e){}
-  let activo=false, indiceListo=!GAL.ready, solicitud, mostrada, foto;
+  try{
+    const guardadas=JSON.parse(LS.get(clave));
+    if(guardadas&&typeof guardadas==='object'&&!Array.isArray(guardadas))preferencias=guardadas;
+  }catch(e){}
+  let marco=Array.isArray(preferencias.encuadres)?preferencias.encuadres.filter(m=>m&&
+    ['yo','ella'].includes(m.persona)&&typeof m.id==='string'&&
+    [m.x,m.y].every(v=>Number.isFinite(v)&&v>=0&&v<=100)).slice(0,60):[];
+  let activo=false, indiceListo=!GAL.ready, solicitud, mostrada, foto, ajuste, arrastre, cuadro=0;
+  const textos=[...hero.querySelectorAll(':scope > :is(.couple,.together,.since)')];
+  const lienzo=h('canvas',{width:24,height:32});
+  const limitar=(v,max=100)=>Math.max(0,Math.min(max,v));
+  const guardar=()=>{if(!PV_MODE&&!document.body.classList.contains('locked'))LS.set(clave,JSON.stringify(preferencias))};
+  const encuadre=id=>marco.find(m=>m.id===id&&m.persona===VIEWER())||{x:50,y:35};
+  const posicion=(img,{x,y})=>{img.style.objectPosition=x+'% '+y+'%'};
+  function recorte(img){
+    const caja=capa.getBoundingClientRect(), {width,height}=caja;
+    const escala=Math.max(width/img.naturalWidth,height/img.naturalHeight);
+    return {caja,escala,dx:Math.max(0,img.naturalWidth*escala-width),dy:Math.max(0,img.naturalHeight*escala-height)};
+  }
+  const lineal=v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4;
+  function posicionar(img,pos){
+    posicion(img,pos);
+    const {caja,escala,dx,dy}=recorte(img);
+    if(!caja.width||!caja.height)return;
+    const {width:w,height:a}=lienzo;
+    const zonas=textos.map(el=>{
+      const r=el.getBoundingClientRect();
+      return [limitar((r.left-caja.left)/caja.width*w,w),limitar((r.top-caja.top)/caja.height*a,a),
+        limitar((r.right-caja.left)/caja.width*w,w),limitar((r.bottom-caja.top)/caja.height*a,a)];
+    }).filter(([x,y,d,b])=>d>x&&b>y);
+    if(!zonas.length)return;
+    capa.style.setProperty('--portada-inicio-texto',Math.min(...zonas.map(z=>z[1]))/a*100+'%');
+    capa.style.setProperty('--portada-fin-texto',Math.max(...zonas.map(z=>z[3]))/a*100+'%');
+    capa.style.removeProperty('--portada-opacidad');
+    try{
+      const ctx=lienzo.getContext('2d',{willReadFrequently:true});
+      ctx.clearRect(0,0,w,a);
+      ctx.drawImage(img,dx*pos.x/100/escala,dy*pos.y/100/escala,caja.width/escala,caja.height/escala,0,0,w,a);
+      const {data}=ctx.getImageData(0,0,w,a);
+      const muestras=zonas.map(([x,y,d,b])=>{
+        const pixeles=[];
+        for(let j=Math.floor(y);j<Math.ceil(b);j++)for(let i=Math.floor(x);i<Math.ceil(d);i++){
+          const k=4*(j*w+i);
+          // Una foto transparente puede dejar ver un fondo claro.
+          const alfa=data[k+3]/255;
+          pixeles.push([0,1,2].map(c=>1-alfa+alfa*data[k+c]/255));
+        }
+        return pixeles;
+      });
+      let min=25,max=62;
+      // Busca el velo mínimo para 4.5:1 con blanco, en el percentil 98 de cada texto.
+      while(min<max){
+        const medio=Math.floor((min+max)/2), luz=1-medio/100;
+        const legible=muestras.every(pixeles=>pixeles.filter(([r,g,b])=>
+          .2126*lineal(r*luz)+.7152*lineal(g*luz)+.0722*lineal(b*luz)>1.05/4.5-.05
+        ).length<=Math.floor(pixeles.length*.02));
+        if(legible)max=medio;else min=medio+1;
+      }
+      capa.style.setProperty('--portada-opacidad',min+'%');
+    }catch(e){lienzo.width=w}
+  }
+  function actualizarEncuadre(){
+    const img=capa.lastElementChild;
+    if(activo&&img&&mostrada)posicionar(img,ajuste||encuadre(mostrada.id));
+  }
+  function programarEncuadre(){
+    if(!cuadro)cuadro=requestAnimationFrame(()=>{cuadro=0;actualizarEncuadre()});
+  }
   const disponibles=()=>GAL.items.filter(it=>it.id&&!esVideoMomento(it))
     .sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
   function delDia(lista){
@@ -5737,14 +5800,16 @@ LAZY('inicio',()=>{
     capa.replaceChildren();
     capa.classList.remove('lista');
     hero.classList.remove('con-foto');
+    mover.disabled=true;
     mostrada=null;
   }
   async function pintar(reintentar=false){
-    if(!activo||!indiceListo)return;
+    if(!activo||!indiceListo||ajuste)return;
     const lista=disponibles(), preferida=preferencias[VIEWER()];
     foto=preferida==='sin'?null:preferida&&preferida!=='dia'?lista.find(it=>it.id===preferida):delDia(lista);
     opciones.children[0].disabled=!lista.length||lista.length===1&&lista[0]===foto;
     opciones.children[1].disabled=!lista.length;
+    mover.disabled=!foto||mostrada?.id!==foto.id;
     cambiar.hidden=!lista.length;
     if(cambiar.hidden)cerrar();
     if(!foto){
@@ -5752,8 +5817,8 @@ LAZY('inicio',()=>{
       quitarFoto();
       return;
     }
-    if(mostrada&&!lista.some(it=>it.id===mostrada))quitarFoto();
-    if(mostrada===foto.id&&capa.lastElementChild?.getAttribute('src')===foto.src)return;
+    if(mostrada&&!lista.some(it=>it.id===mostrada.id))quitarFoto();
+    if(mostrada?.id===foto.id&&mostrada.src===foto.src){solicitud=null;actualizarEncuadre();return}
     if(solicitud?.id===foto.id&&(solicitud.pendiente||solicitud.src===foto.src))return;
     const elegida=foto, actual={id:elegida.id,src:elegida.src,pendiente:true};
     solicitud=actual;
@@ -5764,15 +5829,12 @@ LAZY('inicio',()=>{
       img.src=src;
       await img.decode();
       if(solicitud!==actual)return;
-      const anterior=capa.lastElementChild;
-      if(anterior)capa.replaceChildren(anterior,img);else capa.append(img);
-      mostrada=elegida.id;
+      posicionar(img,encuadre(elegida.id));
+      capa.replaceChildren(img);
+      mostrada={id:elegida.id,src:GAL.items.find(it=>it.id===elegida.id)?.src};
       hero.classList.add('con-foto');
       capa.classList.add('lista');
-      if(puedeAnimar()){
-        const fundido=(anterior?img:capa).animate([{opacity:0},{opacity:1}],{duration:220});
-        fundido.onfinish=()=>anterior?.remove();
-      }else anterior?.remove();
+      mover.disabled=false;
     }catch(e){
       if(solicitud===actual)quitarFoto();
     }finally{
@@ -5788,7 +5850,7 @@ LAZY('inicio',()=>{
   }
   function elegir(valor){
     preferencias={...preferencias,[VIEWER()]:valor};
-    if(!PV_MODE)LS.set(clave,JSON.stringify(preferencias));
+    guardar();
     cerrar(true);
     if(!mostrada&&solicitud&&!solicitud.pendiente)solicitud=null;
     pintar(true);
@@ -5800,21 +5862,81 @@ LAZY('inicio',()=>{
       cambiar.setAttribute('aria-expanded','true');
       opciones.querySelector('button:not(:disabled)')?.focus({preventScroll:true});
     }});
+  function terminar(listo,enfocar=true){
+    if(!ajuste)return;
+    if(listo&&ajuste.persona===VIEWER()&&!document.body.classList.contains('locked')){
+      marco=[ajuste,...marco.filter(m=>m.id!==ajuste.id||m.persona!==ajuste.persona)].slice(0,60);
+      preferencias.encuadres=marco;
+      guardar();
+    }
+    if(arrastre&&encuadrar.hasPointerCapture(arrastre.id))encuadrar.releasePointerCapture(arrastre.id);
+    ajuste=arrastre=null;
+    encuadrar.hidden=true;
+    hero.classList.remove('ajustando-portada');
+    if(activo)actualizarEncuadre();
+    else if(mostrada)posicion(capa.lastElementChild,encuadre(mostrada.id));
+    if(enfocar)cambiar.focus({preventScroll:true});
+  }
+  const mover=h('button',{type:'button',disabled:true,onclick:()=>{
+    if(!mostrada||solicitud?.pendiente)return;
+    cerrar();
+    ajuste={id:mostrada.id,persona:VIEWER(),...encuadre(mostrada.id)};
+    hero.classList.add('ajustando-portada');
+    encuadrar.hidden=false;
+    encuadrar.focus({preventScroll:true});
+  }},'Mover encuadre');
+  const acciones=h('div',{class:'portada-acciones'},
+    h('p',{id:'portada-instrucciones'},'Arrastra la foto o usa las flechas.'),
+    h('button',{type:'button',onclick:()=>{terminar(true);pintar()}},'Listo'),
+    h('button',{type:'button',onclick:()=>{terminar(false);pintar()}},'Cancelar'));
+  const encuadrar=h('div',{class:'portada-encuadre',hidden:true,tabindex:'0',role:'group',
+    'aria-label':'Mover encuadre','aria-describedby':'portada-instrucciones',
+    onkeydown:e=>{
+      if(e.key==='Escape'){e.preventDefault();e.stopPropagation();terminar(false);pintar();return}
+      const pasos={ArrowLeft:[1,0],ArrowRight:[-1,0],ArrowUp:[0,1],ArrowDown:[0,-1]};
+      const paso=pasos[e.key];
+      if(!paso||e.target!==encuadrar)return;
+      e.preventDefault();
+      const {dx,dy}=recorte(capa.lastElementChild);
+      ajuste.x=limitar(ajuste.x+(dx>.01?paso[0]*5:0));
+      ajuste.y=limitar(ajuste.y+(dy>.01?paso[1]*5:0));
+      programarEncuadre();
+    },
+    onpointerdown:e=>{
+      if(e.target!==encuadrar||!e.isPrimary||e.button!==0)return;
+      encuadrar.focus({preventScroll:true});
+      encuadrar.setPointerCapture(e.pointerId);
+      arrastre={id:e.pointerId,x:e.clientX,y:e.clientY};
+    },
+    onpointermove:e=>{
+      if(arrastre?.id!==e.pointerId)return;
+      const {dx,dy}=recorte(capa.lastElementChild);
+      if(dx>.01)ajuste.x=limitar(ajuste.x-100*(e.clientX-arrastre.x)/dx);
+      if(dy>.01)ajuste.y=limitar(ajuste.y-100*(e.clientY-arrastre.y)/dy);
+      arrastre.x=e.clientX;arrastre.y=e.clientY;
+      programarEncuadre();
+    },
+    onlostpointercapture:()=>{arrastre=null}
+  },acciones);
   const opciones=h('div',{id:'portada-opciones',role:'group','aria-label':'Foto de portada',hidden:true},
     h('button',{type:'button',onclick:()=>{
       const lista=disponibles(), i=lista.findIndex(it=>it.id===foto?.id);
       if(lista.length)elegir(lista[(i+1)%lista.length].id);
     }},'Otra foto'),
     h('button',{type:'button',onclick:()=>elegir('dia')},'Foto del día'),
-    h('button',{type:'button',onclick:()=>elegir('sin')},'Sin foto'));
+    h('button',{type:'button',onclick:()=>elegir('sin')},'Sin foto'),mover);
   const control=h('div',{class:'portada-control',onkeydown:e=>{
     if(e.key==='Escape'&&!opciones.hidden){e.stopPropagation();cerrar(true)}
   }},cambiar,opciones);
-  hero.append(capa,control);
+  hero.append(capa,control,encuadrar);
+  const medidas=new ResizeObserver(actualizarEncuadre);
+  [capa,...textos].forEach(el=>medidas.observe(el));
+  window.addEventListener('resize',programarEncuadre);
   document.addEventListener('pointerdown',e=>{if(!control.contains(e.target))cerrar()});
   document.addEventListener('focusin',e=>{if(!control.contains(e.target))cerrar()});
   for(const evento of ['indice-fotos','foto-lista','viewerchange','online','offline']){
     window.addEventListener(evento,()=>{
+      if(evento==='viewerchange')terminar(false);
       if(evento==='online'&&solicitud&&!mostrada)solicitud=null;
       pintar();
     });
@@ -5822,7 +5944,7 @@ LAZY('inicio',()=>{
   onSectionActive('inicio',visible=>{
     activo=visible;
     if(visible)pintar();
-    else{solicitud=null;cerrar()}
+    else{solicitud=null;terminar(false,false);cerrar()}
   });
   GAL.ready?.then(()=>{indiceListo=true;pintar()});
   pollVisible(pintar,5*60*1000);
@@ -10526,7 +10648,7 @@ function avisosUnoPorUno(){
 const pendingSince=new Map();
 (function(){
   const TABS=[['inicio','inicio','Inicio',['inicio','contador','hoy','aniversario','sanvalentin','cumple','cumpleyo','racha','resumen','insignias','animo','termo','sello','horoscopo','pregunta','profunda','pense','extrano','tablero','noches','undia','mapa','final']],
-    ['recuerdos','recuerdos','Recuerdos',['detalles','cancion','momentos','albumes','polaroid','historia','diario','libro','jardin','luna','cielo','constelacion','arbol','sorpresas','capsula','carta','cartames','juntos','abrela','buzon','voz','botella','pizarra','escribir','razones','galleta','medidor','abrazo','tregua']],
+    ['recuerdos','recuerdos','Recuerdos',['detalles','cancion','momentos','albumes','polaroid','historia','diario','libro','luna','cielo','constelacion','arbol','sorpresas','capsula','carta','cartames','juntos','abrela','buzon','voz','botella','pizarra','escribir','razones','galleta','medidor','abrazo','tregua']],
     ['mensajes','mensajes','Chat',['chat']],
     ['juntos','juntos','Juntos',['planes','calendario','viene','promesa','lista','bingo','aprender','pelis','recetas','reto','deseos','bebes','cuentas','probable','fotoreto','elige','debo','rasca','vales','memorama','rompecabezas','adivina','ruleta','comida']],
     ['perfil',null,'Perfil',['perfil','configuracion']]];
@@ -10549,7 +10671,7 @@ const pendingSince=new Map();
    const revisa=()=>{if(!fa)return;fa.classList.toggle('vacia',!['#moreLove','#crBtn','#waActions'].some(q=>{const e=fa.querySelector(q);return e&&!e.hidden&&!e.closest('.oculta,[hidden]')}))};
    window.addEventListener('secciones-visibles',revisa);window.addEventListener('load',revisa);requestAnimationFrame(revisa)}
   const GRP={inicio:[['hoy','Hoy'],['logros','Logros',['racha','resumen','insignias','mapa']]],
-    recuerdos:[['rec','Recuerdos',['momentos','albumes','polaroid','historia','diario','libro']],['det','Detalles',['detalles','cancion']],['esp','Especiales',['jardin','luna','cielo','constelacion','arbol','sorpresas','capsula']],
+    recuerdos:[['rec','Recuerdos',['momentos','albumes','polaroid','historia','diario','libro']],['det','Detalles',['detalles','cancion']],['esp','Especiales',['luna','cielo','constelacion','arbol','sorpresas','capsula']],
       ['cartas','Cartas',['carta','cartames','juntos','abrela','escribir','razones','galleta','medidor','botella','pizarra']],['msj','Mensajes',['buzon','voz','tregua','abrazo']]],
     mensajes:[['chat','Chat',['chat']]],
     juntos:[['pl','Planes',['planes','calendario','viene','promesa','lista','bingo']],['ideas','Ideas',['aprender','pelis','recetas','reto','deseos']],['compartido','Compartido',['bebes','cuentas']],
@@ -10721,7 +10843,7 @@ const pendingSince=new Map();
   zbChat.disabled=PV_MODE;
   zbChat.onclick=()=>{if(!PV_MODE)window.ZUMBIDO?.()};
   window.ZB_PAINT?.();
-  {let on=null,q=false;const sc=()=>{q=false;const v=window.scrollY>4;if(v!==on){on=v;subBar.classList.toggle('sc',v)}};window.addEventListener('scroll',()=>{if(!q){q=true;requestAnimationFrame(sc)}},{passive:true});sc()}
+  {let on=null,q=false;const sc=()=>{q=false;const v=window.scrollY>4;if(v!==on){on=v;subBar.classList.toggle('sc',v)}};window.addEventListener('scroll',()=>{if(!q){q=true;requestAnimationFrame(sc)}},{passive:true});requestAnimationFrame(sc)}
   const PK={botella:'botella',cartames:'cartames',dibujo:'pizarra',fotocom:'momentos',fotoreto:'fotoreto',likes:'buzon',notas:'buzon',pregunta:'pregunta',probable:'probable',resumen:'resumen',reto:'reto',voz:'voz'};
   const legacySections=new Map([['nosotros','momentos'],['cartas','carta'],['juegos','probable'],['avisos','misavisos']]);
   const sidOf=x=>legacySections.get(x.sid)||x.sid||legacySections.get(x.k)||PK[x.k]||(/^dt-/.test(x.k)?'detalles':/^pj-/.test(x.k)?(PJSEC[x.k.slice(3)]||'vales'):(!x.act&&document.getElementById(x.k))?x.k:null);
@@ -10994,7 +11116,7 @@ const pendingSince=new Map();
     dots();
   }
   const gestureMain=document.querySelector('main');
-  const gestureControls='#momentos, #ordenFotos, .lb-frame, #calendario, .pend-i, .pend-ov, .subtabs, .ed-panel, #chat .chat-conversation, .ch-bubble, .ch-compose, .voice-note-editor, #voz, .jardin-escena.con-video, input, textarea, select, canvas, [contenteditable], [role="slider"]';
+  const gestureControls='#momentos, .portada-encuadre, #ordenFotos, .lb-frame, #calendario, .pend-i, .pend-ov, .subtabs, .ed-panel, #chat .chat-conversation, .ch-bubble, .ch-compose, .voice-note-editor, #voz, input, textarea, select, canvas, [contenteditable], [role="slider"]';
   const gestureOverlays=overlaysCandado+', dialog[open], [aria-modal="true"], [role="dialog"].open, #hoyOv.open, .pr-sheet.open, .pend-ov.open, .ed-panel.open, .idx-ov, .an-ov, .al-ov, .al-big, .celebrate.open, .sh-ask';
   const gestureBlocked=()=>document.body.classList.contains('locked')||Boolean(window.getSelection()?.toString())||
     [...document.querySelectorAll(gestureOverlays)].some(el=>el.getClientRects().length&&getComputedStyle(el).visibility==='visible');
@@ -15083,7 +15205,7 @@ const CAL=(()=>{
 })();
 
 /* ====== Cielo de esa noche ====== */
-(function(){
+LAZY('cielo',()=>{
   const WHEN=new Date(C.inicio+'T'+(C.horaCielo||'21:00')+':00-06:00'), LAT=19.43, LON=-99.13;
   const S=[ // nombre, AR (h), Dec (°), magnitud
   ['Sirio',6.752,-16.72,-1.46],['Canopus',6.399,-52.70,-0.74],['Arturo',14.261,19.18,-0.05],['Vega',18.616,38.78,0.03],
@@ -15141,7 +15263,7 @@ const CAL=(()=>{
   ctx.fillStyle='rgba(233,184,114,.9)';ctx.font=`700 ${D/32}px Nunito, sans-serif`;ctx.textAlign='center';
   ctx.fillText('N',c,D*0.06);ctx.fillText('S',c,D*0.97);ctx.fillText('E',D*0.04,c+8);ctx.fillText('O',D*0.96,c+8);
   ctx.font=`${D/22}px Nunito, sans-serif`;ctx.fillStyle='rgba(247,198,211,.85)';ctx.fillText(INI,c-R*0.5,c+R*0.72);
-})();
+});
 
 /* ====== Contador ====== */
 const fmt = n => n.toLocaleString('es-MX');
@@ -17710,578 +17832,78 @@ function ventanaGenerador(disponible,usar,copiar){
     .observe(document.body,{attributes:true,attributeFilter:['class']});
   updateYears();
 })();
-/* ====== Nuestro jardín ====== */
-LAZY('jardin',()=>{
-  const escena=document.querySelector('#jardin .jardin-escena');
-  const conteo=document.querySelector('#jardin .jardin-conteo');
-  const lienzo=h('canvas',{role:'img'});
-  const plantar=h('button',{class:'jardin-plantar',type:'button','aria-label':'Plantar una flor en el jardín'});
-  const reloj=h('time',{class:'jardin-hora'});
-  // Videos reales del campo (día, atardecer y noche) sobre el dibujo, que queda de respaldo.
-  const capas=[0,1].map(()=>{
-    const v=h('video',{class:'jardin-video',muted:true,playsinline:true,preload:'none','aria-hidden':'true'});
-    v.muted=true;v.defaultMuted=true;
-    return v;
-  });
-  // vista: lo que mueve la persona (mirar y avanzar); camino: un avance lento solo, por debajo.
-  const camino=h('div',{class:'jardin-camino'},...capas);
-  const vista=h('div',{class:'jardin-vista'},camino);
-  const pista=h('p',{class:'jardin-pista','aria-hidden':'true'},'Desliza para mirar y pellizca para avanzar');
-  escena.append(lienzo,vista,plantar,h('div',{class:'jardin-dedicatoria'},reloj,
-    h('p',{class:'jardin-texto'},'Te gustan las flores…',h('br'),'así que te hice un jardín')),pista);
+/* Uso local de las secciones, separado por persona. */
+const registrarAcceso=(()=>{
+  const clave='accesos-uso', pausa=30*60*1000, vidaMedia=14*86400000;
+  const base=['momentos','chat','planes','cancion'];
+  const iconos={momentos:'galeria',chat:'mensajes',planes:'planes',cancion:'musica'};
+  const destino=document.getElementById('accesos'), lista=destino.querySelector('.accesos-lista');
+  const secciones=new Map([...document.querySelectorAll('main > section[id]')]
+    .filter(s=>!['inicio','perfil'].includes(s.dataset.tab)&&s.querySelector(':scope > h2')).map(s=>[s.id,s]));
+  const titulo=s=>s.querySelector(':scope > h2').textContent.trim();
+  function visible(s){
+    if(!s||s.matches('[hidden],.fuera,.oculta'))return false;
+    const oculta=C.ocultas?.[s.id];
+    return oculta!=='dos'&&(oculta!=='ella'||VIEWER()!=='ella');
+  }
+  function leer(){
+    try{
+      const datos=JSON.parse(LS.get(clave));
+      if(datos&&typeof datos==='object'&&!Array.isArray(datos))return datos;
+    }catch(e){}
+    return {};
+  }
+  const valido=d=>d&&Number.isFinite(d.p)&&d.p>0&&Number.isFinite(d.t);
+  const puntaje=(d,ahora)=>d.p*2**(-Math.max(0,ahora-d.t)/vidaMedia);
+  function registrar(e,id){
+    if(PV_MODE||!e.isTrusted||document.body.classList.contains('locked')||!visible(secciones.get(id)))return;
+    const persona=VIEWER(), datos=leer(), uso=datos[persona]||{}, anterior=uso[id], ahora=Date.now();
+    if(valido(anterior)&&ahora-anterior.t<pausa&&ahora>=anterior.t)return;
+    datos[persona]={...uso,[id]:{p:1+(valido(anterior)?puntaje(anterior,ahora):0),t:ahora}};
+    LS.set(clave,JSON.stringify(datos));
+  }
+  function interaccion(e){
+    const s=e.target.closest?.('main > section[id]');
+    if(s&&sectionActive(s)&&!e.target.closest('[hidden],.oculta,.fuera'))registrar(e,s.id);
+  }
+  if(!PV_MODE)for(const evento of ['click','submit','change'])document.querySelector('main').addEventListener(evento,interaccion,true);
 
-  const ctx=lienzo.getContext('2d',{alpha:false});
-  if(!ctx){plantar.hidden=true;return}
-  const fondo=h('canvas'), paisaje=fondo.getContext('2d',{alpha:false});
-  const movimiento=matchMedia('(prefers-reduced-motion: reduce)');
-  const limitar=(x,min=0,max=1)=>Math.min(max,Math.max(min,x));
-  const suave=x=>x*x*(3-2*x);
-  const rgb=([r,g,b],a=1)=>'rgba('+r+','+g+','+b+','+a+')';
-  const giro=2*Math.PI;
-  const horizonte=.40, corte=.64;
-  const duracion=.9;
-  const demorar=d=>2.1*d**1.4;
-  const finalLejanas=demorar(corte)+.09+duracion;
-  const finalFloracion=demorar(1)+.09+duracion;
-  const tallos=['#315843','#3d6949','#54704b','#386650'];
-  function azar(semilla){
-    return ()=>{semilla=semilla*16807%2147483647;return semilla/2147483647};
-  }
-  const azarCampo=azar(140628);
-  const colores=[
-    ['rosa','#aa3256','#e95878','#ffa1ac'],['rosa','#9d293f','#d64455','#ff887f'],
-    ['peonía','#cf5875','#f28c9e','#ffbdb4'],['peonía','#9159a7','#cd86c6','#f5b8dc'],
-    ['margarita','#d4a6b5','#fff5df','#fffdf6'],['margarita','#de8048','#ffcc68','#ffe5ab'],
-    ['tulipán','#b84956','#ef755c','#ffc093'],['tulipán','#ac633f','#ffa651','#ffe18d'],
-    ['tulipán','#a34175','#e4749f','#ffc1cb'],['silvestre','#6a61ac','#9d8dde','#ded0ff'],
-    ['silvestre','#ad487b','#ee88b6','#ffd0dd'],['silvestre','#5b779e','#86aed2','#d4ecfc']
-  ];
-
-  // Cada corola se dibuja una vez. Durante el viento solo se vuelven a trazar los tallos.
-  const celda=96;
-  const corolas=h('canvas',{width:celda*colores.length,height:celda});
-  const florCtx=corolas.getContext('2d');
-  function petalos(n,radio,largo,ancho,color,fase){
-    florCtx.fillStyle=color;
-    florCtx.beginPath();
-    for(let i=0;i<n;i++){
-      const a=i*giro/n+fase, x=Math.cos(a)*radio, y=Math.sin(a)*radio;
-      florCtx.moveTo(x+Math.cos(a)*largo,y+Math.sin(a)*largo);
-      florCtx.ellipse(x,y,largo,ancho,a,0,giro);
-    }
-    florCtx.fill();
-  }
-  function punto(c,x,y,r,color){
-    if(r<=0)return;
-    c.fillStyle=color;
-    c.beginPath();c.arc(x,y,r,0,giro);c.fill();
-  }
-  colores.forEach(([tipo,oscuro,medio,claro],i)=>{
-    florCtx.save();
-    florCtx.translate((i+.5)*celda,celda/2);
-    if(tipo==='tulipán'){
-      florCtx.fillStyle=oscuro;
-      florCtx.beginPath();
-      florCtx.moveTo(-34,-21);
-      florCtx.bezierCurveTo(-14,-15,-12,-33,0,-37);
-      florCtx.bezierCurveTo(12,-33,14,-15,34,-21);
-      florCtx.bezierCurveTo(37,11,19,26,0,29);
-      florCtx.bezierCurveTo(-19,26,-37,11,-34,-21);
-      florCtx.fill();
-      florCtx.fillStyle=medio;
-      florCtx.beginPath();
-      florCtx.moveTo(-34,-21);
-      florCtx.quadraticCurveTo(-13,-27,2,-6);
-      florCtx.quadraticCurveTo(18,-26,34,-21);
-      florCtx.quadraticCurveTo(35,19,0,29);
-      florCtx.quadraticCurveTo(-28,23,-34,-21);
-      florCtx.fill();
-      florCtx.fillStyle=claro;
-      florCtx.beginPath();
-      florCtx.moveTo(0,23);
-      florCtx.quadraticCurveTo(-17,3,-13,-22);
-      florCtx.quadraticCurveTo(9,-17,0,23);florCtx.fill();
-    }else if(tipo==='rosa'||tipo==='peonía'){
-      const n=tipo==='rosa'?5:8;
-      petalos(n,22,18,16,oscuro,.2);
-      petalos(n,17,18,13,medio,.6);
-      petalos(n,12,14,9,claro,.25);
-      petalos(n,8,11,6,medio,.75);
-      petalos(n-2,5,7,3,oscuro,.4);
-      petalos(3,3,4,2,claro,0);
-    }else{
-      const margarita=tipo==='margarita', n=margarita?11:5;
-      petalos(n,23,17,margarita?6:12,oscuro,.4);
-      petalos(n,23,16,margarita?5:11,medio,0);
-      petalos(n,25,11,margarita?3:7,claro,0);
-      punto(florCtx,0,0,margarita?11:8,margarita?'#ac643c':oscuro);
-      punto(florCtx,-1,-2,margarita?8:5,margarita?'#f6c05a':'#ffe1a1');
-    }
-    florCtx.restore();
-  });
-
-  function flor(random,x,d){
-    return {x,d,tono:Math.floor(random()*colores.length),verde:Math.floor(random()*tallos.length),
-      fase:random()*giro,tamano:.75+.5*random(),inclinacion:(random()-.5)*.75,
-      inicio:demorar(d)+.09*random()};
-  }
-  const base=Array.from({length:500},()=>flor(azarCampo,azarCampo(),azarCampo()**1.6));
-  // Primera fila de flores grandes para dar profundidad, como en un campo visto de cerca.
-  const frente=Array.from({length:14},(_,i)=>flor(azarCampo,(i+.2+azarCampo()*.6)/14,.86+azarCampo()*.14));
-  const estrellas=Array.from({length:58},()=>[azarCampo(),azarCampo()*.36,.4+azarCampo(),azarCampo()*giro]);
-  const luciernagas=Array.from({length:13},()=>[azarCampo(),.42+azarCampo()*.45,azarCampo()*giro]);
-  const destello=h('canvas',{width:28,height:28});
-  const luzCtx=destello.getContext('2d');
-  degradado(luzCtx,14,14,14,[225,248,148],.55);
-  punto(luzCtx,14,14,2.9,'#f7ffb5');
-  const plantadas=[];
-  let petalosSueltos=[], lejos=[], cerca=[];
-  let ancho=0, alto=0, escala=1, dpr=0, cantidad=0, ligero=false;
-  let hora='', minuto=-1, cielo, bruma, sombra;
-  let fondoSucio=true, floresEnFondo=false, activo=false, aLaVista=false;
-  let cuadro=0, anterior=null, tiempo=0;
-
-  // Horas locales en minutos. La primera y última paleta cierran el ciclo a medianoche.
-  const noche=[[13,20,48],[52,66,112],1];
-  const paletas=[
-    [0,...noche],[290,...noche],[380,[105,107,163],[255,170,146],0],
-    [485,[96,169,217],[247,218,181],0],[660,[103,173,220],[213,235,243],0],
-    [920,[103,173,220],[213,235,243],0],[1050,[119,120,181],[255,178,125],0],
-    [1140,[85,73,133],[244,136,122],.2],[1240,...noche],[1440,...noche]
-  ];
-  function paleta(m){
-    const i=paletas.findIndex(([desde])=>desde>m);
-    const [a,arribaA,abajoA,nocheA]=paletas[i-1], [b,arribaB,abajoB,nocheB]=paletas[i];
-    const t=suave((m-a)/(b-a));
-    const mezcla=(p,q)=>p.map((v,i)=>Math.round(v+(q[i]-v)*t));
-    return {arriba:mezcla(arribaA,arribaB),abajo:mezcla(abajoA,abajoB),noche:nocheA+(nocheB-nocheA)*t};
-  }
-  function accesibilidad(){
-    lienzo.setAttribute('aria-label','Campo de '+(cantidad+plantadas.length)+' flores bajo el cielo de las '+hora);
-  }
-  function medir(){
-    const rect=escena.getBoundingClientRect();
-    const proporcion=ligero?1:Math.min(2,window.devicePixelRatio||1);
-    if(!rect.width||!rect.height)return false;
-    if(rect.width!==ancho||rect.height!==alto||proporcion!==dpr){
-      ancho=rect.width;alto=rect.height;dpr=proporcion;
-      escala=Math.min(ancho/380,alto/500);
-      lienzo.width=fondo.width=Math.max(1,Math.floor(ancho*dpr));
-      lienzo.height=fondo.height=Math.max(1,Math.floor(alto*dpr));
-      for(const c of [ctx,paisaje])c.setTransform(lienzo.width/ancho,0,0,lienzo.height/alto,0,0);
-      fondoSucio=true;
-    }
-    return true;
-  }
-  function actualizar(){
-    const ahora=new Date();
-    const m=ahora.getHours()*60+ahora.getMinutes();
-    if(m!==minuto){
-      minuto=m;cielo=paleta(m);
-      hora=[ahora.getHours(),ahora.getMinutes()].map(v=>String(v).padStart(2,'0')).join(':');
-      reloj.textContent=hora;
-      reloj.dateTime=hora;
-      fondoSucio=true;
-    }
-    ligero=document.documentElement.classList.contains('lite');
-    const total=Math.min(base.length,120+6*Math.max(0,monthsAt(MXD())));
-    const visible=ligero?Math.ceil(total/2):total;
-    if(cantidad!==visible){
-      cantidad=visible;
-      const ordenadas=[...base.slice(0,cantidad),...(ligero?frente.slice(0,7):frente)].sort((a,b)=>a.d-b.d);
-      lejos=ordenadas.filter(f=>f.d<corte);
-      cerca=ordenadas.filter(f=>f.d>=corte);
-      conteo.textContent=cantidad+' flores por nuestros meses juntos';
-      fondoSucio=true;
-    }
-    accesibilidad();
-  }
-  function degradado(c,x,y,r,color,a){
-    const brillo=c.createRadialGradient(x,y,0,x,y,r);
-    brillo.addColorStop(0,rgb(color,a));brillo.addColorStop(1,rgb(color,0));
-    c.fillStyle=brillo;c.fillRect(x-r,y-r,2*r,2*r);
-  }
-  function dibujarFondo(fijas){
-    const y=alto*horizonte;
-    const cieloGrad=paisaje.createLinearGradient(0,0,0,y);
-    cieloGrad.addColorStop(0,rgb(cielo.arriba));cieloGrad.addColorStop(1,rgb(cielo.abajo));
-    paisaje.fillStyle=cieloGrad;paisaje.fillRect(0,0,ancho,alto);
-    degradado(paisaje,ancho*.38,y,ancho*.61,cielo.abajo,.63);
-    if(cielo.noche){
-      const x=ancho*.79, lunaY=alto*.24, r=19*escala;
-      paisaje.globalAlpha=cielo.noche;
-      degradado(paisaje,x,lunaY,r*3,[247,221,171],.18);
-      paisaje.fillStyle='#ffe9bf';
-      paisaje.beginPath();paisaje.arc(x,lunaY,r,.82,4.95);
-      paisaje.bezierCurveTo(x-r*.44,lunaY-r*.40,x-r*.34,lunaY+r*.58,
-        x+Math.cos(.82)*r,lunaY+Math.sin(.82)*r);
-      paisaje.fill();
-      paisaje.globalAlpha=1;
-    }
-    const campo=paisaje.createLinearGradient(0,y,0,alto);
-    campo.addColorStop(0,'#788d72');campo.addColorStop(.45,'#4d7455');campo.addColorStop(1,'#203f34');
-    paisaje.fillStyle=campo;
-    paisaje.beginPath();paisaje.moveTo(0,y+5);
-    paisaje.bezierCurveTo(ancho*.16,y-22,ancho*.39,y+12,ancho*.58,y+1);
-    paisaje.quadraticCurveTo(ancho*.81,y-22,ancho,y+4);
-    paisaje.lineTo(ancho,alto);paisaje.lineTo(0,alto);paisaje.fill();
-
-    // El pastizal y los helechos forman parte del fondo fijo.
-    const random=azar(1412), verdes=['#355d47','#638559','#85a16c','#426e50'];
-    for(let i=0;i<(ligero?160:320);i++){
-      const d=random()**1.6, x=random()*ancho, suelo=alto*(horizonte+.6*d);
-      const l=(2+13*d)*(1+random())*escala, lado=random()<.5?-1:1;
-      paisaje.fillStyle=verdes[i%verdes.length];
-      paisaje.beginPath();paisaje.moveTo(x,suelo);
-      paisaje.quadraticCurveTo(x,suelo-l*.65,x+lado*l*.5,suelo-l);
-      paisaje.quadraticCurveTo(x+lado*l*.18,suelo-l*.24,x,suelo);paisaje.fill();
-    }
-    for(let i=0;i<(ligero?9:18);i++){
-      const x=random()*ancho, suelo=alto*(.60+.41*random()), l=alto*(.026+.096*random());
-      const curva=(random()-.5)*l;
-      paisaje.fillStyle=verdes[i%verdes.length];
-      paisaje.beginPath();
-      for(let j=0;j<7;j++){
-        const t=j/7, px=x+curva*t*t, py=suelo-l*t, hoja=l*(.34-.28*t);
-        paisaje.moveTo(px,py);
-        paisaje.quadraticCurveTo(px-hoja,py-hoja*.2,px-hoja,py-hoja*.75);
-        paisaje.quadraticCurveTo(px,py-hoja*.65,px,py);
-        paisaje.quadraticCurveTo(px+hoja,py-hoja*.2,px+hoja,py-hoja*.75);
-        paisaje.quadraticCurveTo(px,py-hoja*.65,px,py);
-      }
-      paisaje.fill();
-      paisaje.lineWidth=Math.max(.65,l*.025);paisaje.strokeStyle=paisaje.fillStyle;
-      paisaje.beginPath();paisaje.moveTo(x,suelo);
-      paisaje.quadraticCurveTo(x,suelo-l*.55,x+curva,suelo-l);paisaje.stroke();
-    }
-
-    bruma=paisaje.createLinearGradient(0,y-alto*.06,0,y+alto*.20);
-    bruma.addColorStop(0,rgb(cielo.abajo,0));bruma.addColorStop(.30,rgb(cielo.abajo,.54));
-    bruma.addColorStop(1,rgb(cielo.abajo,0));
-    if(fijas){
-      lejos.forEach(f=>dibujarFlor(paisaje,f,1,0));
-      pintarBruma(paisaje);
-    }
-    sombra=ctx.createLinearGradient(0,alto*.23,0,alto);
-    sombra.addColorStop(0,rgb([9,17,49],0));
-    sombra.addColorStop(.33,rgb([9,17,49],.52*cielo.noche));
-    sombra.addColorStop(1,rgb([9,17,49],.73*cielo.noche));
-    floresEnFondo=fijas;fondoSucio=false;
-  }
-  function pintarBruma(c){
-    c.fillStyle=bruma;c.fillRect(0,alto*(horizonte-.06),ancho,alto*.26);
-  }
-  function dibujarFlor(c,f,progreso,viento){
-    if(progreso<=0)return;
-    const x=f.x*ancho, d=f.d;
-    const largo=(7+84*d**1.3)*f.tamano*escala;
-    const y=f.toque?Math.max(alto*horizonte+5,f.y*alto+largo):alto*(horizonte+.607*d);
-    const alza=suave(limitar(progreso*1.65));
-    const punta=y-(f.toque?y-f.y*alto:largo)*alza;
-    const r=(2.6+20*d**1.55+30*d**4)*f.tamano*escala;
-    const dx=r*(viento+(f.toque?0:f.inclinacion))*alza;
-    const tallo=tallos[f.verde];
-    c.strokeStyle=tallo;c.lineWidth=Math.max(.65,r*.105);
-    c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x-dx*.2,(y+punta)/2,x+dx,punta);c.stroke();
-    if(d>.19){
-      c.fillStyle=tallo;
-      c.beginPath();
-      for(const lado of [-1,1]){
-        const py=y-(y-punta)*(lado<0?.36:.57), px=x+dx*.12*(lado<0?1:2);
-        const ala=r*lado*alza;
-        c.moveTo(px,py);
-        c.bezierCurveTo(px+ala*.35,py-r,px+ala*.95,py-r*.65,px+ala*1.24,py-r*.8);
-        c.quadraticCurveTo(px+ala*.88,py+r*.14,px,py);
-      }
-      c.fill();
-    }
-    const apertura=suave(limitar((progreso-.26)/.74));
-    const rx=r*(.19+.97*apertura)*alza, ry=r*(.55+.61*apertura)*alza;
-    if(rx>.1)c.drawImage(corolas,f.tono*celda,0,celda,celda,x+dx-rx,punta-ry,rx*2,ry*2);
-  }
-  function luces(quieto){
-    for(const [x,y,r,fase] of estrellas){
-      const brillo=quieto ? .66 : .61+.32*Math.sin(tiempo*1.7+fase);
-      punto(ctx,x*ancho,y*alto,r,rgb([250,241,224],brillo*cielo.noche));
-    }
-    if(!ligero){
-      for(const [px,py,fase] of luciernagas){
-        ctx.globalAlpha=(quieto ? .45 : .5+.45*Math.sin(tiempo*2.6+fase))*cielo.noche;
-        const lx=px*ancho+(quieto?0:Math.sin(tiempo*.9+fase)*12);
-        const ly=py*alto+(quieto?0:Math.cos(tiempo*.7+fase)*7);
-        ctx.drawImage(destello,lx-7,ly-7,14,14);
-      }
-      ctx.globalAlpha=1;
-    }
-  }
+  let orden=[], firma;
   function pintar(){
-    const quieto=movimiento.matches;
-    const fijas=quieto||tiempo>=finalLejanas;
-    if(fondoSucio||fijas!==floresEnFondo)dibujarFondo(fijas);
-    ctx.drawImage(fondo,0,0,ancho,alto);
-    if(!fijas){
-      for(const f of lejos)dibujarFlor(ctx,f,limitar((tiempo-f.inicio)/duracion),0);
-      pintarBruma(ctx);
-    }
-    for(const f of cerca){
-      const viento=quieto?0:.3*Math.sin(tiempo*1.45+f.fase)+.1*Math.sin(tiempo*.82-f.x*4);
-      dibujarFlor(ctx,f,quieto?1:limitar((tiempo-f.inicio)/duracion),viento);
-    }
-    for(const f of plantadas){
-      const viento=quieto?0:.26*Math.sin(tiempo*1.45+f.fase);
-      dibujarFlor(ctx,f,quieto?1:limitar((tiempo-f.inicio)/duracion),viento);
-    }
-    if(cielo.noche){
-      ctx.fillStyle=sombra;ctx.fillRect(0,alto*.23,ancho,alto*.77);
-      luces(quieto);
-    }
-    petalosSueltos=petalosSueltos.filter(p=>tiempo-p.inicio<1);
-    for(const p of petalosSueltos){
-      const t=tiempo-p.inicio;
-      ctx.globalAlpha=(1-t)*.9;
-      ctx.fillStyle=p.color;
-      ctx.beginPath();
-      ctx.ellipse(p.x*ancho+p.vx*t,p.y*alto+p.vy*t+56*t*t,4*(1-t),2*(1-t),p.giro+t*7,0,giro);
-      ctx.fill();
-    }
-    ctx.globalAlpha=1;
+    if(!sectionActive(destino))return;
+    const usadas=orden.filter(id=>visible(secciones.get(id))&&titulo(secciones.get(id)));
+    const rapido=usadas.length<2;
+    const ids=[...new Set(rapido?[...usadas,...base]:usadas)]
+      .filter(id=>visible(secciones.get(id))&&titulo(secciones.get(id))).slice(0,4);
+    const botones=ids.map(id=>[id,titulo(secciones.get(id))]);
+    const siguiente=JSON.stringify([rapido,botones]);
+    if(firma===siguiente)return;
+    firma=siguiente;
+    destino.querySelector('h2').textContent=rapido?'Accesos rápidos':'Lo que más usas';
+    lista.replaceChildren(...botones.map(([id,nombre])=>{
+      const s=secciones.get(id), icono=iconos[id]||(Object.hasOwn(ICO,id)?id:s.dataset.grp==='juego'?'juegos':s.dataset.tab);
+      return h('button',{type:'button','data-acceso':id,onclick:e=>{
+        if(!visible(s))return;
+        registrar(e,id);
+        GOTO(id);
+      }},h('span',{html:icoSVG(icono,18)}),h('span',null,nombre));
+    }));
   }
-  function animar(ahora){
-    if(anterior!==null)tiempo+=Math.min(50,ahora-anterior)/1000;
-    anterior=ahora;
+  function ordenar(){
+    const ahora=Date.now(), uso=leer()[VIEWER()]||{};
+    orden=Object.entries(uso).filter(([id,d])=>secciones.has(id)&&valido(d))
+      .map(([id,d])=>[id,puntaje(d,ahora)]).sort(([a,p],[b,q])=>q-p||a.localeCompare(b)).map(([id])=>id);
     pintar();
-    cuadro=requestAnimationFrame(animar);
   }
-  /* ====== Videos ======
-     Dos capas que se alternan con un fundido: al acercarse el final, la otra empieza desde 0 (repetición sin corte),
-     y al cambiar de tramo del día, la otra carga el video nuevo. Sin conexión o en modo ligero queda el dibujo. */
-  const videos={dia:'media/jardin-dia.mp4',atardecer:'media/jardin-atardecer.mp4',noche:'media/jardin-noche.mp4'};
-  let capa=0, conVideo=false, cruzando=false, videoFallo=false;
-  const otra=()=>capas[1-capa];
-  const usarVideo=()=>!ligero&&!videoFallo&&!movimiento.matches;
-  function mostrarCapa(i){
-    capa=i;cruzando=false;
-    const atras=capas[1-i];
-    // La capa nueva aparece encima y la de atrás sigue opaca hasta que termina el fundido.
-    if(atras.classList.contains('on')){atras.classList.remove('on');atras.classList.add('atras')}
-    capas[i].classList.remove('atras');capas[i].classList.add('on');
-    if(!conVideo){
-      conVideo=true;escena.classList.add('con-video');ponerCamara(false);
-      plantar.setAttribute('aria-label','Recorrer el jardín: flechas para mirar, más y menos para avanzar; Enter suelta pétalos');
-      sincronizar();
-    }
-    setTimeout(()=>{if(!atras.classList.contains('on')){atras.classList.remove('atras');atras.pause()}},700);
-  }
-  function cargar(v,src){
-    const url=new URL(src,location.href).href;
-    if(v.src!==url){v.src=src;v.load()}
-    else v.currentTime=0;
-    return v.play();
-  }
-  function entrar(src){
-    if(!activo||!aLaVista)return;
-    const v=otra(), i=1-capa;
-    cruzando=true;
-    cargar(v,src).then(()=>{
-      // Pudo pausarse mientras arrancaba (la sección salió y volvió a la vista): se reanuda.
-      if(activo&&aLaVista){mostrarCapa(i);if(v.paused)v.play().catch(()=>{})}
-      else{v.pause();cruzando=false}
-    })
-      .catch(()=>{cruzando=false;if(v.error)alFallar()});
-  }
-  capas.forEach((v,i)=>{
-    v.addEventListener('timeupdate',()=>{
-      if(i!==capa||cruzando||!v.duration||!activo||!aLaVista||!usarVideo())return;
-      if(v.duration-v.currentTime<.9)entrar(v.getAttribute('src'));
-    });
-    v.addEventListener('error',()=>{if(i===capa||!conVideo)alFallar()});
-  });
-  // Sin video (sin conexión, archivo dañado): vuelve al dibujo. Se reintenta la próxima vez que se abra.
-  function alFallar(){
-    videoFallo=true;cruzando=false;
-    capas.forEach(v=>{v.pause();v.classList.remove('on','atras')});
-    if(conVideo){conVideo=false;escena.classList.remove('con-video');plantar.setAttribute('aria-label','Plantar una flor en el jardín');fondoSucio=true;sincronizar()}
-  }
-  function controlarVideos(visible){
-    if(!usarVideo()){
-      capas.forEach(v=>{v.pause();v.classList.remove('on','atras')});
-      if(conVideo){conVideo=false;escena.classList.remove('con-video');plantar.setAttribute('aria-label','Plantar una flor en el jardín');fondoSucio=true}
-      return;
-    }
-    if(!visible){capas.forEach(v=>v.pause());return}
-    const tramo=tramoDelDia(minuto<0?0:minuto);
-    const src=videos[tramo==='amanecer'?'atardecer':tramo], actual=capas[capa];
-    if(conVideo&&actual.getAttribute('src')===src){
-      if(actual.paused)actual.play().catch(()=>{});
-    }else if(!cruzando)entrar(src);
-  }
-  function sincronizar(){
-    const visible=activo&&aLaVista;
-    controlarVideos(visible);
-    escena.classList.toggle('quieta',!visible);
-    escena.classList.toggle('con-pista',conVideo&&!pistaVista&&!LS.get('jardin-pista'));
-    if(conVideo&&ancho)ponerCamara(false);
-    if(!visible||movimiento.matches||conVideo){
-      cancelAnimationFrame(cuadro);cuadro=0;anterior=null;
-    }
-    if(!visible||!medir()||conVideo)return;
-    if(movimiento.matches){
-      tiempo=Math.max(tiempo,finalFloracion);
-      petalosSueltos=[];
-      pintar();
-    }else if(!cuadro){
-      pintar();
-      cuadro=requestAnimationFrame(animar);
-    }
-  }
-  /* ====== Recorrer el jardín (solo con video) ======
-     Arrastrar a los lados mira alrededor; pellizcar, la rueda del ratón o tocar dos veces avanza hacia ese punto.
-     Al llegar al fondo, tocar dos veces regresa al inicio. */
-  const ZMIN=1.12, ZMAX=2.6;
-  const cam={x:0,y:0,z:ZMIN};
-  const dedos=new Map();
-  let movido=false, ultimoToque=0, ultimoX=0, ultimoY=0, pistaVista=false;
-  function ponerCamara(suave){
-    const mx=(cam.z-1)/2*ancho, my=(cam.z-1)/2*alto;
-    cam.z=Math.min(ZMAX,Math.max(ZMIN,cam.z));
-    cam.x=Math.min(mx,Math.max(-mx,cam.x));cam.y=Math.min(my,Math.max(-my,cam.y));
-    vista.classList.toggle('suave',!!suave);
-    vista.style.transform=`translate3d(${cam.x.toFixed(1)}px,${cam.y.toFixed(1)}px,0) scale(${cam.z.toFixed(3)})`;
-  }
-  // Acerca o aleja dejando fijo el punto (px, py), medido desde el centro de la escena.
-  function acercar(factor,px,py){
-    const z=Math.min(ZMAX,Math.max(ZMIN,cam.z*factor)), k=z/cam.z;
-    cam.x=px-(px-cam.x)*k;cam.y=py-(py-cam.y)*k;cam.z=z;
-  }
-  function yaSupo(){
-    if(!escena.classList.contains('con-pista'))return;
-    escena.classList.remove('con-pista');pistaVista=true;
-    if(!PV_MODE)LS.set('jardin-pista','1');
-  }
-  const centro=e=>{const rect=escena.getBoundingClientRect();return [e.clientX-rect.left-rect.width/2,e.clientY-rect.top-rect.height/2]};
-  plantar.addEventListener('pointerdown',e=>{
-    if(!conVideo)return;
-    if(!dedos.size)movido=false;
-    dedos.set(e.pointerId,{x:e.clientX,y:e.clientY});
-    try{plantar.setPointerCapture(e.pointerId)}catch(err){}
-  });
-  plantar.addEventListener('pointermove',e=>{
-    const antes=dedos.get(e.pointerId);
-    if(!conVideo||!antes)return;
-    const ahora={x:e.clientX,y:e.clientY};
-    if(dedos.size===1){
-      const dx=ahora.x-antes.x, dy=e.pointerType==='mouse'?ahora.y-antes.y:0;
-      if(!movido&&Math.hypot(dx,dy)<2)return;
-      movido=true;cam.x+=dx;cam.y+=dy;
-    }else if(dedos.size===2){
-      const [a,b]=[...dedos.entries()].map(([id,p])=>id===e.pointerId?ahora:p);
-      const [c,d]=[...dedos.values()];
-      const factor=Math.hypot(a.x-b.x,a.y-b.y)/Math.max(1,Math.hypot(c.x-d.x,c.y-d.y));
-      const [px,py]=centro({clientX:(a.x+b.x)/2,clientY:(a.y+b.y)/2});
-      acercar(factor,px,py);movido=true;
-    }
-    dedos.set(e.pointerId,ahora);
-    if(movido)yaSupo();
-    ponerCamara(false);
-  });
-  const soltar=e=>{
-    if(!dedos.delete(e.pointerId))return;
-    if(!dedos.size)ponerCamara(true);
-  };
-  plantar.addEventListener('pointerup',soltar);
-  plantar.addEventListener('pointercancel',soltar);
-  // Dos dedos: que el navegador no lo tome como desplazamiento y cancele el pellizco.
-  plantar.addEventListener('touchmove',e=>{if(conVideo&&e.touches.length>1)e.preventDefault()},{passive:false});
-  // La rueda normal sigue desplazando la página; el pellizco del trackpad (ctrl + rueda) avanza.
-  plantar.addEventListener('wheel',e=>{
-    if(!conVideo||!e.ctrlKey)return;
-    e.preventDefault();
-    const [px,py]=centro(e);
-    acercar(Math.exp(-e.deltaY*.0015),px,py);yaSupo();ponerCamara(false);
-  },{passive:false});
-
-  // Teclado: flechas para mirar, + y − para avanzar o retroceder, 0 para volver al inicio.
-  plantar.addEventListener('keydown',e=>{
-    if(!conVideo||e.altKey||e.metaKey||e.ctrlKey)return;
-    const paso=Math.max(24,ancho*.08);
-    const mover={ArrowLeft:[paso,0],ArrowRight:[-paso,0],ArrowUp:[0,paso],ArrowDown:[0,-paso]}[e.key];
-    if(mover){cam.x+=mover[0];cam.y+=mover[1]}
-    else if(e.key==='+'||e.key==='=')acercar(1.25,0,0);
-    else if(e.key==='-'||e.key==='_')acercar(1/1.25,0,0);
-    else if(e.key==='0'){cam.x=cam.y=0;cam.z=ZMIN}
-    else return;
-    e.preventDefault();yaSupo();ponerCamara(true);
-  });
-
-  plantar.addEventListener('click',e=>{
-    if(conVideo&&movido){movido=false;return}
-    if(conVideo&&e.detail){
-      const ahora=performance.now(), cerca=Math.hypot(e.clientX-ultimoX,e.clientY-ultimoY)<40;
-      if(ahora-ultimoToque<350&&cerca){
-        ultimoToque=0;yaSupo();
-        if(cam.z>=ZMAX-.01){cam.x=cam.y=0;cam.z=ZMIN}
-        else{const [px,py]=centro(e);acercar(1.45,px,py)}
-        ponerCamara(true);
-        return;
-      }
-      ultimoToque=ahora;ultimoX=e.clientX;ultimoY=e.clientY;
-    }
-    if(!activo||!medir())return;
-    const rect=escena.getBoundingClientRect();
-    if(conVideo){
-      // Sobre el video: unos pétalos que salen de donde se tocó.
-      if(movimiento.matches)return;
-      const x=e.detail?e.clientX-rect.left:ancho/2, y=e.detail?e.clientY-rect.top:alto*.7;
-      for(let i=0;i<9;i++){
-        const p=h('span',{class:'jardin-petalo','aria-hidden':'true'});
-        p.style.cssText=`left:${x}px;top:${y}px;--dx:${Math.round(120*(Math.random()-.5))}px;--dy:${Math.round(-60-90*Math.random())}px;--giro:${Math.round(360*Math.random())}deg;--tono:${['#ff8fb1','#ffd1dc','#ff6b6b','#fff3f6','#ffb37a'][i%5]}`;
-        p.addEventListener('animationend',()=>p.remove(),{once:true});
-        escena.append(p);
-      }
-      return;
-    }
-    const x=e.detail?limitar((e.clientX-rect.left)/ancho):.27+Math.random()*.46;
-    const y=e.detail?limitar((e.clientY-rect.top)/alto):.67+Math.random()*.17;
-    const d=limitar((y-horizonte)/.6,.25,1);
-    const f={...flor(Math.random,x,d),y,toque:true,inicio:tiempo-(movimiento.matches?duracion:0)};
-    plantadas.push(f);
-    if(!movimiento.matches){
-      for(let i=0;i<8;i++){
-        petalosSueltos.push({x,y,inicio:tiempo,vx:70*(Math.random()-.5),vy:-25-55*Math.random(),
-          color:colores[f.tono][2],giro:Math.random()*giro});
-      }
-    }
-    accesibilidad();
-    sincronizar();
-  });
-  const refrescar=()=>{actualizar();sincronizar()};
-  const tamano=new ResizeObserver(sincronizar);
-  const visibilidad=new IntersectionObserver(([entrada])=>{
-    aLaVista=entrada.isIntersecting;sincronizar();
-  });
-  movimiento.addEventListener('change',sincronizar);
-  const modo=new MutationObserver(()=>{
-    if(activo&&ligero!==document.documentElement.classList.contains('lite'))refrescar();
-  });
-
-  onSectionActive('jardin',visible=>{
-    activo=visible;
-    if(visible){
-      videoFallo=false;
-      actualizar();
-      tamano.observe(escena);visibilidad.observe(escena);
-      modo.observe(document.documentElement,{attributes:true,attributeFilter:['class']});
-    }else{
-      aLaVista=false;tamano.disconnect();visibilidad.disconnect();modo.disconnect();
-    }
-    sincronizar();
-  });
-  sectionInterval('jardin',refrescar,5000);
-});
+  onSectionActive('accesos',activo=>{if(activo)ordenar()});
+  window.addEventListener('viewerchange',ordenar);
+  window.addEventListener('secciones-visibles',pintar);
+  return registrar;
+})();
 /* ---------- Buscador de secciones, mensajes y cartas ---------- */
 (function(){
   const aliases={chat:'mensajes chat platicar',vales:'vales cupones',cancion:'música canciones canción',
-    momentos:'fotos galería',juntos:'cartas abrir juntos',luna:'luna fase noche',jardin:'flores plantar',promesa:'promesas compromisos',
+    momentos:'fotos galería',juntos:'cartas abrir juntos',luna:'luna fase noche',promesa:'promesas compromisos',
     pense:'pensé corazón hoy',libro:'libro año imprimir pdf',profunda:'pregunta respuestas semana',carta:'cartas',cartames:'cartas',abrela:'cartas',misavisos:'avisos campana'};
   const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   const clean=s=>String(s??'').replace(/\s+/g,' ').trim();
@@ -18329,15 +17951,15 @@ LAZY('jardin',()=>{
       const flag=C.ocultas?.[s.id];
       return flag!=='dos'&&(flag!=='ella'||VIEWER()!=='ella');
     };
-    function select(item){
+    function select(item,e){
       if(!host){hide();NAV_HISTORY.close('buscador',true)}
-      if(!locked())GOTO(item.id);
+      if(!locked()){registrarAcceso(e,item.id);GOTO(item.id)}
     }
     function group(name,rows,q){
       if(!rows.length)return;
       list.append(h('div',{class:'idx-g'},name));
       rows.slice(0,8).forEach(item=>{
-        const button=h('button',{type:'button',onclick:()=>select(item)});
+        const button=h('button',{type:'button',onclick:e=>select(item,e)});
         if(item.label)button.append(h('span',null,item.label));
         if(item.a)button.append(h('small',null,fmtDia(item.a)));
         button.append(h(item.label?'div':'span',{html:excerpt(item.t,q)}));
@@ -19376,8 +18998,18 @@ async function loadContent(){
   const guardado=await copia;
   try{
     if(!guardado||EDIT)return await net;
-    const contenido=await Promise.race([net,new Promise(ok=>setTimeout(()=>ok(null),2500))]);
-    return contenido||guardado;
+    // Con una copia guardada no se espera a un internet lento; lo nuevo queda guardado para la próxima vez.
+    const contenido=await Promise.race([net,new Promise(ok=>setTimeout(()=>ok(null),900))]);
+    if(contenido)return contenido;
+    // Lo único que no puede esperar es que la página se haya puesto inactiva (o activa otra vez).
+    net.then(async nuevo=>{
+      if(!!nuevo.inactiva===!!guardado.inactiva||!cacheVigente())return;
+      await escrituraContenido;
+      // Una sola vez por sesión: si no se pudo guardar la copia, no debe recargar sin fin.
+      try{if(sessionStorage.getItem('recarga-inactiva'))return;sessionStorage.setItem('recarga-inactiva','1')}catch(e){return}
+      location.reload();
+    }).catch(()=>{});
+    return guardado;
   }catch(e){
     if(guardado){window.__offline=1;return guardado}
     if(e instanceof DOMException&&e.name==='OperationError')throw e;

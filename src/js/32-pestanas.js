@@ -2,7 +2,7 @@
 const pendingSince=new Map();
 (function(){
   const TABS=[['inicio','inicio','Inicio',['inicio','contador','hoy','aniversario','sanvalentin','cumple','cumpleyo','racha','resumen','insignias','animo','termo','sello','horoscopo','pregunta','profunda','pense','extrano','tablero','noches','undia','mapa','final']],
-    ['recuerdos','recuerdos','Recuerdos',['detalles','cancion','momentos','albumes','polaroid','historia','diario','libro','jardin','luna','cielo','constelacion','arbol','sorpresas','capsula','carta','cartames','juntos','abrela','buzon','voz','botella','pizarra','escribir','razones','galleta','medidor','abrazo','tregua']],
+    ['recuerdos','recuerdos','Recuerdos',['detalles','cancion','momentos','albumes','polaroid','historia','diario','libro','luna','cielo','constelacion','arbol','sorpresas','capsula','carta','cartames','juntos','abrela','buzon','voz','botella','pizarra','escribir','razones','galleta','medidor','abrazo','tregua']],
     ['mensajes','mensajes','Chat',['chat']],
     ['juntos','juntos','Juntos',['planes','calendario','viene','promesa','lista','bingo','aprender','pelis','recetas','reto','deseos','bebes','cuentas','probable','fotoreto','elige','debo','rasca','vales','memorama','rompecabezas','adivina','ruleta','comida']],
     ['perfil',null,'Perfil',['perfil','configuracion']]];
@@ -25,7 +25,7 @@ const pendingSince=new Map();
    const revisa=()=>{if(!fa)return;fa.classList.toggle('vacia',!['#moreLove','#crBtn','#waActions'].some(q=>{const e=fa.querySelector(q);return e&&!e.hidden&&!e.closest('.oculta,[hidden]')}))};
    window.addEventListener('secciones-visibles',revisa);window.addEventListener('load',revisa);requestAnimationFrame(revisa)}
   const GRP={inicio:[['hoy','Hoy'],['logros','Logros',['racha','resumen','insignias','mapa']]],
-    recuerdos:[['rec','Recuerdos',['momentos','albumes','polaroid','historia','diario','libro']],['det','Detalles',['detalles','cancion']],['esp','Especiales',['jardin','luna','cielo','constelacion','arbol','sorpresas','capsula']],
+    recuerdos:[['rec','Recuerdos',['momentos','albumes','polaroid','historia','diario','libro']],['det','Detalles',['detalles','cancion']],['esp','Especiales',['luna','cielo','constelacion','arbol','sorpresas','capsula']],
       ['cartas','Cartas',['carta','cartames','juntos','abrela','escribir','razones','galleta','medidor','botella','pizarra']],['msj','Mensajes',['buzon','voz','tregua','abrazo']]],
     mensajes:[['chat','Chat',['chat']]],
     juntos:[['pl','Planes',['planes','calendario','viene','promesa','lista','bingo']],['ideas','Ideas',['aprender','pelis','recetas','reto','deseos']],['compartido','Compartido',['bebes','cuentas']],
@@ -197,7 +197,7 @@ const pendingSince=new Map();
   zbChat.disabled=PV_MODE;
   zbChat.onclick=()=>{if(!PV_MODE)window.ZUMBIDO?.()};
   window.ZB_PAINT?.();
-  {let on=null,q=false;const sc=()=>{q=false;const v=window.scrollY>4;if(v!==on){on=v;subBar.classList.toggle('sc',v)}};window.addEventListener('scroll',()=>{if(!q){q=true;requestAnimationFrame(sc)}},{passive:true});sc()}
+  {let on=null,q=false;const sc=()=>{q=false;const v=window.scrollY>4;if(v!==on){on=v;subBar.classList.toggle('sc',v)}};window.addEventListener('scroll',()=>{if(!q){q=true;requestAnimationFrame(sc)}},{passive:true});requestAnimationFrame(sc)}
   const PK={botella:'botella',cartames:'cartames',dibujo:'pizarra',fotocom:'momentos',fotoreto:'fotoreto',likes:'buzon',notas:'buzon',pregunta:'pregunta',probable:'probable',resumen:'resumen',reto:'reto',voz:'voz'};
   const legacySections=new Map([['nosotros','momentos'],['cartas','carta'],['juegos','probable'],['avisos','misavisos']]);
   const sidOf=x=>legacySections.get(x.sid)||x.sid||legacySections.get(x.k)||PK[x.k]||(/^dt-/.test(x.k)?'detalles':/^pj-/.test(x.k)?(PJSEC[x.k.slice(3)]||'vales'):(!x.act&&document.getElementById(x.k))?x.k:null);
@@ -470,7 +470,7 @@ const pendingSince=new Map();
     dots();
   }
   const gestureMain=document.querySelector('main');
-  const gestureControls='#momentos, #ordenFotos, .lb-frame, #calendario, .pend-i, .pend-ov, .subtabs, .ed-panel, #chat .chat-conversation, .ch-bubble, .ch-compose, .voice-note-editor, #voz, .jardin-escena.con-video, input, textarea, select, canvas, [contenteditable], [role="slider"]';
+  const gestureControls='#momentos, .portada-encuadre, #ordenFotos, .lb-frame, #calendario, .pend-i, .pend-ov, .subtabs, .ed-panel, #chat .chat-conversation, .ch-bubble, .ch-compose, .voice-note-editor, #voz, input, textarea, select, canvas, [contenteditable], [role="slider"]';
   const gestureOverlays=overlaysCandado+', dialog[open], [aria-modal="true"], [role="dialog"].open, #hoyOv.open, .pr-sheet.open, .pend-ov.open, .ed-panel.open, .idx-ov, .an-ov, .al-ov, .al-big, .celebrate.open, .sh-ask';
   const gestureBlocked=()=>document.body.classList.contains('locked')||Boolean(window.getSelection()?.toString())||
     [...document.querySelectorAll(gestureOverlays)].some(el=>el.getClientRects().length&&getComputedStyle(el).visibility==='visible');

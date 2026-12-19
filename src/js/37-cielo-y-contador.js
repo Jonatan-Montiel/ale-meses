@@ -1,5 +1,5 @@
 /* ====== Cielo de esa noche ====== */
-(function(){
+LAZY('cielo',()=>{
   const WHEN=new Date(C.inicio+'T'+(C.horaCielo||'21:00')+':00-06:00'), LAT=19.43, LON=-99.13;
   const S=[ // nombre, AR (h), Dec (°), magnitud
   ['Sirio',6.752,-16.72,-1.46],['Canopus',6.399,-52.70,-0.74],['Arturo',14.261,19.18,-0.05],['Vega',18.616,38.78,0.03],
@@ -57,7 +57,7 @@
   ctx.fillStyle='rgba(233,184,114,.9)';ctx.font=`700 ${D/32}px Nunito, sans-serif`;ctx.textAlign='center';
   ctx.fillText('N',c,D*0.06);ctx.fillText('S',c,D*0.97);ctx.fillText('E',D*0.04,c+8);ctx.fillText('O',D*0.96,c+8);
   ctx.font=`${D/22}px Nunito, sans-serif`;ctx.fillStyle='rgba(247,198,211,.85)';ctx.fillText(INI,c-R*0.5,c+R*0.72);
-})();
+});
 
 /* ====== Contador ====== */
 const fmt = n => n.toLocaleString('es-MX');

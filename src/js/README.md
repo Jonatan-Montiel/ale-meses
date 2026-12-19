@@ -31,8 +31,8 @@ Un archivo nuevo no entra a la página hasta que lo agregas ahí. Este README no
 | `32-pestanas.js` | Pestañas, subpestañas y animaciones de selección y entrada. Llama a `initVisibleSection` y `updateSectionEffects`. |
 | `32-publicaciones.js`, `32-perfil.js` | Perfil, publicaciones y comentarios. |
 | `33`–`40` | Más secciones (carta del mes, chat, bandeja, comida, eventos, cielo, tablero, álbumes, foto del día, juntos, cuentas, libro del año…). |
-| `40-jardin.js` | Jardín de Recuerdos › Especiales. Muestra el video de `media/` según la hora (día, atardecer o noche) y deja recorrerlo: arrastrar mira alrededor; pellizcar, la rueda o tocar dos veces avanza. Sin video, dibuja el campo en un lienzo (flores con los meses juntos; las plantadas viven en memoria). |
-| `42-portada.js` | Se incluye después de la galería. Elige la foto del día con fecha de Ciudad de México e IDs ordenados. Guarda la elección por persona en una sola clave local (`portada-foto`), con cambios de vista previa solo en memoria. El tinte de fondo usa los mismos tramos horarios que el video del jardín. |
+| `42-portada.js` | Elige la foto del día con fecha de Ciudad de México e IDs ordenados. Mide el recorte de la foto para ajustar el velo detrás de los textos. `portada-foto` conserva la elección por persona y los 60 encuadres más recientes, identificados por foto y persona. Los cambios de vista previa quedan en memoria. |
+| `42-accesos.js` | En Inicio → Hoy muestra hasta cuatro destinos visibles. `accesos-uso` guarda puntaje y fecha por sección y persona, con un registro cada 30 min y vida media de 14 días. Reordena al volver a Hoy. La vista previa y la página bloqueada no registran uso. |
 | `41-buscador-y-cierre-boot.js` | Buscador y cierre de `boot`. |
 
 ## Después de `boot(C)` (arranque y editor)

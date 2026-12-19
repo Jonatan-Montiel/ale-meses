@@ -59,7 +59,6 @@ async function startServer(directory) {
     '.webmanifest': 'application/manifest+json',
     '.json': 'application/json',
     '.png': 'image/png',
-    '.mp4': 'video/mp4',
   };
   const server = createServer(async (request, response) => {
     try {
@@ -188,9 +187,6 @@ async function checkPublicationComposer(page, key, gist) {
     await page.evaluate(() => window.GOTO('cancion'));
     await new Promise(resolve => setTimeout(resolve, 600));
     await page.screenshot({ path: join(output, 'jon-canciones.png') });
-    await page.evaluate(() => window.GOTO('jardin'));
-    await new Promise(resolve => setTimeout(resolve, 4500));
-    await (await page.$('#jardin')).screenshot({ path: join(output, 'jon-jardin-florecido.png') });
     await page.evaluate(() => window.GOTO('perfil'));
     await page.waitForSelector(cell, { visible: true });
     // El «+» del perfil abre el mismo menú de agregar.
@@ -219,6 +215,23 @@ async function unlock(page, preview) {
     for (let digit = 0; digit < 4; digit++) await zero.click();
   }
   await page.waitForSelector('#lock', { hidden: true });
+}
+
+async function moverEncuadre(page) {
+  const foto = '#inicio .portada-foto img';
+  await page.waitForSelector(foto, { visible: true });
+  await page.click('#inicio button[aria-label="Cambiar foto"]');
+  await page.click('#portada-opciones button::-p-text(Mover encuadre)');
+  const { posicion, flecha } = await page.$eval(foto, img => {
+    const { width, height } = img.getBoundingClientRect();
+    return { posicion: img.style.objectPosition,
+      flecha: img.naturalWidth / img.naturalHeight > width / height ? 'ArrowLeft' : 'ArrowUp' };
+  });
+  await page.keyboard.press(flecha);
+  await page.waitForFunction((selector, antes) => document.querySelector(selector).style.objectPosition !== antes, {}, foto, posicion);
+  const nuevo = await page.$eval(foto, img => img.style.objectPosition);
+  await page.click('.portada-acciones button::-p-text(Listo)');
+  return nuevo;
 }
 
 async function openConfig(page) {
@@ -1371,31 +1384,6 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       assert.equal(await page.$eval('nav.tabbar [aria-current="page"]', button => button.dataset.k), 'recuerdos');
       assert.equal(await page.$eval('.subtabs .cur', button => button.textContent), 'Mensajes');
     }
-    if (scenario.name === 'ale') {
-      step = 'foto de portada y visor de galería';
-      const heroPhoto = '#inicio .portada-foto img';
-      const changePhoto = '#inicio button[aria-label="Cambiar foto"]';
-      await page.waitForFunction(selector => document.querySelector(selector)?.naturalWidth > 0, {}, heroPhoto);
-      assert.equal(await page.$eval(heroPhoto, img => img.getAttribute('alt')), '');
-      await new Promise(resolve => setTimeout(resolve, 400));
-      await page.screenshot({ path: join(output, 'ale-portada.png') });
-      await page.click(changePhoto);
-      await page.screenshot({ path: join(output, 'ale-portada-menu.png') });
-      await page.click('#portada-opciones button::-p-text(Sin foto)');
-      await page.waitForSelector('#inicio.con-foto', { hidden: true });
-      assert.equal(await page.$(heroPhoto), null);
-      await page.click(changePhoto);
-      await page.click('#portada-opciones button::-p-text(Foto del día)');
-      await page.waitForSelector(heroPhoto, { visible: true });
-
-      await page.evaluate(() => GOTO('momentos'));
-      const galleryPhoto = '#car .slide:first-child img';
-      await page.waitForFunction(selector => document.querySelector(selector)?.naturalWidth > 0, {}, galleryPhoto);
-      await page.click(galleryPhoto);
-      await page.waitForSelector('.lb.open .lb-frame img.on', { visible: true });
-      await page.click('.lb-close');
-      await page.waitForSelector('.lb', { hidden: true });
-    }
     if (scenario.name === 'ale' || scenario.name === 'jon') {
       step = 'recuerdos de planes con una y dos fotos';
       await page.evaluate(() => GOTO('planes'));
@@ -1969,6 +1957,10 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
         const book = document.querySelector('.libro-vista');
         if (!book || spills(book)) issues.push('vista del libro');
         book?.querySelector('button').click();
+        window.GOTO('inicio');
+        const accesos = document.querySelector('#accesos');
+        if (!accesos.checkVisibility() || spills(accesos) || [...accesos.querySelectorAll('button')].some(button =>
+          button.getBoundingClientRect().height < 44 || spills(button))) issues.push('accesos');
         window.dispatchEvent(new Event('presencia-en-linea'));
         aplicarTamanoLetra('1');
         return issues;
@@ -2003,64 +1995,47 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       assert.equal(await page.evaluate(() => localStorage.getItem('recuerdo-dia')), today);
 
     if (scenario.name === 'ale') {
-      step = 'Nuestro jardín dibuja el cielo y el campo';
-      await page.evaluate(() => window.GOTO('jardin'));
-      const garden = await page.waitForSelector('#jardin canvas', { visible: true });
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      const painted = await garden.evaluate(canvas => {
-        const { width, height } = canvas;
-        if (width <= 0 || height <= 0) return false;
-        const ctx = canvas.getContext('2d');
-        const samples = [.08, .23, .48, .72, .92].map(y =>
-          [...ctx.getImageData(Math.floor(width / 2), Math.floor(y * height), 1, 1).data]);
-        return samples.every(pixel => pixel[3] === 255)
-          && new Set(samples.map(pixel => pixel.slice(0, 3).join(','))).size >= 3;
-      });
-      assert.ok(painted, 'El lienzo del jardín debe tener tamaño y colores distintos en el cielo y el campo');
-      const section = await page.$('#jardin');
-      step = 'Nuestro jardín muestra el video según la hora';
-      // Algunos Chrome de CI no reproducen MP4: entonces debe quedar el dibujo de respaldo, nunca la escena congelada.
-      const video = await page.waitForSelector('#jardin .jardin-video.on', { visible: true, timeout: 10000 }).catch(() => null);
-      if (video) {
-        // Al llegar con GOTO la sección puede salir un instante de la vista y pausarse; se espera a que siga.
-        await page.waitForFunction(() => {
-          const v = document.querySelector('#jardin .jardin-video.on');
-          return v && !v.paused && v.readyState >= 2;
-        }, { timeout: 5000 }).catch(() => {});
-        const playing = await video.evaluate(v => ({
-          src: v.getAttribute('src'), listo: v.readyState >= 2, pausado: v.paused, mudo: v.muted,
-        }));
-        assert.match(playing.src, /^media\/jardin-(dia|atardecer|noche)\.mp4$/);
-        assert.deepEqual([playing.listo, playing.pausado, playing.mudo], [true, false, true]);
-        step = 'Nuestro jardín se recorre arrastrando y tocando dos veces';
-        assert.equal(await page.$eval('#jardin', sec => sec.dataset.grp), 'esp');
-        const box = await (await page.$('#jardin .jardin-plantar')).boundingBox();
-        const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
-        await page.mouse.move(cx, cy);
-        await page.mouse.down();
-        await page.mouse.move(cx + 60, cy, { steps: 6 });
-        await page.mouse.up();
-        const mirado = await page.$eval('#jardin .jardin-vista', v => v.style.transform);
-        assert.match(mirado, /^translate3d\((?!0\.0px)[-\d.]+px/, 'Arrastrar debe mover la vista');
-        await page.mouse.click(cx, cy, { clickCount: 1 });
-        await page.mouse.click(cx, cy, { clickCount: 2 });
-        await page.waitForFunction(() => /scale\(1\.(?!120)\d+\)/.test(document.querySelector('#jardin .jardin-vista').style.transform));
-        assert.equal(await page.$('#jardin .con-pista'), null, 'La pista se va después del primer gesto');
-        await new Promise(resolve => setTimeout(resolve, 600));
-        await (await page.$('#jardin')).screenshot({ path: join(output, 'ale-jardin-recorrido.png') });
-      } else {
-        const estado = await page.evaluate(() => ({
-          conVideo: !!document.querySelector('#jardin .con-video'),
-          mp4: document.createElement('video').canPlayType('video/mp4; codecs="avc1.42E01E"'),
-          errores: [...document.querySelectorAll('#jardin video')].map(v => v.error?.code ?? null),
-        }));
-        console.log('Aviso: el jardín no reprodujo video en este Chrome', JSON.stringify(estado));
-        assert.equal(estado.conVideo, false, 'Sin video, el jardín debe volver al dibujo');
-      }
-      await new Promise(resolve => setTimeout(resolve, 700));
-      await section.screenshot({ path: join(output, 'ale-jardin.png') });
-      await page.evaluate(() => window.GOTO('inicio'));
-      if (video) assert.equal(await video.evaluate(v => v.paused), true, 'El video del jardín se pausa al salir');
+      step = 'foto de portada y visor de galería';
+      await page.evaluate(() => GOTO('inicio'));
+      const heroPhoto = '#inicio .portada-foto img';
+      const changePhoto = '#inicio button[aria-label="Cambiar foto"]';
+      await page.waitForFunction(selector => document.querySelector(selector)?.naturalWidth > 0, {}, heroPhoto);
+      assert.equal(await page.$eval(heroPhoto, img => img.getAttribute('alt')), '');
+      await new Promise(resolve => setTimeout(resolve, 400));
+      await page.screenshot({ path: join(output, 'ale-portada.png') });
+      await page.click(changePhoto);
+      await page.screenshot({ path: join(output, 'ale-portada-menu.png') });
+      await page.keyboard.press('Escape');
+      const encuadre = await moverEncuadre(page);
+      const guardado = await page.evaluate(() => JSON.parse(localStorage.getItem('portada-foto')));
+      assert.equal(`${guardado.encuadres[0].x}% ${guardado.encuadres[0].y}%`, encuadre);
+      assert.equal(guardado.encuadres[0].persona, 'ella');
+      await page.click(changePhoto);
+      await page.click('#portada-opciones button::-p-text(Sin foto)');
+      await page.waitForSelector('#inicio.con-foto', { hidden: true });
+      assert.equal(await page.$(heroPhoto), null);
+      await page.click(changePhoto);
+      await page.click('#portada-opciones button::-p-text(Foto del día)');
+      await page.waitForSelector(heroPhoto, { visible: true });
+      assert.equal(await page.$eval(heroPhoto, img => img.style.objectPosition), encuadre);
+
+      step = 'accesos en Inicio abren su sección';
+      const accesos = await page.waitForSelector('#accesos', { visible: true });
+      assert.equal(await accesos.$eval('h2', title => title.textContent), 'Accesos rápidos');
+      const momentos = '#accesos [data-acceso="momentos"]';
+      assert.equal(await page.$eval(momentos, button => button.textContent),
+        await page.$eval('#momentos > h2', title => title.textContent));
+      await page.click(momentos);
+      await page.waitForSelector('#momentos', { visible: true });
+      const uso = await page.evaluate(() => JSON.parse(localStorage.getItem('accesos-uso')));
+      assert.equal(uso.ella.momentos.p, 1);
+      const galleryPhoto = '#car .slide:first-child img';
+      await page.waitForFunction(selector => document.querySelector(selector)?.naturalWidth > 0, {}, galleryPhoto);
+      await page.click(galleryPhoto);
+      await page.waitForSelector('.lb.open .lb-frame img.on', { visible: true });
+      await page.click('.lb-close');
+      await page.waitForSelector('.lb', { hidden: true });
+      assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('accesos-uso'))), uso);
     }
 
 
@@ -2415,6 +2390,23 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
     if (scenario.viewer === 'ella') assert.equal(await page.$('#ed-importar-listas'), null);
     if (scenario.viewer === 'ella') assert.equal(await page.$$eval('#cuentas button', bs => bs.some(b => b.textContent === 'Exportar contraseñas' && !b.closest('[hidden]'))), false);
     if (scenario.preview) {
+      step = 'portada y accesos en vista previa no escriben';
+      await page.evaluate(() => {
+        const set = LS.set;
+        window.escriturasInicio = [];
+        LS.set = (clave, valor) => {
+          if (['portada-foto', 'accesos-uso'].includes(clave)) window.escriturasInicio.push(clave);
+          return set(clave, valor);
+        };
+        GOTO('inicio');
+      });
+      await moverEncuadre(page);
+      await page.click('#accesos [data-acceso="momentos"]');
+      await page.click('#carNext');
+      assert.deepEqual(await page.evaluate(() => [
+        localStorage.getItem('portada-foto'), localStorage.getItem('accesos-uso'), window.escriturasInicio,
+      ]), [null, null, []]);
+
       step = 'Perfil y DUO en vista previa';
       const before = await page.evaluate(() => [JSON.stringify(localStorage), JSON.stringify(sessionStorage)]);
       await page.evaluate(() => GOTO('perfil'));
@@ -2503,7 +2495,7 @@ try {
   await mkdir(output, { recursive: true });
   directory = await mkdtemp(join(tmpdir(), 'pagina-humo-'));
   // La lista explícita de archivos evita incluso abrir el data.bin real.
-  for (const file of ['index.html', 'sw.js', 'manifest.webmanifest', 'icons', 'media']) {
+  for (const file of ['index.html', 'sw.js', 'manifest.webmanifest', 'icons']) {
     await cp(join(repo, file), join(directory, file), { recursive: true });
   }
   // Revisa el mismo archivo que recibirá Chrome, sin ejecutar ni modificar el HTML.

@@ -1,7 +1,7 @@
 /* ---------- Buscador de secciones, mensajes y cartas ---------- */
 (function(){
   const aliases={chat:'mensajes chat platicar',vales:'vales cupones',cancion:'música canciones canción',
-    momentos:'fotos galería',juntos:'cartas abrir juntos',luna:'luna fase noche',jardin:'flores plantar',promesa:'promesas compromisos',
+    momentos:'fotos galería',juntos:'cartas abrir juntos',luna:'luna fase noche',promesa:'promesas compromisos',
     pense:'pensé corazón hoy',libro:'libro año imprimir pdf',profunda:'pregunta respuestas semana',carta:'cartas',cartames:'cartas',abrela:'cartas',misavisos:'avisos campana'};
   const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   const clean=s=>String(s??'').replace(/\s+/g,' ').trim();
@@ -49,15 +49,15 @@
       const flag=C.ocultas?.[s.id];
       return flag!=='dos'&&(flag!=='ella'||VIEWER()!=='ella');
     };
-    function select(item){
+    function select(item,e){
       if(!host){hide();NAV_HISTORY.close('buscador',true)}
-      if(!locked())GOTO(item.id);
+      if(!locked()){registrarAcceso(e,item.id);GOTO(item.id)}
     }
     function group(name,rows,q){
       if(!rows.length)return;
       list.append(h('div',{class:'idx-g'},name));
       rows.slice(0,8).forEach(item=>{
-        const button=h('button',{type:'button',onclick:()=>select(item)});
+        const button=h('button',{type:'button',onclick:e=>select(item,e)});
         if(item.label)button.append(h('span',null,item.label));
         if(item.a)button.append(h('small',null,fmtDia(item.a)));
         button.append(h(item.label?'div':'span',{html:excerpt(item.t,q)}));
