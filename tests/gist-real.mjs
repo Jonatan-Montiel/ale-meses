@@ -22,7 +22,7 @@ try {
   const endpoint = 'https://api.github.com/gists/' + gist;
   const key = await webcrypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
   const [gg, shared, cryptoSource, utils] = await Promise.all([
-    read('06-datos-compartidos.js'), read('07-juegos-y-avisos.js'),
+    read('06-datos-compartidos.js'), read('07-ruleta-y-avisos.js'),
     read('44-carga-del-contenido.js'), read('01-utilidades.js'),
   ]);
   const store = shared.slice(shared.indexOf('function SHARED('), shared.indexOf('const PEND='));
@@ -78,7 +78,7 @@ try {
     const storage = new Map();
     const context = createContext({
       C: { kanban: { token, gist } }, PV_MODE: false, window: new EventTarget(), document: new EventTarget(),
-      Event, TextEncoder, TextDecoder, atob, btoa, crypto: webcrypto, getKey: () => key,
+      AbortSignal, Event, TextEncoder, TextDecoder, atob, btoa, crypto: webcrypto, getKey: () => key,
       lruBlobs: () => new Map(), fetch: (url, options) => request(device, url, options),
       localStorage: {
         getItem: name => storage.get(name),
