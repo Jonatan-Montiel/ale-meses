@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-1INi+4qTLdQ1d27qu1k2caSScrHcDwskWBKbRUAugXo='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-aX/Ayk4omcDdMMQQpqjAbj6INqPbes0ttwBdv9WJG/k='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -3542,6 +3542,8 @@ const NAV_HISTORY=window.NAV_HISTORY=(()=>{
   }
   function init(base,restore){
     restorePage=restore;
+    // Cada pantalla ya se acomoda sola; el navegador restauraba su posición tarde y movía la nueva.
+    if('scrollRestoration' in history)history.scrollRestoration='manual';
     const route=history.state?.nuestroLugar?.route;
     if(route){current=route;restorePage(route)}
     else write(base,true);

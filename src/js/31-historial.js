@@ -40,6 +40,8 @@ const NAV_HISTORY=window.NAV_HISTORY=(()=>{
   }
   function init(base,restore){
     restorePage=restore;
+    // Cada pantalla ya se acomoda sola; el navegador restauraba su posición tarde y movía la nueva.
+    if('scrollRestoration' in history)history.scrollRestoration='manual';
     const route=history.state?.nuestroLugar?.route;
     if(route){current=route;restorePage(route)}
     else write(base,true);

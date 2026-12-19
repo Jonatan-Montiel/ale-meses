@@ -2021,6 +2021,8 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
     }
 
     step = 'Candado y huella';
+    // Con el equipo lento se nota si el navegador restaura tarde su posición.
+    await page.emulateCPUThrottling(6);
     const openSettings = '#configGrupos button::-p-text(Tamaño de letra y modo ligero)';
     await openConfig(page);
     await page.click('#configGrupos button::-p-text(Candado y huella)');
@@ -2041,6 +2043,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
     assert.equal(await page.$eval('#configCandado', node => node.hidden), true);
     assert.equal(await page.$eval('#logoutBtn', button => button.hidden), Boolean(scenario.preview));
     assert.ok(await page.$eval('#configApariencia', node => node.getBoundingClientRect().top >= document.querySelector('.config-barra').getBoundingClientRect().bottom - 1), 'La vista abre desde arriba');
+    await page.emulateCPUThrottling(null);
     await page.screenshot({ path: join(output, `${scenario.name}-ajustes.png`) });
     await page.goBack();
     await page.waitForSelector('#configBuscar', { visible: true });
