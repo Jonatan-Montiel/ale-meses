@@ -294,6 +294,21 @@ async function encryptFixture(key, data) {
 
 const envioAvisos = 'https://ale-meses.vercel.app/api/aviso';
 
+const enDiciembre = () => new Intl.DateTimeFormat('en-US', { timeZone: 'America/Mexico_City', month: 'numeric' }).format() === '12';
+
+// Cambia solo la fecha que usa la página para sus temporadas; los relojes siguen normales.
+async function fechaMexico(page, mes, dia) {
+  await page.evaluate((mes, dia) => {
+    const proto = Intl.DateTimeFormat.prototype;
+    window.partesReales ||= proto.formatToParts;
+    proto.formatToParts = function (...args) {
+      return window.partesReales.apply(this, args).map(p => p.type === 'month' ? { ...p, value: String(mes) }
+        : p.type === 'day' ? { ...p, value: String(dia) } : p);
+    };
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, mes, dia);
+}
+
 async function checkSorteos(page, key) {
   const titulo = 'Intercambio sintético de humo';
   const nombres = ['Participante Ámbar', 'Participante Cobre', 'Participante Jade', 'Participante Plata'];
@@ -308,6 +323,12 @@ async function checkSorteos(page, key) {
   };
   page.on('request', vigilar);
   try {
+    for (const [mes, dia, visible] of [[11, 30, false], [12, 1, true], [12, 31, true], [1, 1, false], [12, 15, true]]) {
+      await fechaMexico(page, mes, dia);
+      await page.evaluate(() => { GOTO('inicio'); GOTO('sorteos'); });
+      assert.equal(await page.evaluate(() => TABNAV.cur()), visible ? 'juntos' : 'inicio', 'Temporada ' + mes + '/' + dia);
+      assert.equal(await page.$eval('#sorteos', el => el.checkVisibility()), visible, 'Temporada ' + mes + '/' + dia);
+    }
     await page.evaluate(() => { GOTO('sorteos'); localStorage.setItem('sorteos-privados', '{'); });
     await page.waitForSelector('#sorteos form', { visible: true });
     await page.$eval('#sorteos form', (form, titulo, nombres) => {
@@ -1787,7 +1808,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       assert.deepEqual(await page.$$eval('#menuAgregar[open] .nav-menu-list button',
         buttons => buttons.map(button => button.textContent)), [
         'Subir foto o video', 'Plan', 'Evento al calendario', 'Cuenta', 'Nombre de bebé',
-        ...(scenario.viewer === 'yo' ? ['Intercambio de regalos'] : []), 'Cerrar',
+        ...(scenario.viewer === 'yo' && enDiciembre() ? ['Intercambio de regalos'] : []), 'Cerrar',
       ]);
       await page.click('#menuAgregar button::-p-text(Evento al calendario)');
       await page.waitForSelector('#calEditor[open]');
@@ -1865,7 +1886,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       assert.deepEqual(await page.$$eval('#menuAgregar[open] .nav-menu-list button',
         buttons => buttons.map(button => button.textContent)), [
         'Evento al calendario', 'Cuenta', 'Nombre de bebé',
-        ...(scenario.viewer === 'yo' ? ['Intercambio de regalos'] : []), 'Cerrar',
+        ...(scenario.viewer === 'yo' && enDiciembre() ? ['Intercambio de regalos'] : []), 'Cerrar',
       ]);
       await page.evaluate(() => {
         document.getElementById('carAdd').hidden = false;
@@ -2352,7 +2373,8 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
 
       step = 'publicar cambios y conservar el contenido retirado';
       const ocultas = await page.waitForSelector('.ed-sec[data-editor-title="Ocultar secciones"]');
-      assert.ok(await ocultas.$('select[aria-label="Visibilidad de Intercambio de regalos"]'));
+      assert.deepEqual(await ocultas.$$eval('select[aria-label="Visibilidad de Intercambio de regalos"] option',
+        os => os.map(o => [o.value, o.textContent])), [['', 'En diciembre'], ['dos', 'Ocultar']]);
       assert.match(await ocultas.$$eval('.ed-note.ed-ocultar', ns => ns.map(n => n.textContent).join(' ')),
         /Todas las secciones están visibles/);
       await page.evaluate(() => { window.smokeSinRecarga = true; });

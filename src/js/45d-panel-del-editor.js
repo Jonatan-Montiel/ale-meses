@@ -330,14 +330,14 @@ function initEditor(){
         const rows=secs.map(x=>({id:x.id,t:x.dataset.tab||'inicio',n:x.querySelector(':scope>h2').textContent.trim()}));
         rows.push({id:'p-ver',t:'perfil',n:'Versiones de la app'});
         const paintC=ch=>{
-          const n=rows.filter(({id})=>['ella','dos'].includes(D.ocultas[id])).length;
+          const n=rows.filter(({id})=>D.ocultas[id]==='dos'||D.ocultas[id]==='ella'&&id!=='sorteos').length;
           cnt.textContent=(n?('Tienes '+n+(n===1?' sección oculta.':' secciones ocultas.')):'Todas las secciones están visibles.')+
             (ch?' Se aplica al publicar los cambios.':'');
         };
         let last='';
         rows.forEach(x=>{const t=x.t;if(t!==last){last=t;list.append(h('div',{class:'ed-flab',style:'margin-top:12px'},TN[t]||t))}
           const sel=h('select',{class:'ed-in ed-ocultar','aria-label':'Visibilidad de '+x.n,style:'max-width:150px;padding:6px 8px'});
-          [['','Visible'],['ella','Ocultar a '+(D.ella||'Ale')],['dos','Ocultar a los dos']].forEach(([v,l])=>{const o=h('option',{value:v},l);if((D.ocultas[x.id]||'')===v)o.selected=true;sel.append(o)});
+          (x.id==='sorteos'?[['','En diciembre'],['dos','Ocultar']]:[['','Visible'],['ella','Ocultar a '+(D.ella||'Ale')],['dos','Ocultar a los dos']]).forEach(([v,l])=>{const o=h('option',{value:v},l);if((D.ocultas[x.id]||'')===v)o.selected=true;sel.append(o)});
           sel.addEventListener('change',()=>{if(sel.value)D.ocultas[x.id]=sel.value;else delete D.ocultas[x.id];markDirty();paintC(true)});
           let ctl=sel;
           if(FECHAS.includes(x.id)){
@@ -349,7 +349,7 @@ function initEditor(){
           list.append(h('div',{class:'ed-visibilidad'+(FECHAS.includes(x.id)?' ed-por-fecha':''),style:'display:flex;align-items:center;gap:8px;justify-content:space-between;padding:6px 0;border-top:1px solid var(--borde)'},h('span',{style:'font-weight:700;font-size:14px'},x.n),ctl))});
         paintC();
         cnt.classList.add('ed-ocultar');
-        content.append(section(sec.t,[h('div',{class:'ed-note ed-ocultar'},'Elige qué secciones no se ven. «Ocultar a '+(D.ella||'Ale')+'» la quita solo de su app; «Ocultar a los dos» la quita también de la tuya. Nada se borra: si la vuelves a poner visible, todo sigue ahí.'),h('div',{class:'ed-note ed-fecha'},'Cumpleaños, aniversario y San Valentín solo se ven cerca de su fecha. Si quieres que se vean todo el año, elige «Mostrar siempre» en su fila.'),cnt,list]));
+        content.append(section(sec.t,[h('div',{class:'ed-note ed-ocultar'},'Elige qué secciones no se ven. «Ocultar a '+(D.ella||'Ale')+'» la quita solo de su app; «Ocultar a los dos» la quita también de la tuya. Nada se borra: si la vuelves a poner visible, todo sigue ahí.'),h('div',{class:'ed-note ed-fecha'},'Cumpleaños, aniversario y San Valentín solo se ven cerca de su fecha. Si quieres que se vean todo el año, elige «Mostrar siempre» en su fila. Intercambio de regalos solo te sale a ti, del 1 al 31 de diciembre.'),cnt,list]));
         return;
       }
       if(sec.special==='avisos'){

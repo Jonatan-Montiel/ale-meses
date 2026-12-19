@@ -40,6 +40,9 @@ const pendingSince=new Map();
     return true;
   }
   montarIntercambio();
+  // Solo en diciembre, con la fecha de México.
+  const temporadaIntercambio=()=>intercambio.classList.toggle('fuera',MXD().getMonth()!==11);
+  temporadaIntercambio();everyVis(temporadaIntercambio,60e3);
   const nav=document.querySelector('nav.tabbar');
   const legacyTabs=new Map([
     ['nosotros','recuerdos'],['cartas','recuerdos'],['juegos','juntos'],['planes','juntos'],
