@@ -89,6 +89,8 @@ try {
       // Controla el arranque: la prueba solicita todas las lecturas frescas.
       setTimeout: (fn, ms) => ms === 400 ? undefined : setTimeout(fn, ms).unref(),
       clearTimeout, file,
+      // La actualización automática depende de la pantalla; aquí solo se prueban escrituras y lecturas.
+      alLlegarDatos: () => {},
     });
     return runInContext([b64, ...cryptoLines, gg, store,
       "({ GG, list: SHARED(file, 'p', 'prueba-cache', 20, () => {}) })",
