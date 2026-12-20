@@ -4,6 +4,8 @@ const GG=(()=>{
   const H=()=>({Authorization:'Bearer '+K.token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'});
   const unb64=t=>Uint8Array.from(atob(String(t).trim()),c=>c.charCodeAt(0));
   let gc=null, gp=null, ga=0;
+  /* si el reloj del celular se atrasó, lo leído cuenta como viejo */
+  const edad=()=>{const ms=Date.now()-ga;return ms<0?Infinity:ms};
   /* Una petición colgada no debe detener a las siguientes. Es amplio a propósito: con internet lento sí alcanza a terminar. Los adjuntos no lo llevan, porque pueden tardar más. */
   const limite=ms=>AbortSignal.timeout?.(ms), LEER=60000, ESCRIBIR=90000;
   /* errores con status; solo 401 (y 403 cuyo mensaje indique credenciales malas) avisan (evento 'ggauth'); cualquier otro 403 (límite de uso, abuso) no */
@@ -15,11 +17,11 @@ const GG=(()=>{
     return e};
   function doFetch(){
     return fetch(`https://api.github.com/gists/${K.gist}?t=${Date.now()}`,{headers:H(),cache:'no-store',signal:limite(LEER)}).then(async r=>{if(!r.ok)throw await ERR(r);return r.json()})
-      .then(j=>{gc=j;ga=Date.now();return j});
+      .then(j=>{gc=j;ga=Date.now();window.dispatchEvent(new Event('gg-datos'));return j});
   }
   /* force: si hay una petición en vuelo (puede traer datos viejos) se espera a que termine y se pide una nueva */
   function gist(force){
-    if(!force&&gc&&Date.now()-ga<5000)return Promise.resolve(gc);
+    if(!force&&gc&&edad()<5000)return Promise.resolve(gc);
     if(gp&&!force)return gp;
     const prev=gp, me=(prev?prev.catch(()=>{}):Promise.resolve()).then(doFetch);
     gp=me; const clr=()=>{if(gp===me)gp=null}; me.then(clr,clr);
@@ -54,15 +56,19 @@ const GG=(()=>{
   }
   /* ¿quedó un guardado sin confirmar de este archivo? si sí, se reintenta al abrir (ms de espera) */
   const pending=(name,fn,ms)=>{let p=false;try{p=localStorage.getItem('gg-pend:'+name)==='1'}catch(_){}if(p&&on&&!PV_MODE)setTimeout(fn,ms||1500)};
-  /* reintentos con backoff exponencial (15s, 30s, 60s… máx 5 min); no con la página oculta ni con error de autenticación */
-  let authDead=false; const RT={}, RN={}, RP={};
+  /* reintentos con backoff exponencial (15s, 30s, 60s… máx 5 min). Con la página oculta solo siguen en la app de Android, hasta 6 intentos; nunca con error de autenticación */
+  let authDead=false; const RT={}, RN={}, RP={}, RF={};
   window.addEventListener('ggauth',()=>{authDead=true}); window.addEventListener('ggtoken',()=>{authDead=false});
   function retry(key,fn){
     if(authDead||PV_MODE)return;
-    const n=RN[key]=(RN[key]||0)+1; clearTimeout(RT[key]); delete RP[key];
-    RT[key]=setTimeout(()=>{delete RT[key];if(authDead)return;if(document.hidden){RP[key]=fn;return}fn()},Math.min(300000,15000*Math.pow(2,n-1)));
+    const n=RN[key]=(RN[key]||0)+1; clearTimeout(RT[key]); delete RP[key]; RF[key]=fn;
+    RT[key]=setTimeout(()=>{delete RT[key];if(authDead)return;if(document.hidden&&!(window.AndroidApp&&n<=6)){RP[key]=fn;return}fn()},Math.min(300000,15000*Math.pow(2,n-1)));
   }
-  const ok=key=>{RN[key]=0;clearTimeout(RT[key]);delete RT[key];delete RP[key]};
+  const ok=key=>{RN[key]=0;clearTimeout(RT[key]);delete RT[key];delete RP[key];delete RF[key]};
+  /* «Enviar ahora»: adelanta los reintentos que estaban esperando */
+  const enviarYa=()=>{if(authDead||PV_MODE)return;for(const key of Object.keys(RT)){clearTimeout(RT[key]);delete RT[key];RN[key]=0;RF[key]?.()}};
+  /* Cambia solo si cambió el archivo: evita descifrar lo que ya se leyó. */
+  const firma=name=>{const f=gc?.files?.[name];return f&&(f.truncated?f.raw_url:f.content)||''};
   window.addEventListener('online',()=>{Object.keys(RN).forEach(k=>RN[k]=0)});
   document.addEventListener('visibilitychange',()=>{if(document.hidden||authDead)return;const p=Object.assign({},RP);Object.keys(p).forEach(k=>{delete RP[k];p[k]()})});
   const merge=(a,b)=>{const m={};[...(a||[]),...(b||[])].forEach(x=>{if(x&&x.id&&(!m[x.id]||(x.u||0)>(m[x.id].u||0)))m[x.id]=x});return Object.values(m)};
@@ -129,6 +135,6 @@ const GG=(()=>{
   }
   const removePhoto=id=>PV_MODE?Promise.resolve():fetch(`https://api.github.com/gists/${id}`,{method:'DELETE',headers:H()});
   const files=async()=>Object.keys((await gist()).files||{});
-  return window.__GG={on,files,pull,push,update,pending,retry,ok,merge,contains,shrink,newPhoto,removePhoto,photo,photoLocal,media,
+  return window.__GG={on,files,firma,edad,enviarYa,pull,push,update,pending,retry,ok,merge,contains,shrink,newPhoto,removePhoto,photo,photoLocal,media,
     cachedPhoto:id=>PC.get(id),attachmentText:url=>attachmentTexts.get(url),videoBlob:id=>videoBlobs.get(id)};
 })();

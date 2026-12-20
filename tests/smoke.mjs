@@ -405,12 +405,42 @@ async function checkSorteos(page, key) {
     await page.waitForSelector('#sorteoHistorial details:not([open])');
     assert.equal(await page.evaluate(() => localStorage.getItem('sorteos-privados')), antes);
     await page.$eval('#sorteoHistorial summary', el => el.click());
+    const copia = await page.evaluate(async () => {
+      const anterior = window.AndroidApp;
+      let lista;
+      const guardada = new Promise(resolve => { lista = resolve; });
+      window.AndroidApp = { saveFile(nombre, texto) { lista({ nombre, texto }); return 'Descargas'; } };
+      try {
+        [...document.querySelectorAll('.sorteos-copia button')].find(b => b.textContent === 'Guardar copia').click();
+        return await guardada;
+      } finally { window.AndroidApp = anterior; }
+    });
+    assert.match(copia.nombre, /^intercambio-\d{4}-12-15\.json$/);
+    for (const valor of [titulo, ...nombres]) assert.ok(!copia.texto.includes(valor), 'La copia lleva datos sin cifrar');
+    assert.deepEqual(JSON.parse(await decrypt(key, JSON.parse(copia.texto).datos)), JSON.parse(antes));
     const borrar = await page.waitForSelector('#sorteoHistorial button::-p-text(Borrar)');
     await borrar.evaluate(el => el.click());
-    assert.match(await page.$eval('dialog.confirm-action[open]', el => el.textContent), /No se puede recuperar/);
+    assert.match(await page.$eval('dialog.confirm-action[open]', el => el.textContent), /Puedes recuperarlo si guardaste una copia/);
     await page.$eval('dialog.confirm-action[open] .btn:not(.alt)', el => el.click());
     await page.waitForSelector('#sorteoHistorial details', { hidden: true });
     assert.equal(await page.evaluate(() => localStorage.getItem('sorteos-privados')), '[]');
+    const recuperar = texto => page.$eval('.sorteos-copia input[type=file]', (input, texto) => {
+      const data = new DataTransfer();
+      data.items.add(new File([texto], 'copia.json', { type: 'application/json' }));
+      input.files = data.files;
+      input.dispatchEvent(new Event('change'));
+    }, texto);
+    const ajena = JSON.parse(copia.texto);
+    ajena.datos = ajena.datos.slice(0, 40) + (ajena.datos[40] === 'A' ? 'B' : 'A') + ajena.datos.slice(41);
+    await recuperar(JSON.stringify(ajena));
+    await page.waitForFunction(() => /No se pudo abrir la copia/.test(document.body.textContent));
+    assert.equal(await page.evaluate(() => localStorage.getItem('sorteos-privados')), '[]');
+    await recuperar(copia.texto);
+    await page.waitForSelector('#sorteoHistorial details');
+    assert.deepEqual(JSON.parse(await page.evaluate(() => localStorage.getItem('sorteos-privados'))), JSON.parse(antes));
+    await recuperar(copia.texto);
+    await page.waitForFunction(() => /Se recuperaron 0 sorteos/.test(document.body.textContent));
+    assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem('sorteos-privados'))).length, 1);
     const carga = [respaldo];
     for (const [url, post] of peticiones) {
       carga.push(url, new URL(url).searchParams.toString());
@@ -431,6 +461,50 @@ async function checkSorteos(page, key) {
   } finally {
     page.off('request', vigilar);
   }
+}
+
+// El resumen del año solo existe en su temporada: Ale desde el 26 de diciembre y Jon desde el día 1.
+async function checkResumen(page, viewer) {
+  const anio = +new Intl.DateTimeFormat('en-US', { timeZone: 'America/Mexico_City', year: 'numeric' }).format();
+  await page.evaluate(() => GOTO('inicio'));
+  for (const [mes, dia, deQuien] of [[11, 30, []], [12, 1, ['yo']], [12, 25, ['yo']], [1, 7, []], [1, 6, ['yo', 'ella']], [12, 26, ['yo', 'ella']]]) {
+    await fechaMexico(page, mes, dia);
+    await page.waitForFunction(si => !!document.querySelector('.resumen-entrada') === si, {}, deQuien.includes(viewer));
+    if (!deQuien.includes(viewer)) continue;
+    assert.equal(await page.$eval('.resumen-entrada h2', el => el.textContent), 'Nuestro ' + (mes === 1 ? anio - 1 : anio));
+    assert.equal(await page.$eval('.resumen-entrada p', el => el.hidden), mes === 1 || dia >= 26);
+  }
+  await page.$eval('.resumen-ver', el => el.click());
+  await page.waitForSelector('#resumen-del-anio[open]', { visible: true });
+  const total = await page.$$eval('.resumen-progreso span', el => el.length);
+  for (let i = 1; i < total; i++) await page.keyboard.press('ArrowRight');
+  assert.match(await page.$eval('#resumen-del-anio', el => el.textContent), /Gracias por otro año juntos/);
+  await page.evaluate(() => history.back());
+  await page.waitForFunction(() => !document.getElementById('resumen-del-anio'));
+  // Al bloquear la app no queda nada abierto encima del candado.
+  await page.$eval('.resumen-ver', el => el.click());
+  await page.waitForSelector('#resumen-del-anio[open]');
+  await page.evaluate(() => document.body.classList.add('locked'));
+  await page.waitForFunction(() => !document.getElementById('resumen-del-anio'));
+  await page.evaluate(() => document.body.classList.remove('locked'));
+  await page.evaluate(() => { Intl.DateTimeFormat.prototype.formatToParts = window.partesReales; document.dispatchEvent(new Event('visibilitychange')); });
+}
+
+async function checkBoletoPeli(page) {
+  await page.evaluate(() => GOTO('pelis'));
+  for (const t of ['Función uno', 'Función dos']) {
+    await page.evaluate(t => { document.getElementById('plIn').value = t; document.getElementById('plForm').requestSubmit(); }, t);
+  }
+  await page.waitForSelector('.peli-al-azar', { visible: true });
+  await page.$eval('.peli-al-azar', el => el.click()); // sin depender del desplazamiento suave
+  const salio = () => page.waitForFunction(() => document.querySelector('#boleto-peli .boleto-resultado')?.textContent).then(x => x.jsonValue());
+  const primera = await salio();
+  await new Promise(resolve => setTimeout(resolve, 300));
+  await page.screenshot({ path: join(output, 'jon-boleto.png') });
+  await page.click('#boleto-peli button::-p-text(Otra)');
+  await page.waitForFunction(p => { const t = document.querySelector('.boleto-resultado').textContent; return t && t !== p; }, {}, primera);
+  await page.click('#boleto-peli button::-p-text(Cerrar)');
+  await page.waitForSelector('#boleto-peli', { hidden: true });
 }
 
 async function checkSharedPlans(page, key, gist, pareja) {
@@ -2519,6 +2593,54 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await unlock(page, scenario.preview);
       for (let i = 0; i < 100 && (await enGist()).length < 3; i++) await new Promise(resolve => setTimeout(resolve, 100));
       assert.deepEqual(await enGist(), ['Peli atorada', 'Peli de Ale', 'Peli pendiente']);
+      step = 'al salir de la app se envía de inmediato';
+      const ocultar = si => page.evaluate(si => {
+        Object.defineProperty(document, 'hidden', { configurable: true, get: () => si });
+        document.dispatchEvent(new Event('visibilitychange'));
+        if (!si) delete document.hidden;
+      }, si);
+      await page.evaluate(() => {
+        GOTO('pelis');
+        // Sin el temporizador de 700 ms: solo puede salir por haber ocultado la app.
+        const espera = window.setTimeout;
+        window.setTimeout = (fn, ms, ...x) => ms === 700 ? 987654 : espera(fn, ms, ...x);
+        document.getElementById('plIn').value = 'Peli al salir';
+        document.getElementById('plForm').requestSubmit();
+        window.setTimeout = espera;
+      });
+      await ocultar(true);
+      for (let i = 0; i < 80 && !(await enGist()).includes('Peli al salir'); i++) await new Promise(resolve => setTimeout(resolve, 100));
+      assert.ok((await enGist()).includes('Peli al salir'));
+      await ocultar(false);
+
+      step = 'aviso de lo que falta por enviar';
+      await page.evaluate(() => {
+        localStorage.setItem('gg-pend:pelis.bin', '1');
+        localStorage.setItem('gg-pend:uso.bin', '1');
+        const ahora = Date.now, t = ahora();
+        // El aviso aparece después de 30 s: se adelanta el reloj una vez detectado.
+        setTimeout(() => { Date.now = () => ahora() + 31000; setTimeout(() => { Date.now = ahora; }, 3500); }, 3500);
+      });
+      await page.waitForFunction(() => document.querySelector('.sync-pill:not([hidden])')?.textContent === '1 cosa por enviar', { timeout: 12000 });
+      await page.screenshot({ path: join(output, 'jon-por-enviar.png') });
+      await page.evaluate(() => document.querySelector('.sync-pill').click());
+      await page.waitForSelector('#envioPendiente[open]', { visible: true });
+      assert.deepEqual(await page.$$eval('#envioPendiente li', li => li.map(x => x.textContent)), ['Pelis y series']);
+      await new Promise(resolve => setTimeout(resolve, 500));
+      await page.screenshot({ path: join(output, 'jon-por-enviar-hoja.png') });
+      await page.click('#envioPendiente button::-p-text(Enviar ahora)');
+      await page.waitForFunction(() => /Todo está enviado/.test(document.getElementById('envioPendiente').textContent));
+      await page.click('#envioPendiente button::-p-text(Cerrar)');
+      await page.waitForSelector('#envioPendiente', { hidden: true });
+      await page.evaluate(() => localStorage.removeItem('gg-pend:uso.bin'));
+
+      step = 'una canción de Ale llega con la sección abierta';
+      await page.evaluate(() => GOTO('cancion'));
+      await new Promise(resolve => setTimeout(resolve, 3000));
+      const previas = gist.has('canciones.bin') ? JSON.parse(await decrypt(key, gist.get('canciones.bin'))).s : [];
+      gist.set('canciones.bin', await encryptFixture(key, { s: [...previas,
+        { id: 'cancion-de-ale', t: 'Canción de Ale', ar: 'Prueba', l: 'https://example.com/', w: 'ella', a: Date.now(), u: Date.now() }] }));
+      await page.waitForFunction(() => document.getElementById('cancion').textContent.includes('Canción de Ale'), { timeout: 45000 });
       step = 'editar un plan después de una consulta sin cambios';
       await page.evaluate(() => GOTO('planes'));
       await new Promise(resolve => setTimeout(resolve, 6000));
@@ -2532,6 +2654,15 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       });
       assert.equal(await page.evaluate(id => JSON.parse(localStorage.getItem('planes-cache')).find(x => x.id === id).t, idPlan), 'Plan editado');
     }
+    if (scenario.name === 'jon') {
+      step = '¿qué vemos hoy?';
+      await checkBoletoPeli(page);
+    }
+    if (['jon', 'ale'].includes(scenario.name)) {
+      step = 'resumen del año';
+      await checkResumen(page, scenario.viewer);
+    }
+
     step = 'intercambio privado';
     if (scenario.name === 'jon') {
       await checkSorteos(page, key);

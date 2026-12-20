@@ -1,5 +1,14 @@
 /* ====== Pestañas ====== */
 const pendingSince=new Map();
+// Cómo se llama para la pareja cada archivo que puede quedar por enviar.
+const ARCHIVOS_ENVIO={planes:'Nuestros planes',pelis:'Pelis y series',aprender:'Cosas que aprender',canciones:'Nuestras canciones',
+  fotos:'Nuestras fotos',fotocom:'Comentarios y corazones',publicaciones:'Publicaciones',probable:'¿Quién es más probable?',
+  elige:'¿Quién elige hoy?',preguntas:'Pregunta del día',profunda:'Pregunta de la semana',promesas:'Nuestras promesas',extrano:'Te extraño',
+  parajon:'Vales y cartas',vales:'Vales',especiales:'Fechas especiales',voz:'Mensajes de voz',cuentas:'Nuestras cuentas',
+  bebes:'Nombres para bebé',tregua:'Botón de tregua',lista:'Nuestra lista',eventos:'Nuestro calendario',juegos:'Ruleta',
+  prefs:'Preferencias de avisos',tema:'Tema'};
+// Registros que la app escribe sola: se reintentan, pero no son algo que hayan hecho ellos.
+const ARCHIVOS_INTERNOS=new Set(['uso','versiones','diag','actividad','tokaviso','avisos-ale','avisos']);
 (function(){
   // Cada submenú reúne solo secciones relacionadas; lo que no se parece a nada va en el suyo.
   const GRP={
@@ -578,19 +587,51 @@ const pendingSince=new Map();
   };net();
   window.addEventListener('online',net);window.addEventListener('offline',net);
   if(!PV_MODE){
-    const pill=document.createElement('div');pill.className='sync-pill';pill.hidden=true;
-    pill.setAttribute('role','status');document.body.append(pill);
+    const pill=h('button',{type:'button',class:'sync-pill',hidden:true,onclick:()=>abrirPendientes()},
+      h('span',{class:'sync-ico',html:icoSVG('nube',16)}),h('span',{role:'status'}));
+    const pillText=pill.lastChild;
+    document.getElementById('avisosTemporales').append(pill);
+    const nombrePendiente=k=>ARCHIVOS_ENVIO[k.slice(8,-4)]||(/^perfil/.test(k.slice(8))?'Foto de perfil':'Otros cambios');
+    const avisables=()=>[...since.keys()].filter(k=>!ARCHIVOS_INTERNOS.has(k.slice(8,-4)));
+    const pendientes=()=>[...new Set(avisables().map(nombrePendiente))].sort((a,b)=>a.localeCompare(b,'es'));
+    function abrirPendientes(){
+      if(document.body.classList.contains('locked')||document.getElementById('envioPendiente'))return;
+      const lista=h('ul',{class:'envio-lista'}), estado=h('p',{class:'envio-estado',role:'status'});
+      const enviar=h('button',{type:'button',class:'btn small'},'Enviar ahora');
+      let antes='', pedido=0;
+      const pintar=()=>{
+        check();
+        const nombres=pendientes(), firma=nombres.join('|'), sinRed=navigator.onLine===false;
+        if(firma!==antes||!lista.childElementCount){
+          antes=firma;
+          lista.replaceChildren(...nombres.map(n=>h('li',null,h('span',{class:'envio-punto','aria-hidden':'true'}),h('span',null,n))));
+        }
+        lista.hidden=!nombres.length;
+        enviar.hidden=!nombres.length||sinRed;
+        enviar.disabled=Date.now()-pedido<8000;
+        const texto=!nombres.length?'Todo está enviado.':sinRed?'Está guardado en este celular. Se enviará cuando vuelva el internet.'
+          :enviar.disabled?'Enviando…':'Está guardado en este celular. Puedes seguir usando la app mientras se envía.';
+        if(estado.textContent!==texto)estado.textContent=texto;
+      };
+      enviar.onclick=()=>{if(document.body.classList.contains('locked'))return;pedido=Date.now();GG.enviarYa();window.dispatchEvent(new Event('online'));pintar()};
+      hojaLocal('envioPendiente','Por enviar',h('div',null,estado,lista),enviar);
+      const cerrar=enviar.previousElementSibling;
+      cerrar.classList.add('alt');
+      pintar();
+      const tic=setInterval(pintar,1000);
+      lista.closest('dialog').addEventListener('close',()=>clearInterval(tic));
+    }
     const since=pendingSince;
     const check=()=>{
       const now=Date.now(), keys=new Set();
       try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(esPendienteGitHub(k))keys.add(k)}}catch(e){return}
       for(const k of since.keys())if(!keys.has(k))since.delete(k);
       for(const k of keys)if(!since.has(k))since.set(k,now);
-      pill.hidden=navigator.onLine===false||![...since.values()].some(t=>now-t>=6000)&&!(keys.size&&!pill.hidden);
+      const mios=avisables(), edades=mios.map(k=>now-since.get(k)), n=pendientes().length;
+      pill.hidden=navigator.onLine===false||!edades.some(t=>t>=6000)&&!(n&&!pill.hidden);
       if(!pill.hidden){
-        const old=[...since.values()].some(t=>now-t>=60000);
-        const label=old?'Hay cambios sin enviar':'Enviando…';
-        if(pill.textContent!==label)pill.textContent=label;
+        const label=edades.some(t=>t>=30000)?(n===1?'1 cosa por enviar':n+' cosas por enviar'):'Enviando…';
+        if(pillText.textContent!==label)pillText.textContent=label;
       }
     };
     check();pollVisible(check,3000);

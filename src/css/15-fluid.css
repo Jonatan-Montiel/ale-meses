@@ -241,7 +241,6 @@
   #avisosPagina .upd-bar a { display: inline-flex }
   #avisosTemporales .offline { display: none; text-align: center }
   #avisosTemporales .offline.on { display: block }
-  body:has(.sync-pill:not([hidden])) #avisosTemporales .offline { display: none }
   /* Los avisos cortos flotan arriba de la barra: se ven aunque la página esté a medio bajar. */
   #avisosTemporales {
     position: fixed;
@@ -260,6 +259,44 @@
     box-shadow: var(--vidrio-luz), var(--elevacion);
     animation: fadeIn var(--suave) var(--curva);
   }
+
+  #avisosTemporales > .sync-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--e2);
+    min-height: var(--alto-boton);
+    padding: 0 var(--e4);
+    border: 0;
+    border-radius: var(--radio-chip);
+    background: var(--vidrio-fuerte);
+    -webkit-backdrop-filter: var(--vidrio-filtro);
+    backdrop-filter: var(--vidrio-filtro);
+    color: var(--texto);
+    font: 600 var(--t-etiqueta)/1.2 var(--f-body);
+    cursor: pointer;
+    pointer-events: auto;
+  }
+  #avisosTemporales > .sync-pill[hidden], body.locked #avisosTemporales > .sync-pill { display: none }
+  .sync-ico { display: grid; color: var(--acento) }
+  .envio-estado { color: var(--texto-suave); text-align: start; text-wrap: pretty }
+  #envioPendiente .hoja-local-botones .btn { margin: 0 }
+  .envio-lista { list-style: none; margin-top: var(--e3); text-align: start }
+  .envio-lista li {
+    display: flex;
+    align-items: center;
+    gap: var(--e3);
+    min-height: var(--alto-fila);
+    border-top: 1px solid var(--borde);
+  }
+  .envio-punto {
+    width: 8px;
+    height: 8px;
+    border-radius: var(--radio-chip);
+    background: var(--acento);
+    animation: envio-late 1.6s ease-in-out infinite;
+  }
+  @keyframes envio-late { 50% { opacity: .3 } }
+  @media (prefers-reduced-motion: reduce) { .envio-punto { animation: none } }
 
   :is(dialog, .ed-panel) .zb-toast { position: sticky; top: 0; z-index: 2; text-align: center }
   .ins-pop .e { margin-inline-end: var(--e1) }

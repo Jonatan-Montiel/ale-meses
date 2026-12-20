@@ -570,5 +570,7 @@ LAZY('momentos',()=>{galMounted=true;galRender()});
     else GAL.ready.then(retryPending);
   });
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+  // Solo el índice: apply() pinta si hubo cambios, sin mover lo que se está viendo.
+  alLlegarDatos('fotos.bin',()=>GAL.ready.then(()=>refreshIdx()).catch(()=>false),()=>!document.querySelector('.lb.open'));
 })();
 

@@ -273,6 +273,19 @@ const MXD=(()=>{let F=null;try{F=new Intl.DateTimeFormat('en-US',{timeZone:'Amer
 const DK=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const UID=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 /* lista compartida y cifrada en el gist (se combina por id) */
+/* Las secciones se ponen al día con cada lectura del gist, venga de donde venga. Con la app a la vista hay una al menos cada 35 s. */
+const ocupadoEnPantalla=()=>document.body.classList.contains('locked')||!!document.querySelector('dialog[open]')||
+  !!document.activeElement?.matches('input:not([type="checkbox"],[type="radio"],[type="button"]),textarea,select,[contenteditable="true"]');
+function alLlegarDatos(file,refresh,libre=()=>true){
+  let vista='';
+  window.addEventListener('gg-datos',()=>{
+    const firma=GG.firma(file);
+    if(!firma||firma===vista||document.hidden||ocupadoEnPantalla()||!libre())return;
+    vista=firma;
+    Promise.resolve(refresh()).then(ok=>{if(ok===false&&vista===firma)vista=''}); // si la lectura falló, la siguiente vuelve a intentar
+  });
+}
+if(GG.on)pollVisible(()=>{if(GG.edad()>25e3&&navigator.onLine!==false&&!ocupadoEnPantalla())GG.files().catch(()=>{})},10e3);
 function SHARED(file,field,LK,max,onChange,{readOnly=false,retain=null,encryptedCache=false,merge=GG.merge,verify=GG.contains,onSynced,preserve}={}){
   readOnly=readOnly||PV_MODE;
   let L=datosLocales(LK);
@@ -341,8 +354,9 @@ function SHARED(file,field,LK,max,onChange,{readOnly=false,retain=null,encrypted
       onChange();
     }catch(e){GG.retry('sh:'+file,()=>sync())}
     busy=false; if(again){again=false;sync()} };
-  async function refresh(force=false){ if(!GG.on)return; try{const r=await GG.pull(file,force)||{}; const b=JSON.stringify(L); L=merge(L,r[field]); keep(); if(JSON.stringify(L)!==b)onChange()}catch(e){} }
+  async function refresh(force=false){ if(!GG.on)return; try{const r=await GG.pull(file,force)||{}; const b=JSON.stringify(L); L=merge(L,r[field]); keep(); if(JSON.stringify(L)!==b)onChange()}catch(e){return false} }
   setTimeout(refresh,400); document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+  alLlegarDatos(file,()=>refresh());
   const DK2=LK+'-pend', mark=v=>{try{v?localStorage.setItem(DK2,'1'):localStorage.removeItem(DK2)}catch(e){}};
   const sync0=sync; sync=async function(){if(readOnly)return;mark(1);await sync0();};
   { let p=false; try{p=localStorage.getItem(DK2)==='1'}catch(e){} if(p&&!readOnly)setTimeout(sync,900); }

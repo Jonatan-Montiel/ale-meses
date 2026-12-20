@@ -29,7 +29,7 @@ const EVS=window.EVS=(()=>{
       }
     }
   }
-  function schedule(){clearTimeout(timer);timer=setTimeout(sync,600)}
+  function schedule(){clearTimeout(timer);timer=setTimeout(()=>{timer=null;sync()},600)}
   function change(){
     if(GG.on){
       dirty=true;
@@ -44,7 +44,7 @@ const EVS=window.EVS=(()=>{
     try{
       const remote=await GG.pull(file), next=GG.merge(events,remote&&remote.e);
       if(JSON.stringify(next)!==JSON.stringify(events)){events=next;publish()}
-    }catch(e){}
+    }catch(e){return false}
   }
   const preview='En la vista previa no se guarda nada';
   const stamp=old=>Math.max(Date.now(),(+old?.u||0)+1);
@@ -70,7 +70,11 @@ const EVS=window.EVS=(()=>{
   }
   GG.pending(file,sync,1800);
   refresh();
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden)refresh();
+    else if(timer){clearTimeout(timer);timer=null;sync()}
+  });
+  alLlegarDatos(file,refresh);
   return {all:()=>events.filter(e=>!e.x&&NEWER(e,'rev')),save,remove,
     on:fn=>listeners.add(fn),preview};
 })();

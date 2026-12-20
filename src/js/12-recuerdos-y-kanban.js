@@ -73,6 +73,61 @@ const MEMO=(()=>{
   return {open};
 })();
 
+function abrirBoletoPeli(pendientes,anterior,recordar){
+  const reducir=matchMedia('(prefers-reduced-motion: reduce)');
+  const paso=h('span',{class:'boleto-paso','aria-hidden':'true',hidden:true});
+  const resultado=h('p',{class:'boleto-resultado',role:'status'});
+  const boleto=h('div',{class:'boleto-peli'},h('p',{class:'boleto-etiqueta'},
+    h('span',{html:icoSVG('peli',20)}),'Función para dos'),paso,resultado);
+  const otra=h('button',{type:'button',class:'btn small',onclick:()=>{
+    if(otra.getAttribute('aria-disabled')!=='true')elegir();
+  }},'Otra');
+  hojaLocal('boleto-peli','¿Qué vemos hoy?',boleto,otra);
+  const hoja=boleto.closest('dialog');
+  otra.previousElementSibling.classList.add('alt');
+  let timer;
+  hoja.addEventListener('close',()=>clearTimeout(timer),{once:true});
+  function alAzar(items){
+    const dado=new Uint32Array(1), limite=2**32-2**32%items.length;
+    do{crypto.getRandomValues(dado)}while(dado[0]>=limite);
+    return items[dado[0]%items.length];
+  }
+  function elegir(){
+    const titulos=pendientes().map(x=>x.t);
+    const opciones=titulos.filter(t=>t!==anterior);
+    if(titulos.length<2||!hoja.open||document.body.classList.contains('locked')){
+      otra.disabled=true;
+      return;
+    }
+    const elegido=alAzar(opciones.length?opciones:titulos);
+    anterior=elegido;recordar(elegido);
+    otra.setAttribute('aria-disabled','true');
+    resultado.textContent='';
+    function terminar(){
+      if(!hoja.open||document.body.classList.contains('locked'))return;
+      paso.hidden=true;
+      resultado.textContent=elegido;
+      const actuales=pendientes();
+      otra.setAttribute('aria-disabled',String(actuales.length<2||!actuales.some(x=>x.t!==elegido)));
+    }
+    if(reducir.matches){timer=setTimeout(terminar,0);return}
+    const previas=titulos.filter(t=>t!==elegido);
+    if(!previas.length){terminar();return}
+    paso.hidden=false;
+    let faltan=6, visible;
+    function pasar(){
+      if(!hoja.open||document.body.classList.contains('locked'))return;
+      if(!faltan--||reducir.matches){terminar();return}
+      const opciones=faltan===0?previas:titulos.filter(t=>t!==visible);
+      visible=alAzar(opciones);
+      paso.replaceChildren(h('span',null,visible));
+      timer=setTimeout(pasar,150);
+    }
+    pasar();
+  }
+  elegir();
+}
+
 /* ====== Tableros tipo kanban (planes y aprender) ====== */
 function makeBoard(B){
   const CFG=C.kanban||{}, CACHE=B.cache, FILE=B.file, $=id=>document.getElementById(B.p+id);
@@ -80,6 +135,13 @@ function makeBoard(B){
   let cards=[]; try{cards=JSON.parse(localStorage.getItem(CACHE)||'null')||[]}catch(e){}
   if(!cards.length&&!CFG.gist){cards=(B.seed||[]).map(t=>({id:uid(),t:FILL(t),c:'p',a:nowT(),u:0}))}
   const P=$('P'), Dn=$('D'), st=$('St'), sec=document.getElementById(B.sec), vistas=[...sec.querySelectorAll('.kb-ver button')];
+  const pendientes=()=>cards.filter(x=>!x.x&&NEWER(x,B.cut)&&x.c==='p');
+  let ultimaPeli;
+  const elegirPeli=B.rate?h('button',{class:'btn small alt peli-al-azar',type:'button','aria-haspopup':'dialog',onclick:()=>{
+    if(pendientes().length<2||document.body.classList.contains('locked')||document.getElementById('boleto-peli'))return;
+    abrirBoletoPeli(pendientes,ultimaPeli,t=>{ultimaPeli=t});
+  }},'¿Qué vemos hoy?'):null;
+  if(elegirPeli)P.before(elegirPeli);
   let porPintar=false;
   let vista=null; // Se ve una lista a la vez; mientras no elijan, la que tenga algo.
   const fmtD=t=>{const d=new Date(t);return d.toLocaleDateString('es-MX',d.getFullYear()===new Date().getFullYear()?{day:'numeric',month:'short'}:{day:'numeric',month:'short',year:'2-digit'})};
@@ -115,6 +177,7 @@ function makeBoard(B){
     P.hidden=actual!=='p'; Dn.hidden=actual!=='d';
     vistas.forEach(b=>{const on=b.dataset.c===actual;b.classList.toggle('cur',on);b.setAttribute('aria-pressed',String(on))});
     P.innerHTML=''; Dn.innerHTML='';
+    if(elegirPeli)elegirPeli.hidden=actual!=='p'||pend.length<2;
     if(!pend.length)P.append(contentEmpty(B.emptyP,{icon:B.icon,label:'Agregar',onAdd:()=>$('In').focus()}));
     if(!done.length)Dn.append(contentEmpty(B.emptyD,{icon:B.iconD}));
     pend.forEach(x=>P.append(card(x))); done.forEach(x=>Dn.append(card(x)));
@@ -212,7 +275,7 @@ function makeBoard(B){
       if(editando())porPintar=true;else render();
       // Lo que cambió durante este guardado sigue pendiente, aunque el anterior ya se confirmó.
       if(timer||again)marcar();
-      say('Guardado. '+C.yo+' también lo ve');
+      say('Guardado. '+(VIEWER()==='yo'?C.ella:C.yo)+' también lo ve');
     }
     catch(e){say(navigator.onLine===false?PENDIENTE_SIN_RED:'No se pudo guardar ahorita, lo intento de nuevo en un momento');GG.retry('kb:'+FILE,sync)}
     busy=false; if(again){again=false;sync()}
@@ -244,7 +307,10 @@ function makeBoard(B){
   }
   render(); say(remote?'Cargando…':'Guardado en este celular');
   if(remote){refresh().then(()=>{ if(cards.some(x=>(x.u||0)===0)){cards.forEach(x=>x.u=x.u||nowT());sync()} });
-    document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+    document.addEventListener('visibilitychange',()=>{
+      if(!document.hidden)refresh();
+      else if(timer){clearTimeout(timer);timer=null;sync()} // al salir no espera: lo envía de inmediato
+    });
     // Lo que agrega el otro llega con la lista abierta, sin salir y volver a entrar.
     sectionInterval(B.sec,refresh,20e3,{immediate:true});
     window.addEventListener('online',sync);}

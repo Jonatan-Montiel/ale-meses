@@ -20,14 +20,28 @@ LAZY('sorteos',()=>{
     for(let i=ys.length-1;i>0;i--){const j=azar(i+1);[ys[i],ys[j]]=[ys[j],ys[i]]}
     return ys;
   }
+  function sorteoValido(x){
+    return idValido(x?.id)&&texto(x.s,60)&&
+      Number.isFinite(x.t)&&Math.abs(x.t)<=8.64e15&&Array.isArray(x.enlaces)&&x.enlaces.length>=3&&x.enlaces.length<=30&&
+      x.enlaces.every(e=>idValido(e?.i)&&texto(e.p,40)&&Array.isArray(e.o)&&e.o.length===x.enlaces.length-1&&
+        e.o.every(o=>texto(o,40))&&Number.isInteger(e.r)&&e.r>=0&&e.r<e.o.length);
+  }
+  function unirSorteos(local,copia){
+    const reunidos=new Map();
+    for(const x of [...local,...copia]){
+      const previo=reunidos.get(x.id);
+      if(!previo){reunidos.set(x.id,x);continue}
+      const enviados=new Set(x.enlaces.filter(e=>e.enviado).map(e=>e.i));
+      reunidos.set(x.id,{...previo,enlaces:previo.enlaces.map(e=>
+        enviados.has(e.i)&&!e.enviado?{...e,enviado:true}:e)});
+    }
+    return [...reunidos.values()].sort((a,b)=>b.t-a.t);
+  }
   function leer(){
     if(!privado())return [];
     try{
       const datos=JSON.parse(localStorage.getItem(clave));
-      if(Array.isArray(datos))return datos.filter(x=>idValido(x?.id)&&texto(x.s,60)&&
-        Number.isFinite(x.t)&&Math.abs(x.t)<=8.64e15&&Array.isArray(x.enlaces)&&x.enlaces.length>=3&&x.enlaces.length<=30&&
-        x.enlaces.every(e=>idValido(e?.i)&&texto(e.p,40)&&Array.isArray(e.o)&&e.o.length===x.enlaces.length-1&&
-          e.o.every(o=>texto(o,40))&&Number.isInteger(e.r)&&e.r>=0&&e.r<e.o.length)).sort((a,b)=>b.t-a.t);
+      if(Array.isArray(datos))return datos.filter(sorteoValido).sort((a,b)=>b.t-a.t);
     }catch(e){}
     return [];
   }
@@ -37,6 +51,65 @@ LAZY('sorteos',()=>{
     catch(e){appToast('No se pudo guardar el historial en este celular.');return false}
   }
   const boton=(label,onclick,attrs)=>h('button',{type:'button',class:'btn small alt',onclick,...attrs},label);
+  const limiteCopia=2*1024*1024;
+  let copiaEnCurso=false;
+  async function guardarCopia(){
+    if(!privado()||copiaEnCurso)return;
+    const datos=leer();
+    if(!datos.length)return;
+    copiaEnCurso=true;
+    try{
+      const cifrado=await encBuf(encoder.encode(JSON.stringify(datos)));
+      if(!privado())return;
+      const copia=JSON.stringify({v:1,tipo:'sorteos',datos:b64(cifrado)});
+      if(copia.length>limiteCopia)return appToast('La copia supera el límite de 2 MB.');
+      const nombre='intercambio-'+DK(MXD())+'.json', app=window.AndroidApp;
+      if(typeof app?.saveFile==='function'){
+        const donde=app.saveFile(nombre,copia);
+        appToast(donde?'Copia guardada en '+donde:'No se pudo guardar la copia.');
+        return;
+      }
+      const url=URL.createObjectURL(new Blob([copia],{type:'application/json'}));
+      const a=h('a',{href:url,download:nombre});
+      document.body.append(a);a.click();a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+      appToast('Se inició la descarga de la copia.');
+    }catch(e){if(privado())appToast('No se pudo guardar la copia.')}
+    finally{copiaEnCurso=false}
+  }
+  async function recuperarCopia(archivo){
+    if(!archivo||!privado()||copiaEnCurso)return;
+    if(archivo.size>limiteCopia)return appToast('Elige una copia de máximo 2 MB.');
+    copiaEnCurso=true;
+    let error='No se pudo leer el archivo.';
+    try{
+      const contenido=await archivo.text();
+      if(!privado())return;
+      error='El archivo no es una copia de intercambio válida.';
+      const copia=JSON.parse(contenido);
+      if(copia?.v!==1||copia.tipo!=='sorteos'||typeof copia.datos!=='string')throw new Error();
+      const cifrado=Uint8Array.from(atob(copia.datos),c=>c.charCodeAt(0));
+      if(cifrado.length<28)throw new Error();
+      error='No se pudo abrir la copia con la llave de esta app.';
+      const claro=await decBuf(cifrado.buffer);
+      if(!privado())return;
+      error='La copia contiene sorteos inválidos.';
+      const sorteos=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(claro));
+      if(!Array.isArray(sorteos)||!sorteos.every(sorteoValido))throw new Error();
+      const antes=leer(), reunidos=unirSorteos(antes,sorteos);
+      if(!guardar(reunidos))return;
+      const idsLocales=new Set(antes.map(x=>x.id));
+      const n=reunidos.filter(x=>!idsLocales.has(x.id)).length;
+      pintar();
+      appToast(n===1?'Se recuperó 1 sorteo':'Se recuperaron '+n+' sorteos');
+    }catch(e){if(privado())appToast(error)}
+    finally{copiaEnCurso=false}
+  }
+  const archivoCopia=h('input',{type:'file',accept:'.json,application/json',hidden:true,onchange:()=>{
+    const archivo=archivoCopia.files[0];
+    archivoCopia.value='';
+    recuperarCopia(archivo);
+  }});
   let reciente='', confirmacion;
   function pintarPersonas(){
     lista.replaceChildren(...personas.map((p,i)=>h('li',null,h('span',null,p),
@@ -125,7 +198,11 @@ LAZY('sorteos',()=>{
     if(!privado())return;
     const datos=leer(), ultimo=datos.find(x=>x.id===reciente);
     if(ultimo)nuevo.append(h('h3',null,ultimo.s),h('p',{class:'ed-note'},'Listo. Manda a cada persona su propio enlace.'),participantes(ultimo));
-    historial.append(h('h3',null,'Historial'),h('p',{class:'ed-note'},'Este historial solo está en este celular'));
+    historial.append(h('h3',null,'Historial'),
+      h('p',{class:'ed-note'},'El historial se guarda en este celular. Guarda una copia cifrada para recuperarlo.'),
+      h('div',{class:'romance-actions sorteos-copia'},
+        datos.length?boton('Guardar copia',guardarCopia):null,
+        boton('Recuperar copia',()=>{if(privado()&&!copiaEnCurso)archivoCopia.click()}),archivoCopia));
     for(const x of datos){
       const detalle=h('details',{class:'romance-entry card'},h('summary',null,x.s,' ',
         h('small',null,new Date(x.t).toLocaleString('es-MX',{dateStyle:'medium',timeStyle:'short'}))));
@@ -142,7 +219,7 @@ LAZY('sorteos',()=>{
           if(!privado())return;
           confirmacion=confirmAction(borrar,'Borrar',()=>{
             if(guardar(leer().filter(a=>a.id!==x.id)))pintar();
-          },'Se borrará de este celular. No se puede recuperar.');
+          },'Se borrará de este celular. Puedes recuperarlo si guardaste una copia.');
         });
         cuerpo.append(participantes(leer().find(a=>a.id===x.id)||x),
           h('p',{class:'ed-note'},'Aquí verás también a quién le tocaste'),ver,borrar);
