@@ -1377,6 +1377,12 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       ] });
       gists.get('gmain').set('parajon.bin', originalLetters);
     }
+    if (scenario.name === 'ale') {
+      const a = Date.now(), anio = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Mexico_City', year: 'numeric' }).format();
+      gists.get('gmain').set('parajon.bin', await encryptFixture(key, { p: [
+        { id: 'carta-navidad', k: 'carta', para: 'ella', a, u: a, w: 'sea Navidad', t: 'Texto sintético de Navidad.', f: anio + '-12-25' },
+      ] }));
+    }
     if (scenario.name === 'ale' && sharedPrefs.ciphertext) {
       gists.get('gmain').set('prefs.bin', sharedPrefs.ciphertext);
     }
@@ -2657,6 +2663,22 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
     if (scenario.name === 'jon') {
       step = '¿qué vemos hoy?';
       await checkBoletoPeli(page);
+    }
+    if (scenario.name === 'ale') {
+      step = 'carta con fecha';
+      await fechaMexico(page, 12, 24);
+      await page.evaluate(() => GOTO('abrela'));
+      const sellada = await page.waitForSelector('#abrela .when.sellada', { visible: true });
+      assert.match(await sellada.evaluate(el => el.textContent), /Se abre el 25 de diciembre.*Falta 1 día/);
+      await new Promise(resolve => setTimeout(resolve, 400));
+      await page.screenshot({ path: join(output, 'ale-carta-sellada.png') });
+      await sellada.evaluate(el => el.click());
+      assert.doesNotMatch(await page.$eval('#abrela', el => el.textContent), /Texto sintético de Navidad/);
+      await fechaMexico(page, 12, 25);
+      const abierta = await page.waitForSelector('#abrela .when:not(.sellada)');
+      await abierta.evaluate(el => el.click());
+      await page.waitForFunction(() => /Texto sintético de Navidad/.test(document.getElementById('abrela').textContent));
+      await page.evaluate(() => { Intl.DateTimeFormat.prototype.formatToParts = window.partesReales; });
     }
     if (['jon', 'ale'].includes(scenario.name)) {
       step = 'resumen del año';

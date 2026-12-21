@@ -222,7 +222,37 @@ const CARTAS_BIBLIOTECA=[
       'Si algún día miramos juntos lo que hemos ido haciendo con nuestra vida, quisiera que hubiera muchos comienzos tuyos que te dé gusto recordar. Que puedas reconocer qué ganas te trajeron hasta ahí y sentir lo a gusto que estabas eligiendo algo para ti. Me emociona imaginar un futuro donde podamos acompañarnos en esas decisiones y también darnos libertad. Por hoy, qué gusto pensar que vas a descubrir otra parte de ti. Yo me quedo con todas las ganas de conocerte ahí, de escucharte y de seguir enamorándome mientras cambias.',
     ],
   },
+  {
+    w:'sea Navidad',
+    nueva:true,
+    abre:'12-25',
+    claves:['sea navidad','llegue navidad','navidad'],
+    textos:[
+      'Feliz Navidad, {ella}. Hoy quisiera estar contigo en uno de esos ratitos que hacen la fiesta: cuando ya se acabó la cena, alguien sigue platicando en la mesa y tú te recargas en mí sin decir nada. No necesito más regalo que ese. Pero si pudiera darte algo, te daría la certeza de que este año fuiste lo mejor que me pasó, y de que cada vez que algo bonito me sucedía, lo primero que quería era contártelo a ti. Gracias por dejarme quererte. Ojalá hoy comas rico, te rías mucho y te acuerdes de mí aunque sea un ratito entre los abrazos.',
+      'Me gusta imaginar cómo será una Navidad con nuestras propias costumbres: la cena que se nos quema un poquito, el arbolito que decoramos discutiendo dónde va cada esfera, la película que juramos ver completa y en la que acabamos dormidos. Mientras llega, quiero que sepas que hoy pienso en ti con muchísimo cariño. Eres mi lugar favorito, en esta fecha y en todas. Feliz Navidad, mi amor.',
+    ],
+  },
+  {
+    w:'empiece el año nuevo',
+    nueva:true,
+    abre:'01-01',
+    claves:['empiece el ano nuevo','empiece el ano','ano nuevo'],
+    textos:[
+      'Feliz año nuevo, {ella}. Antes de pedir deseos para el año que empieza, quiero dar gracias por el que se fue, porque en él estuviste tú. Me quedo con las pláticas largas, con las veces que me hiciste reír cuando no tenía ganas y con todo lo que aprendí queriéndote. Para este año no te prometo que todo salga perfecto, pero sí que voy a estar: para celebrar lo bueno, para acompañarte en lo difícil y para seguir eligiéndote todos los días. Que este año nos encuentre todavía más juntos.',
+      'Hoy todo el mundo hace su lista de propósitos, así que te dejo la mía. Quiero abrazarte más seguido y por más tiempo. Quiero aprender a escucharte todavía mejor. Quiero que cumplamos al menos uno de los planes que tenemos guardados. Y quiero seguir siendo alguien con quien te sientas en casa. Gracias por un año más a tu lado, {ella}. Lo que venga, que nos toque juntos.',
+    ],
+  },
 ];
+
+/* Cartas con fecha: «abre» (MM-DD) se vuelve la próxima fecha en que puede abrirse. */
+function proximaApertura(mesDia,hoy=DK(MXD())){
+  if(!/^\d\d-\d\d$/.test(mesDia||''))return '';
+  const anio=+hoy.slice(0,4), fecha=anio+'-'+mesDia;
+  return fecha>=hoy?fecha:(anio+1)+'-'+mesDia;
+}
+const fechaValida=f=>/^\d{4}-\d\d-\d\d$/.test(f||'');
+const fechaCarta=f=>+f.slice(8)+' de '+MESN[+f.slice(5,7)-1];
+const cartaSellada=(x,hoy=DK(MXD()))=>fechaValida(x?.f)&&hoy<x.f;
 
 function normalizarCuando(texto){
   return String(texto??'').toLowerCase().normalize('NFD').replace(/\p{M}/gu,'')

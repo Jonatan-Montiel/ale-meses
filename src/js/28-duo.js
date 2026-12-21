@@ -62,11 +62,11 @@ let openedDuoLetters=()=>[];
   window.PJ_GO=(t='carta')=>PJSEC[t]?goK(t)():GOTO('inicio');
   const el=(h)=>{const d=document.createElement('div');d.innerHTML=h;return d.firstElementChild};
   openedDuoLetters=()=>S.all()
-    .filter(x=>!x.x&&x.k==='carta'&&NEWER(x,'rpj')&&x.o>CUTOF(P(x)==='ella'?'rpec':'rpjc'))
+    .filter(x=>!x.x&&x.k==='carta'&&NEWER(x,'rpj')&&x.o>CUTOF(P(x)==='ella'?'rpec':'rpjc')&&!cartaSellada(x))
     .map(x=>({id:'abrela',t:x.t,a:x.o,de:P(x)==='ella'?'yo':'ella'}));
   indexDuoLetters=()=>{
     const viewer=VIEWER();
-    const out=live('carta',viewer).filter(x=>x.o>CUTOF(viewer==='ella'?'rpec':'rpjc'))
+    const out=live('carta',viewer).filter(x=>x.o>CUTOF(viewer==='ella'?'rpec':'rpjc')&&!cartaSellada(x))
       .map(x=>({id:'abrela',t:FILL(x.t),a:x.a}));
     if(viewer==='ella'&&!S.all().some(x=>x.id==='mig-ella-1'||x.k==='carta'&&P(x)==='ella')){
       let read={};
@@ -130,7 +130,7 @@ let openedDuoLetters=()=>[];
   const tituloVersiones='Otras versiones (se muestran al volver a abrirla; separa cada una con una línea ---)';
   const textoVersiones=x=>Array.isArray(x.v)?x.v.join('\n---\n'):'';
   const EDS={
-    carta:{f:[['w','Ábrela cuando…','in',80],['t','La carta','ta',2000]],req:['w','t'],txt:['w','t'],reset:{o:0},st:x=>x.o,nt:'Ya la abrió; si la cambias le aparece como nueva',av:x=>`✏️ ${C.ella} cambió una carta «Ábrela cuando ${x.w}»`},
+    carta:{f:[['w','Ábrela cuando…','in',80],['t','La carta','ta',2000],['f','Fecha para abrirla (opcional)','date']],req:['w','t'],txt:['w','t'],reset:{o:0},st:x=>x.o,nt:'Ya la abrió; si la cambias le aparece como nueva',av:x=>`✏️ ${C.ella} cambió una carta «Ábrela cuando ${x.w}»`},
     vale:{f:[['t','Vale por…','in',80],['d','Detalle (opcional)','in',120],['e','Emoji (opcional)','in',4]],req:['t'],txt:['t','d'],reset:{c:0},st:x=>x.c,nt:'Ya lo canjeó; si lo cambias le aparece como nuevo',av:x=>`✏️ ${C.ella} cambió un vale: ${x.t}`,def:{e:'🎟️'}}
   };
   function editRow(x,sp){
@@ -202,6 +202,9 @@ let openedDuoLetters=()=>[];
     const sv=SCP[k+r]||[];sl.querySelectorAll('.pj-sc').forEach((e,i)=>{if(sv[i]){e.scrollTop=sv[i];scUpd(e)}});
   }
   let rend=false;
+  // Al cambiar el día se abren solas las cartas con fecha.
+  let diaCartas=DK(MXD());
+  everyVis(()=>{const d=DK(MXD());if(d!==diaCartas){diaCartas=d;render()}},60e3);
   function render(){
     if(rend)return; rend=true; try{
     try{pjReset()}catch(e){}
@@ -371,7 +374,7 @@ let openedDuoLetters=()=>[];
         if(!lote.length||!confirm(`¿${etiqueta} (${lote.length})?`))return;
         if(accion==='nuevas'){
           const legado=live('carta','ella').length?[]:cartasLegado();
-          add(...legado,...lote.map(({w,textos:[t,...v]})=>({k:'carta',para:'ella',w,t,v})));
+          add(...legado,...lote.map(({w,abre,textos:[t,...v]})=>({k:'carta',para:'ella',w,t,v,...(abre?{f:proximaApertura(abre)}:{})})));
         }else{
           const u=Date.now();
           lote.forEach(x=>Object.assign(x,{v:extrasBiblioteca(x),u}));
@@ -385,8 +388,8 @@ let openedDuoLetters=()=>[];
   const ALE={
     carta(){box.append(el(`<div class="pj-note">Cartas para que ${esc(OTN())} las abra cuando las necesite</div>`));
       if(soyJon()&&!PV_MODE){botonesBiblioteca();box.append(importadorCartas())}
-      box.append(form([['w','Ábrela cuando… (ej. estés triste)','in',80],['t','Escribe la carta','ta',2000]],'📬 Guardar carta',v=>{if(!v.t)return;add({k:'carta',w:v.w,t:v.t});avisar(`📬 ${C.ella} te dejó una carta: «Ábrela cuando ${v.w}»`,'parajon')}),
-      listAle(live('carta',RC()),x=>'Ábrela cuando '+esc(x.w)+(x.o?` <b style="color:var(--exito-texto)">la abrió el ${fmtDia(x.o)}</b>`:unopened),EDS.carta))},
+      box.append(form([['w','Ábrela cuando… (ej. estés triste)','in',80],['t','Escribe la carta','ta',2000],['f','Se abre el (opcional)','date']],'📬 Guardar carta',v=>{if(!v.t)return;add({k:'carta',w:v.w,t:v.t,...(fechaValida(v.f)?{f:v.f}:{})});avisar(`📬 ${C.ella} te dejó una carta: «Ábrela cuando ${v.w}»`,'parajon')}),
+      listAle(live('carta',RC()),x=>'Ábrela cuando '+esc(x.w)+(fechaValida(x.f)&&!x.o?` <small class="gift-unopened">Se abre el ${fechaCarta(x.f)}</small>`:'')+(x.o?` <b style="color:var(--exito-texto)">la abrió el ${fmtDia(x.o)}</b>`:unopened),EDS.carta))},
     vale(){box.append(el(`<div class="pj-note">Vales que ${esc(OTN())} puede canjear cuando quiera</div>`),
       form([['t','Vale por… (ej. un masaje)','in',80],['d','Detalle (opcional)','in',120],['e','Emoji (opcional)','in',4]],'🎟️ Regalar vale',v=>{add({k:'vale',t:v.t,d:v.d,e:v.e||'🎟️'});avisar(`🎟️ ${C.ella} te regaló un vale: ${v.t}`,'parajon')}),
       listAle(live('vale',RC()),x=>esc(x.e||'🎟️')+' Vale por: '+esc(x.t)+(x.c?` <b style="color:var(--exito-texto)">✓ canjeado el ${fmtDia(x.c)}</b>`:unused),EDS.vale))}
@@ -411,7 +414,16 @@ let openedDuoLetters=()=>[];
   const JON={
     carta(){const cx=CX(), {pv,s}=cx, lector=RV;const L=live('carta',lector).sort((a,b)=>!!(a.o&&!PV)-!!(b.o&&!PV)); if(!L.length){box.append(empty('aquí aparecerán las cartas que te deje '+esc(SN())));return}
       const g=document.createElement('div');g.className='whens';
-      L.forEach(x=>{const b=el(`<button class="when${x.o&&!pv?' read':''}"><div class="when-t">Ábrela cuando ${esc(x.w)}</div>${!x.o&&!pv?unopened:''}</button>`);
+      const hoy=DK(MXD());
+      L.forEach(x=>{
+        // Una carta con fecha queda sellada hasta ese día (hora de México). Quien la escribió sí puede verla en la vista previa.
+        if(!pv&&cartaSellada(x,hoy)){
+          const dias=Math.round((Date.parse(x.f)-Date.parse(hoy))/864e5);
+          const b=el(`<button type="button" class="when sellada" aria-disabled="true"><span class="sello">${icoSVG('candado',18)}</span><div class="when-t">Ábrela cuando ${esc(x.w)}</div><small>Se abre el ${fechaCarta(x.f)}</small><small class="faltan">${dias===1?'Falta 1 día':'Faltan '+dias+' días'}</small></button>`);
+          b.onclick=()=>appToast('Todavía no se puede abrir: espera al '+fechaCarta(x.f)+' 💌');
+          g.append(b);return;
+        }
+        const b=el(`<button class="when${x.o&&!pv?' read':''}"><div class="when-t">Ábrela cuando ${esc(x.w)}</div>${!x.o&&!pv?unopened:''}</button>`);
         b.onclick=()=>{
           if(s.carta?.id===x.id){s.carta=null;render();return}
           const extras=Array.isArray(x.v)?x.v:P(x)==='ella'?extrasBiblioteca(x):[];
@@ -421,7 +433,7 @@ let openedDuoLetters=()=>[];
           const titulo=`Ábrela cuando ${x.w}`;
           abrirCartaDuo(cx,x,titulo,nombre=>`📬 ${nombre} abrió tu carta «${titulo}»`);
         };g.append(b)});
-      box.append(scr(g,L.length)); if(L.some(x=>x.id===s.carta?.id))box.append(el(paper(s.carta.t)))},
+      box.append(scr(g,L.length)); if(L.some(x=>x.id===s.carta?.id&&(pv||!cartaSellada(x))))box.append(el(paper(s.carta.t)))},
     vale(){const {pv}=CX();const L=live('vale',RV).sort((a,b)=>!!(a.c&&!pv)-!!(b.c&&!pv)); if(!L.length){box.append(empty('cuando '+esc(SN())+' te regale vales aparecerán aquí'));return}
       const g=document.createElement('div');g.className='coupons';
       L.forEach(x=>{const c=el(`<div class="coupon${x.c&&!pv?' used':''}"><div class="c-emoji">${esc(x.e||'🎟️')}</div><div class="c-txt"><b>Vale por: ${esc(String(FILL(x.t)).replace(/^\s*vale\s+por:?\s*/i,''))}</b><small>${esc(FILL(x.d||''))}</small>${x.c&&!pv?`<div class="c-when">Canjeado el ${fmtDia(x.c)} ✓</div>`:!x.c&&!pv?unused:''}</div></div>`);

@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-sOCkRPbQtrBxMtJpytc4gmKxB+4MK+HRzstNVtjH1LU='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://ale-meses.vercel.app/api/aviso; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-oi3DVLUq1qJC5jZh13AkL0W7unADty1LkVkP2IjNAj8='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://ale-meses.vercel.app/api/aviso; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -187,6 +187,12 @@
   .when small{display:block;font-weight:400;opacity:.65;font-size:12px}
   .when.read::after{content:"✓";position:absolute;top:6px;right:9px;color:var(--papel-rosa);font-size:14px}
   .when:last-child:nth-child(odd){grid-column:1/-1}
+  /* Carta con fecha: sellada hasta su día */
+  .when.sellada{cursor:default;background:linear-gradient(160deg,var(--papel),color-mix(in srgb,var(--papel-rosa) 22%,var(--papel)))}
+  .when.sellada:active{transform:none}
+  .when .sello{display:grid;place-items:center;width:36px;height:36px;margin:0 auto 8px;border-radius:50%;
+    background:var(--papel-rosa);color:var(--papel);box-shadow:0 2px 6px var(--sombra)}
+  .when .faltan{margin-top:4px;opacity:1;font-weight:700;color:var(--papel-rosa)}
   .modal{position:fixed;inset:0;z-index:30;background:var(--velo-dialogo);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:20px}
   .modal.open{display:flex;animation:fadeIn .35s}
   .ventana{position:relative;box-sizing:border-box;width:100%;max-width:420px;max-height:100%;overflow:auto;padding:var(--e5);
@@ -2849,7 +2855,7 @@ const UPD_BLOQUEADA=err=>/VERIFICATION_FAILURE/.test(err||'');
 const UPD_BLOQUEO='Android no dejó instalar la actualización. Puede ser Play Protect o el Bloqueador automático del celular.';
 // ntfy ya no acepta avisos publicados desde una página: salen por api/aviso.js (leerlos sigue directo).
 const AVISO_ENVIO='https://ale-meses.vercel.app/api/aviso';
-const ICO={nube:'<path d="M7 18.5a4.5 4.5 0 0 1-.6-8.96 5.8 5.8 0 0 1 11.2 1.3A3.9 3.9 0 0 1 17 18.5"/><path d="M12 20v-7M9.2 15.4 12 12.6l2.8 2.8"/>',mas:'<path d="M5 12h.01M12 12h.01M19 12h.01"/>',inicio:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/>',nosotros:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/>',cartas:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6 8.5 7 8.5-7"/>',juegos:'<rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M7.5 10.5v4M5.5 12.5h4"/><path d="M15.5 12h.01M18 14h.01"/>',planes:'<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/>',avisos:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',editar:'<path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/>',buscar:'<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>',ajustes:'<path d="m10 3-.6 2.6-1.6.9-2.5-.8-2 3.5 1.9 1.8v2l-1.9 1.8 2 3.5 2.5-.8 1.6.9.6 2.6h4l.6-2.6 1.6-.9 2.5.8 2-3.5-1.9-1.8v-2l1.9-1.8-2-3.5-2.5.8-1.6-.9L14 3Z"/><circle cx="12" cy="12" r="3"/>',vamos:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>'};
+const ICO={candado:'<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',nube:'<path d="M7 18.5a4.5 4.5 0 0 1-.6-8.96 5.8 5.8 0 0 1 11.2 1.3A3.9 3.9 0 0 1 17 18.5"/><path d="M12 20v-7M9.2 15.4 12 12.6l2.8 2.8"/>',mas:'<path d="M5 12h.01M12 12h.01M19 12h.01"/>',inicio:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/>',nosotros:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/>',cartas:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6 8.5 7 8.5-7"/>',juegos:'<rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M7.5 10.5v4M5.5 12.5h4"/><path d="M15.5 12h.01M18 14h.01"/>',planes:'<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/>',avisos:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',editar:'<path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/>',buscar:'<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>',ajustes:'<path d="m10 3-.6 2.6-1.6.9-2.5-.8-2 3.5 1.9 1.8v2l-1.9 1.8 2 3.5 2.5-.8 1.6.9.6 2.6h4l.6-2.6 1.6-.9 2.5.8 2-3.5-1.9-1.8v-2l1.9-1.8-2-3.5-2.5.8-1.6-.9L14 3Z"/><circle cx="12" cy="12" r="3"/>',vamos:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>'};
 
 Object.assign(ICO,{
   menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
@@ -5217,7 +5223,37 @@ const CARTAS_BIBLIOTECA=[
       'Si algún día miramos juntos lo que hemos ido haciendo con nuestra vida, quisiera que hubiera muchos comienzos tuyos que te dé gusto recordar. Que puedas reconocer qué ganas te trajeron hasta ahí y sentir lo a gusto que estabas eligiendo algo para ti. Me emociona imaginar un futuro donde podamos acompañarnos en esas decisiones y también darnos libertad. Por hoy, qué gusto pensar que vas a descubrir otra parte de ti. Yo me quedo con todas las ganas de conocerte ahí, de escucharte y de seguir enamorándome mientras cambias.',
     ],
   },
+  {
+    w:'sea Navidad',
+    nueva:true,
+    abre:'12-25',
+    claves:['sea navidad','llegue navidad','navidad'],
+    textos:[
+      'Feliz Navidad, {ella}. Hoy quisiera estar contigo en uno de esos ratitos que hacen la fiesta: cuando ya se acabó la cena, alguien sigue platicando en la mesa y tú te recargas en mí sin decir nada. No necesito más regalo que ese. Pero si pudiera darte algo, te daría la certeza de que este año fuiste lo mejor que me pasó, y de que cada vez que algo bonito me sucedía, lo primero que quería era contártelo a ti. Gracias por dejarme quererte. Ojalá hoy comas rico, te rías mucho y te acuerdes de mí aunque sea un ratito entre los abrazos.',
+      'Me gusta imaginar cómo será una Navidad con nuestras propias costumbres: la cena que se nos quema un poquito, el arbolito que decoramos discutiendo dónde va cada esfera, la película que juramos ver completa y en la que acabamos dormidos. Mientras llega, quiero que sepas que hoy pienso en ti con muchísimo cariño. Eres mi lugar favorito, en esta fecha y en todas. Feliz Navidad, mi amor.',
+    ],
+  },
+  {
+    w:'empiece el año nuevo',
+    nueva:true,
+    abre:'01-01',
+    claves:['empiece el ano nuevo','empiece el ano','ano nuevo'],
+    textos:[
+      'Feliz año nuevo, {ella}. Antes de pedir deseos para el año que empieza, quiero dar gracias por el que se fue, porque en él estuviste tú. Me quedo con las pláticas largas, con las veces que me hiciste reír cuando no tenía ganas y con todo lo que aprendí queriéndote. Para este año no te prometo que todo salga perfecto, pero sí que voy a estar: para celebrar lo bueno, para acompañarte en lo difícil y para seguir eligiéndote todos los días. Que este año nos encuentre todavía más juntos.',
+      'Hoy todo el mundo hace su lista de propósitos, así que te dejo la mía. Quiero abrazarte más seguido y por más tiempo. Quiero aprender a escucharte todavía mejor. Quiero que cumplamos al menos uno de los planes que tenemos guardados. Y quiero seguir siendo alguien con quien te sientas en casa. Gracias por un año más a tu lado, {ella}. Lo que venga, que nos toque juntos.',
+    ],
+  },
 ];
+
+/* Cartas con fecha: «abre» (MM-DD) se vuelve la próxima fecha en que puede abrirse. */
+function proximaApertura(mesDia,hoy=DK(MXD())){
+  if(!/^\d\d-\d\d$/.test(mesDia||''))return '';
+  const anio=+hoy.slice(0,4), fecha=anio+'-'+mesDia;
+  return fecha>=hoy?fecha:(anio+1)+'-'+mesDia;
+}
+const fechaValida=f=>/^\d{4}-\d\d-\d\d$/.test(f||'');
+const fechaCarta=f=>+f.slice(8)+' de '+MESN[+f.slice(5,7)-1];
+const cartaSellada=(x,hoy=DK(MXD()))=>fechaValida(x?.f)&&hoy<x.f;
 
 function normalizarCuando(texto){
   return String(texto??'').toLowerCase().normalize('NFD').replace(/\p{M}/gu,'')
@@ -6673,11 +6709,11 @@ let openedDuoLetters=()=>[];
   window.PJ_GO=(t='carta')=>PJSEC[t]?goK(t)():GOTO('inicio');
   const el=(h)=>{const d=document.createElement('div');d.innerHTML=h;return d.firstElementChild};
   openedDuoLetters=()=>S.all()
-    .filter(x=>!x.x&&x.k==='carta'&&NEWER(x,'rpj')&&x.o>CUTOF(P(x)==='ella'?'rpec':'rpjc'))
+    .filter(x=>!x.x&&x.k==='carta'&&NEWER(x,'rpj')&&x.o>CUTOF(P(x)==='ella'?'rpec':'rpjc')&&!cartaSellada(x))
     .map(x=>({id:'abrela',t:x.t,a:x.o,de:P(x)==='ella'?'yo':'ella'}));
   indexDuoLetters=()=>{
     const viewer=VIEWER();
-    const out=live('carta',viewer).filter(x=>x.o>CUTOF(viewer==='ella'?'rpec':'rpjc'))
+    const out=live('carta',viewer).filter(x=>x.o>CUTOF(viewer==='ella'?'rpec':'rpjc')&&!cartaSellada(x))
       .map(x=>({id:'abrela',t:FILL(x.t),a:x.a}));
     if(viewer==='ella'&&!S.all().some(x=>x.id==='mig-ella-1'||x.k==='carta'&&P(x)==='ella')){
       let read={};
@@ -6741,7 +6777,7 @@ let openedDuoLetters=()=>[];
   const tituloVersiones='Otras versiones (se muestran al volver a abrirla; separa cada una con una línea ---)';
   const textoVersiones=x=>Array.isArray(x.v)?x.v.join('\n---\n'):'';
   const EDS={
-    carta:{f:[['w','Ábrela cuando…','in',80],['t','La carta','ta',2000]],req:['w','t'],txt:['w','t'],reset:{o:0},st:x=>x.o,nt:'Ya la abrió; si la cambias le aparece como nueva',av:x=>`✏️ ${C.ella} cambió una carta «Ábrela cuando ${x.w}»`},
+    carta:{f:[['w','Ábrela cuando…','in',80],['t','La carta','ta',2000],['f','Fecha para abrirla (opcional)','date']],req:['w','t'],txt:['w','t'],reset:{o:0},st:x=>x.o,nt:'Ya la abrió; si la cambias le aparece como nueva',av:x=>`✏️ ${C.ella} cambió una carta «Ábrela cuando ${x.w}»`},
     vale:{f:[['t','Vale por…','in',80],['d','Detalle (opcional)','in',120],['e','Emoji (opcional)','in',4]],req:['t'],txt:['t','d'],reset:{c:0},st:x=>x.c,nt:'Ya lo canjeó; si lo cambias le aparece como nuevo',av:x=>`✏️ ${C.ella} cambió un vale: ${x.t}`,def:{e:'🎟️'}}
   };
   function editRow(x,sp){
@@ -6813,6 +6849,9 @@ let openedDuoLetters=()=>[];
     const sv=SCP[k+r]||[];sl.querySelectorAll('.pj-sc').forEach((e,i)=>{if(sv[i]){e.scrollTop=sv[i];scUpd(e)}});
   }
   let rend=false;
+  // Al cambiar el día se abren solas las cartas con fecha.
+  let diaCartas=DK(MXD());
+  everyVis(()=>{const d=DK(MXD());if(d!==diaCartas){diaCartas=d;render()}},60e3);
   function render(){
     if(rend)return; rend=true; try{
     try{pjReset()}catch(e){}
@@ -6982,7 +7021,7 @@ let openedDuoLetters=()=>[];
         if(!lote.length||!confirm(`¿${etiqueta} (${lote.length})?`))return;
         if(accion==='nuevas'){
           const legado=live('carta','ella').length?[]:cartasLegado();
-          add(...legado,...lote.map(({w,textos:[t,...v]})=>({k:'carta',para:'ella',w,t,v})));
+          add(...legado,...lote.map(({w,abre,textos:[t,...v]})=>({k:'carta',para:'ella',w,t,v,...(abre?{f:proximaApertura(abre)}:{})})));
         }else{
           const u=Date.now();
           lote.forEach(x=>Object.assign(x,{v:extrasBiblioteca(x),u}));
@@ -6996,8 +7035,8 @@ let openedDuoLetters=()=>[];
   const ALE={
     carta(){box.append(el(`<div class="pj-note">Cartas para que ${esc(OTN())} las abra cuando las necesite</div>`));
       if(soyJon()&&!PV_MODE){botonesBiblioteca();box.append(importadorCartas())}
-      box.append(form([['w','Ábrela cuando… (ej. estés triste)','in',80],['t','Escribe la carta','ta',2000]],'📬 Guardar carta',v=>{if(!v.t)return;add({k:'carta',w:v.w,t:v.t});avisar(`📬 ${C.ella} te dejó una carta: «Ábrela cuando ${v.w}»`,'parajon')}),
-      listAle(live('carta',RC()),x=>'Ábrela cuando '+esc(x.w)+(x.o?` <b style="color:var(--exito-texto)">la abrió el ${fmtDia(x.o)}</b>`:unopened),EDS.carta))},
+      box.append(form([['w','Ábrela cuando… (ej. estés triste)','in',80],['t','Escribe la carta','ta',2000],['f','Se abre el (opcional)','date']],'📬 Guardar carta',v=>{if(!v.t)return;add({k:'carta',w:v.w,t:v.t,...(fechaValida(v.f)?{f:v.f}:{})});avisar(`📬 ${C.ella} te dejó una carta: «Ábrela cuando ${v.w}»`,'parajon')}),
+      listAle(live('carta',RC()),x=>'Ábrela cuando '+esc(x.w)+(fechaValida(x.f)&&!x.o?` <small class="gift-unopened">Se abre el ${fechaCarta(x.f)}</small>`:'')+(x.o?` <b style="color:var(--exito-texto)">la abrió el ${fmtDia(x.o)}</b>`:unopened),EDS.carta))},
     vale(){box.append(el(`<div class="pj-note">Vales que ${esc(OTN())} puede canjear cuando quiera</div>`),
       form([['t','Vale por… (ej. un masaje)','in',80],['d','Detalle (opcional)','in',120],['e','Emoji (opcional)','in',4]],'🎟️ Regalar vale',v=>{add({k:'vale',t:v.t,d:v.d,e:v.e||'🎟️'});avisar(`🎟️ ${C.ella} te regaló un vale: ${v.t}`,'parajon')}),
       listAle(live('vale',RC()),x=>esc(x.e||'🎟️')+' Vale por: '+esc(x.t)+(x.c?` <b style="color:var(--exito-texto)">✓ canjeado el ${fmtDia(x.c)}</b>`:unused),EDS.vale))}
@@ -7022,7 +7061,16 @@ let openedDuoLetters=()=>[];
   const JON={
     carta(){const cx=CX(), {pv,s}=cx, lector=RV;const L=live('carta',lector).sort((a,b)=>!!(a.o&&!PV)-!!(b.o&&!PV)); if(!L.length){box.append(empty('aquí aparecerán las cartas que te deje '+esc(SN())));return}
       const g=document.createElement('div');g.className='whens';
-      L.forEach(x=>{const b=el(`<button class="when${x.o&&!pv?' read':''}"><div class="when-t">Ábrela cuando ${esc(x.w)}</div>${!x.o&&!pv?unopened:''}</button>`);
+      const hoy=DK(MXD());
+      L.forEach(x=>{
+        // Una carta con fecha queda sellada hasta ese día (hora de México). Quien la escribió sí puede verla en la vista previa.
+        if(!pv&&cartaSellada(x,hoy)){
+          const dias=Math.round((Date.parse(x.f)-Date.parse(hoy))/864e5);
+          const b=el(`<button type="button" class="when sellada" aria-disabled="true"><span class="sello">${icoSVG('candado',18)}</span><div class="when-t">Ábrela cuando ${esc(x.w)}</div><small>Se abre el ${fechaCarta(x.f)}</small><small class="faltan">${dias===1?'Falta 1 día':'Faltan '+dias+' días'}</small></button>`);
+          b.onclick=()=>appToast('Todavía no se puede abrir: espera al '+fechaCarta(x.f)+' 💌');
+          g.append(b);return;
+        }
+        const b=el(`<button class="when${x.o&&!pv?' read':''}"><div class="when-t">Ábrela cuando ${esc(x.w)}</div>${!x.o&&!pv?unopened:''}</button>`);
         b.onclick=()=>{
           if(s.carta?.id===x.id){s.carta=null;render();return}
           const extras=Array.isArray(x.v)?x.v:P(x)==='ella'?extrasBiblioteca(x):[];
@@ -7032,7 +7080,7 @@ let openedDuoLetters=()=>[];
           const titulo=`Ábrela cuando ${x.w}`;
           abrirCartaDuo(cx,x,titulo,nombre=>`📬 ${nombre} abrió tu carta «${titulo}»`);
         };g.append(b)});
-      box.append(scr(g,L.length)); if(L.some(x=>x.id===s.carta?.id))box.append(el(paper(s.carta.t)))},
+      box.append(scr(g,L.length)); if(L.some(x=>x.id===s.carta?.id&&(pv||!cartaSellada(x))))box.append(el(paper(s.carta.t)))},
     vale(){const {pv}=CX();const L=live('vale',RV).sort((a,b)=>!!(a.c&&!pv)-!!(b.c&&!pv)); if(!L.length){box.append(empty('cuando '+esc(SN())+' te regale vales aparecerán aquí'));return}
       const g=document.createElement('div');g.className='coupons';
       L.forEach(x=>{const c=el(`<div class="coupon${x.c&&!pv?' used':''}"><div class="c-emoji">${esc(x.e||'🎟️')}</div><div class="c-txt"><b>Vale por: ${esc(String(FILL(x.t)).replace(/^\s*vale\s+por:?\s*/i,''))}</b><small>${esc(FILL(x.d||''))}</small>${x.c&&!pv?`<div class="c-when">Canjeado el ${fmtDia(x.c)} ✓</div>`:!x.c&&!pv?unused:''}</div></div>`);
