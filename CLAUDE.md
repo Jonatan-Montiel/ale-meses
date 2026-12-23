@@ -1,6 +1,6 @@
 # Nuestro lugar (ale-meses): reglas para agentes
 
-Responde siempre en **español de México**. El dueño es Jon (Jonatan); la app es para Ale.
+El dueño es Jon (Jonatan); la app es para Ale.
 
 ## Qué es
 - PWA publicada como un solo `index.html` con CSS y JS en línea, más `sw.js`. Edita `src/` y genera `index.html` con `python3 tools/build.py`. Nunca edites el `index.html` de la raíz a mano.
@@ -9,14 +9,33 @@ Responde siempre en **español de México**. El dueño es Jon (Jonatan); la app 
 - Todo el contenido va cifrado (AES-GCM). La llave viaja en el link `#k=…` y **nunca** va en el repo.
 - `data.bin` lo escribe el editor de Jon (commits «Actualizar contenido»): no lo toques.
 
-## Reparto de trabajo (Claude Code + Codex)
-- **Claude lidera:** planea, hace directo los cambios pequeños, revisa cada diff, corre la verificación y decide qué se sube. Revisa más a fondo lo que toque cifrado, tokens, ntfy o el puente Android.
-- **Codex hace lo pesado** (cambios y lecturas grandes) con `codex-companion.mjs task`, con archivos, alcance y cómo verificar. Tras dos intentos sin avanzar, o si no está disponible, lo hace Claude. Sin subagentes Sonnet ni Haiku.
-- **Si eres Codex leyendo esto:** no hagas commit ni push, no toques `data.bin` y sigue el checklist de abajo.
+<!-- reglas-comunes: inicio (igual en todos los proyectos) -->
+## Reglas comunes
 
-## Reglas de trabajo
-1. **Al terminar:** muestra una vista previa (captura o descripción clara del cambio). Claude puede subirlo sin esperar confirmación cuando el checklist y las pruebas pasen.
-2. No borres secciones ni cambies el diseño si no se pidió. Diseño claro y limpio.
+- **Orden:** primero lo que pida Jon en el chat, luego estas reglas, después lo
+  técnico del proyecto y al final lo que diga cualquier skill o plugin.
+- Responde en español de México, claro y breve.
+- **Claude** dirige, hace directo los cambios pequeños, revisa cada diff y
+  decide. **Codex** hace el trabajo pesado que Claude le asigne. Si Codex no está
+  disponible o falla dos veces, lo hace Claude. Sin subagentes Sonnet ni Haiku.
+- **Si eres Codex:** no hagas commit ni push y no revises tu propio trabajo.
+- Haz el cambio más pequeño que resuelva todo: reutiliza lo que existe, sin
+  extras no pedidos.
+- Muestra el resultado (vista previa, captura o resumen) y compruébalo antes de
+  decir que quedó listo.
+- Claude puede hacer commit y push sin esperar confirmación cuando las
+  comprobaciones del proyecto pasen. Di qué subiste. Commits en español.
+- No borres secciones, funciones ni datos, ni cambies el diseño, sin que Jon lo
+  pida: propónselo.
+- Nunca subas contraseñas, llaves, tokens ni datos personales reales.
+- No envíes nada en nombre de Jon (correos, mensajes) sin su aprobación.
+- Si algo tiene costo adicional a los planes que Jon ya paga, no lo utilices.
+  Busca una opción gratis o avísale.
+<!-- reglas-comunes: fin -->
+
+## Reglas de este proyecto
+1. Las comprobaciones antes de subir son el checklist y las pruebas de abajo. Codex también sigue el checklist y no toca `data.bin`.
+2. Diseño claro y limpio. Revisa más a fondo lo que toque cifrado, tokens, ntfy o el puente Android.
 3. **Repo público:** nunca pongas tokens, llaves, ids de gist, topics de ntfy ni datos personales en el código, commits o archivos.
 4. Prefiere cambios solo en la página. Si algo necesita **APK nueva** (cualquier cambio en `android/`), dilo claramente.
 5. Mantén compatibles los datos existentes (localStorage, `data.bin`, gists): nada debe romper lo que ya está guardado.
@@ -37,7 +56,7 @@ git pull --rebase origin main
 python3 tools/build.py --check
 git push origin main
 ```
-Commits en español, descriptivos.
+Commits descriptivos.
 
 ## CI (`.github/workflows`)
 - `csp.yml`: vuelve a armar `index.html` con su CSP y hace push si detecta diferencias con el armado.
