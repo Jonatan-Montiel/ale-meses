@@ -16,7 +16,11 @@ const overlaysCandado='.lb.open,.modal.open';
     b.addEventListener('click',()=>press(k)); pad.appendChild(b);
   });
   const btns=()=>pad.querySelectorAll('button');
-  function paint(){dots.forEach((d,i)=>d.classList.toggle('f',i<v.length))}
+  /* Los aros se acercan con cada número y se juntan al entrar. */
+  const separar=n=>lock.style.setProperty('--falta',n);
+  function paint(){dots.forEach((d,i)=>d.classList.toggle('f',i<v.length));separar(4-v.length)}
+  function saludar(){const hr=MXD().getHours();document.getElementById('lockSaludo').textContent=hr>=5&&hr<12?'Buenos días':hr>=12&&hr<19?'Buenas tardes':'Buenas noches'}
+  saludar();
   /* ---- Pausa tras varios intentos fallidos ---- */
   function lockedFor(){return Math.max(0,(+get('pin-until')||0)-Date.now())}
   function checkWait(){
@@ -49,7 +53,7 @@ const overlaysCandado='.lb.open,.modal.open';
     // con la app de Android se espera a saber si hay que actualizar antes de abrir
     if(!revisado){window.addEventListener('upd-revisado',()=>ok(),{once:true});return}
     set('pin-fails','0');
-    msg.textContent='';
+    msg.textContent=''; separar(0);
     setTimeout(()=>{if(gated)return;lock.classList.add('out');document.body.classList.remove('locked');burst(45);open=true;last=Date.now();window.dispatchEvent(new Event('unlocked'))},600);
     setTimeout(()=>{if(open)lock.style.display='none'},1500);
   }
@@ -248,7 +252,7 @@ const overlaysCandado='.lb.open,.modal.open';
     if(PV_MODE||!open||modo()==='directo'||!document.getElementById('lock'))return; open=false; v=''; paint();
     cerrarOverlays();
     msg.textContent='';
-    pintaModo(); revisar(); lock.style.display=''; void lock.offsetWidth; lock.classList.remove('out'); document.body.classList.add('locked'); checkWait(); setTimeout(askBio,400);
+    pintaModo(); saludar(); revisar(); lock.style.display=''; void lock.offsetWidth; lock.classList.remove('out'); document.body.classList.add('locked'); checkWait(); setTimeout(askBio,400);
   }
   let last=Date.now(), hiddenAt=0;
   ['pointerdown','keydown','scroll','touchstart'].forEach(ev=>window.addEventListener(ev,()=>{last=Date.now()},{passive:true,capture:true}));

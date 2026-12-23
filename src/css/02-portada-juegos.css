@@ -29,9 +29,35 @@
   .paper .sign{text-align:right;color:var(--papel-rosa);font-weight:700;font-size:28px}
 
   /* Candado */
-  #lock{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;
+  #lock{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:safe center;text-align:center;padding:calc(24px + var(--sat,0px)) 24px 24px;overflow-y:auto;
     background-color:var(--fondo);background-image:var(--fondo-imagen);transition:opacity .8s ease, transform .8s ease}
   #lock.out{opacity:0;transform:scale(1.15);pointer-events:none}
+  /* Cielo de la entrada según la hora; se enciende cuando termina de cargar. */
+  #lock::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(var(--cielo,transparent),transparent 72%);transition:opacity .9s ease}
+  #lock.booting::before{opacity:0}
+  .fondo-hora[data-tramo=amanecer]~#lock{--cielo:var(--cielo-amanecer)}
+  .fondo-hora[data-tramo=dia]~#lock{--cielo:var(--cielo-dia)}
+  .fondo-hora[data-tramo=atardecer]~#lock{--cielo:var(--cielo-atardecer)}
+  .fondo-hora[data-tramo=noche]~#lock{--cielo:var(--cielo-noche)}
+  /* Los dos aros del ícono: separados al llegar, juntos al entrar. */
+  .aros{display:block;width:196px;margin:0 auto;overflow:visible;fill:none;stroke-width:5.5}
+  .aros circle{transition:transform .45s var(--curva)}
+  .aro-1{stroke:var(--aro-claro);transform:translateX(calc(var(--falta,4) * -5.5px))}
+  .aro-2{stroke:var(--aro-rosa);transform:translateX(calc(var(--falta,4) * 5.5px))}
+  .aros path{fill:var(--aro-rosa);opacity:calc(1 - var(--falta,4) * 2);transition:opacity .25s ease .2s}
+  .lock-marca h1{font:700 54px/1 var(--f-hand);margin-top:var(--e5)}
+  .lock-marca p{font-size:16px;color:var(--texto);opacity:.8;margin-top:var(--e2)}
+  .lock-marca p:empty,#lock.upd .lock-marca p{display:none}
+  #lock.booting #slowMsg{margin-top:var(--e3)}
+  .upd-gate{margin-top:var(--e8)}
+  @media (max-height:720px){.aros{width:140px}.lock-marca h1{font-size:42px;margin-top:var(--e3)}.lock-marca p{margin-top:var(--e1)}.lock-marca~.pin-dots{margin-top:var(--e4)}}
+  @media (max-height:620px){.aros{width:112px}#lock .pad{grid-template-columns:repeat(3,60px);gap:12px}#lock .pad button{height:60px}}
+  @media (prefers-reduced-motion:no-preference){
+    #lock.booting .aros circle{animation:aro-llega 1.3s ease-in-out infinite alternate}
+    #lock:not(.booting,.nat) :is(.pin-dots,.pad),#lock:not(.booting) .bio-btn{animation:candado-aparece .5s ease both}
+  }
+  @keyframes aro-llega{to{transform:none}}
+  @keyframes candado-aparece{from{opacity:0}}
   .lock-q{font-family:var(--f-body);font-weight:700;font-size:22px;margin-top:10px}
   .lock-h{font-family:var(--f-body);font-size:14px;color:var(--texto-suave);margin-top:4px}
   .pin-dots{display:flex;gap:14px;margin:26px 0 8px}
@@ -42,7 +68,9 @@
   .pad{display:grid;grid-template-columns:repeat(3,72px);gap:14px;margin-top:10px}
   .pad button{height:72px;border-radius:50%;border:1px solid var(--borde);background:var(--superficie);color:var(--texto);font:600 26px var(--f-body);cursor:pointer}
   .pad button:active{background:var(--superficie-2)}
-  .bio-btn{margin:20px auto 0;width:56px;height:56px;display:grid;place-items:center;background:transparent;border:1px solid var(--borde);color:var(--texto-suave);border-radius:50%;padding:0;cursor:pointer;opacity:.85;transition:transform .15s, opacity .15s}.bio-btn:active{transform:scale(.92);opacity:1}
+  .bio-btn{margin:20px auto 0;min-height:56px;display:flex;align-items:center;gap:var(--e3);padding:0 var(--e6) 0 var(--e5);background:var(--vidrio);border:0;box-shadow:var(--vidrio-luz);color:var(--texto);border-radius:var(--radio-chip);font:600 16px var(--f-body);cursor:pointer;transition:transform .15s}.bio-btn:active{transform:scale(.97)}
+  .bio-btn svg{color:var(--aro-rosa)}
+  #lock.nat .bio-btn{margin-top:56px}
   .bio-btn[hidden]{display:none}
   .pad .ghost{background:none;border:0;font-size:22px}
   body.locked{overflow:hidden}

@@ -314,17 +314,26 @@ async function photoBlobURL(p,type,ms){
     return mostrar(plain);
   }catch(e){if(type)throw e;return ''}
 }
+const marcaCandado=()=>document.querySelector('#lock .lock-marca')?.outerHTML||'';
+/* La marca sube desde donde estaba al cargar y aparece el teclado o la huella. */
+function mostrarCandado(){
+  const l=document.getElementById('lock'), marca=l.querySelector('.lock-marca'), antes=marca.getBoundingClientRect().top;
+  document.getElementById('slowMsg')?.remove();
+  l.classList.remove('booting');
+  if(window.LITE||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  marca.animate([{transform:`translateY(${antes-marca.getBoundingClientRect().top}px)`},{transform:'none'}],{duration:450,easing:'cubic-bezier(.2,.8,.2,1)'});
+}
 function noKeyScreen(msg){
   try{if(window.AndroidApp&&!KEY_B64){window.AndroidApp.relink();return}}catch(e){}
   const l=document.getElementById('lock'); if(!l)return;
   l.classList.remove('booting');
-  l.innerHTML='<div class="lock-q">Esta app es privada</div><div class="lock-h" style="max-width:300px;margin:10px auto 0">'+msg+'</div>';
+  l.innerHTML=marcaCandado()+'<div class="lock-q">Esta app es privada</div><div class="lock-h" style="max-width:300px;margin:10px auto 0">'+msg+'</div>';
 }
 function inactiveScreen(c){
   const l=document.getElementById('lock'); if(!l)return;
   const e=t=>esc(t||'').replace(/\{ella\}/g,c.ella).replace(/\{yo\}/g,c.yo).replace(/\n/g,'<br>');
   l.classList.remove('booting');
-  l.innerHTML='<div class="lock-q">'+e(c.inactivaTitulo||'Página inactiva')+'</div><div class="lock-h" style="max-width:310px;margin:12px auto 0;line-height:1.3">'+e(c.inactivaTexto||'Esta página se desactivó por no entrar a verla.')+'</div>';
+  l.innerHTML=marcaCandado()+'<div class="lock-q">'+e(c.inactivaTitulo||'Página inactiva')+'</div><div class="lock-h" style="max-width:310px;margin:12px auto 0;line-height:1.3">'+e(c.inactivaTexto||'Esta página se desactivó por no entrar a verla.')+'</div>';
   const A=c.avisos||{};
   if(A.ntfy){const yo=VIEWER()==='yo';
     /* boot() no corre con la página inactiva, así que NTFY no existe aquí: envío mínimo local (una vez por día, nunca en vista previa) */
@@ -646,7 +655,7 @@ let CUR=null;
     }));
   },{once:true});
   observarFotosCerca();
-  try{boot(VIEW);bootMs=performance.now()-ARRANQUE_INICIO;document.getElementById('slowMsg')?.remove();document.getElementById('lock').classList.remove('booting')}catch(e){console.error(e);slowScreen('Algo falló al abrir la página ('+String(e&&e.message||e).slice(0,80)+').');throw e}
+  try{boot(VIEW);bootMs=performance.now()-ARRANQUE_INICIO;mostrarCandado()}catch(e){console.error(e);slowScreen('Algo falló al abrir la página ('+String(e&&e.message||e).slice(0,80)+').');throw e}
   if(!PV_MODE&&VIEWER()==='ella'){
     // performance.now() parte de navigationStart. Si el candado no puede pintar,
     // se usa el instante en que quedó listo, sin esperar al usuario.

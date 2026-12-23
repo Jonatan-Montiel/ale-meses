@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-oi3DVLUq1qJC5jZh13AkL0W7unADty1LkVkP2IjNAj8='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://ale-meses.vercel.app/api/aviso; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-Hhr5LR6IqEGDupLWN1H1/jP2YLY3hi1bWxe8rooutIw='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://ale-meses.vercel.app/api/aviso; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -96,6 +96,12 @@
     --portada-tinta: var(--visor-fondo);
     --portada-texto: var(--blanco);
     --portada-opacidad: 56%;
+    --aro-claro: #f7e6d4;
+    --aro-rosa: #f2a4b7;
+    --cielo-amanecer: #6d3a4c;
+    --cielo-dia: #235074;
+    --cielo-atardecer: #7a3b35;
+    --cielo-noche: #262b63;
     --tinte-amanecer: rgb(249 170 141 / .06);
     --tinte-dia: rgb(140 195 246 / .045);
     --tinte-atardecer: rgb(243 143 119 / .065);
@@ -160,9 +166,35 @@
   .paper .sign{text-align:right;color:var(--papel-rosa);font-weight:700;font-size:28px}
 
   /* Candado */
-  #lock{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;
+  #lock{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:safe center;text-align:center;padding:calc(24px + var(--sat,0px)) 24px 24px;overflow-y:auto;
     background-color:var(--fondo);background-image:var(--fondo-imagen);transition:opacity .8s ease, transform .8s ease}
   #lock.out{opacity:0;transform:scale(1.15);pointer-events:none}
+  /* Cielo de la entrada según la hora; se enciende cuando termina de cargar. */
+  #lock::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(var(--cielo,transparent),transparent 72%);transition:opacity .9s ease}
+  #lock.booting::before{opacity:0}
+  .fondo-hora[data-tramo=amanecer]~#lock{--cielo:var(--cielo-amanecer)}
+  .fondo-hora[data-tramo=dia]~#lock{--cielo:var(--cielo-dia)}
+  .fondo-hora[data-tramo=atardecer]~#lock{--cielo:var(--cielo-atardecer)}
+  .fondo-hora[data-tramo=noche]~#lock{--cielo:var(--cielo-noche)}
+  /* Los dos aros del ícono: separados al llegar, juntos al entrar. */
+  .aros{display:block;width:196px;margin:0 auto;overflow:visible;fill:none;stroke-width:5.5}
+  .aros circle{transition:transform .45s var(--curva)}
+  .aro-1{stroke:var(--aro-claro);transform:translateX(calc(var(--falta,4) * -5.5px))}
+  .aro-2{stroke:var(--aro-rosa);transform:translateX(calc(var(--falta,4) * 5.5px))}
+  .aros path{fill:var(--aro-rosa);opacity:calc(1 - var(--falta,4) * 2);transition:opacity .25s ease .2s}
+  .lock-marca h1{font:700 54px/1 var(--f-hand);margin-top:var(--e5)}
+  .lock-marca p{font-size:16px;color:var(--texto);opacity:.8;margin-top:var(--e2)}
+  .lock-marca p:empty,#lock.upd .lock-marca p{display:none}
+  #lock.booting #slowMsg{margin-top:var(--e3)}
+  .upd-gate{margin-top:var(--e8)}
+  @media (max-height:720px){.aros{width:140px}.lock-marca h1{font-size:42px;margin-top:var(--e3)}.lock-marca p{margin-top:var(--e1)}.lock-marca~.pin-dots{margin-top:var(--e4)}}
+  @media (max-height:620px){.aros{width:112px}#lock .pad{grid-template-columns:repeat(3,60px);gap:12px}#lock .pad button{height:60px}}
+  @media (prefers-reduced-motion:no-preference){
+    #lock.booting .aros circle{animation:aro-llega 1.3s ease-in-out infinite alternate}
+    #lock:not(.booting,.nat) :is(.pin-dots,.pad),#lock:not(.booting) .bio-btn{animation:candado-aparece .5s ease both}
+  }
+  @keyframes aro-llega{to{transform:none}}
+  @keyframes candado-aparece{from{opacity:0}}
   .lock-q{font-family:var(--f-body);font-weight:700;font-size:22px;margin-top:10px}
   .lock-h{font-family:var(--f-body);font-size:14px;color:var(--texto-suave);margin-top:4px}
   .pin-dots{display:flex;gap:14px;margin:26px 0 8px}
@@ -173,7 +205,9 @@
   .pad{display:grid;grid-template-columns:repeat(3,72px);gap:14px;margin-top:10px}
   .pad button{height:72px;border-radius:50%;border:1px solid var(--borde);background:var(--superficie);color:var(--texto);font:600 26px var(--f-body);cursor:pointer}
   .pad button:active{background:var(--superficie-2)}
-  .bio-btn{margin:20px auto 0;width:56px;height:56px;display:grid;place-items:center;background:transparent;border:1px solid var(--borde);color:var(--texto-suave);border-radius:50%;padding:0;cursor:pointer;opacity:.85;transition:transform .15s, opacity .15s}.bio-btn:active{transform:scale(.92);opacity:1}
+  .bio-btn{margin:20px auto 0;min-height:56px;display:flex;align-items:center;gap:var(--e3);padding:0 var(--e6) 0 var(--e5);background:var(--vidrio);border:0;box-shadow:var(--vidrio-luz);color:var(--texto);border-radius:var(--radio-chip);font:600 16px var(--f-body);cursor:pointer;transition:transform .15s}.bio-btn:active{transform:scale(.97)}
+  .bio-btn svg{color:var(--aro-rosa)}
+  #lock.nat .bio-btn{margin-top:56px}
   .bio-btn[hidden]{display:none}
   .pad .ghost{background:none;border:0;font-size:22px}
   body.locked{overflow:hidden}
@@ -1524,9 +1558,8 @@
   .gift-unopened{display:block;font-size:.8rem;font-weight:700;color:var(--texto)}
   .duo-empty-action{display:block;margin:8px auto 0}
 
-  #lock.booting > :not(#slowMsg){display:none}
-  #slowMsg{max-width:300px;text-align:center;font-size:13px}
-  .boot-dot{display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:var(--texto-suave)}
+  #lock.booting > :not(#slowMsg,.lock-marca){display:none}
+  #slowMsg{max-width:300px;text-align:center;font-size:var(--t-cuerpo);color:var(--texto-suave)}
   #inicio{min-height:calc(100svh - 110px - var(--sat,0px));padding-bottom:90px;box-sizing:border-box}
   #inicio .since{font-size:12.5px;opacity:.6;margin-top:6px}
   /* 4. flecha para bajar */
@@ -2341,11 +2374,16 @@ aplicarTamanoLetra(tamanoLetra);
 document.body.dataset.t='negro';
 </script>
 <div id="lock" class="booting">
-  <div id="slowMsg" role="status"><i class="boot-dot" aria-hidden="true"></i>Abriendo Nuestro lugar…</div>
-    <div class="pin-dots" id="pinDots"><i></i><i></i><i></i><i></i></div>
+  <div class="lock-marca">
+    <svg class="aros" viewBox="-70 -36 140 72" aria-hidden="true"><path d="M0-26A30 30 0 0 1 0 26A30 30 0 0 1 0-26Z"/><circle class="aro-1" cx="-15" r="30"/><circle class="aro-2" cx="15" r="30"/></svg>
+    <h1>Nuestro lugar</h1>
+    <p id="lockSaludo"></p>
+  </div>
+  <div id="slowMsg" role="status">Abriendo…</div>
+  <div class="pin-dots" id="pinDots"><i></i><i></i><i></i><i></i></div>
   <div class="pin-msg" id="pinMsg"></div>
   <div class="pad" id="pad"></div>
-  <button class="bio-btn" id="bioBtn" hidden aria-label="Entrar con huella" title="Entrar con huella"><svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor" aria-hidden="true"><path d="M17.81 4.47c-.08 0-.16-.02-.23-.06C15.66 3.42 14 3 12.01 3c-1.98 0-3.86.47-5.57 1.41-.24.13-.54.04-.68-.2-.13-.24-.04-.55.2-.68C7.82 2.52 9.86 2 12.01 2c2.13 0 3.99.47 6.03 1.52.25.13.34.43.21.67-.09.18-.26.28-.44.28zM3.5 9.72c-.1 0-.2-.03-.29-.09-.23-.16-.28-.47-.12-.7.99-1.4 2.25-2.5 3.75-3.27C9.98 4.04 14 4.03 17.15 5.65c1.5.77 2.76 1.86 3.75 3.25.16.22.11.54-.12.7-.23.16-.54.11-.7-.12-.9-1.26-2.04-2.25-3.39-2.94-2.87-1.47-6.54-1.47-9.4.01-1.36.7-2.5 1.7-3.4 2.96-.08.14-.23.21-.39.21zm6.25 12.07c-.13 0-.26-.05-.35-.15-.87-.87-1.34-1.43-2.01-2.64-.69-1.23-1.05-2.73-1.050-4.34 0-2.970 2.540-5.390 5.660-5.390s5.66 2.42 5.66 5.39c0 .28-.22.5-.5.5s-.5-.22-.5-.5c0-2.42-2.09-4.39-4.66-4.39-2.57 0-4.66 1.970-4.66 4.390 0 1.44.32 2.77.93 3.85.64 1.15 1.08 1.64 1.85 2.42.19.2.19.51 0 .71-.11.1-.24.15-.37.15zm7.17-1.85c-1.19 0-2.24-.3-3.1-.89-1.49-1.01-2.38-2.65-2.38-4.39 0-.28.22-.5.5-.5s.5.22.5.5c0 1.41.72 2.74 1.94 3.56.71.48 1.54.71 2.54.71.24 0 .64-.03 1.04-.1.27-.05.53.13.58.41.05.27-.13.53-.41.58-.57.11-1.07.12-1.21.12zM14.91 22c-.04 0-.09-.01-.13-.02-1.59-.44-2.63-1.03-3.72-2.1-1.4-1.39-2.17-3.24-2.17-5.22 0-1.62 1.38-2.94 3.08-2.94 1.7 0 3.08 1.32 3.08 2.940 0 1.07.93 1.94 2.08 1.94s2.08-.87 2.08-1.94c0-3.77-3.25-6.83-7.25-6.83-2.84 0-5.44 1.58-6.61 4.03-.39.81-.59 1.76-.59 2.8 0 .78.07 2.01.67 3.61.1.26-.03.55-.29.64-.26.1-.55-.04-.64-.29-.49-1.31-.73-2.61-.73-3.96 0-1.2.23-2.29.68-3.24 1.33-2.79 4.28-4.6 7.51-4.6 4.55 0 8.25 3.51 8.25 7.83 0 1.62-1.38 2.94-3.08 2.94s-3.08-1.32-3.08-2.94c0-1.07-.93-1.94-2.08-1.94s-2.08.87-2.08 1.94c0 1.71.66 3.31 1.87 4.51.95.94 1.86 1.46 3.27 1.85.27.07.42.35.35.61-.05.23-.26.38-.47.38z"/></svg></button>
+  <button class="bio-btn" id="bioBtn" hidden><svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor" aria-hidden="true"><path d="M17.81 4.47c-.08 0-.16-.02-.23-.06C15.66 3.42 14 3 12.01 3c-1.98 0-3.86.47-5.57 1.41-.24.13-.54.04-.68-.2-.13-.24-.04-.55.2-.68C7.82 2.52 9.86 2 12.01 2c2.13 0 3.99.47 6.03 1.52.25.13.34.43.21.67-.09.18-.26.28-.44.28zM3.5 9.72c-.1 0-.2-.03-.29-.09-.23-.16-.28-.47-.12-.7.99-1.4 2.25-2.5 3.75-3.27C9.98 4.04 14 4.03 17.15 5.65c1.5.77 2.76 1.86 3.75 3.25.16.22.11.54-.12.7-.23.16-.54.11-.7-.12-.9-1.26-2.04-2.25-3.39-2.94-2.87-1.47-6.54-1.47-9.4.01-1.36.7-2.5 1.7-3.4 2.96-.08.14-.23.21-.39.21zm6.25 12.07c-.13 0-.26-.05-.35-.15-.87-.87-1.34-1.43-2.01-2.64-.69-1.23-1.05-2.73-1.050-4.34 0-2.970 2.540-5.390 5.660-5.390s5.66 2.42 5.66 5.39c0 .28-.22.5-.5.5s-.5-.22-.5-.5c0-2.42-2.09-4.39-4.66-4.39-2.57 0-4.66 1.970-4.66 4.390 0 1.44.32 2.77.93 3.85.64 1.15 1.08 1.64 1.85 2.42.19.2.19.51 0 .71-.11.1-.24.15-.37.15zm7.17-1.85c-1.19 0-2.24-.3-3.1-.89-1.49-1.01-2.38-2.65-2.38-4.39 0-.28.22-.5.5-.5s.5.22.5.5c0 1.41.72 2.74 1.94 3.56.71.48 1.54.71 2.54.71.24 0 .64-.03 1.04-.1.27-.05.53.13.58.41.05.27-.13.53-.41.58-.57.11-1.07.12-1.21.12zM14.91 22c-.04 0-.09-.01-.13-.02-1.59-.44-2.63-1.03-3.72-2.1-1.4-1.39-2.17-3.24-2.17-5.22 0-1.62 1.38-2.94 3.08-2.94 1.7 0 3.08 1.32 3.08 2.940 0 1.07.93 1.94 2.08 1.94s2.08-.87 2.08-1.94c0-3.77-3.25-6.83-7.25-6.83-2.84 0-5.44 1.58-6.61 4.03-.39.81-.59 1.76-.59 2.8 0 .78.07 2.01.67 3.61.1.26-.03.55-.29.64-.26.1-.55-.04-.64-.29-.49-1.31-.73-2.61-.73-3.96 0-1.2.23-2.29.68-3.24 1.33-2.79 4.28-4.6 7.51-4.6 4.55 0 8.25 3.51 8.25 7.83 0 1.62-1.38 2.94-3.08 2.94s-3.08-1.32-3.08-2.94c0-1.07-.93-1.94-2.08-1.94s-2.08.87-2.08 1.94c0 1.71.66 3.31 1.87 4.51.95.94 1.86 1.46 3.27 1.85.27.07.42.35.35.61-.05.23-.26.38-.47.38z"/></svg><span>Entrar con huella</span></button>
 </div>
 <div class="modal" id="memoM"><div class="ventana"><button type="button" class="x" id="memoX" aria-label="Cerrar"></button>
   <div class="when-t" id="memoT"></div>
@@ -4717,7 +4755,11 @@ const overlaysCandado='.lb.open,.modal.open';
     b.addEventListener('click',()=>press(k)); pad.appendChild(b);
   });
   const btns=()=>pad.querySelectorAll('button');
-  function paint(){dots.forEach((d,i)=>d.classList.toggle('f',i<v.length))}
+  /* Los aros se acercan con cada número y se juntan al entrar. */
+  const separar=n=>lock.style.setProperty('--falta',n);
+  function paint(){dots.forEach((d,i)=>d.classList.toggle('f',i<v.length));separar(4-v.length)}
+  function saludar(){const hr=MXD().getHours();document.getElementById('lockSaludo').textContent=hr>=5&&hr<12?'Buenos días':hr>=12&&hr<19?'Buenas tardes':'Buenas noches'}
+  saludar();
   /* ---- Pausa tras varios intentos fallidos ---- */
   function lockedFor(){return Math.max(0,(+get('pin-until')||0)-Date.now())}
   function checkWait(){
@@ -4750,7 +4792,7 @@ const overlaysCandado='.lb.open,.modal.open';
     // con la app de Android se espera a saber si hay que actualizar antes de abrir
     if(!revisado){window.addEventListener('upd-revisado',()=>ok(),{once:true});return}
     set('pin-fails','0');
-    msg.textContent='';
+    msg.textContent=''; separar(0);
     setTimeout(()=>{if(gated)return;lock.classList.add('out');document.body.classList.remove('locked');burst(45);open=true;last=Date.now();window.dispatchEvent(new Event('unlocked'))},600);
     setTimeout(()=>{if(open)lock.style.display='none'},1500);
   }
@@ -4949,7 +4991,7 @@ const overlaysCandado='.lb.open,.modal.open';
     if(PV_MODE||!open||modo()==='directo'||!document.getElementById('lock'))return; open=false; v=''; paint();
     cerrarOverlays();
     msg.textContent='';
-    pintaModo(); revisar(); lock.style.display=''; void lock.offsetWidth; lock.classList.remove('out'); document.body.classList.add('locked'); checkWait(); setTimeout(askBio,400);
+    pintaModo(); saludar(); revisar(); lock.style.display=''; void lock.offsetWidth; lock.classList.remove('out'); document.body.classList.add('locked'); checkWait(); setTimeout(askBio,400);
   }
   let last=Date.now(), hiddenAt=0;
   ['pointerdown','keydown','scroll','touchstart'].forEach(ev=>window.addEventListener(ev,()=>{last=Date.now()},{passive:true,capture:true}));
@@ -13515,17 +13557,26 @@ async function photoBlobURL(p,type,ms){
     return mostrar(plain);
   }catch(e){if(type)throw e;return ''}
 }
+const marcaCandado=()=>document.querySelector('#lock .lock-marca')?.outerHTML||'';
+/* La marca sube desde donde estaba al cargar y aparece el teclado o la huella. */
+function mostrarCandado(){
+  const l=document.getElementById('lock'), marca=l.querySelector('.lock-marca'), antes=marca.getBoundingClientRect().top;
+  document.getElementById('slowMsg')?.remove();
+  l.classList.remove('booting');
+  if(window.LITE||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  marca.animate([{transform:`translateY(${antes-marca.getBoundingClientRect().top}px)`},{transform:'none'}],{duration:450,easing:'cubic-bezier(.2,.8,.2,1)'});
+}
 function noKeyScreen(msg){
   try{if(window.AndroidApp&&!KEY_B64){window.AndroidApp.relink();return}}catch(e){}
   const l=document.getElementById('lock'); if(!l)return;
   l.classList.remove('booting');
-  l.innerHTML='<div class="lock-q">Esta app es privada</div><div class="lock-h" style="max-width:300px;margin:10px auto 0">'+msg+'</div>';
+  l.innerHTML=marcaCandado()+'<div class="lock-q">Esta app es privada</div><div class="lock-h" style="max-width:300px;margin:10px auto 0">'+msg+'</div>';
 }
 function inactiveScreen(c){
   const l=document.getElementById('lock'); if(!l)return;
   const e=t=>esc(t||'').replace(/\{ella\}/g,c.ella).replace(/\{yo\}/g,c.yo).replace(/\n/g,'<br>');
   l.classList.remove('booting');
-  l.innerHTML='<div class="lock-q">'+e(c.inactivaTitulo||'Página inactiva')+'</div><div class="lock-h" style="max-width:310px;margin:12px auto 0;line-height:1.3">'+e(c.inactivaTexto||'Esta página se desactivó por no entrar a verla.')+'</div>';
+  l.innerHTML=marcaCandado()+'<div class="lock-q">'+e(c.inactivaTitulo||'Página inactiva')+'</div><div class="lock-h" style="max-width:310px;margin:12px auto 0;line-height:1.3">'+e(c.inactivaTexto||'Esta página se desactivó por no entrar a verla.')+'</div>';
   const A=c.avisos||{};
   if(A.ntfy){const yo=VIEWER()==='yo';
     /* boot() no corre con la página inactiva, así que NTFY no existe aquí: envío mínimo local (una vez por día, nunca en vista previa) */
@@ -13847,7 +13898,7 @@ let CUR=null;
     }));
   },{once:true});
   observarFotosCerca();
-  try{boot(VIEW);bootMs=performance.now()-ARRANQUE_INICIO;document.getElementById('slowMsg')?.remove();document.getElementById('lock').classList.remove('booting')}catch(e){console.error(e);slowScreen('Algo falló al abrir la página ('+String(e&&e.message||e).slice(0,80)+').');throw e}
+  try{boot(VIEW);bootMs=performance.now()-ARRANQUE_INICIO;mostrarCandado()}catch(e){console.error(e);slowScreen('Algo falló al abrir la página ('+String(e&&e.message||e).slice(0,80)+').');throw e}
   if(!PV_MODE&&VIEWER()==='ella'){
     // performance.now() parte de navigationStart. Si el candado no puede pintar,
     // se usa el instante en que quedó listo, sin esperar al usuario.

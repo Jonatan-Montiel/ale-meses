@@ -75,6 +75,12 @@
     --portada-tinta: var(--visor-fondo);
     --portada-texto: var(--blanco);
     --portada-opacidad: 56%;
+    --aro-claro: #f7e6d4;
+    --aro-rosa: #f2a4b7;
+    --cielo-amanecer: #6d3a4c;
+    --cielo-dia: #235074;
+    --cielo-atardecer: #7a3b35;
+    --cielo-noche: #262b63;
     --tinte-amanecer: rgb(249 170 141 / .06);
     --tinte-dia: rgb(140 195 246 / .045);
     --tinte-atardecer: rgb(243 143 119 / .065);

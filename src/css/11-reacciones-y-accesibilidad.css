@@ -69,9 +69,8 @@
   .gift-unopened{display:block;font-size:.8rem;font-weight:700;color:var(--texto)}
   .duo-empty-action{display:block;margin:8px auto 0}
 
-  #lock.booting > :not(#slowMsg){display:none}
-  #slowMsg{max-width:300px;text-align:center;font-size:13px}
-  .boot-dot{display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:var(--texto-suave)}
+  #lock.booting > :not(#slowMsg,.lock-marca){display:none}
+  #slowMsg{max-width:300px;text-align:center;font-size:var(--t-cuerpo);color:var(--texto-suave)}
   #inicio{min-height:calc(100svh - 110px - var(--sat,0px));padding-bottom:90px;box-sizing:border-box}
   #inicio .since{font-size:12.5px;opacity:.6;margin-top:6px}
   /* 4. flecha para bajar */
