@@ -6,6 +6,7 @@ El dueño es Jon (Jonatan); la app es para Ale.
 - PWA publicada como un solo `index.html` con CSS y JS en línea, más `sw.js`. Edita `src/` y genera `index.html` con `python3 tools/build.py`. Nunca edites el `index.html` de la raíz a mano.
 - Se publica en GitHub Pages (https://jonatan-montiel.github.io/nuestro-lugar/) y en Vercel (https://nuestrolugar.vercel.app; la anterior, https://ale-meses.vercel.app, debe seguir viva: la usan los links viejos y las apps instaladas). La dirección vieja de Pages (`/ale-meses/`) la atiende el repositorio `jonatan-montiel.github.io`, que manda a Vercel. Pages tarda hasta ~10 min en servir cambios.
 - Dos apps Android (WebView) en `android/`: Ale `com.jon.nuestrolugar` y Jon `com.jon.nuestrolugar.jon` (abre `?editar`). Nombre «Nuestro lugar».
+- **Solo abre dentro de las apps:** sin `window.AndroidApp`, `00-tema-inicial.js` muestra «Esta página ya no está disponible» y no ejecuta nada más. `sorteo.html` (enlaces del intercambio) sí abre en cualquier navegador.
 - Todo el contenido va cifrado (AES-GCM). La llave viaja en el link `#k=…` y **nunca** va en el repo.
 - `data.bin` lo escribe el editor de Jon (commits «Actualizar contenido»): no lo toques.
 

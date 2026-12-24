@@ -1834,6 +1834,19 @@ async function checkLegacyRoutes(browser, origin, key) {
       document.querySelector('#liBox .cm-chips .cur').onclick(); // vuelve a pintar la lista
       return document.activeElement.matches('.li-add input') && document.activeElement.value;
     }), 'A medio escribir');
+    // En un navegador, sin la app, solo se ve el aviso y no se pide ni se ejecuta nada más, ni con el link completo.
+    const navegador = await context.newPage(), pedidos = [];
+    navegador.on('pageerror', error => errors.add(error.message));
+    navegador.on('request', request => pedidos.push(new URL(request.url()).pathname));
+    await navegador.setBypassServiceWorker(true);
+    for (const query of ['', '?editar', '?ver=ella&pv=1']) {
+      await navegador.goto(origin + '/index.html' + query + '#k=' + key, { waitUntil: 'domcontentloaded' });
+      await new Promise(resolve => setTimeout(resolve, 300));
+      assert.deepEqual(await navegador.evaluate(() => [document.body.innerText.trim(), document.body.children.length, typeof GOTO, typeof VIEWER]),
+        ['Esta página ya no está disponible', 1, 'undefined', 'undefined']);
+    }
+    assert.ok(!pedidos.some(ruta => ruta.endsWith('data.bin')));
+    await navegador.screenshot({ path: join(output, 'sin-app.png') });
     assert.deepEqual([...errors], []);
   } finally {
     await context.close();

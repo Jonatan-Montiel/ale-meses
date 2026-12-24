@@ -107,6 +107,8 @@ export async function installMocks(page, origin, preview, errors, gists = new Ma
     return json(405, { message: 'Method Not Allowed' });
   }
 
+  // La página solo abre dentro de las apps; cada prueba puede poner un puente más completo.
+  await page.evaluateOnNewDocument(() => { window.AndroidApp ??= {}; });
   await page.setRequestInterception(true);
   page.on('request', async request => {
     try {

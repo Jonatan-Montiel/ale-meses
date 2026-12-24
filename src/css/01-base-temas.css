@@ -127,3 +127,6 @@
     [type=button],[type=submit],[type=reset],[type=color],[type=image]),select,textarea):not(.paper *)):focus{
     outline:2px solid var(--acento);outline-offset:2px
   }
+  /* Aviso para quien abre la dirección en un navegador */
+  .sin-app{display:grid;place-content:center;min-height:100dvh;padding:var(--e6);text-align:center}
+  .sin-app h1{margin:0;font:600 var(--t-titulo)/1.35 system-ui,sans-serif;color:var(--texto);text-wrap:balance}
