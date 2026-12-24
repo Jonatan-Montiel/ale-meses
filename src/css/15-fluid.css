@@ -299,6 +299,8 @@
   @media (prefers-reduced-motion: reduce) { .envio-punto { animation: none } }
 
   :is(dialog, .ed-panel) .zb-toast { position: sticky; top: 0; z-index: 2; text-align: center }
+  /* Esta ventana acomoda lo suyo en fila: el mensaje flota abajo, sin empujar el formulario. */
+  dialog.carta-ventana .zb-toast { position: absolute; inset: auto var(--e4) var(--e4); pointer-events: none }
   .ins-pop .e { margin-inline-end: var(--e1) }
 
   /* El relleno y el contorno identifican la selección en todos los temas. */

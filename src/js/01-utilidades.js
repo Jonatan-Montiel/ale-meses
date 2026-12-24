@@ -109,6 +109,8 @@ function keyboardClick(el,label){
 function appToast(t, duration=2600){
   const dialog=document.querySelector('dialog[open]');
   const editor=document.querySelector('.ed-panel.open .ed-head');
+  // Solo se ve el más reciente; los de cobros no se quitan porque salen una sola vez.
+  document.querySelectorAll('.zb-toast:not(.cuenta-aviso)').forEach(previo=>previo.remove());
   const n=h('div',{class:'zb-toast',role:dialog||editor?'status':null},t);
   if(dialog)dialog.prepend(n);
   else if(editor)editor.after(n);

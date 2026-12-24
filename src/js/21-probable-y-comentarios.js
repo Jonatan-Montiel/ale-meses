@@ -16,8 +16,8 @@
     const r=box.querySelector('.mp-r');
     if(!mine)r.innerHTML=his?`${esc(nm(oth))} ya votó. Vota para ver qué dijo`:`vota y luego ve si ${esc(nm(oth))} piensa lo mismo`;
     else r.innerHTML=his?res(mine,his):`Votaste. Falta que ${esc(nm(oth))} vote…`;
-    if(mine&&his&&window.SHARE){const sb=SHARE.btn('📤 Compartir resultado',async()=>{const same=mine.v===his.v,who=v=>v==='yo'?C.yo:C.ella;
-      SHARE.blob(await SHARE.card({emoji:same?'🎉':'😅',title:'¿Quién es más probable que…',big:'…'+q+'?',sub:same?'Los dos dijimos: '+who(mine.v)+' 💞':C.ella+' dijo '+who((me==='ella'?mine:his).v)+' y '+C.yo+' dijo '+who((me==='yo'?mine:his).v)}))});sb.style.marginTop='12px';r.after(sb)}
+    if(mine&&his&&window.SHARE){const sb=SHARE.btn('📤 Compartir resultado',async()=>{const who=w=>nm(vote(d,w).v);
+      SHARE.blob(await SHARE.probable({q,ella:who('ella'),yo:who('yo')}))});sb.style.marginTop='12px';r.after(sb)}
     box.querySelectorAll('.mp-b button').forEach(b=>b.onclick=()=>{const v=b.dataset.v,id=d+':'+me,ex=S.all().find(x=>x.id===id);
       if(ex&&ex.v===v&&!ex.x)return; const first=!ex; if(ex){ex.v=v;ex.x=0;ex.u=Date.now();S.save()}else S.add({id,d,w:me,v,a:Date.now(),u:Date.now()});
       burst(8); if(first)avisar(`🤔 ${C.ella} ya votó en «¿Quién es más probable que ${q}?». Vota para ver qué dijo`,'probable')});

@@ -345,7 +345,13 @@ public class MainActivity extends Activity {
         Updater.check(this); // cada vez que la abre (máximo cada 10 min) revisa si hay versión nueva
         Updater.afterOpen(this); // «Se actualizó a la vN»
         // Si estuvo cerrada un rato, carga la versión más nueva de la página.
-        if (wv != null && pausedAt > 0 && System.currentTimeMillis() - pausedAt > 2 * 60 * 1000L) { loadedAt = System.currentTimeMillis(); loadHome(null); }
+        // Con algo a medio escribir en «Mi día» no se recarga: se perdería lo adjunto.
+        if (wv != null && pausedAt > 0 && System.currentTimeMillis() - pausedAt > 2 * 60 * 1000L)
+            wv.evaluateJavascript("!!document.querySelector('#miDiaEditor form')", r -> {
+                if (wv == null) return;
+                if ("true".equals(r)) { deliver(); return; }
+                loadedAt = System.currentTimeMillis(); loadHome(null);
+            });
     }
 
     @Override

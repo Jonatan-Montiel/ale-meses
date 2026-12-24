@@ -1438,8 +1438,25 @@ async function checkSesion(browser, origin, key) {
     await uno.type('#miDiaEditor [name=t]', 'Con adjuntos');
     await elegir('Imagen', 'foto.png');
     await uno.waitForFunction(() => document.querySelector('.mi-dia-adjuntos img')?.naturalWidth > 0);
+    // Si el candado se cierra a media nota, al entrar sigue ahí con lo adjunto y con el archivo que se estaba eligiendo.
+    const tardar = () => uno.evaluate(() => {
+      const ahora = Date.now, oculta = v => { Object.defineProperty(document, 'hidden', { value: v, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); };
+      oculta(true);
+      Date.now = () => ahora() + 3 * 60e3;
+      oculta(false);
+      Date.now = ahora; delete document.hidden;
+    });
+    await uno.evaluate(() => localStorage.setItem('modo-prueba', 'huella'));
+    await tardar();
+    await uno.waitForFunction(() => document.body.classList.contains('locked') && !document.querySelector('#miDiaEditor[open]'));
     await elegir('Archivo', 'receta.txt');
-    await uno.waitForSelector('.mi-dia-adjunto-doc');
+    await uno.waitForFunction(() => window.pidioHuella);
+    await uno.evaluate(() => window.__bioOk());
+    await unlock(uno, true);
+    await uno.evaluate(() => localStorage.setItem('modo-prueba', 'directo'));
+    await uno.waitForSelector('#miDiaEditor[open] .mi-dia-adjunto-doc');
+    assert.equal(await uno.$eval('#miDiaEditor [name=t]', c => c.value), 'Con adjuntos');
+    assert.equal(await uno.$$eval('.mi-dia-adjuntos li', l => l.length), 2);
     await elegir('Archivo', 'pesado.bin');
     await uno.waitForFunction(() => /pesa más de 5 MB/.test(document.querySelector('#miDiaEditor [role=status]').textContent));
     await uno.evaluate(() => {
@@ -1489,6 +1506,24 @@ async function checkSesion(browser, origin, key) {
     await uno.$eval('.confirm-action[open] .btn:not(.alt)', b => b.click());
     await esperar(async () => subidos.every(id => !gists.has(id)));
     await rm(adjuntos, { recursive: true, force: true });
+    // Si Android cierra la app a media nota, el texto vuelve al entrar; está cifrado y se borra al cerrar la ventana.
+    const guardadoBorrador = () => uno.evaluate(() => localStorage.getItem('midia-cache-borrador'));
+    await uno.click('#minotas .mi-dia-agregar');
+    await uno.type('#miDiaEditor [name=t]', 'A medias');
+    await uno.type('#miDiaEditor [name=b]', 'texto sin guardar');
+    await esperar(guardadoBorrador);
+    await new Promise(r => setTimeout(r, 200));
+    assert.ok(!/medias|guardar/.test(await guardadoBorrador()));
+    await uno.reload({ waitUntil: 'domcontentloaded' });
+    await unlock(uno, true);
+    await uno.waitForSelector('#miDiaEditor[open] [name=b]');
+    assert.deepEqual(await uno.$$eval('#miDiaEditor :is([name=t],[name=b])', c => c.map(x => x.value)), ['A medias', 'texto sin guardar']);
+    await uno.screenshot({ path: join(output, 'midia-nota-recuperada.png') });
+    await uno.click('#miDiaEditor .carta-x');
+    await esperar(async () => !await guardadoBorrador());
+    await uno.evaluate(() => GOTO('minotas'));
+    // Solo queda a la vista el mensaje más reciente.
+    assert.deepEqual(await uno.evaluate(() => { appToast('uno'); appToast('dos'); return [...document.querySelectorAll('.zb-toast')].map(n => n.textContent); }), ['dos']);
     // Asistente: la voz llena el formulario y solo se guarda al confirmar.
     const total = () => uno.evaluate(() => PRIVADO.all().length);
     const previos = await total();
@@ -2693,6 +2728,14 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
         await page.waitForFunction(() => !document.querySelector('#contador .sh-btn').disabled);
       }
       assert.notEqual(tiempo[0], tiempo[1]);
+      for (const [archivo, r] of [['probable-igual', { q: 'se quede dormido viendo una película', ella: 'Jon', yo: 'Jon' }],
+        ['probable-distinto', { q: 'olvide las llaves de la casa y tenga que regresar corriendo por ellas antes de salir de viaje', ella: 'Ale', yo: 'Jon' }]]) {
+        const datos = await page.evaluate(async r => {
+          const f = new FileReader(), blob = await SHARE.probable(r);
+          return new Promise(ok => { f.onload = () => ok(f.result); f.readAsDataURL(blob); });
+        }, r);
+        await writeFile(join(output, archivo + '.jpg'), Buffer.from(datos.split(',')[1], 'base64'));
+      }
 
       step = 'accesos en Inicio abren su sección';
       const accesos = await page.waitForSelector('#accesos', { visible: true });

@@ -298,7 +298,7 @@ const SESION=window.SESION=(()=>{
 
 /* ---- «Mi día»: registros privados por persona ---- */
 const PRIVADO=window.PRIVADO=(()=>{
-  const ARCHIVO='priv-'+VIEWER()+'.bin', LK='midia-cache', PEND=LK+'-pend', DIA=864e5;
+  const ARCHIVO='priv-'+VIEWER()+'.bin', LK='midia-cache', PEND=LK+'-pend', BORRADOR=LK+'-borrador', DIA=864e5;
   const A=window.AndroidApp, subs=[];
   let L=[], ocupado=false, otra=false, listo=false, cola=Promise.resolve(), firma='';
   const avisa=()=>{subs.forEach(f=>f());programar()};
@@ -317,6 +317,20 @@ const PRIVADO=window.PRIVADO=(()=>{
     const texto=await cifrar(L,k);
     if(SESION.llave()===k)LS.set(LK,texto);
   }).catch(()=>{});
+  /* Lo que se está escribiendo, cifrado y solo en este celular: Android puede cerrar la app antes de guardarlo. */
+  let leida;
+  const leido=new Promise(ok=>{leida=ok});
+  const borrador=v=>cola=cola.then(async()=>{
+    if(!v){localStorage.removeItem(BORRADOR);return}
+    const k=SESION.llave();
+    if(k)LS.set(BORRADOR,await cifrar(v,k));
+  }).catch(()=>{});
+  async function leerBorrador(){
+    await leido;
+    const t=LS.get(BORRADOR), k=SESION.llave();
+    if(!t||!k)return null;
+    try{return await descifrar(t,k)}catch(e){return null}
+  }
   /* Lo que hay en internet: null si no hay nada o si es de una configuración anterior que ya se reemplazó. */
   async function remoto(r,k){
     if(!r?.d)return null;
@@ -370,7 +384,7 @@ const PRIVADO=window.PRIVADO=(()=>{
     if(!SESION.activa()||!k){L=[];listo=false;subs.forEach(f=>f());return}
     const t=LS.get(LK), antes=SESION.anterior();
     if(t)try{const lista=await descifrar(t,k).catch(e=>{if(antes)return descifrar(t,antes.llave);throw e});L=GG.merge(L,lista);listo=true}catch(e){}
-    avisa();
+    avisa();leida();
     await traer();
     if(LS.get(PEND)==='1')enviar();
   }
@@ -457,6 +471,6 @@ const PRIVADO=window.PRIVADO=(()=>{
     window.addEventListener('online',()=>{if(LS.get(PEND)==='1')enviar()});
     queueMicrotask(iniciar);
   }
-  return {disponible:()=>!PV_MODE&&SESION.activa(),all:()=>L.filter(x=>!x.x),put,del,on:f=>subs.push(f),proximo,veces,avisosListos,
+  return {disponible:()=>!PV_MODE&&SESION.activa(),all:()=>L.filter(x=>!x.x),put,del,borrador,leerBorrador,on:f=>subs.push(f),proximo,veces,avisosListos,
     pendiente:()=>LS.get(PEND)==='1'};
 })();

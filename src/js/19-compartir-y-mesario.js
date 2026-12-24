@@ -6,14 +6,6 @@
     x.globalAlpha=.08;x.fillStyle='#fff';x.font='120px serif';[[90,180],[930,300],[160,1150],[900,1210],[520,90]].forEach(([a,b])=>x.fillText('♥',a,b));x.globalAlpha=1}
   function foot(x){x.textAlign='center';x.fillStyle='rgba(255,247,240,.75)';x.font='600 34px Nunito, sans-serif';x.fillText((C.ella||'')+' & '+(C.yo||'')+' en nuestro lugar ♥',W/2,H-60)}
   const done=cv=>new Promise(ok=>cv.toBlob(ok,'image/jpeg',.9));
-  async function card({emoji,title,big,sub}){
-    const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');bg(x);x.textAlign='center';
-    let y=360; if(emoji){x.font='200px serif';x.fillText(emoji,W/2,y);y+=110}
-    if(title){x.fillStyle='#f7c6d3';x.font='700 46px Nunito, sans-serif';wrap(x,title.toUpperCase(),900).forEach(l=>{x.fillText(l,W/2,y);y+=60});y+=20}
-    if(big){x.fillStyle='#fff7f0';x.font='italic 600 92px Fraunces, Georgia, serif';wrap(x,big,920).slice(0,5).forEach(l=>{y+=96;x.fillText(l,W/2,y)});y+=40}
-    if(sub){x.fillStyle='rgba(255,247,240,.85)';x.font='500 42px Nunito, sans-serif';wrap(x,sub,900).slice(0,6).forEach(l=>{y+=56;x.fillText(l,W/2,y)})}
-    foot(x); return done(cv);
-  }
   const loadImg=src=>new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=src});
   function cover(x,img,dx,dy,dw,dh){const r=Math.max(dw/img.width,dh/img.height),w=img.width*r,h=img.height*r;x.save();x.beginPath();x.rect(dx,dy,dw,dh);x.clip();x.drawImage(img,dx+(dw-w)/2,dy+(dh-h)/2,w,h);x.restore()}
   async function photos(srcs,title){
@@ -25,22 +17,33 @@
     else imgs.slice(0,2).forEach((im,i)=>{const px=60+i*500;x.save();x.translate(px+230,top+300);x.rotate(i?.04:-.04);x.fillStyle='#fff7f0';x.fillRect(-230,-280,460,600);cover(x,im,-205,-255,410,450);x.restore()});
     foot(x); return done(cv);
   }
-  /* «Nuestro tiempo juntos»: la foto de portada que se ve en Inicio; sin foto, los aros del ícono. */
-  async function tiempoJuntos(){
+  /* Imagen con el estilo de la app: fondo oscuro, letra del sistema y los aros del ícono. */
+  const cuerpo='system-ui, Roboto, sans-serif', mano='Caveat, cursive';
+  async function lienzo(){
     const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
-    const n=fmt(Math.floor((Date.now()-new Date(C.inicio+'T00:00:00'))/864e5));
-    const desde='desde el '+new Date(C.inicio+'T12:00:00').toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'});
     const tinta=getComputedStyle(document.documentElement), claro=tinta.getPropertyValue('--aro-claro').trim(), rosa=tinta.getPropertyValue('--aro-rosa').trim();
-    const cuerpo='system-ui, Roboto, sans-serif', mano='Caveat, cursive';
     try{await document.fonts.load('700 64px Caveat')}catch(e){}
+    x.fillStyle='#0c1014';x.fillRect(0,0,W,H);
     // Escribe en una línea y achica la letra si no cabe.
-    const pon=(t,px,py,{peso=400,tam,color=claro,lado='left',max=920,letra=cuerpo})=>{
+    const pon=(t,px,py,{peso=400,tam,color=claro,lado='center',max=920,letra=cuerpo})=>{
       x.font=`${peso} ${tam}px ${letra}`;
       const ancho=x.measureText(t).width;
       if(ancho>max)x.font=`${peso} ${Math.floor(tam*max/ancho)}px ${letra}`;
       x.textAlign=lado;x.fillStyle=color;x.fillText(t,px,py);
     };
-    x.fillStyle='#0c1014';x.fillRect(0,0,W,H);
+    const aros=(cy,lleno)=>{
+      const circulo=cx=>{x.beginPath();x.arc(cx,cy,290,0,2*Math.PI)};
+      if(lleno){x.save();circulo(390);x.clip();circulo(690);x.fillStyle=rosa;x.fill();x.restore()}
+      x.lineWidth=16;
+      circulo(390);x.strokeStyle=claro;x.stroke();circulo(690);x.strokeStyle=rosa;x.stroke();
+    };
+    return {cv,x,pon,aros,rosa};
+  }
+  /* «Nuestro tiempo juntos»: la foto de portada que se ve en Inicio; sin foto, los aros. */
+  async function tiempoJuntos(){
+    const {cv,x,pon,aros,rosa}=await lienzo();
+    const n=fmt(Math.floor((Date.now()-new Date(C.inicio+'T00:00:00'))/864e5));
+    const desde='desde el '+new Date(C.inicio+'T12:00:00').toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'});
     const foto=document.querySelector('#inicio .portada-foto img');
     if(foto?.naturalWidth){
       const r=Math.max(W/foto.naturalWidth,H/foto.naturalHeight), w=foto.naturalWidth*r, a=foto.naturalHeight*r;
@@ -49,22 +52,35 @@
       const velo=x.createLinearGradient(0,H*.4,0,H);
       velo.addColorStop(0,'rgb(8 10 14 / 0)');velo.addColorStop(.42,'rgb(8 10 14 / .66)');velo.addColorStop(1,'rgb(8 10 14 / .92)');
       x.fillStyle=velo;x.fillRect(0,0,W,H);
-      pon(n,72,1086,{peso:700,tam:300});
-      pon('días juntos',80,1186,{peso:600,tam:76});
-      pon(desde,80,1270,{tam:38,max:560});
+      pon(n,72,1086,{peso:700,tam:300,lado:'left'});
+      pon('días juntos',80,1186,{peso:600,tam:76,lado:'left'});
+      pon(desde,80,1270,{tam:38,max:560,lado:'left'});
       pon(C.ella+' y '+C.yo,1000,1270,{peso:700,tam:68,color:'#fff',lado:'right',max:340,letra:mano});
       return done(cv);
     }
-    const aro=(cx,color)=>{x.beginPath();x.arc(cx,560,290,0,2*Math.PI);x.lineWidth=16;x.strokeStyle=color;x.stroke()};
-    x.save();x.beginPath();x.arc(390,560,290,0,2*Math.PI);x.clip();
-    x.beginPath();x.arc(690,560,290,0,2*Math.PI);x.fillStyle=rosa;x.fill();x.restore();
-    aro(390,claro);aro(690,rosa);
-    pon(n,540,606,{peso:700,tam:136,color:'#2b0f18',lado:'center',max:228});
-    pon(C.ella,245,578,{peso:600,tam:56,lado:'center',max:230});
-    pon(C.yo,835,578,{peso:600,tam:56,color:rosa,lado:'center',max:230});
-    pon('días juntos',540,1030,{peso:700,tam:84,lado:'center'});
-    pon(desde,540,1100,{tam:40,color:'#a8a8a8',lado:'center'});
-    pon('Nuestro lugar',540,1270,{peso:700,tam:64,lado:'center',letra:mano});
+    aros(560,true);
+    pon(n,540,606,{peso:700,tam:136,color:'#2b0f18',max:228});
+    pon(C.ella,245,578,{peso:600,tam:56,max:230});
+    pon(C.yo,835,578,{peso:600,tam:56,color:rosa,max:230});
+    pon('días juntos',540,1030,{peso:700,tam:84});
+    pon(desde,540,1100,{tam:40,color:'#a8a8a8'});
+    pon('Nuestro lugar',540,1270,{peso:700,tam:64,letra:mano});
+    return done(cv);
+  }
+  /* «¿Quién es más probable?»: si coinciden, la respuesta va donde se cruzan los aros. */
+  async function probable({q,ella,yo}){
+    const {cv,x,pon,aros,rosa}=await lienzo(), igual=ella===yo;
+    pon('¿Quién es más probable que…',540,130,{tam:42,color:'#a8a8a8'});
+    let tam=88, lineas;
+    do{tam-=4;x.font=`700 ${tam}px ${cuerpo}`;lineas=wrap(x,'…'+q+'?',920)}while(lineas.length>3&&tam>40);
+    lineas.forEach((l,i)=>pon(l,540,230+i*tam*1.12,{peso:700,tam}));
+    aros(765,igual);
+    pon(C.ella+' dijo',240,igual?779:735,{tam:42,max:230});
+    pon(C.yo+' dijo',840,igual?779:735,{tam:42,color:rosa,max:230});
+    if(igual)pon(ella,540,794,{peso:700,tam:84,color:'#2b0f18',max:228});
+    else{pon(ella,240,815,{peso:700,tam:72,max:230});pon(yo,840,815,{peso:700,tam:72,color:rosa,max:230})}
+    pon(igual?'¡Coincidimos!':'No coincidimos',540,1155,{peso:700,tam:64});
+    pon('Nuestro lugar',540,1285,{peso:700,tam:64,letra:mano});
     return done(cv);
   }
   const b64=blob=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(String(r.result));r.readAsDataURL(blob)});
@@ -76,7 +92,7 @@
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='nuestro-lugar.jpg';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
   }
   const run=async(btn,fn)=>{const face=Array.from(btn.childNodes);btn.disabled=true;btn.textContent='Compartiendo…';try{await fn()}catch(e){console.error(e)}btn.disabled=false;btn.replaceChildren(...face)};
-  window.SHARE={card,photos,blob:shareBlob,btn:(label,fn)=>{const b=document.createElement('button');b.className='sh-btn';if(label==='📤')buttonIcon(b,'share','Compartir');else b.textContent=label?label.replace(/^📤\s+/u,''):'Compartir';b.onclick=e=>{e.stopPropagation();run(b,fn)};return b}};
+  window.SHARE={probable,photos,blob:shareBlob,btn:(label,fn)=>{const b=document.createElement('button');b.className='sh-btn';if(label==='📤')buttonIcon(b,'share','Compartir');else b.textContent=label?label.replace(/^📤\s+/u,''):'Compartir';b.onclick=e=>{e.stopPropagation();run(b,fn)};return b}};
 
   /* contador */
   {const s=document.getElementById('contador');if(s){

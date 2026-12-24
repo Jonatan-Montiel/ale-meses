@@ -237,7 +237,8 @@ class Notif {
         JSONObject importantes = MainActivity.IS_JON && tp != null ? importantesJon(sp) : null;
         boolean pequeno = importantes != null && !importantes.has(tp);
         registrarAviso(sp, tp == null || tp.isEmpty() ? "otro" : tp);
-        if (appVisible) return; // ya lo está viendo en la página
+        // Con la app abierta lo demás ya se ve en la página; pedir que actualice, no.
+        if (appVisible && !"actualizar".equals(tp)) return;
         if (title.isEmpty()) title = "💗 Nuestro lugar";
         // a qué sección llevar al tocarla (…?ir=tipo, o dentro del aviso cifrado)
         String ir = (tp != null && tp.matches("[a-z]{2,20}"))

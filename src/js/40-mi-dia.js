@@ -294,6 +294,7 @@
     return {
       // Las filas se llenan cuando la ventana ya está a la vista.
       pintar(){filas.replaceChildren(...lista.map(filaAdjunto));cambio()},
+      detener(){rec?.stop?.()},
       cerrar(){rec?.stop?.();urls.forEach(u=>URL.revokeObjectURL(u));urls=[]},
       async guardar(){
         const nuevos=[];
@@ -330,14 +331,29 @@
   // En la ventana del widget el mensaje lo muestra Android, porque la página ya se cerró.
   let guardado='', adjuntos=null;
   const avisarGuardado=t=>{if(FLOTA)guardado=t;else appToast(t)};
+  function vaciar(){adjuntos?.cerrar();adjuntos=null;dialogo.replaceChildren()}
+  window.addEventListener('sesion-cerrada',()=>{if(dialogo&&!dialogo.open)vaciar()});
+  // Al volver a entrar sigue lo que se estaba escribiendo; si la app se cerró, solo queda el texto.
+  window.addEventListener('unlocked',async()=>{
+    if(dialogo?.firstChild){if(!dialogo.open)dialogo.showModal();return}
+    if(!disponible())return;
+    const b=await PRIVADO.leerBorrador();
+    if(!b||dialogo?.open||!tipos[b.k]||!puede(b.k))return;
+    const item=b.id?actual(b.id,b.k):null;
+    editar(b.k,item,item?.id,null,b.v);
+    appToast('Aquí está lo que estabas escribiendo.');
+  });
   function ventana(){
     if(!dialogo){
       dialogo=h('dialog',{id:'miDiaEditor',class:'carta-ventana mi-dia-editor','aria-labelledby':'miDiaEditorTitulo',
         onclick:e=>{if(e.target===dialogo)dialogo.close()},
         onclose:()=>{
           if(dialogo.open)return;
-          adjuntos?.cerrar();adjuntos=null;
-          dialogo.replaceChildren();
+          const bloqueo=document.body.classList.contains('locked');
+          // Si la cerró el candado, lo escrito y lo adjunto esperan a que vuelva a entrar.
+          if(bloqueo&&disponible()&&!FLOTA){adjuntos?.detener();return}
+          if(!bloqueo&&!FLOTA)PRIVADO.borrador(null);
+          vaciar();
           if(FLOTA)AndroidApp.flotaFin(guardado);
         }});
       document.body.append(dialogo);
@@ -363,7 +379,7 @@
   const puede=k=>desbloqueado()&&(k in compartidos?visible(compartidos[k][1]):disponible());
 
   // «dicho» trae lo que entendió el asistente: llena el formulario, y la persona revisa y guarda.
-  function editar(k,item,id,dicho){
+  function editar(k,item,id,dicho,borrador){
     if(!puede(k)||(id&&!item))return;
     const comun=compartidos[k];
     ventana();
@@ -419,14 +435,17 @@
     }
     const porDefecto={f:dicho||k==='pend'?'':hoy(),c:categorias[0],...(k==='venc'?{av:'30',h:'10:00'}:{})};
     for(const [nombre,control] of Object.entries(campos)){
-      control.value=item?.[nombre]??dicho?.valores[nombre]??porDefecto[nombre]??'';
-      if(nombre==='n'&&item){
+      control.value=borrador?.[nombre]??item?.[nombre]??dicho?.valores[nombre]??porDefecto[nombre]??'';
+      if(nombre==='n'&&item&&!borrador){
         const n=String(item.n).padStart(3,'0');
         control.value=n.slice(0,-2)+'.'+n.slice(-2);
       }
     }
     // Un error puede depender de otro campo: al cambiar cualquiera se vuelve a revisar.
-    form.addEventListener('input',()=>Object.values(campos).forEach(c=>c.setCustomValidity('')));
+    form.addEventListener('input',()=>{
+      Object.values(campos).forEach(c=>c.setCustomValidity(''));
+      if(!comun&&!FLOTA)PRIVADO.borrador({k,id:item?.id,v:Object.fromEntries(Object.entries(campos).map(([nombre,c])=>[nombre,c.value]))});
+    });
     form.append(enviar);
     form.onsubmit=async e=>{
       e.preventDefault();
