@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-91AaPXqDktDmb4b5ElSoT2pVR4IwDjPr+oCBeGik6/8=' 'sha256-3QfFGJn/YbpONDzUS9XuA/xsKnLdWht/cVy3HqPlL0U='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://nuestrolugar.vercel.app/api/aviso https://nuestrolugar.vercel.app/api/mfa; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-91AaPXqDktDmb4b5ElSoT2pVR4IwDjPr+oCBeGik6/8=' 'sha256-qLacM+9A1dz0xZef/9V13uOIwzYmyMl1E+G7r71S2Cw='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://nuestrolugar.vercel.app/api/aviso https://nuestrolugar.vercel.app/api/mfa; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -3242,6 +3242,8 @@ Object.assign(ICO,{
   juntos:'<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v2M16 5a3 3 0 0 1 0 6m5 9v-2a5 5 0 0 0-3-4.6"/>'
 });
 const icoSVG=(k,sz=20)=>'<svg aria-hidden="true" width="'+sz+'" height="'+sz+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">'+(ICO[k]||'')+'</svg>';
+// Color de cada rebanada de las ruletas; la última nunca repite el de la primera.
+const colorRueda=(i,n)=>['#4a5df9','#25292e','#343f9e','#3b4148'][i&&i===n-1&&i%4===0?2:i%4];
 function contentEmpty(text,{icon='cartas',label,onAdd}={}){
   return h('div',{class:'kb-empty content-empty'},
     h('span',{class:'content-empty-icon',html:icoSVG(icon,28)}),
@@ -6287,7 +6289,6 @@ LAZY('abrela',()=>{
 /* ====== Ruleta de citas (cada opción que sale se desactiva hasta reiniciar) ====== */
 LAZY('ruleta',()=>{
   const P=(C.ruleta.length?C.ruleta:['💗 Sorpresa']).slice(0,12).map(FILL);
-  const WC=['#e85d84','#f7c6d3','#b3204f','#ffd9e3','#e9b872','#fbe3d6','#8e1f45','#ffb3c6'];
   const cv=document.getElementById('wheel'), x=cv.getContext('2d'), n=P.length, a=2*Math.PI/n;
   const btn=document.getElementById('spin'), res=document.getElementById('wheelRes'), usedBox=document.getElementById('wheelUsed');
   const usedList=()=>{const g=JUEGOS.get('ruleta');return g?(g.used||(g.opt?[{opt:g.opt,at:g.at||Date.now()}]:[])):[]};
@@ -6296,12 +6297,12 @@ LAZY('ruleta',()=>{
     const U=usedSet(); x.clearRect(0,0,600,600);
     P.forEach((p,i)=>{
       const off=U.has(p);
-      x.beginPath();x.moveTo(300,300);x.arc(300,300,295,i*a-Math.PI/2,(i+1)*a-Math.PI/2);x.closePath();x.fillStyle=off?'#5b3a46':WC[i%WC.length];x.fill();
-      x.strokeStyle='rgba(255,255,255,.6)';x.lineWidth=3;x.stroke();
+      x.beginPath();x.moveTo(300,300);x.arc(300,300,295,i*a-Math.PI/2,(i+1)*a-Math.PI/2);x.closePath();x.fillStyle=off?'#14181c':colorRueda(i,n);x.fill();
+      x.strokeStyle='#0c1014';x.lineWidth=5;x.stroke();
       x.save();x.translate(300,300);x.rotate(i*a+a/2-Math.PI/2);x.textAlign='right';
-      x.fillStyle=off?'rgba(255,255,255,.45)':([0,2,6].includes(i%8)?'#fff':'#3b0d1c');x.font=`700 ${n>9?20:n>8?23:26}px Nunito, sans-serif`;x.fillText((off?'✓ ':'')+p,275,9);x.restore();
+      x.fillStyle=off?'rgba(255,255,255,.5)':'#fff';x.font=`700 ${n>9?20:n>8?23:26}px system-ui, sans-serif`;x.fillText((off?'✓ ':'')+p,275,9);x.restore();
     });
-    x.beginPath();x.arc(300,300,34,0,7);x.fillStyle='#fff';x.fill();x.font='34px serif';x.textAlign='center';x.fillText('💗',300,312);
+    x.beginPath();x.arc(300,300,34,0,7);x.fillStyle='#0c1014';x.fill();x.font='34px serif';x.textAlign='center';x.fillText('💗',300,312);
   }
   let rot=0, busy=false;
   const angleFor=k=>360-(k*360/n+360/n/2);
@@ -11474,16 +11475,15 @@ const ARCHIVOS_INTERNOS=new Set(['uso','versiones','diag','actividad','tokaviso'
 /* ====== Rueda de la comida ====== */
 LAZY('comida',()=>{
   const P=((C.comida||[]).length?C.comida:['🌮 Tacos']).slice(0,12).map(FILL);
-  const WC=['#e9b872','#fbe3d6','#e85d84','#ffd9e3','#b3204f','#f7c6d3','#8e1f45','#ffb3c6'];
   const cv=document.getElementById('fdWheel'), x=cv.getContext('2d'), n=P.length, a=2*Math.PI/n;
   const btn=document.getElementById('fdSpin'), res=document.getElementById('fdRes');
   P.forEach((p,i)=>{
-    x.beginPath();x.moveTo(300,300);x.arc(300,300,295,i*a-Math.PI/2,(i+1)*a-Math.PI/2);x.closePath();x.fillStyle=WC[i%WC.length];x.fill();
-    x.strokeStyle='rgba(255,255,255,.6)';x.lineWidth=3;x.stroke();
+    x.beginPath();x.moveTo(300,300);x.arc(300,300,295,i*a-Math.PI/2,(i+1)*a-Math.PI/2);x.closePath();x.fillStyle=colorRueda(i,n);x.fill();
+    x.strokeStyle='#0c1014';x.lineWidth=5;x.stroke();
     x.save();x.translate(300,300);x.rotate(i*a+a/2-Math.PI/2);x.textAlign='right';
-    x.fillStyle=[2,4,6].includes(i%8)?'#fff':'#3b0d1c';x.font=`700 ${n>9?21:n>8?23:26}px Nunito, sans-serif`;x.fillText(p,275,9);x.restore();
+    x.fillStyle='#fff';x.font=`700 ${n>9?21:n>8?23:26}px system-ui, sans-serif`;x.fillText(p,275,9);x.restore();
   });
-  x.beginPath();x.arc(300,300,34,0,7);x.fillStyle='#fff';x.fill();x.font='34px serif';x.textAlign='center';x.fillText('🍽️',300,312);
+  x.beginPath();x.arc(300,300,34,0,7);x.fillStyle='#0c1014';x.fill();x.font='34px serif';x.textAlign='center';x.fillText('🍽️',300,312);
   let rot=0,busy=false;
   btn.onclick=()=>{
     if(busy)return; busy=true; btn.disabled=true; res.textContent='';

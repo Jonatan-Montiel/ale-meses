@@ -84,6 +84,8 @@ Object.assign(ICO,{
   juntos:'<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v2M16 5a3 3 0 0 1 0 6m5 9v-2a5 5 0 0 0-3-4.6"/>'
 });
 const icoSVG=(k,sz=20)=>'<svg aria-hidden="true" width="'+sz+'" height="'+sz+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">'+(ICO[k]||'')+'</svg>';
+// Color de cada rebanada de las ruletas; la última nunca repite el de la primera.
+const colorRueda=(i,n)=>['#4a5df9','#25292e','#343f9e','#3b4148'][i&&i===n-1&&i%4===0?2:i%4];
 function contentEmpty(text,{icon='cartas',label,onAdd}={}){
   return h('div',{class:'kb-empty content-empty'},
     h('span',{class:'content-empty-icon',html:icoSVG(icon,28)}),
