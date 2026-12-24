@@ -41,7 +41,7 @@ jobs:
             python3 tools/build.py
           fi
       - name: Probar la página en Chrome
-        run: cd tests && npm ci && node aviso.mjs && node sorteos.mjs && node smoke.mjs
+        run: cd tests && npm ci && node aviso.mjs && node mfa.mjs && node sorteos.mjs && node smoke.mjs
       - name: Probar la sincronización con un gist de prueba
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
         env:

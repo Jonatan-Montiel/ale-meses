@@ -1,0 +1,19 @@
+  /* Sesión personal: va antes del teclado y la huella */
+  #lock.ses :is(.pin-dots,.pad,.bio-btn,.pin-msg),#lock.ses .lock-marca .aros,#lock.ses .lock-marca p,#lock.upd>.ses{display:none}
+  #lock.ses{overflow-y:auto}
+  #lock.ses .lock-marca h1{font-size:42px;margin-top:0}
+  #lock>.ses{width:min(340px,100%);margin-top:var(--e6);text-align:center}
+  #lock>.ses h2{font:700 20px/1.3 var(--f-body);margin:0 0 var(--e2);color:var(--texto)}
+  #lock>.ses p{margin:0;line-height:1.5;font-size:var(--t-cuerpo)}
+  #lock>.ses small{display:block;margin-top:var(--e4);font-size:var(--t-etiqueta);line-height:1.5;color:var(--texto-suave)}
+  .ses-form{display:grid;gap:var(--e3);margin-top:var(--e4);text-align:left}
+  .ses-form label{display:grid;gap:var(--e1);font-size:var(--t-etiqueta);color:var(--texto-suave)}
+  .ses-form input{width:100%;min-height:var(--alto-campo)}
+  .ses-form .btn{width:100%;min-height:var(--alto-campo);margin:0}
+  .ses-msg{color:var(--peligro-texto)}
+  .ses-msg:empty{display:none}
+  .ses-permiso{display:grid;gap:var(--e3);margin-top:var(--e5);padding-top:var(--e4);border-top:1px solid var(--borde)}
+  .ses-permiso:empty{display:none}
+  [role=status].ses-msg{color:var(--texto-suave)}
+  .ses-form a.btn{display:grid;place-items:center;text-decoration:none}
+  .ses-clave{font-size:var(--t-etiqueta);line-height:1.7;text-align:center;overflow-wrap:anywhere;user-select:all;color:var(--texto)}

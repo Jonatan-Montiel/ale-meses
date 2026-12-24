@@ -7,7 +7,7 @@ const overlaysCandado='.lb.open,.modal.open';
   let v='', open=false, cd=null;
   function cerrarOverlays(){
     document.querySelectorAll(overlaysCandado).forEach(e=>e.classList.remove('open'));
-    document.querySelectorAll('dialog.nav-menu[open],#calEditor[open]').forEach(dialog=>dialog.close());
+    document.querySelectorAll('dialog.nav-menu[open],#calEditor[open],dialog.confirm-action:not([id])[open]').forEach(dialog=>dialog.close());
   }
   ['1','2','3','4','5','6','7','8','9','','0','⌫'].forEach(k=>{
     if(!k){const sp=document.createElement('span');sp.setAttribute('aria-hidden','true');pad.appendChild(sp);return}
@@ -30,7 +30,7 @@ const overlaysCandado='.lb.open,.modal.open';
     else if(msg.textContent.startsWith('Demasiados')){msg.textContent=''}
   }
   function press(k){
-    if(lockedFor()>0)return;
+    if(lockedFor()>0||SESION.bloqueada())return;
     if(k==='⌫'){v=v.slice(0,-1);paint();return}
     if(k==='♥'){if(v){v='';paint();const d=document.getElementById('pinDots');d.classList.remove('err');void d.offsetWidth;d.classList.add('err')}return}
     if(v.length>=4)return; v+=k; paint();
@@ -49,12 +49,12 @@ const overlaysCandado='.lb.open,.modal.open';
     }
   }
   function ok(){
-    if(gated)return;
+    if(gated||SESION.bloqueada())return;
     // con la app de Android se espera a saber si hay que actualizar antes de abrir
     if(!revisado){window.addEventListener('upd-revisado',()=>ok(),{once:true});return}
     set('pin-fails','0');
     msg.textContent=''; separar(0);
-    setTimeout(()=>{if(gated)return;lock.classList.add('out');document.body.classList.remove('locked');burst(45);open=true;last=Date.now();window.dispatchEvent(new Event('unlocked'))},600);
+    setTimeout(()=>{if(gated||SESION.bloqueada())return;lock.classList.add('out');document.body.classList.remove('locked');burst(45);open=true;last=Date.now();window.dispatchEvent(new Event('unlocked'))},600);
     setTimeout(()=>{if(open)lock.style.display='none'},1500);
   }
   /* ---- Huella (solo dentro de la app de Android) ---- */
@@ -81,8 +81,8 @@ const overlaysCandado='.lb.open,.modal.open';
       if(m==='huella'){try{r=AndroidApp.pedirEntrada('huella')===true}catch(e){}pintaModo();return cb?.(r)}
       alCambiar=cb;try{r=AndroidApp.pedirEntrada(m)===true}catch(e){}
       if(!r){alCambiar=null;cb?.(false)}}};
-  const askBio=()=>{if(open||gated||modo()!=='huella'||(lockedFor()>0&&!nativeBio())||!hasBio())return;try{AndroidApp.bio()}catch(e){}};
-  window.__bioOk=()=>{if(open||gated)return; if(nativeBio()&&!nativeOk())return; v='';paint();ok()};
+  const askBio=()=>{if(open||gated||SESION.bloqueada()||modo()!=='huella'||(lockedFor()>0&&!nativeBio())||!hasBio())return;try{AndroidApp.bio()}catch(e){}};
+  window.__bioOk=()=>{if(open||gated||SESION.bloqueada())return; if(nativeBio()&&!nativeOk())return; v='';paint();ok()};
   // después de guardar en el editor, la página se recarga: no vuelvas a pedir el código
   let edU=0; if(!PV_MODE)try{edU=+(sessionStorage.getItem('ed-unlock')||0);sessionStorage.removeItem('ed-unlock')}catch(e){}
   /* ---- Actualización obligatoria (solo en la app de Android): con una versión vieja no se entra, ni con huella, código o directo ----
@@ -228,7 +228,7 @@ const overlaysCandado='.lb.open,.modal.open';
     if(!gated){if(Date.now()-ultimaRev>5*60e3){ultimaRev=Date.now();revisar()}return}
     if(!puertaNativa&&permiso()&&!permAntes){permAntes=true;setTimeout(()=>{if(gated&&!document.hidden)actualizar(meta)},800)}
     revisar()});
-  if(PV_MODE||(EDIT&&edU>Date.now())){const abrirEd=()=>{if(gated)return;lock.style.display='none';lock.classList.add('out');document.body.classList.remove('locked');open=true;window.__unlockRestore=true;setTimeout(()=>{if(gated)return;try{last=Date.now()}catch(e){}window.dispatchEvent(new Event('unlocked'))},50)};
+  if(PV_MODE||(EDIT&&edU>Date.now())){const abrirEd=()=>{if(gated||SESION.bloqueada())return;lock.style.display='none';lock.classList.add('out');document.body.classList.remove('locked');open=true;window.__unlockRestore=true;setTimeout(()=>{if(gated)return;try{last=Date.now()}catch(e){}window.dispatchEvent(new Event('unlocked'))},50)};
     // en la app, la recarga del editor también espera a saber si hay que actualizar
     if(revisado)abrirEd();else window.addEventListener('upd-revisado',abrirEd,{once:true})}
   /* directo: se abre en cuanto termina de arrancar (antes, otras partes aún no existen) */
@@ -238,7 +238,7 @@ const overlaysCandado='.lb.open,.modal.open';
     if(revisado)setTimeout(abrirDirecto,0);else window.addEventListener('upd-revisado',()=>setTimeout(abrirDirecto,0),{once:true})}
   else if(hasBio()){pintaModo();setTimeout(askBio,500)}
   bioB.onclick=askBio;
-  function abrirDirecto(){if(open||gated)return;lock.style.display='none';lock.classList.add('out');document.body.classList.remove('locked');open=true;last=Date.now();window.dispatchEvent(new Event('unlocked'))}
+  function abrirDirecto(){if(open||gated||SESION.bloqueada())return;lock.style.display='none';lock.classList.add('out');document.body.classList.remove('locked');open=true;last=Date.now();window.dispatchEvent(new Event('unlocked'))}
   // revisión de versión: va después de la entrada para poder cerrar lo que se haya abierto (p. ej. la recarga del editor)
   if(conPuerta){
     const m=puertaNativa?guardarMin(vcOk(estadoUpd().disponible)):vistaMin();
@@ -254,6 +254,13 @@ const overlaysCandado='.lb.open,.modal.open';
     msg.textContent='';
     pintaModo(); saludar(); revisar(); lock.style.display=''; void lock.offsetWidth; lock.classList.remove('out'); document.body.classList.add('locked'); checkWait(); setTimeout(askBio,400);
   }
+  /* La sesión personal va antes que la huella o el código: sin ella no se abre, y si se cierra desde otro celular se bloquea. */
+  window.addEventListener('sesion-lista',()=>{pintaModo();if(modo()==='directo'&&hasBio())abrirDirecto();else setTimeout(askBio,300)});
+  window.addEventListener('sesion-cerrada',()=>{
+    open=false;v='';paint();cerrarOverlays();
+    document.querySelectorAll('dialog[open]').forEach(d=>d.close());
+    lock.style.display='';lock.classList.remove('out');document.body.classList.add('locked');
+  });
   let last=Date.now(), hiddenAt=0;
   ['pointerdown','keydown','scroll','touchstart'].forEach(ev=>window.addEventListener(ev,()=>{last=Date.now()},{passive:true,capture:true}));
   document.addEventListener('visibilitychange',()=>{
@@ -273,7 +280,7 @@ const overlaysCandado='.lb.open,.modal.open';
     confirmAction(b,'Cerrar sesión',async()=>{
       cacheCerrada=true;
       const borrarCaches=Promise.all([fotosSinRed.borrar(),borrarContenidoLocal()]);
-      try{Object.keys(localStorage).filter(k=>/^(app-key|respaldo-manual-t|planes-cache|aprender-cache|notas-cache|notas-visto|racha-|animo-cache|preguntas-cache|deseos-cache|data-cache|rs-visto|versiones-cache|ver-latest|botella-cache|debo-cache|elige-cache|corazones-cache|dibujos-cache|dw-visto|sellos-cache|fotoreto-cache|probable-cache|fotocom-cache|publicaciones-cache|pub-guardadas:|fc-visto|dt-visto-|detalles-cache|pend-quitados|actividad-cache|act-visto|act-desde|insignias-cache|insig-init|hoy-visto|especiales-cache|sv-av-|an-av-|prefs-cache|tema-cache|tema-compartido-u|voz-visto|like-visto|tip-|parajon-cache|cumpleyo-av-|extrano-cache|recetas-cache|cumple-av-|diario-cache|retos-cache|voz-cache|pelis-cache|cm-av-|eventos-cache|canciones-cache|juegos-cache|yo-soy|av-last-|fotos-ale-cache|fotos-pend:|gh-token|gh-repo|pin-fails|pin-until|vales-ale-|abrela-ale-|lista-ale-)/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}
+      try{Object.keys(localStorage).filter(k=>/^(app-key|respaldo-manual-t|planes-cache|aprender-cache|notas-cache|notas-visto|racha-|animo-cache|preguntas-cache|deseos-cache|data-cache|rs-visto|versiones-cache|ver-latest|botella-cache|debo-cache|elige-cache|corazones-cache|dibujos-cache|dw-visto|sellos-cache|fotoreto-cache|probable-cache|fotocom-cache|publicaciones-cache|pub-guardadas:|fc-visto|dt-visto-|detalles-cache|pend-quitados|actividad-cache|act-visto|act-desde|insignias-cache|insig-init|hoy-visto|especiales-cache|sv-av-|an-av-|prefs-cache|tema-cache|tema-compartido-u|voz-visto|like-visto|tip-|parajon-cache|cumpleyo-av-|extrano-cache|recetas-cache|cumple-av-|diario-cache|retos-cache|voz-cache|pelis-cache|cm-av-|eventos-cache|canciones-cache|juegos-cache|yo-soy|av-last-|fotos-ale-cache|fotos-pend:|gh-token|gh-repo|pin-fails|pin-until|vales-ale-|abrela-ale-|lista-ale-|midia-cache|ayuda-cache|mfa-alta)/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}
       await borrarCaches;
       try{sessionStorage.clear()}catch(e){}
       try{if(window.AndroidApp){window.AndroidApp.relink();return}}catch(e){}

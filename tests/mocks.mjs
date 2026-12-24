@@ -1,10 +1,11 @@
+import mfa from '../api/mfa.js';
+
 const cors = {
   'access-control-allow-origin': '*',
   'access-control-allow-methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
 };
 
-export async function installMocks(page, origin, preview, errors) {
-  const gists = new Map([['gmain', new Map()]]);
+export async function installMocks(page, origin, preview, errors, gists = new Map([['gmain', new Map()]])) {
   let nextId = 0;
   // raw: data.bin en base64 que baja el respaldo; si es null, la descarga se corta.
   const repo = { published: null, raw: null };
@@ -38,6 +39,12 @@ export async function installMocks(page, origin, preview, errors) {
     }
     const isEditor = url.hostname === 'api.github.com' && url.pathname === '/repos/mock/humo/contents/data.bin'
       && (method === 'OPTIONS' || repo.raw || !request.headers().accept?.includes('raw+json'));
+    // El segundo factor corre con la función real y un secreto de prueba.
+    if (url.href === 'https://ale-meses.vercel.app/api/mfa' && method === 'POST') {
+      const res = { setHeader() {}, status(s) { this.s = s; return this; }, end() {},
+        json(j) { return request.respond({ status: this.s, headers: cors, contentType: 'application/json', body: JSON.stringify(j) }); } };
+      return mfa({ headers: { origin: 'https://ale-meses.vercel.app' }, method, body: await request.fetchPostData() }, res);
+    }
     if (!isGist && !isRawGist && !isNtfy && !isEditor) return request.abort('blockedbyclient');
 
     const headers = {

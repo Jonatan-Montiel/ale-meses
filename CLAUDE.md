@@ -84,6 +84,8 @@ Commits descriptivos.
 - Quién mira: `VIEWER()` es la única regla (vista previa = Ale; Jon por `?editar`, `localStorage['yo-soy']==='yo'` o `gh-token`). Úsala en todo lo nuevo; no hagas detecciones propias.
 - Avisos: `NTFY(o)` cifra `nl1:` si el otro tiene app ≥ v26; si no, solo manda un texto genérico (nunca contenido en claro).
 - Envío por ntfy: ntfy.sh rechaza lo que publica una página web, así que todo POST sale por `AVISO_ENVIO` → `api/aviso.js` (función de Vercel, solo acepta nuestros dos orígenes; sin tokens). Leer de ntfy sigue directo. La app nativa publica sola.
+- **Sesión personal** (`07-privado.js`, solo en la app Android con `privGet`): cada quien tiene PIN + app autenticadora y una sola sesión activa. `sesion-yo.bin` / `sesion-ella.bin` guardan la llave privada envuelta con el PIN y con la parte que da `api/mfa.js` para ese PIN (variable `MFA_SECRETO` en Vercel: si cambia, nadie puede entrar en un celular nuevo). Si otro celular entra, el anterior se cierra y recibe el aviso `sesion`. Cambiar el PIN cambia también la llave. Si se pierde el PIN, el otro da un permiso de 24 h (`permiso-*.bin`) y «Mi día» empieza vacío.
+- **«Mi día»** (`40-mi-dia.js`): registros en `PRIVADO`, cifrados con la llave personal en `priv-yo.bin` / `priv-ella.bin`. No los mandes a actividad, métricas ni avisos; solo «Pedir ayuda» comparte un texto (`ayuda.bin`). Los recordatorios los programa Android (`Reminder.java`).
 - Secciones DUO (vales, abrela): «Para ti» / «Para el otro», datos en `parajon.bin` (`para:'yo'|'ella'`), con ✏️ Editar en «Lo que le dejaste…».
 - Secciones retiradas: `06-compatibilidad.js` guarda sus ids; sus enlaces viejos abren Inicio y sus datos (`data.bin`, gist, cachés) se conservan sin mostrarse. La app anterior está en la etiqueta `copia-antes-de-quitar-secciones`.
 - Ocultar secciones: `C.ocultas[id]` = `'ella'` | `'dos'`; fechas: `C.fechasVer[id]` = `'auto'` | `'siempre'`. Cada sección se edita dentro de sí misma solo cuando está visible; las vacías aparecen en el panel ✏️ Editar → «Secciones vacías».
@@ -102,5 +104,5 @@ Commits descriptivos.
 - No cambies `versionCode`/`versionName` (los pone el CI). minSdk 24, targetSdk 34.
 
 ## Pruebas
-- Corre `cd tests && npm ci && node smoke.mjs` con Chrome instalado (`CHROME` permite indicar su ruta).
+- Corre `cd tests && npm ci && node smoke.mjs` con Chrome instalado (`CHROME` permite indicar su ruta). `SOLO=ale,jon` corre solo esas partes (`editar`, `jon`, `ale`, `previa`, `rutas`, `sesion`; `ale` necesita correr junto con `editar`) para repartirlas en varios procesos.
 - La prueba recorre la página como Ale, como Jon, en `?editar` y en vista previa, con datos sintéticos cifrados y gists/ntfy simulados. Guarda capturas en `tests/out/`. Recuerda la regla 6.

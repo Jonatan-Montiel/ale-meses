@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
 import { camposRetiradosHumo, fotosHumo, makeData } from './mkdata.mjs';
 import { installMocks } from './mocks.mjs';
+import { codigo } from './totp.mjs';
 
 const repo = fileURLToPath(new URL('../', import.meta.url));
 const output = join(repo, 'tests/out');
@@ -1250,6 +1251,209 @@ async function checkListImport(page) {
   return { preguntas, comida };
 }
 
+// Sesión única con PIN y MFA, y «Mi día» privado: dos celulares de Ale y uno de Jon con el mismo gist.
+async function checkSesion(browser, origin, key) {
+  process.env.MFA_SECRETO = randomBytes(32).toString('hex');
+  const gists = new Map([['gmain', new Map()]]), files = gists.get('gmain'), errors = new Set(), contexts = [], avisos = [];
+  const celular = async (modelo, jon = false, nuevo = true) => {
+    const context = await browser.createBrowserContext();
+    contexts.push(context);
+    const page = await context.newPage();
+    page.setDefaultTimeout(10000);
+    page.on('pageerror', e => errors.add(modelo + ': ' + e.message));
+    page.on('request', r => { if (r.url() === envioAvisos && r.method() === 'POST') avisos.push(JSON.parse(r.postData())); });
+    await page.emulateTimezone(timeZone);
+    await page.setBypassServiceWorker(true);
+    await page.setUserAgent(`Mozilla/5.0 (Linux; Android 14; ${modelo} Build/UP1A; wv) Chrome/130 Mobile`);
+    await page.setViewport({ width: 360, height: 760, isMobile: true, hasTouch: true });
+    await installMocks(page, origin, false, errors, gists);
+    await page.evaluateOnNewDocument((esJon, falta) => {
+      localStorage.setItem('novedades-v', '4');
+      if (esJon) localStorage.setItem('yo-soy', 'yo');
+      const nativo = () => JSON.parse(localStorage.getItem('nativo-prueba') || JSON.stringify({ falta }));
+      window.AndroidApp = {
+        appVersion: () => 90, setTopic() {}, setEdge() {}, statusInset: () => 0,
+        privGet: () => JSON.stringify(nativo()),
+        privSet(j) { localStorage.setItem('nativo-prueba', JSON.stringify({ ...JSON.parse(j), falta: false })); return true; },
+        privClear() { localStorage.setItem('nativo-prueba', '{"falta":true}'); },
+        hasBio: () => !!localStorage.getItem('modo-prueba'), bioOk: () => true, pedirEntrada: () => true,
+        entrada: () => localStorage.getItem('modo-prueba'), bio() { window.pidioHuella = true; },
+        setRecordatorios(j) { window.recordatorios = JSON.parse(j); return true; },
+      };
+    }, jon, nuevo);
+    await page.goto(origin + '/index.html#k=' + key, { waitUntil: 'domcontentloaded' });
+    return page;
+  };
+  const escribir = async (page, valores) => {
+    for (const [id, v] of Object.entries(valores)) {
+      await page.waitForSelector('#' + id, { visible: true });
+      await page.$eval('#' + id, e => { e.value = ''; });
+      await page.type('#' + id, v);
+    }
+    // El último campo envía solo al completar los 6 números.
+  };
+  const mensaje = (page, re) => page.waitForFunction(s => new RegExp(s).test(document.querySelector('#lock .ses-msg')?.textContent), {}, re.source);
+  const titulo = (page, t) => page.waitForFunction(x => document.querySelector('#lock .ses h2')?.textContent === x, {}, t);
+  const configurar = async (page, pin, recargar) => {
+    await titulo(page, 'Configura tu PIN');
+    await escribir(page, { sesNuevo: '123456', sesRepite: '123456' });
+    await mensaje(page, /fácil de adivinar/);
+    await escribir(page, { sesNuevo: pin, sesRepite: pin });
+    await titulo(page, 'Conecta tu app autenticadora');
+    const secreto = (await page.$eval('.ses-clave', e => e.textContent)).replace(/ /g, '');
+    await page.screenshot({ path: join(output, 'sesion-mfa.png') });
+    if (recargar) {
+      // Volver después de instalar la app autenticadora recarga la página: la clave debe ser la misma.
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await titulo(page, 'Configura tu PIN');
+      await escribir(page, { sesNuevo: pin, sesRepite: pin });
+      await titulo(page, 'Conecta tu app autenticadora');
+      assert.equal((await page.$eval('.ses-clave', e => e.textContent)).replace(/ /g, ''), secreto);
+    }
+    await escribir(page, { sesMfa: codigo(secreto) });
+    await unlock(page, false);
+    assert.equal(await page.evaluate(() => localStorage.getItem('mfa-alta')), null);
+    return secreto;
+  };
+  const compartido = async nombre => JSON.parse(await decrypt(key, files.get(nombre)));
+  const esperar = async f => { for (let i = 0; i < 80; i++) { if (await f()) return; await new Promise(r => setTimeout(r, 100)); } throw new Error('No llegó: ' + f); };
+  try {
+    // Si el servidor no responde, quien ya usaba la app entra igual y lo configura después.
+    const secretoServidor = process.env.MFA_SECRETO;
+    delete process.env.MFA_SECRETO;
+    const antes = await celular('Celular Cero', false, false);
+    await titulo(antes, 'Configura tu PIN');
+    await escribir(antes, { sesNuevo: '482913', sesRepite: '482913' });
+    await unlock(antes, false);
+    assert.equal(await antes.evaluate(() => PRIVADO.disponible()), false);
+    process.env.MFA_SECRETO = secretoServidor;
+    const uno = await celular('Celular Uno');
+    await titulo(uno, 'Configura tu PIN');
+    await uno.screenshot({ path: join(output, 'sesion-pin.png') });
+    assert.equal(await uno.evaluate(() => document.body.classList.contains('locked') && PRIVADO.disponible()), false);
+    const secreto = await configurar(uno, '482913', true);
+    const privado = 'Texto privado sintético';
+    await uno.evaluate(t => {
+      PRIVADO.put({ k: 'nota', t, b: t });
+      const f = new Date(Date.now() + 864e5);
+      PRIVADO.put({ k: 'rec', t: 'Recordatorio sintético', f: f.toLocaleDateString('sv-SE'), h: '08:00', rep: 'dia' });
+    }, privado);
+    await esperar(async () => files.has('priv-ella.bin') && !(await uno.evaluate(() => PRIVADO.pendiente())));
+    // Con la llave de los dos solo se ve un bloque cifrado; ni el PIN ni la llave privada quedan a la vista.
+    assert.deepEqual(Object.keys(await compartido('priv-ella.bin')).sort(), ['d', 'kt', 'lid']);
+    const guardado = JSON.stringify([await compartido('priv-ella.bin'), await compartido('sesion-ella.bin')]);
+    const llave = await uno.evaluate(() => JSON.parse(localStorage.getItem('nativo-prueba')));
+    for (const oculto of [privado, '482913', secreto, llave.m, llave.p]) assert.ok(!guardado.includes(oculto));
+    assert.ok(!(await uno.evaluate(() => localStorage.getItem('midia-cache'))).includes(privado));
+    assert.equal(await uno.evaluate(() => recordatorios.length), 90);
+    assert.deepEqual(await uno.evaluate(() => {
+      const dia = t => new Date(t).toLocaleDateString('sv-SE');
+      return PRIVADO.veces({ f: '2027-01-31', h: '09:00', rep: 'mes' }, Date.parse('2027-01-01T12:00Z'), Date.parse('2027-04-30T23:00Z')).map(dia);
+    }), ['2027-01-31', '2027-02-28', '2027-03-31', '2027-04-30']);
+
+    // En el mismo celular se entra como cada quien eligió, sin volver a pedir PIN ni autenticador.
+    for (const modo of ['', 'huella', 'directo']) {
+      await uno.evaluate(m => localStorage.setItem('modo-prueba', m), modo);
+      await uno.reload({ waitUntil: 'domcontentloaded' });
+      if (modo === 'huella') {
+        await uno.waitForFunction(() => window.pidioHuella);
+        await uno.evaluate(() => window.__bioOk());
+      }
+      await unlock(uno, modo !== '');
+      assert.deepEqual(await uno.evaluate(() => [!!document.querySelector('#lock .ses'), PRIVADO.disponible()]), [false, true]);
+    }
+    await uno.waitForFunction(() => PRIVADO.all().length === 2);
+    // Uso normal de «Mi día» desde las pantallas.
+    const pestana = async (grupo, archivo) => {
+      await uno.evaluate(g => { TABNAV.setGrp('midia', g); }, grupo);
+      await uno.screenshot({ path: join(output, archivo) });
+    };
+    await uno.click('nav.tabbar button[data-k="midia"]');
+    await uno.type('#mipendNuevo', 'Pagar la luz');
+    await uno.keyboard.press('Enter');
+    await uno.waitForFunction(() => /Pagar la luz/.test(document.querySelector('#mipend .mi-dia-lista')?.textContent));
+    await uno.click('#mipend .mi-dia-casilla input');
+    assert.equal(await uno.evaluate(() => !!PRIVADO.all().find(x => x.k === 'pend').ok), true);
+    await uno.evaluate(() => {
+      const f = new Date().toLocaleDateString('sv-SE'), dias = n => new Date(Date.now() + n * 864e5).toLocaleDateString('sv-SE');
+      PRIVADO.put({ k: 'pend', t: 'Llamar al dentista', ok: 0 });
+      const hab = PRIVADO.put({ k: 'hab', t: 'Tomar agua' });
+      PRIVADO.put({ id: hab.id + ':' + f, k: 'marca', h: hab.id, d: f, on: true });
+      PRIVADO.put({ k: 'venc', t: 'Licencia', f: dias(12) });
+    });
+    await pestana('hoy', 'midia-hoy.png');
+    await pestana('avisos', 'midia-avisos.png');
+    await pestana('gastos', 'midia-gastos-vacio.png');
+    await uno.click('#migastos .mi-dia-agregar');
+    await uno.waitForSelector('#miDiaEditor[open]');
+    await uno.type('#miDiaEditor [name=n]', '120.50');
+    await uno.type('#miDiaEditor [name=t]', 'Súper');
+    await uno.screenshot({ path: join(output, 'midia-formulario.png') });
+    await uno.$eval('#miDiaEditor form', f => f.requestSubmit());
+    await uno.waitForFunction(() => /120\.50/.test(document.querySelector('.mi-dia-total')?.textContent));
+    await pestana('gastos', 'midia-gastos.png');
+    await pestana('notas', 'midia-notas.png');
+    assert.ok(await uno.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+
+    // Otro celular: pide PIN y MFA; al entrar trae lo privado y cierra el primero.
+    const dos = await celular('Celular Dos');
+    await titulo(dos, 'La app de ' + await uno.evaluate(() => document.getElementById('perfilUsuario').textContent));
+    await dos.screenshot({ path: join(output, 'sesion-entrar.png') });
+    const malo = String((+codigo(secreto) + 1) % 1e6).padStart(6, '0');
+    await escribir(dos, { sesPin: '482913', sesCodigo: malo });
+    await mensaje(dos, /autenticadora no es correcto/);
+    await escribir(dos, { sesPin: '482914', sesCodigo: codigo(secreto) });
+    await mensaje(dos, /no es tu PIN/);
+    await escribir(dos, { sesPin: '482913', sesCodigo: codigo(secreto) });
+    await unlock(dos, false);
+    await dos.waitForFunction(t => PRIVADO.all().some(x => x.t === t), {}, privado);
+    await esperar(() => avisos.length);
+    await uno.waitForFunction(() => { SESION.revisar(); return SESION.bloqueada() && document.querySelector('#lock.ses .ses'); }, { polling: 1000, timeout: 15000 });
+    assert.match(await uno.$eval('#lock .ses', e => e.textContent), /Celular Dos/);
+    assert.deepEqual(await uno.evaluate(() => [PRIVADO.all().length, document.body.classList.contains('locked')]), [0, true]);
+
+    // Cambiar el PIN cambia la llave, y lo guardado se conserva.
+    const lidAntes = (await compartido('priv-ella.bin')).lid, cuantos = await dos.evaluate(() => PRIVADO.all().length);
+    await dos.evaluate(() => SESION.abrirAjustes());
+    await escribir(dos, { sesActual: '482913', sesCambia: '917352', sesCambia2: '917352', sesCambiaMfa: codigo(secreto) });
+    await esperar(async () => ![lidAntes, undefined].includes((await compartido('priv-ella.bin')).lid) && !(await dos.evaluate(() => PRIVADO.pendiente())));
+    assert.notEqual(await dos.evaluate(() => JSON.parse(localStorage.getItem('nativo-prueba')).m), llave.m);
+    await dos.reload({ waitUntil: 'domcontentloaded' });
+    await unlock(dos, false);
+    await dos.waitForFunction(n => PRIVADO.all().length === n, {}, cuantos);
+
+    // Jon: su propia sesión, sin lo de Ale; solo él puede permitir que Ale configure de nuevo.
+    const jon = await celular('Celular Jon', true);
+    await configurar(jon, '739164');
+    assert.equal(await jon.evaluate(() => PRIVADO.all().length), 0);
+    await jon.evaluate(() => SESION.abrirAjustes());
+    await jon.waitForSelector('.ses-permiso .btn.alt', { visible: true });
+    await jon.screenshot({ path: join(output, 'sesion-ajustes.png') });
+    await jon.$eval('.ses-permiso .btn.alt', b => b.click());
+    await jon.waitForSelector('.confirm-action[open]');
+    await jon.screenshot({ path: join(output, 'sesion-permiso.png') });
+    await jon.$eval('.confirm-action[open] .btn:not(.alt)', b => b.click());
+    await esperar(async () => files.has('permiso-ella.bin'));
+    const tres = await celular('Celular Tres');
+    // Primero se ofrece entrar con el PIN; configurar de nuevo avisa que se pierde lo anterior.
+    await titulo(tres, 'La app de Ale');
+    await tres.screenshot({ path: join(output, 'sesion-de-nuevo.png') });
+    await tres.$eval('#lock .ses .btn.alt', b => b.click());
+    await tres.waitForSelector('.confirm-action:not([id])[open]');
+    await tres.$eval('.confirm-action:not([id])[open] .btn:not(.alt)', b => b.click());
+    await configurar(tres, '605182');
+    assert.equal(await tres.evaluate(() => PRIVADO.all().length), 0);
+    // El permiso ya no sirve otra vez.
+    assert.ok((await compartido('sesion-ella.bin')).kt > (await compartido('permiso-ella.bin')).t);
+    assert.deepEqual([...errors], []);
+  } catch (error) {
+    for (const [i, c] of contexts.entries()) await (await c.pages())[0].screenshot({ path: join(output, `sesion-fallo-${i + 1}.png`) }).catch(() => {});
+    throw new Error(`sesión: ${error.stack} ${[...errors].join(' | ')}`);
+  } finally {
+    await Promise.all(contexts.map(c => c.close()));
+  }
+}
+
 async function checkLegacyRoutes(browser, origin, key) {
   const context = await browser.createBrowserContext();
   const errors = new Set();
@@ -1797,7 +2001,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
     step = 'cuatro pestañas y destinos anteriores';
     assert.equal(await page.$('#chat, .zb-b, nav.tabbar [data-k="mensajes"]'), null);
     assert.deepEqual(await page.evaluate(() => AV_TIPOS.filter(([tipo]) => ['chat', 'zumbido'].includes(tipo))), []);
-    assert.deepEqual(await page.$$eval('nav.tabbar button', buttons => buttons.map(button => button.dataset.k)), tabs);
+    assert.deepEqual(await page.$$eval('nav.tabbar button:not([hidden])', buttons => buttons.map(button => button.dataset.k)), tabs);
     assert.equal(await page.$$eval('nav.tabbar button[aria-current="page"]', buttons => buttons.length), 1);
     assert.equal(await page.$('.tab-ed'), null);
     assert.deepEqual(await page.evaluate(() => ['juegos', 'avisos', 'cartas', 'nosotros', 'planes'].map(key => {
@@ -2920,7 +3124,10 @@ try {
 
   let passed = 0;
   const sharedPrefs = {};
-  for (const scenario of scenarios) {
+  // SOLO=ale,jon o SOLO=sesion corre una parte, para repartir las pruebas en varios procesos.
+  const solo = process.env.SOLO?.split(',');
+  const elegidos = scenarios.filter(x => !solo || solo.includes(x.name));
+  for (const scenario of elegidos) {
     await writeFile(fixture, scenario.name === 'jon' ? conApellidos : original);
     const errors = await runScenario(browser, origin, key, scenario, sharedPrefs, contenido);
     if (errors.size) {
@@ -2930,10 +3137,16 @@ try {
       passed++;
     }
   }
-  console.log(`${passed}/${scenarios.length} escenarios correctos. Capturas en tests/out/.`);
-  if (passed !== scenarios.length) process.exitCode = 1;
-  await checkLegacyRoutes(browser, origin, key);
-  console.log('✓ Compatibilidad de las rutas retiradas');
+  console.log(`${passed}/${elegidos.length} escenarios correctos. Capturas en tests/out/.`);
+  if (passed !== elegidos.length) process.exitCode = 1;
+  if (!solo || solo.includes('rutas')) {
+    await checkLegacyRoutes(browser, origin, key);
+    console.log('✓ Compatibilidad de las rutas retiradas');
+  }
+  if (!solo || solo.includes('sesion')) {
+    await checkSesion(browser, origin, key);
+    console.log('✓ Sesión única, MFA y datos privados');
+  }
 } catch (error) {
   console.error(`Prueba de humo: ${error.message}`);
   process.exitCode = 1;
@@ -2942,3 +3155,5 @@ try {
   if (server) await new Promise(resolve => server.close(resolve));
   if (directory) await rm(directory, { recursive: true, force: true });
 }
+// Puppeteer puede dejar temporizadores vivos varios minutos después de cerrar.
+process.exit();

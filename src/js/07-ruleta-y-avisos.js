@@ -46,6 +46,7 @@ const AV_CATALOGO=[
   ['peli', 'Agrega, ve o califica una peli o serie', ['pelis'], 'Pelis y series'],
   ['tregua', 'Usa el botón de tregua', ['tregua']],
   ['lista', 'Agrega algo a la lista', ['lista'], 'Agrega algo a «Nuestra lista»'],
+  ['ayuda','Te pide ayuda con un pendiente',['mipend']],
   ['entrada', 'Entra a la app (cada vez que entra)', null, 'Entra a la app', null, 'inicio'],
   ['promesa', 'Nuestras promesas', ['promesa']],
   ['profunda', 'Pregunta profunda de la semana', ['profunda']],
@@ -59,7 +60,7 @@ const AV_TIPOS=window.AV_TIPOS=AV_CATALOGO.filter(([,etiqueta])=>etiqueta).map((
 /* El orden de Ale también se usa para los candados y los avisos recibidos. */
 const AV_ORDEN_ELLA=[
   'entrada','cancion','voz','like','extrano','pregunta','plan','aprender','peli',
-  'evento','probable','fotocom','foto','recuerdo','parajon','tregua','lista',
+  'evento','probable','fotocom','foto','recuerdo','parajon','tregua','lista','ayuda',
   ...AV_ROMANTICOS.map(([tipo])=>tipo)
 ];
 const AV_POR_TIPO=new Map(AV_CATALOGO.map(fila=>[fila[0],fila]));
@@ -99,6 +100,7 @@ function NTFY(o,{pruebaPropia=false,signal,programar}={}){if(PV_MODE)return Prom
   let ir='';try{ir=new URL(o.click||'').searchParams.get('ir')||''}catch(e){}
   const contenido={t:o.title||'',m:o.message||'',ir};
   if(pruebaPropia)contenido.prueba=true;
+  if(o.sesion)contenido.sesion=o.sesion;
   return encBuf(new TextEncoder().encode(JSON.stringify(contenido))).then(b=>{let x='';b.forEach(c=>x+=String.fromCharCode(c));
     const e={topic:o.topic,title:'Nuestro lugar',message:'nl1:'+btoa(x),priority:o.priority||4};if(o.delay)e.delay=o.delay;if(o.sequence_id)e.sequence_id=o.sequence_id;return go(e)},err=>{if(pruebaPropia)throw err;if(o.claro){delete o.claro;return go(o)}return gen()})}
 window.NTFY=NTFY;
@@ -186,7 +188,7 @@ function avisarElla(txt,tipo,directo=false,prefs=ELLA_PREF){
   if(tipo==='pregunta')m='💭 '+C.yo+' ya contestó la pregunta del día. Contesta para ver su respuesta';
   if(tipo!=='entrada'||prefs.ok(tipo))ACT_LOG(m,tipo,'yo');
   const title=AV_TITULOS_ROMANTICOS[tipo]||({entrada:C.yo+' está en la app',cancion:'Nuestras canciones',
-    tregua:'Botón de tregua',lista:'Nuestra lista',probable:'¿Quién es más probable?',fotocom:'Nuestras fotos',
+    tregua:'Botón de tregua',lista:'Nuestra lista',ayuda:'Te pide ayuda',probable:'¿Quién es más probable?',fotocom:'Nuestras fotos',
     voz:'Mensaje de voz de '+C.yo,pregunta:'Pregunta del día',plan:'Nuestros planes',aprender:'Cosas que aprender',
     peli:'Pelis y series',evento:'Nuestro calendario',foto:'Fotos nuevas',recuerdo:'Un recuerdo nuevo',
     extrano:C.yo+' te extraña',like:'A '+C.yo+' le gustó'}[tipo])||C.yo;
@@ -208,7 +210,7 @@ function avisar(txt,tipo,destino){
     abrela:'Abrió una carta',plan:'Nuestros planes',aprender:'Cosas que aprender',evento:'Nuestro calendario',
     foto:'Fotos nuevas',recuerdo:'Un recuerdo nuevo',voz:'Mensaje de voz',comida:'¿Qué comemos?',especial:'Fecha especial',
     parajon:'Para '+C.yo,extrano:'Te extraña',like:'Le gustó',cumple:'Cumpleaños',pregunta:'Pregunta del día',
-    peli:'Pelis y series',entrada:quien+' está en la app'}[tipo]||quien);
+    peli:'Pelis y series',ayuda:'Te pide ayuda',entrada:quien+' está en la app'}[tipo]||quien);
   const title2=title.includes(quien)?title:title+' ('+quien+')';
   const go=()=>NTFY({topic:AV.ntfy.trim(),title:title2,message:txt,tags:['heart'],priority:4,click:location.origin+location.pathname+'?ir='+encodeURIComponent(tipo||'')});
   return (tipo==='extrano'?extranoEnvio('yo',go):go()).catch(()=>{});

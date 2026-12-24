@@ -1,0 +1,185 @@
+  .mi-dia {
+    padding-block: var(--e4);
+    --alto-boton: var(--alto-boton-fluid);
+  }
+  .mi-dia > h2 {
+    font-size: var(--t-titulo-seccion);
+    font-weight: 750;
+    letter-spacing: -.02em;
+  }
+  .mi-dia-agregar {width: 100%}
+  .mi-dia-rapido {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--e2);
+    align-items: end;
+  }
+  .mi-dia-rapido label {grid-column: 1 / -1}
+  :is(.mi-dia-rapido, .mi-dia-form) :is(input, textarea, select) {
+    width: 100%;
+    min-width: 0;
+    min-height: 48px;
+    padding: var(--e2) var(--e3);
+    border: 1px solid var(--borde);
+    border-radius: var(--radio-control);
+    background: var(--superficie);
+    color: var(--texto);
+    font: inherit;
+    font-size: max(16px, 1em);
+  }
+  .mi-dia-form, .mi-dia-contenido {
+    display: grid;
+    gap: var(--e3);
+  }
+  .mi-dia-contenido:not(:empty) {margin-top: var(--e3)}
+  .mi-dia-form label {
+    display: grid;
+    gap: var(--e1);
+    min-width: 0;
+  }
+  .mi-dia-form textarea {resize: vertical}
+  .mi-dia-form button {min-height: 44px}
+  .mi-dia-lista, .mi-dia-barras {
+    display: grid;
+    gap: var(--e2);
+    list-style: none;
+  }
+  .mi-dia-fila, .mi-dia-bloque {
+    background: var(--superficie);
+    border-radius: var(--radio-tarjeta);
+  }
+  .mi-dia-fila {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--e1);
+    min-height: var(--alto-fila);
+    padding: var(--e1) var(--e2) var(--e1) var(--e3);
+    overflow-wrap: anywhere;
+  }
+  .mi-dia-fila strong {font-weight: 650}
+  .mi-dia-fila small {
+    display: block;
+    color: var(--texto-suave);
+    font-size: var(--t-etiqueta);
+  }
+  .mi-dia-casilla {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: var(--e2);
+    min-height: 44px;
+    cursor: pointer;
+  }
+  .mi-dia-casilla input {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    margin-inline: var(--e1);
+    accent-color: var(--acento-fondo);
+  }
+  .mi-dia-hecho strong {text-decoration: line-through}
+  .mi-dia-suave {
+    color: var(--texto-suave);
+    font-size: var(--t-etiqueta);
+    overflow-wrap: anywhere;
+  }
+  .mi-dia-icono, .mi-dia-semana button {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radio-chip);
+    background: var(--superficie-2);
+    color: var(--texto);
+    cursor: pointer;
+  }
+  .mi-dia-semana {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 1px;
+    padding: 0 2px var(--e2);
+  }
+  .mi-dia-semana button[aria-pressed="true"] {
+    background: var(--acento-fondo);
+    color: var(--acento-texto);
+  }
+  .mi-dia-semana button:disabled {
+    opacity: .55;
+    cursor: default;
+  }
+  .mi-dia-mes {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    align-items: center;
+    text-align: center;
+  }
+  .mi-dia-siguiente svg {transform: scaleX(-1)}
+  .mi-dia-total {
+    padding: var(--e3);
+    text-align: center;
+  }
+  .mi-dia-total strong {
+    font-size: var(--t-titulo);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+  .mi-dia-barras {
+    padding: 0 var(--e3) var(--e3);
+    font-size: var(--t-etiqueta);
+  }
+  .mi-dia-barras li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--e1) var(--e2);
+  }
+  .mi-dia-barras li > span:nth-child(2) {
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+  .mi-dia-barra {
+    grid-column: 1 / -1;
+    height: 6px;
+    overflow: hidden;
+    border-radius: var(--radio-chip);
+    background: var(--superficie-2);
+  }
+  .mi-dia-barra > span {
+    display: block;
+    height: 100%;
+    background: var(--acento);
+  }
+  .mi-dia-nota {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    padding-block: var(--e2);
+    border: 0;
+    border-radius: var(--radio-control);
+    background: transparent;
+    color: var(--texto);
+    font: inherit;
+    text-align: left;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+  .mi-dia-nota small {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  :is(.mi-dia, .mi-dia-editor) :focus-visible {
+    outline: 2px solid var(--acento);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mi-dia-editor[open], .mi-dia :is(button, input), .mi-dia-editor button {
+      animation: none;
+      transition: none;
+    }
+  }

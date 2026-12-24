@@ -141,6 +141,8 @@
       new Promise(resolve=>{limite=setTimeout(resolve,60000)})
     ]);
     clearTimeout(limite);
+    // Un celular sin la sesión de su dueño no se registra como suyo.
+    if(SESION.bloqueada())await new Promise(resolve=>window.addEventListener('sesion-lista',resolve,{once:true}));
     if(VIEWER()!==me)return;
     const ex=S.all().find(x=>x.id===me), t=Date.now(), detalles={};
     const cambioVersion=!ex||ex.x||ex.v!==mv||(ex.n||'')!==mn;

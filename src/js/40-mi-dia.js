@@ -1,0 +1,335 @@
+/* ====== Mi día ====== */
+(function(){
+  const tipos={
+    pend:['mipend','pendiente'],hab:['mihab','hábito'],rec:['mirec','recordatorio'],
+    venc:['mivenc','vencimiento'],gasto:['migastos','gasto'],nota:['minotas','nota']
+  };
+  const categorias=['Comida','Transporte','Casa','Salud','Gustos','Otro'];
+  const repeticiones=[['','No se repite'],['dia','Cada día'],['semana','Cada semana'],['mes','Cada mes'],['anio','Cada año']];
+  const dias=['lunes','martes','miércoles','jueves','viernes','sábado','domingo'];
+  const iniciales=['L','M','X','J','V','S','D'];
+  const diaMs=864e5;
+  const fechaCorta=new Intl.DateTimeFormat('es-MX',{day:'numeric',month:'short',timeZone:'UTC'});
+  const fechaCompleta=new Intl.DateTimeFormat('es-MX',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+  const fechaMes=new Intl.DateTimeFormat('es-MX',{month:'long',year:'numeric',timeZone:'UTC'});
+  const moneda=new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'});
+  const hoy=()=>DK(new Date());
+  const diaSemana=f=>(CAL.date(f).getUTCDay()+6)%7;
+  const nombreOtro=()=>VIEWER()==='yo'?C.ella:C.yo;
+  const disponible=()=>!PV_MODE&&typeof PRIVADO!=='undefined'&&PRIVADO.disponible();
+  const activo=()=>disponible()&&!document.body.classList.contains('locked');
+  const paneles=new Map();
+  let ayuda, dialogo, confirmacion, menu, mes, sesion, suscrito=false;
+
+  const actual=(id,k)=>activo()?PRIVADO.all().find(x=>x.id===id&&x.k===k):null;
+  const suave=t=>h('p',{class:'mi-dia-suave'},t);
+  const icono=(key,label,onclick,attrs)=>h('button',{
+    type:'button',class:'mi-dia-icono','aria-label':label,onclick,html:icoSVG(key),...attrs
+  });
+  const lista=(filas,vacio)=>filas.length?h('ul',{class:'mi-dia-lista'},filas):vacio?suave(vacio):null;
+  const datos=(titulo,detalle,clase)=>h('span',{class:clase},h('strong',null,titulo),detalle?h('small',null,detalle):null);
+
+  function confirmar(boton,accion,fn,detalle){
+    const identidad=VIEWER();
+    const dlg=confirmAction(boton,accion,()=>{if(activo()&&VIEWER()===identidad)fn()},detalle);
+    confirmacion=dlg;
+    dlg.addEventListener('close',()=>{if(confirmacion===dlg)confirmacion=null});
+  }
+
+  function pedirAyuda(item,boton){
+    if(!activo())return;
+    if(!GG.on){appToast('No está configurado el envío de solicitudes de ayuda.');return}
+    confirmar(boton,'Pedir ayuda',()=>{
+      if(!actual(item.id,'pend'))return;
+      const t=item.t, a=Date.now(), w=VIEWER();
+      ayuda.add({id:UID(),w,t,ok:0,a,u:a},()=>{if(VIEWER()===w)avisar(`${C.ella} te pide ayuda: ${t}`,'ayuda')});
+      appToast('Solicitud guardada.');
+    },`${nombreOtro()} verá este texto: «${item.t}»`);
+  }
+
+  function borrar(item,boton){
+    confirmar(boton,'Borrar',()=>{
+      if(!actual(item.id,item.k))return;
+      PRIVADO.del(item.id);
+      if(item.k==='hab')for(const marca of PRIVADO.all().filter(x=>x.k==='marca'&&x.h===item.id))PRIVADO.del(marca.id);
+    },`¿Quieres borrar «${item.t||tipos[item.k][1]}»?`);
+  }
+
+  function opciones(item,{pedir=false}={}){
+    const boton=icono('mas','Opciones de '+(item.t||tipos[item.k][1]),()=>{
+      if(!activo())return;
+      const abrir=()=>{
+        // El formulario ocupa el mismo lugar que el menú en el historial.
+        NAV_HISTORY.close('menuTarjeta',true);
+        editar(item.k,actual(item.id,item.k),item.id);
+      };
+      const acciones=[['Editar',abrir,'editar']];
+      if(pedir)acciones.push(['Pedirle ayuda a '+nombreOtro(),()=>pedirAyuda(item,boton),'burbuja']);
+      acciones.push(['Borrar',()=>borrar(item,boton),'trash']);
+      MENU_TARJETA('Opciones',acciones);
+      menu=document.getElementById('menuTarjeta');
+      menu.addEventListener('close',()=>{menu=null},{once:true});
+    },{'data-mi-foco':item.id+':opciones'});
+    return boton;
+  }
+
+  function fila(item,detalle,titulo=item.t){
+    return h('li',{class:'mi-dia-fila'},datos(titulo,detalle),opciones(item));
+  }
+
+  function casilla(item,detalle,cambiar){
+    return h('label',{class:'mi-dia-casilla'},
+      h('input',{type:'checkbox',checked:Boolean(item.ok),'data-mi-foco':item.id+':check',
+        onchange:e=>cambiar(e.target.checked)}),
+      datos(item.t,detalle,item.ok?'mi-dia-hecho':null));
+  }
+
+  function desde(item,fecha){
+    const inicio=DK(new Date(item.a));
+    if(inicio>=fecha)return '';
+    return 'Desde el '+(inicio>=CAL.shift(fecha,-6)?dias[diaSemana(inicio)]:fechaCompleta.format(CAL.date(inicio)));
+  }
+
+  function pendientes(items){
+    const fecha=hoy(), me=VIEWER();
+    const compartidos=ayuda.all().filter(x=>!x.x).sort((a,b)=>Number(Boolean(a.ok))-Number(Boolean(b.ok))||b.a-a.a);
+    const recibidos=compartidos.filter(x=>x.w!==me&&(!x.ok||DK(new Date(x.ok))===fecha)).map(item=>
+      h('li',{class:'mi-dia-fila'},casilla(item,'Te lo pidió '+nombreOtro(),marcar=>{
+        if(!activo())return;
+        const pedido=ayuda.all().find(x=>x.id===item.id&&!x.x&&x.w!==VIEWER());
+        if(!pedido||Boolean(pedido.ok)===marcar)return;
+        pedido.u=Math.max(Date.now(),pedido.u+1);
+        pedido.ok=marcar?Date.now():0;
+        ayuda.save();
+        if(marcar)avisar(`Ya quedó: ${pedido.t}`,'ayuda',pedido.w);
+      })));
+    const enviados=compartidos.filter(x=>x.w===me&&(!x.ok||Date.now()-x.ok<2*diaMs)).map(item=>
+      h('li',{class:'mi-dia-fila'},datos(item.t,item.ok?'Ya quedó, con ayuda de '+nombreOtro():'Le pediste ayuda a '+nombreOtro())));
+    const propios=items.filter(x=>!x.ok||DK(new Date(x.ok))===fecha)
+      .sort((a,b)=>Number(Boolean(a.ok))-Number(Boolean(b.ok))||a.a-b.a).map(item=>
+        h('li',{class:'mi-dia-fila'},casilla(item,desde(item,fecha),marcar=>{
+          const vigente=actual(item.id,'pend');
+          if(vigente)PRIVADO.put({...vigente,ok:marcar?Date.now():0});
+        }),opciones(item,{pedir:true})));
+    return [lista(recibidos),lista(propios,'No hay pendientes por aquí.'),lista(enviados)];
+  }
+
+  function habitos(items,registros){
+    const fecha=hoy(), lunes=CAL.shift(fecha,-diaSemana(fecha));
+    const marcas=new Set(registros.filter(x=>x.k==='marca'&&x.on).map(x=>x.id));
+    return lista(items.map(item=>{
+      let total=0;
+      const botones=dias.map((dia,i)=>{
+        const d=CAL.shift(lunes,i), id=item.id+':'+d, marcado=marcas.has(id)&&d<=fecha;
+        if(marcado)total++;
+        return h('button',{type:'button',disabled:d>fecha,'aria-pressed':String(marcado),
+          'aria-label':dia+' '+fechaCorta.format(CAL.date(d))+', '+item.t,'data-mi-foco':id,
+          onclick:()=>{if(actual(item.id,'hab')&&d<=hoy())PRIVADO.put({id,k:'marca',h:item.id,d,on:!marcado})}
+        },iniciales[i]);
+      });
+      return h('li',{class:'mi-dia-bloque'},
+        h('div',{class:'mi-dia-fila'},datos(item.t,total+' de 7 esta semana'),opciones(item)),
+        h('div',{class:'mi-dia-semana',role:'group','aria-label':'De lunes a domingo'},botones));
+    }),'Agrega un hábito para empezar.');
+  }
+
+  function cuando(item,at){
+    const hora=Number(item.h.slice(0,2))+item.h.slice(2), aLas=' a las '+hora;
+    if(at===null)return 'Pasó el '+fechaCompleta.format(CAL.date(item.f))+aLas;
+    const fecha=DK(new Date(at)), dia=Number(item.f.slice(8));
+    if(item.rep==='dia')return 'Todos los días'+aLas;
+    if(item.rep==='semana')return 'Cada '+dias[diaSemana(fecha)]+aLas;
+    if(item.rep==='mes')return 'El día '+dia+' de cada mes'+aLas;
+    if(item.rep==='anio')return 'Cada '+fechaCorta.format(CAL.date(item.f))+aLas;
+    if(fecha===hoy())return 'Hoy'+aLas;
+    if(fecha===CAL.shift(hoy(),1))return 'Mañana'+aLas;
+    return fechaCompleta.format(CAL.date(fecha))+aLas;
+  }
+
+  const avisoLocal=()=>PRIVADO.avisosListos()?null:suave('Este celular no puede programar avisos.');
+  function recordatorios(items){
+    const orden=items.map(item=>[item,PRIVADO.proximo(item)])
+      .sort(([,a],[,b])=>(a??Infinity)-(b??Infinity));
+    return [avisoLocal(),lista(orden.map(([item,at])=>fila(item,cuando(item,at))),'No hay recordatorios.')];
+  }
+
+  function vencimientos(items){
+    const fecha=CAL.date(hoy());
+    return [suave('Recibirás un aviso 30, 7 y 1 día antes, y el mismo día.'),avisoLocal(),
+      lista(items.sort((a,b)=>a.f.localeCompare(b.f)).map(item=>{
+        const n=(CAL.date(item.f)-fecha)/diaMs;
+        const estado=n===0?'Vence hoy':n===1?'Falta 1 día':n>1?`Faltan ${n} días`:n===-1?'Venció hace 1 día':`Venció hace ${-n} días`;
+        return fila(item,estado+' ('+fechaCompleta.format(CAL.date(item.f))+')');
+      }),'No hay vencimientos.')];
+  }
+
+  const pesos=n=>moneda.format(n/100);
+  function gastos(items){
+    const fechaMesActual=mes||hoy().slice(0,7)+'-01';
+    const mover=n=>{mes=CAL.shiftMonth(fechaMesActual,n);pintar('gasto')};
+    const delMes=items.filter(x=>x.f.slice(0,7)===fechaMesActual.slice(0,7)).sort((a,b)=>b.f.localeCompare(a.f)||b.a-a.a);
+    const sumas=new Map(categorias.map(c=>[c,0]));
+    const total=delMes.reduce((n,x)=>{
+      const c=sumas.has(x.c)?x.c:'Otro';
+      sumas.set(c,sumas.get(c)+x.n);
+      return n+x.n;
+    },0);
+    const mesBarra=h('div',{class:'mi-dia-mes'},
+      icono('atras','Mes anterior',()=>mover(-1),{'data-mi-foco':'mes-ant'}),
+      h('span',null,fechaMes.format(CAL.date(fechaMesActual))),
+      icono('atras','Mes siguiente',()=>mover(1),{'data-mi-foco':'mes-sig',class:'mi-dia-icono mi-dia-siguiente'}));
+    const resumen=h('div',{class:'mi-dia-bloque'},
+      h('div',{class:'mi-dia-total','aria-live':'polite'},suave('Total del mes'),h('strong',null,pesos(total))),
+      h('ul',{class:'mi-dia-barras','aria-label':'Gastos por categoría'},categorias.map(c=>{
+        const n=sumas.get(c);
+        return h('li',null,h('span',null,c),h('span',null,pesos(n)),
+          h('div',{class:'mi-dia-barra','aria-hidden':'true'},h('span',{style:'width:'+(total?100*n/total:0)+'%'})));
+      })));
+    return [mesBarra,resumen,lista(delMes.map(x=>fila(x,
+      (x.t?x.c+' ('+fechaCorta.format(CAL.date(x.f))+')':fechaCorta.format(CAL.date(x.f))),
+      (x.t||x.c)+': '+pesos(x.n))),'No hay gastos en este mes.')];
+  }
+
+  function notas(items){
+    return lista(items.sort((a,b)=>b.u-a.u).map(item=>h('li',{class:'mi-dia-fila'},
+      h('button',{type:'button',class:'mi-dia-nota','data-mi-foco':item.id+':nota',
+        onclick:()=>editar('nota',actual(item.id,'nota'),item.id)},
+      datos(item.t,item.b.slice(0,180)+(item.b.length>180?'…':''))),
+      opciones(item))),'No hay notas.');
+  }
+
+  function campo(form,label,nombre,attrs={},opciones){
+    const control=h(opciones?'select':attrs.rows?'textarea':'input',{name:nombre,required:true,...attrs});
+    if(opciones)control.append(...opciones.map(([value,texto])=>h('option',{value},texto)));
+    form.append(h('label',null,label,control));
+    return control;
+  }
+
+  function centavos(txt){
+    if(!/^(?:\d+|\d*[.,]\d{1,2})$/.test(txt))return 0;
+    const [entero,decimales='']=txt.split(/[.,]/);
+    const n=Number(entero+decimales.padEnd(2,'0'));
+    return Number.isSafeInteger(n)?n:0;
+  }
+
+  function editar(k,item,id){
+    if(!activo()||(id&&!item))return;
+    if(!dialogo){
+      dialogo=h('dialog',{id:'miDiaEditor',class:'carta-ventana mi-dia-editor','aria-labelledby':'miDiaEditorTitulo',
+        onclick:e=>{if(e.target===dialogo)dialogo.close()},
+        onclose:()=>{if(!dialogo.open)dialogo.replaceChildren()}});
+      document.body.append(dialogo);
+      NAV_HISTORY.watchDialog(dialogo);
+    }
+    const form=h('form',{class:'mi-dia-form',autocomplete:'off'});
+    const campos={};
+    const agregar=(label,nombre,attrs,opts)=>campos[nombre]=campo(form,label,nombre,attrs,opts);
+    if(k==='gasto'){
+      agregar('Cantidad en pesos','n',{inputmode:'decimal'});
+      agregar('Categoría','c',{},categorias.map(c=>[c,c]));
+      agregar('Nota (opcional)','t',{required:false});
+    }else agregar(k==='hab'?'Nombre':k==='pend'?'Pendiente':'Título','t');
+    if(['rec','venc','gasto'].includes(k))agregar('Fecha','f',{type:'date'});
+    if(k==='rec'){
+      agregar('Hora','h',{type:'time'});
+      agregar('Repetir','rep',{},repeticiones).required=false;
+    }
+    if(k==='nota'){
+      agregar('Texto','b',{rows:6});
+      form.append(suave('Para contraseñas usa mejor un gestor'));
+    }
+    for(const [nombre,control] of Object.entries(campos)){
+      control.value=item?.[nombre]??(nombre==='f'?hoy():nombre==='c'?categorias[0]:'');
+      if(nombre==='n'&&item){
+        const n=String(item.n).padStart(3,'0');
+        control.value=n.slice(0,-2)+'.'+n.slice(-2);
+      }
+      control.addEventListener('input',()=>control.setCustomValidity(''));
+    }
+    form.append(h('button',{type:'submit',class:'btn'},'Guardar'));
+    form.onsubmit=e=>{
+      e.preventDefault();
+      if(!activo())return;
+      const vigente=item?actual(item.id,k):null;
+      if(item&&!vigente){dialogo.close();appToast('El registro ya no está disponible.');return}
+      const valores=Object.fromEntries(Object.entries(campos).map(([nombre,c])=>[nombre,c.value.trim()]));
+      if(k==='gasto')valores.n=centavos(valores.n);
+      for(const [nombre,control] of Object.entries(campos)){
+        const valor=valores[nombre];
+        if((control.required&&!valor)||(nombre==='f'&&!CAL.valid(valor))){
+          control.setCustomValidity(nombre==='n'?'Escribe una cantidad mayor a cero con hasta dos decimales.':'Completa este campo.');
+          control.reportValidity();
+          return;
+        }
+      }
+      if(k==='gasto')mes=valores.f.slice(0,7)+'-01';
+      PRIVADO.put({...vigente,k,...(k==='pend'&&!vigente?{ok:0}:{}),...valores});
+      dialogo.close();
+    };
+    dialogo.replaceChildren(h('div',{class:'carta-hoja carta-form'},
+      h('h2',{id:'miDiaEditorTitulo'},(item?'Editar ':'Agregar ')+tipos[k][1]),form),
+      icono('x','Cerrar',()=>dialogo.close(),{class:'carta-x'}));
+    dialogo.showModal();
+    Object.values(campos)[0].focus({preventScroll:true});
+  }
+
+  const vistas={pend:pendientes,hab:habitos,rec:recordatorios,venc:vencimientos,gasto:gastos,nota:notas};
+  function pintar(k){
+    const panel=paneles.get(k);
+    if(!panel||!disponible()||!sectionActive(panel.closest('article')))return;
+    const registros=PRIVADO.all();
+    const foco=panel.contains(document.activeElement)?document.activeElement.dataset.miFoco:null;
+    panel.replaceChildren(...[vistas[k](registros.filter(x=>x.k===k),registros)].flat().filter(Boolean));
+    if(foco)panel.querySelector('[data-mi-foco="'+CSS.escape(foco)+'"]')?.focus({preventScroll:true});
+  }
+  function pintarTodo(){for(const k of paneles.keys())pintar(k)}
+
+  for(const [k,[id]] of Object.entries(tipos)){
+    const sec=document.getElementById(id);
+    LAZY(id,()=>{
+      paneles.set(k,sec.querySelector('.mi-dia-contenido'));
+      if(k==='pend'){
+        const form=sec.querySelector('form'), input=form.elements.t;
+        input.addEventListener('input',()=>input.setCustomValidity(''));
+        form.onsubmit=e=>{
+          e.preventDefault();
+          if(!activo())return;
+          const t=input.value.trim();
+          if(!t){input.setCustomValidity('Escribe un pendiente.');input.reportValidity();return}
+          PRIVADO.put({k,t,ok:0});
+          form.reset();
+          input.focus({preventScroll:true});
+        };
+      }else sec.querySelector('.mi-dia-agregar').onclick=()=>editar(k);
+      onSectionActive(id,visible=>{if(visible)pintar(k)});
+      if(k!=='nota')sectionInterval(id,()=>pintar(k),60e3);
+    });
+  }
+
+  function pintarSesion(){
+    const identidad=disponible()?VIEWER():null;
+    if(identidad!==sesion){
+      formReset();
+      sesion=identidad;
+    }
+    if(identidad&&!suscrito){
+      ayuda=SHARED('ayuda.bin','a','ayuda-cache',200,()=>pintar('pend'));
+      PRIVADO.on(pintarTodo);
+      suscrito=true;
+    }
+    for(const [id] of Object.values(tipos))document.getElementById(id).classList.toggle('oculta',!identidad);
+    TABNAV.rebuild();
+    pintarTodo();
+  }
+  function formReset(){
+    if(dialogo?.open)dialogo.close();
+    if(confirmacion?.open)confirmacion.close();
+    if(menu?.open)menu.close();
+    for(const panel of paneles.values())panel.replaceChildren();
+    document.querySelector('#mipend form').reset();
+    document.getElementById('mipendNuevo').setCustomValidity('');
+    mes=null;
+  }
+  window.addEventListener('sesion-cambio',pintarSesion);
+  if(disponible())pintarSesion();
+})();

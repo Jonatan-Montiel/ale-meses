@@ -193,6 +193,7 @@
         ...other,['Publicar cambios',()=>editor(),'editar']
       ]]);
     }
+    if(SESION.activa())pairs.push(['Privacidad',[['Sesión y PIN',()=>SESION.abrirAjustes(),'candado']]]);
     pairs.push(
       ['Notificaciones',[
         ['Preferencias de avisos',()=>CONFIG_GO('notificaciones'),'avisos'],

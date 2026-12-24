@@ -6,9 +6,9 @@ const ARCHIVOS_ENVIO={planes:'Nuestros planes',pelis:'Pelis y series',aprender:'
   elige:'¿Quién elige hoy?',preguntas:'Pregunta del día',profunda:'Pregunta de la semana',promesas:'Nuestras promesas',extrano:'Te extraño',
   parajon:'Vales y cartas',vales:'Vales',especiales:'Fechas especiales',voz:'Mensajes de voz',cuentas:'Nuestras cuentas',
   bebes:'Nombres para bebé',tregua:'Botón de tregua',lista:'Nuestra lista',eventos:'Nuestro calendario',juegos:'Ruleta',
-  prefs:'Preferencias de avisos',tema:'Tema'};
+  prefs:'Preferencias de avisos','priv-yo':'Mi día','priv-ella':'Mi día',ayuda:'Pedidos de ayuda',tema:'Tema'};
 // Registros que la app escribe sola: se reintentan, pero no son algo que hayan hecho ellos.
-const ARCHIVOS_INTERNOS=new Set(['uso','versiones','diag','actividad','tokaviso','avisos-ale','avisos']);
+const ARCHIVOS_INTERNOS=new Set(['uso','versiones','diag','actividad','tokaviso','avisos-ale','avisos','sesion-yo','sesion-ella','permiso-yo','permiso-ella']);
 (function(){
   // Cada submenú reúne solo secciones relacionadas; lo que no se parece a nada va en el suyo.
   const GRP={
@@ -24,6 +24,12 @@ const ARCHIVOS_INTERNOS=new Set(['uso','versiones','diag','actividad','tokaviso'
       ['vales','Vales',['vales'],'vales'],
       ['bebes','Bebé',['bebes'],'bebes'],
       ['cuentas','Cuentas',['cuentas'],'cuentas']
+    ],
+    midia:[
+      ['hoy','Hoy',['mipend','mihab'],'listas'],
+      ['avisos','Avisos',['mirec','mivenc'],'avisos'],
+      ['gastos','Gastos',['migastos'],'cuentas'],
+      ['notas','Notas',['minotas'],'editar']
     ]
   };
   const seccionesDe=tab=>GRP[tab].flatMap(([, ,ids])=>ids);
@@ -31,6 +37,7 @@ const ARCHIVOS_INTERNOS=new Set(['uso','versiones','diag','actividad','tokaviso'
     ['inicio','inicio','Inicio',['inicio','accesos','contador','cumple','cumpleyo','aniversario','sanvalentin','extrano','pregunta','profunda','presencia']],
     ['recuerdos','recuerdos','Recuerdos',seccionesDe('recuerdos')],
     ['juntos','juntos','Juntos',seccionesDe('juntos')],
+    ['midia','listas','Mi día',seccionesDe('midia')],
     ['perfil',null,'Perfil',['perfil','configuracion']]
   ];
   const plantillaSorteos=document.getElementById('sorteosPlantilla');
@@ -68,14 +75,17 @@ const ARCHIVOS_INTERNOS=new Set(['uso','versiones','diag','actividad','tokaviso'
   TABS.forEach(([k,,,ids])=>putSections(ids,k,'tab'));
   Object.values(GRP).flat().forEach(([k,,ids])=>putSections(ids,k,'grp'));
   for(const [id,flag] of Object.entries(C.ocultas||{})){
-    if(flag==='dos'||flag==='ella'&&VIEWER()==='ella')
-      document.getElementById(id==='p-ver'?'verBox':id)?.classList.add('oculta');
+    const sec=document.getElementById(id==='p-ver'?'verBox':id);
+    if(sec?.dataset.tab!=='midia'&&(flag==='dos'||flag==='ella'&&VIEWER()==='ella'))
+      sec?.classList.add('oculta');
   }
+  // Los paneles personales navegan igual que las secciones comunes y quedan fuera de sus métricas.
+  const pantallas='main :is(section, article.mi-dia)';
   const isOff=s=>s.hidden||s.classList.contains('oculta')||s.classList.contains('fuera');
   const curG={};try{Object.assign(curG,JSON.parse(sessionStorage.getItem('grp')||'{}'))}catch(e){}
   for(const tab in GRP)curG[tab]=grupoCanon(curG[tab]);
   const saveG=()=>{if(PV_MODE)return;try{sessionStorage.setItem('grp',JSON.stringify(curG))}catch(e){}};
-  const gVis=(t,k)=>[...document.querySelectorAll('main section')].some(s=>s.dataset.tab===t&&s.dataset.grp===k&&!isOff(s));
+  const gVis=(t,k)=>[...document.querySelectorAll(pantallas)].some(s=>s.dataset.tab===t&&s.dataset.grp===k&&!isOff(s));
   const gOf=t=>{
     const groups=GRP[t];
     if(!groups)return null;
@@ -132,7 +142,13 @@ const ARCHIVOS_INTERNOS=new Set(['uso','versiones','diag','actividad','tokaviso'
     },null,'planes'],
     ['Cuenta','cuentas','#cuentaAgregar',null,null,'plus'],
     ['Nombre de bebé','bebes','#bebeAgregar',null,null,'nosotros'],
-    ['Intercambio de regalos','sorteos','#sorteoNombre',enfocar,null,'juegos']
+    ['Intercambio de regalos','sorteos','#sorteoNombre',enfocar,null,'juegos'],
+    ['Pendiente','mipend','#mipendNuevo',enfocar,null,'check'],
+    ['Hábito','mihab','.mi-dia-agregar',null,null,'listas'],
+    ['Recordatorio','mirec','.mi-dia-agregar',null,null,'avisos'],
+    ['Vencimiento','mivenc','.mi-dia-agregar',null,null,'planes'],
+    ['Gasto','migastos','.mi-dia-agregar',null,null,'cuentas'],
+    ['Nota','minotas','.mi-dia-agregar',null,null,'editar']
   ];
   function controlAgregar(id,selector){
     const sec=document.getElementById(id), control=sec?.querySelector(selector);
@@ -341,7 +357,7 @@ const ARCHIVOS_INTERNOS=new Set(['uso','versiones','diag','actividad','tokaviso'
     });
     // toggle(…, true) no toca la clase si ya está: add() avisaría al observador sin fin.
     // Si no hay nada más en la pantalla, las vacías se ven directo; si ya están abiertas, no se repiten.
-    const aLaVista=[...document.querySelectorAll('main section')].filter(sec=>sec.dataset.tab===cur&&!isOff(sec)&&(!g||sec.dataset.grp===g));
+    const aLaVista=[...document.querySelectorAll(pantallas)].filter(sec=>sec.dataset.tab===cur&&!isOff(sec)&&(!g||sec.dataset.grp===g));
     if(aLaVista.every(sec=>rows.includes(sec)))rows.forEach(sec=>sec.classList.toggle('empty-open',true));
     rows=rows.filter(sec=>!sec.classList.contains('empty-open'));
     rows.sort((a,b)=>a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING?-1:1);
@@ -393,7 +409,7 @@ const ARCHIVOS_INTERNOS=new Set(['uso','versiones','diag','actividad','tokaviso'
   function apply(){
     document.body.classList.toggle('perfil-on',cur==='perfil');
     document.body.classList.toggle('config-on',cur==='perfil'&&profilePage==='configuracion');
-    const g=gOf(cur), sections=document.querySelectorAll('main section');
+    const g=gOf(cur), sections=document.querySelectorAll(pantallas);
     sections.forEach(s=>s.classList.toggle('tab-off',s.dataset.tab!==cur||
       (cur==='perfil'&&s.id!==profilePage)||Boolean(g&&s.dataset.grp&&s.dataset.grp!==g)));
     sections.forEach(initVisibleSection);
@@ -407,7 +423,7 @@ const ARCHIVOS_INTERNOS=new Set(['uso','versiones','diag','actividad','tokaviso'
     curG[t]=grupoCanon(k);saveG();
     if(t===cur){
       apply();
-      if(gOf(t)!==anterior)registrarAperturasAle('grupo:'+t+':'+gOf(t));
+      if(t!=='midia'&&gOf(t)!==anterior)registrarAperturasAle('grupo:'+t+':'+gOf(t));
       recordPage();
       if(!keep)window.scrollTo(0,0);
       window.dispatchEvent(new Event('resize'));
@@ -475,7 +491,7 @@ const ARCHIVOS_INTERNOS=new Set(['uso','versiones','diag','actividad','tokaviso'
       return;
     }
     cur=k;paintCurrent();apply();recordPage();
-    registrarAperturasAle('tab:'+k,gOf(k)?'grupo:'+k+':'+gOf(k):null);
+    if(k!=='midia')registrarAperturasAle('tab:'+k,gOf(k)?'grupo:'+k+':'+gOf(k):null);
     if(!PV_MODE)try{sessionStorage.setItem('tab',k)}catch(e){}
     if(!keep)window.scrollTo(0,0);
     window.dispatchEvent(new Event('resize'));
@@ -520,11 +536,11 @@ const ARCHIVOS_INTERNOS=new Set(['uso','versiones','diag','actividad','tokaviso'
   nav.hidden=false;
   paintTabs();
   queueMicrotask(()=>{perfilReady=true;paintProfile()});
-  {const secs=[...new Set([...document.querySelectorAll('main section'),intercambio])], sig=()=>secs.map(s=>isOff(s)?1:0).join(''); let lastS=sig();
+  {const secs=[...new Set([...document.querySelectorAll(pantallas),intercambio])], sig=()=>secs.map(s=>isOff(s)?1:0).join(''); let lastS=sig();
    const chk=()=>{const n=sig();if(n!==lastS){lastS=n;try{window.TABNAV.rebuild()}catch(e){}}};
    secs.forEach(s=>{try{new MutationObserver(chk).observe(s,{attributes:true,attributeFilter:['hidden','class']})}catch(e){}})}
   // Una pestaña sin ninguna sección visible no aparece en la barra.
-  function tabVisible(k){return [...document.querySelectorAll('main section')].some(s=>s.dataset.tab===k&&!isOff(s))}
+  function tabVisible(k){return [...document.querySelectorAll(pantallas)].some(s=>s.dataset.tab===k&&!isOff(s))}
   function paintTabs(){nav.querySelectorAll('button[data-k]').forEach(b=>{b.hidden=b.dataset.k!=='perfil'&&!tabVisible(b.dataset.k)});if(cur&&cur!=='perfil'&&!tabVisible(cur))setTab('inicio')}
   window.TABNAV.rebuild=()=>{paintTabs();apply();dots();window.dispatchEvent(new Event('secciones-visibles'))};
   window.addEventListener('viewerchange',()=>{
@@ -535,7 +551,7 @@ const ARCHIVOS_INTERNOS=new Set(['uso','versiones','diag','actividad','tokaviso'
     window.TABNAV.rebuild();
   });
   const orig=Element.prototype.scrollIntoView;
-  Element.prototype.scrollIntoView=function(...a){try{const s=this.closest&&this.closest('main section');
+  Element.prototype.scrollIntoView=function(...a){try{const s=this.closest&&this.closest(pantallas);
     if(s&&(isOff(s)||this.closest('.oculta')||!nav.querySelector('button[data-k="'+s.dataset.tab+'"]'))){setTab('inicio');window.scrollTo(0,0);return}
     if(s){
     const tab=s.dataset.tab, group=s.dataset.grp;
@@ -546,9 +562,9 @@ const ARCHIVOS_INTERNOS=new Set(['uso','versiones','diag','actividad','tokaviso'
     if(tab&&tab!==cur)setTab(tab,true);
     else if(groupChanged||profileChanged){
       apply();recordPage();
-      if(groupChanged)registrarAperturasAle('grupo:'+tab+':'+group);
+      if(tab!=='midia'&&groupChanged)registrarAperturasAle('grupo:'+tab+':'+group);
     }
-    if(sectionActive(s)&&s.id)registrarAperturasAle('sec:'+s.id);
+    if(tab!=='midia'&&sectionActive(s)&&s.id)registrarAperturasAle('sec:'+s.id);
     renderEmpty();
     if(s.classList.contains('is-empty')){s.classList.add('empty-open');renderEmpty()}
     }}catch(e){}return orig.apply(this,a)};

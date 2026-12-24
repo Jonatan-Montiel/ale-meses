@@ -322,7 +322,7 @@ function mostrarCandado(){
   const l=document.getElementById('lock'), marca=l.querySelector('.lock-marca'), antes=marca.getBoundingClientRect().top;
   document.getElementById('slowMsg')?.remove();
   l.classList.remove('booting');
-  if(window.LITE||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  if(l.classList.contains('ses')||window.LITE||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   marca.animate([{transform:`translateY(${antes-marca.getBoundingClientRect().top}px)`},{transform:'none'}],{duration:450,easing:'cubic-bezier(.2,.8,.2,1)'});
 }
 function noKeyScreen(msg){

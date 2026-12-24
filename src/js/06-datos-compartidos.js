@@ -43,7 +43,7 @@ const GG=(()=>{
     const PK='gg-pend:'+name; try{localStorage.setItem(PK,'1')}catch(_){}
     for(let attempt=0;;attempt++){
       if(verify&&authDead)throw new Error('Credenciales inválidas');
-      const obj=fn(await pull(name,true));
+      const obj=await fn(await pull(name,true));
       const json=obj===undefined?undefined:JSON.stringify(obj);
       if(json!==undefined)await patch(name,json);
       if(json===undefined||!verify||verify(JSON.parse(json),await pull(name,true))){

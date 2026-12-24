@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wB6u9aQsCmvtyvbIU9frgdEYrsSNk1pi9eMxeUqzXFw=' 'sha256-xrfR8Xe0oOnXzOaEZYj7xkB9H8RNfQw5OoVYHIxNZuw='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://ale-meses.vercel.app/api/aviso; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wB6u9aQsCmvtyvbIU9frgdEYrsSNk1pi9eMxeUqzXFw=' 'sha256-xrfR8Xe0oOnXzOaEZYj7xkB9H8RNfQw5OoVYHIxNZuw='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://ale-meses.vercel.app/api/aviso https://ale-meses.vercel.app/api/mfa; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -34,6 +34,8 @@
 <!--@include css/13-juntos.css-->
 <!--@include css/15-fluid.css-->
 <!--@include css/16-cartas-fiesta.css-->
+<!--@include css/17-mi-dia.css-->
+<!--@include css/18-sesion.css-->
 </style>
 </head>
 <body class="locked">
@@ -437,6 +439,40 @@
     <div id="cuentasBox"></div>
   </section>
 
+  <article id="mipend" class="mi-dia oculta" aria-labelledby="mipendTitulo">
+    <h2 id="mipendTitulo">Mis pendientes</h2>
+    <form class="mi-dia-rapido" autocomplete="off">
+      <label for="mipendNuevo">Nuevo pendiente</label>
+      <input id="mipendNuevo" name="t" placeholder="¿Qué necesitas hacer?" required>
+      <button type="submit" class="btn">Agregar</button>
+    </form>
+    <div class="mi-dia-contenido"></div>
+  </article>
+  <article id="mihab" class="mi-dia oculta" aria-labelledby="mihabTitulo">
+    <h2 id="mihabTitulo">Mis hábitos</h2>
+    <button type="button" class="btn alt mi-dia-agregar">Agregar hábito</button>
+    <div class="mi-dia-contenido"></div>
+  </article>
+  <article id="mirec" class="mi-dia oculta" aria-labelledby="mirecTitulo">
+    <h2 id="mirecTitulo">Mis recordatorios</h2>
+    <button type="button" class="btn alt mi-dia-agregar">Agregar recordatorio</button>
+    <div class="mi-dia-contenido"></div>
+  </article>
+  <article id="mivenc" class="mi-dia oculta" aria-labelledby="mivencTitulo">
+    <h2 id="mivencTitulo">Mis vencimientos</h2>
+    <button type="button" class="btn alt mi-dia-agregar">Agregar vencimiento</button>
+    <div class="mi-dia-contenido"></div>
+  </article>
+  <article id="migastos" class="mi-dia oculta" aria-labelledby="migastosTitulo">
+    <h2 id="migastosTitulo">Mis gastos</h2>
+    <button type="button" class="btn alt mi-dia-agregar">Agregar gasto</button>
+    <div class="mi-dia-contenido"></div>
+  </article>
+  <article id="minotas" class="mi-dia oculta" aria-labelledby="minotasTitulo">
+    <h2 id="minotasTitulo">Mis notas</h2>
+    <button type="button" class="btn alt mi-dia-agregar">Agregar nota</button>
+    <div class="mi-dia-contenido"></div>
+  </article>
   <section id="perfil" aria-labelledby="perfilNombre">
     <div class="perfil-barra">
       <button type="button" id="perfilAgregar" aria-label="Agregar" aria-haspopup="dialog" hidden></button>
@@ -535,6 +571,7 @@
 //@include js/06-compatibilidad.js
 //@include js/06-datos-compartidos.js
 //@include js/07-ruleta-y-avisos.js
+//@include js/07-privado.js
 //@include js/31-historial.js
 //@include js/08-transiciones.js
 //@include js/08-galeria.js
@@ -569,6 +606,7 @@
 //@include js/37-contador-y-corazones.js
 //@include js/39-temporadas.js
 //@include js/40-tregua-y-lista.js
+//@include js/40-mi-dia.js
 //@include js/40-foto-del-dia.js
 //@include js/40-estado-y-recuerdos.js
 //@include js/40-avisos-recibidos.js
