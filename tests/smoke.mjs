@@ -3086,7 +3086,7 @@ try {
   await mkdir(output, { recursive: true });
   directory = await mkdtemp(join(tmpdir(), 'pagina-humo-'));
   // La lista explícita de archivos evita incluso abrir el data.bin real.
-  for (const file of ['index.html', 'sw.js', 'manifest.webmanifest', 'icons']) {
+  for (const file of ['index.html', 'sw.js', 'manifest.webmanifest', 'favicon.ico', 'icons']) {
     await cp(join(repo, file), join(directory, file), { recursive: true });
   }
   // Revisa el mismo archivo que recibirá Chrome, sin ejecutar ni modificar el HTML.
