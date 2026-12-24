@@ -91,7 +91,7 @@ function preguntasResumen(respuestas){
   function portadaCancion(x){
     const src=x.portada;
     if(typeof src!=='string'||!src)return null;
-    if(/^[a-f0-9]{32}$/i.test(src))return foto(()=>GG.photo(src));
+    if(/^[a-f0-9]{32}$/i.test(src))return foto(()=>GG.photoMemo(src));
     try{
       const url=new URL(src,location.href);
       if(/^data:image\//i.test(src)||url.protocol==='blob:'||url.origin===location.origin)
@@ -129,7 +129,7 @@ function preguntasResumen(respuestas){
       totales.push([d.planes.length,d.planes.length===1?'plan cumplido':'planes cumplidos']);
       agregar('planes',titulo,()=>[h('h2',null,titulo),cifra(d.planes.length,'plan cumplido','planes cumplidos'),
         h('ul',{class:'resumen-lista'},d.planes.slice(0,4).map(x=>h('li',null,
-          h('span',null,x.t),...['ph','phy'].filter(k=>x[k]).map(k=>foto(()=>GG.photo(x[k]))))))
+          h('span',null,x.t),...['ph','phy'].filter(k=>x[k]).map(k=>foto(()=>GG.photoMemo(x[k]))))))
       ]);
     }
     if(d.pelis.length){

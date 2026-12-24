@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-Hhr5LR6IqEGDupLWN1H1/jP2YLY3hi1bWxe8rooutIw='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://ale-meses.vercel.app/api/aviso; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-TvfACM3kPjJ8Nl5lqco1C4bhssiEe/hB8AVD3IzRkbw='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://ale-meses.vercel.app/api/aviso; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -3348,9 +3348,9 @@ const GG=(()=>{
     if(blob.type.startsWith('video/'))videoBlobs.set(id,blob);
     return url;
   }
-  async function photoLocal(id){
+  async function photoLocal(id,clave=id){
     if(PC.has(id))return PC.get(id);
-    const bytes=await fotosSinRed.get(id);
+    const bytes=await fotosSinRed.get(clave);
     if(bytes)try{return cachePhoto(id,new Blob([await decBuf(bytes)],{type:'image/jpeg'}))}catch(e){}
   }
   async function newPhoto(blob,chunkSize=blob.size||1,onEncrypted){
@@ -3379,6 +3379,8 @@ const GG=(()=>{
     }
     return cachePhoto(id,new Blob(parts,{type:type||'image/jpeg'}));
   }
+  /* Foto de un recuerdo: sale del celular si ya se vio y, si no, se baja y se guarda cifrada. */
+  const photoMemo=async id=>await photoLocal(id,'m:'+id)||photo(id,'image/jpeg',bytes=>fotosSinRed.save('m:'+id,bytes));
   async function media(id,type){
     if(PC.has(id))return PC.get(id);
     const r=await fetch(`https://api.github.com/gists/${id}`,{headers:H(),cache:'no-store'});
@@ -3395,7 +3397,7 @@ const GG=(()=>{
   }
   const removePhoto=id=>PV_MODE?Promise.resolve():fetch(`https://api.github.com/gists/${id}`,{method:'DELETE',headers:H()});
   const files=async()=>Object.keys((await gist()).files||{});
-  return window.__GG={on,files,firma,edad,enviarYa,pull,push,update,pending,retry,ok,merge,contains,shrink,newPhoto,removePhoto,photo,photoLocal,media,
+  return window.__GG={on,files,firma,edad,enviarYa,pull,push,update,pending,retry,ok,merge,contains,shrink,newPhoto,removePhoto,photo,photoLocal,photoMemo,media,
     cachedPhoto:id=>PC.get(id),attachmentText:url=>attachmentTexts.get(url),videoBlob:id=>videoBlobs.get(id)};
 })();
 /* ---- Ruleta de citas: estado y sincronización ---- */
@@ -3971,6 +3973,17 @@ function actualizarCacheGaleria(){
 if(!PV_MODE){
   let enCurso=false, interrumpida=false, reiniciar=false, refrescando=null;
   const detenida=()=>interrumpida||navigator.onLine===false||cacheCerrada;
+  let preparadas=false;
+  const cargarFoto=foto=>foto.own?GAL.loadPhoto(foto.id,true):repoPhotoStates.has(foto.src)?loadRepoPhoto(foto.src):null;
+  /* Las primeras de la cuadrícula que ya están en el celular se descifran desde que se abre la app, antes de verlas. */
+  async function prepararPrimeras(){
+    if(preparadas)return;
+    preparadas=true;
+    const cola=GAL.items.filter(it=>!esVideoMomento(it)).slice(0,30);
+    const una=async()=>{for(let foto;foto=cola.shift();)if(await fotosSinRed.tiene(foto.id))await cargarFoto(foto)};
+    await Promise.allSettled([una(),una(),una(),una()]);
+  }
+  window.addEventListener('indice-fotos',prepararPrimeras,{once:true});
   const descargar=async()=>{
     await GAL.ready;
     const fotos=new Map(GAL.items.map(it=>[it.id,it]));
@@ -3978,16 +3991,15 @@ if(!PV_MODE){
     async function descargarFaltantes(){
       while(cola.length&&!detenida()){
         const id=cola.shift(), foto=fotos.get(id);
-        if(!foto||esVideoMomento(foto)||await fotosSinRed.get(id)||detenida())continue;
-        if(foto.own)await GAL.loadPhoto(id,true);
-        else if(repoPhotoStates.has(foto.src))await loadRepoPhoto(foto.src);
+        if(!foto||esVideoMomento(foto)||await fotosSinRed.tiene(id)||detenida())continue;
+        await cargarFoto(foto);
       }
     }
-    await Promise.allSettled([descargarFaltantes(),descargarFaltantes()]);
+    await Promise.allSettled([descargarFaltantes(),descargarFaltantes(),descargarFaltantes()]);
   };
   const iniciar=()=>{
     if(refrescando||navigator.onLine===false||cacheCerrada)return;
-    if(enCurso){reiniciar=interrumpida;return}
+    if(enCurso){reiniciar=true;return}
     enCurso=true;
     interrumpida=false;
     descargar().catch(()=>{}).finally(()=>{
@@ -4006,7 +4018,9 @@ if(!PV_MODE){
   setTimeout(()=>{
     if(window.requestIdleCallback)window.requestIdleCallback(iniciar,{timeout:2000});
     else iniciar();
-  },Math.max(0,8000-(performance.now()-ARRANQUE_INICIO)));
+    // Lo que llegue después se baja sin esperar a que se abra.
+    window.addEventListener('indice-fotos',iniciar);
+  },Math.max(0,2500-(performance.now()-ARRANQUE_INICIO)));
 }
 /* las fotos llegan después de abrir (se descifran en segundo plano): cambia el marcador por la foto real donde se use */
 {let rz=null;window.__fotoSwap=(ph,u)=>{if(!u||u===ph)return;
@@ -4197,7 +4211,7 @@ LAZY('momentos',()=>{galMounted=true;galRender()});
   GAL.canEdit=!PV_MODE;
   const st=document.getElementById('carSt'), add=document.getElementById('carAdd'), file=document.getElementById('carFile');
   add.hidden=!GAL.canEdit;
-  let idx=[];
+  let idx=[], guardados=null;
   async function pullIdx(force){const o=await GG.pull('fotos.bin',force);return (o&&o.fotos)||[]}
   const merge=(a,b)=>{const m={};[...a,...b].forEach(x=>{if(x&&x.id&&(!m[x.id]||(x.u||0)>(m[x.id].u||0)))m[x.id]=x});return Object.values(m)};
   const pendingPrefix='fotos-pend:';
@@ -4275,6 +4289,17 @@ LAZY('momentos',()=>{galMounted=true;galRender()});
     return null;
   }
   const photoLoads=new Map();
+  /* Varias fotos que llegan juntas se pintan de una vez. */
+  let llegadas=0, llegoAlguna=false;
+  function pintarLlegadas(ok){
+    llegoAlguna||=ok;
+    llegadas||=setTimeout(()=>{
+      const avisar=llegoAlguna;
+      llegadas=0;llegoAlguna=false;
+      galRender(true);
+      if(avisar)window.dispatchEvent(new CustomEvent('foto-lista',{detail:{}}));
+    },16);
+  }
   // Última revisión de cada foto en el índice: «Mostrar de nuevo las fotos ocultas» la sube al restaurar.
   GAL.mediaU=id=>+(idx.find(x=>x.id===id)?.u)||0;
   function apply(){
@@ -4307,8 +4332,7 @@ LAZY('momentos',()=>{galMounted=true;galRender()});
       const current=GAL.items.find(x=>x.id===id);
       if(current){
         current.src=src;
-        galRender(true);
-        if(src)window.dispatchEvent(new CustomEvent('foto-lista',{detail:{}}));
+        pintarLlegadas(!!src);
       }
       return src;
     });
@@ -4350,7 +4374,7 @@ LAZY('momentos',()=>{galMounted=true;galRender()});
       }
       let tombstone;
       const written=await GG.update('fotos.bin',r=>{
-        const fotos=merge(idx,r?.fotos||[]), previous=fotos.find(item=>item.id===id), now=Date.now();
+        const fotos=merge(guardados?idx.filter(x=>x.id===id):idx,r?.fotos||[]), previous=fotos.find(item=>item.id===id), now=Date.now();
         tombstone={a:now,...previous,id,x:1,u:Math.max(now,(+previous?.u||0)+1)};
         return {fotos:merge(fotos,[tombstone])};
       },(_,confirmed)=>GG.contains([tombstone],confirmed?.fotos,(_,item)=>item.x===1));
@@ -4497,19 +4521,29 @@ LAZY('momentos',()=>{galMounted=true;galRender()});
   async function refreshIdx(force){
     const remote=await pullIdx(force);
     const before=JSON.stringify(idx);
+    if(guardados){
+      // Lo que solo estaba en la copia del celular ya no existe.
+      const vigentes=new Set(remote.map(x=>x.id));
+      idx=idx.filter(x=>vigentes.has(x.id)||!guardados.has(x.id));
+      guardados=null;
+    }
     idx=merge(idx,remote);
     if(!GAL.ok||JSON.stringify(idx)!==before)apply();
     GAL.ok=true;
     guardarIndice();
   }
   GAL.ready=(async()=>{
-    if(navigator.onLine!==false){
-      try{await refreshIdx();return}catch(e){}
-    }
+    // Primero la lista guardada en el celular, para no esperar a GitHub; lo nuevo se suma al llegar.
     const saved=await leerIndice();
     GAL.ok=false;
-    if(saved){idx=merge(idx,saved);apply()}
-    else actualizarCacheGaleria();
+    if(saved){
+      guardados=new Set(saved.map(x=>x.id));
+      idx=merge(idx,saved);apply();
+      if(navigator.onLine!==false)void refreshIdx().catch(()=>{});
+      return;
+    }
+    if(navigator.onLine!==false)try{await refreshIdx();return}catch(e){}
+    actualizarCacheGaleria();
   })();
   if(!PV_MODE)GAL.ready.then(retryPending);
   const refresh=force=>GAL.ready.then(()=>{
@@ -5418,7 +5452,7 @@ const MEMO=(()=>{
   $('memoX').innerHTML=icoSVG('x',20); $('memoX').onclick=close; m.addEventListener('click',e=>{if(e.target===m)close()});
   function photo(id,label){
     const img=h('div',{class:'memo-img',role:'group','aria-label':label,hidden:!id});
-    if(id)loadPhotoInto(img,()=>GG.photo(id));
+    if(id)loadPhotoInto(img,()=>GG.photoMemo(id));
     return img;
   }
   function open(x,update,editNow,twoPhotos){
@@ -5640,7 +5674,7 @@ function makeBoard(B){
             const im=pair?h('div',{class:'kb-mem-photo'}):mem;
             if(pair)mem.append(im);
             loadPhotoInto(im,async()=>{
-              const url=await GG.photo(x[field]);
+              const url=await GG.photoMemo(x[field]);
               if(url)keyboardClick(im,pair?'Ver foto de '+name+' en el recuerdo':'Ver foto del recuerdo');
               return url;
             });
@@ -8585,7 +8619,7 @@ const ARCHIVOS_INTERNOS=new Set(['uso','versiones','diag','actividad','tokaviso'
     return view==='fotos'||view==='guardadas'?result.sort((a,b)=>pinOrder(a.record,b.record)):result;
   }
   const poster=it=>/^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(it.portada||'')?it.portada:null;
-  function cover(button,{media:[it,...rest]}){
+  function cover(button,{media:[it,...rest],record}){
     const video=esVideoMomento(it), thumbnail=video?poster(it):null;
     if(video&&!thumbnail){
       const element=h('video',{preload:'metadata',playsinline:true,'aria-hidden':'true'});
@@ -8593,6 +8627,9 @@ const ARCHIVOS_INTERNOS=new Set(['uso','versiones','diag','actividad','tokaviso'
       button.append(element);
       alAcercarseFoto(button,async()=>{const src=await source(it);if(src&&element.isConnected)element.src=src});
     }else{
+      // Mientras llega la foto se ve su miniatura borrosa.
+      const previa=!thumbnail&&!it.src&&lowRes(record?.lq?.[it.id]);
+      if(previa)button.style.background='center/cover '+cssUrl(previa);
       button.append(h('img',{src:thumbnail||it.src||null,alt:'',loading:'lazy',decoding:'async'}));
       if(!video&&repoPhotoStates.has(it.src))alAcercarseFoto(button,()=>loadRepoPhoto(it.src));
       else if(!video&&it.own&&!it.src)alAcercarseFoto(button,()=>GAL.loadPhoto?.(it.id));
@@ -12846,7 +12883,7 @@ function preguntasResumen(respuestas){
   function portadaCancion(x){
     const src=x.portada;
     if(typeof src!=='string'||!src)return null;
-    if(/^[a-f0-9]{32}$/i.test(src))return foto(()=>GG.photo(src));
+    if(/^[a-f0-9]{32}$/i.test(src))return foto(()=>GG.photoMemo(src));
     try{
       const url=new URL(src,location.href);
       if(/^data:image\//i.test(src)||url.protocol==='blob:'||url.origin===location.origin)
@@ -12884,7 +12921,7 @@ function preguntasResumen(respuestas){
       totales.push([d.planes.length,d.planes.length===1?'plan cumplido':'planes cumplidos']);
       agregar('planes',titulo,()=>[h('h2',null,titulo),cifra(d.planes.length,'plan cumplido','planes cumplidos'),
         h('ul',{class:'resumen-lista'},d.planes.slice(0,4).map(x=>h('li',null,
-          h('span',null,x.t),...['ph','phy'].filter(k=>x[k]).map(k=>foto(()=>GG.photo(x[k]))))))
+          h('span',null,x.t),...['ph','phy'].filter(k=>x[k]).map(k=>foto(()=>GG.photoMemo(x[k]))))))
       ]);
     }
     if(d.pelis.length){
@@ -13347,10 +13384,11 @@ function parseLetra(txt){const out=[];String(txt||'').split(/\r?\n/).forEach(l=>
   out.push({t:null,s:l})});return out}
 const PHOTO_CACHE=lruBlobs();
 const fotosSinRed=(()=>{
-  const nombre='nl-fotos-cifradas-v2', limite=30, maxBytes=3*1024*1024;
+  const nombre='nl-fotos-cifradas-v2', limite=navigator.connection?.saveData?30:600, maxBytes=3*1024*1024;
   let opening, cerrada=false, recientes, indiceListo;
   let perfiles=new Set();
-  const conservarId=id=>recientes?.has(id)||perfiles.has(id);
+  // «m:» son fotos de recuerdos de los tableros: no están en el índice de la galería y se conservan aparte.
+  const conservarId=id=>id.startsWith('m:')||recientes?.has(id)||perfiles.has(id);
   const primerIndice=new Promise(resolve=>{indiceListo=resolve});
   function borrarBase(id){
     return new Promise((resolve,reject)=>{
@@ -13425,6 +13463,7 @@ const fotosSinRed=(()=>{
     async get(id){
       return (await operar('readonly',(store,prefijo)=>store.get(prefijo+id)))?.bytes;
     },
+    async tiene(id){return await operar('readonly',(store,prefijo)=>store.getKey(prefijo+id))!==undefined},
     conservar(ids){
       if(PV_MODE)return;
       recientes=new Set([...new Set(ids)].slice(0,limite));
@@ -13470,7 +13509,7 @@ function observarFotosCerca(){
   function cargar(){
     if(document.hidden)return;
     for(const el of near){
-      if(running>=3)break;
+      if(running>=6)break;
       near.delete(el);
       const load=fotosCerca.get(el);
       if(!el.isConnected||!load)continue;
@@ -13482,7 +13521,7 @@ function observarFotosCerca(){
   const observer=new IntersectionObserver(entries=>{
     entries.forEach(e=>{if(e.isIntersecting)near.add(e.target);else near.delete(e.target)});
     cargar();
-  },{rootMargin:'200px'});
+  },{rootMargin:'800px'});
   function update(node){
     if(node.nodeType!==1)return;
     const targets=node.querySelectorAll(selector);

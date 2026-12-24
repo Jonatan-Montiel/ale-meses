@@ -18,6 +18,17 @@ function actualizarCacheGaleria(){
 if(!PV_MODE){
   let enCurso=false, interrumpida=false, reiniciar=false, refrescando=null;
   const detenida=()=>interrumpida||navigator.onLine===false||cacheCerrada;
+  let preparadas=false;
+  const cargarFoto=foto=>foto.own?GAL.loadPhoto(foto.id,true):repoPhotoStates.has(foto.src)?loadRepoPhoto(foto.src):null;
+  /* Las primeras de la cuadrícula que ya están en el celular se descifran desde que se abre la app, antes de verlas. */
+  async function prepararPrimeras(){
+    if(preparadas)return;
+    preparadas=true;
+    const cola=GAL.items.filter(it=>!esVideoMomento(it)).slice(0,30);
+    const una=async()=>{for(let foto;foto=cola.shift();)if(await fotosSinRed.tiene(foto.id))await cargarFoto(foto)};
+    await Promise.allSettled([una(),una(),una(),una()]);
+  }
+  window.addEventListener('indice-fotos',prepararPrimeras,{once:true});
   const descargar=async()=>{
     await GAL.ready;
     const fotos=new Map(GAL.items.map(it=>[it.id,it]));
@@ -25,16 +36,15 @@ if(!PV_MODE){
     async function descargarFaltantes(){
       while(cola.length&&!detenida()){
         const id=cola.shift(), foto=fotos.get(id);
-        if(!foto||esVideoMomento(foto)||await fotosSinRed.get(id)||detenida())continue;
-        if(foto.own)await GAL.loadPhoto(id,true);
-        else if(repoPhotoStates.has(foto.src))await loadRepoPhoto(foto.src);
+        if(!foto||esVideoMomento(foto)||await fotosSinRed.tiene(id)||detenida())continue;
+        await cargarFoto(foto);
       }
     }
-    await Promise.allSettled([descargarFaltantes(),descargarFaltantes()]);
+    await Promise.allSettled([descargarFaltantes(),descargarFaltantes(),descargarFaltantes()]);
   };
   const iniciar=()=>{
     if(refrescando||navigator.onLine===false||cacheCerrada)return;
-    if(enCurso){reiniciar=interrumpida;return}
+    if(enCurso){reiniciar=true;return}
     enCurso=true;
     interrumpida=false;
     descargar().catch(()=>{}).finally(()=>{
@@ -53,7 +63,9 @@ if(!PV_MODE){
   setTimeout(()=>{
     if(window.requestIdleCallback)window.requestIdleCallback(iniciar,{timeout:2000});
     else iniciar();
-  },Math.max(0,8000-(performance.now()-ARRANQUE_INICIO)));
+    // Lo que llegue después se baja sin esperar a que se abra.
+    window.addEventListener('indice-fotos',iniciar);
+  },Math.max(0,2500-(performance.now()-ARRANQUE_INICIO)));
 }
 /* las fotos llegan después de abrir (se descifran en segundo plano): cambia el marcador por la foto real donde se use */
 {let rz=null;window.__fotoSwap=(ph,u)=>{if(!u||u===ph)return;
@@ -244,7 +256,7 @@ LAZY('momentos',()=>{galMounted=true;galRender()});
   GAL.canEdit=!PV_MODE;
   const st=document.getElementById('carSt'), add=document.getElementById('carAdd'), file=document.getElementById('carFile');
   add.hidden=!GAL.canEdit;
-  let idx=[];
+  let idx=[], guardados=null;
   async function pullIdx(force){const o=await GG.pull('fotos.bin',force);return (o&&o.fotos)||[]}
   const merge=(a,b)=>{const m={};[...a,...b].forEach(x=>{if(x&&x.id&&(!m[x.id]||(x.u||0)>(m[x.id].u||0)))m[x.id]=x});return Object.values(m)};
   const pendingPrefix='fotos-pend:';
@@ -322,6 +334,17 @@ LAZY('momentos',()=>{galMounted=true;galRender()});
     return null;
   }
   const photoLoads=new Map();
+  /* Varias fotos que llegan juntas se pintan de una vez. */
+  let llegadas=0, llegoAlguna=false;
+  function pintarLlegadas(ok){
+    llegoAlguna||=ok;
+    llegadas||=setTimeout(()=>{
+      const avisar=llegoAlguna;
+      llegadas=0;llegoAlguna=false;
+      galRender(true);
+      if(avisar)window.dispatchEvent(new CustomEvent('foto-lista',{detail:{}}));
+    },16);
+  }
   // Última revisión de cada foto en el índice: «Mostrar de nuevo las fotos ocultas» la sube al restaurar.
   GAL.mediaU=id=>+(idx.find(x=>x.id===id)?.u)||0;
   function apply(){
@@ -354,8 +377,7 @@ LAZY('momentos',()=>{galMounted=true;galRender()});
       const current=GAL.items.find(x=>x.id===id);
       if(current){
         current.src=src;
-        galRender(true);
-        if(src)window.dispatchEvent(new CustomEvent('foto-lista',{detail:{}}));
+        pintarLlegadas(!!src);
       }
       return src;
     });
@@ -397,7 +419,7 @@ LAZY('momentos',()=>{galMounted=true;galRender()});
       }
       let tombstone;
       const written=await GG.update('fotos.bin',r=>{
-        const fotos=merge(idx,r?.fotos||[]), previous=fotos.find(item=>item.id===id), now=Date.now();
+        const fotos=merge(guardados?idx.filter(x=>x.id===id):idx,r?.fotos||[]), previous=fotos.find(item=>item.id===id), now=Date.now();
         tombstone={a:now,...previous,id,x:1,u:Math.max(now,(+previous?.u||0)+1)};
         return {fotos:merge(fotos,[tombstone])};
       },(_,confirmed)=>GG.contains([tombstone],confirmed?.fotos,(_,item)=>item.x===1));
@@ -544,19 +566,29 @@ LAZY('momentos',()=>{galMounted=true;galRender()});
   async function refreshIdx(force){
     const remote=await pullIdx(force);
     const before=JSON.stringify(idx);
+    if(guardados){
+      // Lo que solo estaba en la copia del celular ya no existe.
+      const vigentes=new Set(remote.map(x=>x.id));
+      idx=idx.filter(x=>vigentes.has(x.id)||!guardados.has(x.id));
+      guardados=null;
+    }
     idx=merge(idx,remote);
     if(!GAL.ok||JSON.stringify(idx)!==before)apply();
     GAL.ok=true;
     guardarIndice();
   }
   GAL.ready=(async()=>{
-    if(navigator.onLine!==false){
-      try{await refreshIdx();return}catch(e){}
-    }
+    // Primero la lista guardada en el celular, para no esperar a GitHub; lo nuevo se suma al llegar.
     const saved=await leerIndice();
     GAL.ok=false;
-    if(saved){idx=merge(idx,saved);apply()}
-    else actualizarCacheGaleria();
+    if(saved){
+      guardados=new Set(saved.map(x=>x.id));
+      idx=merge(idx,saved);apply();
+      if(navigator.onLine!==false)void refreshIdx().catch(()=>{});
+      return;
+    }
+    if(navigator.onLine!==false)try{await refreshIdx();return}catch(e){}
+    actualizarCacheGaleria();
   })();
   if(!PV_MODE)GAL.ready.then(retryPending);
   const refresh=force=>GAL.ready.then(()=>{

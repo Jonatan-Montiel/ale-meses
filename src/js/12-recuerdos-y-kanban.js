@@ -8,7 +8,7 @@ const MEMO=(()=>{
   $('memoX').innerHTML=icoSVG('x',20); $('memoX').onclick=close; m.addEventListener('click',e=>{if(e.target===m)close()});
   function photo(id,label){
     const img=h('div',{class:'memo-img',role:'group','aria-label':label,hidden:!id});
-    if(id)loadPhotoInto(img,()=>GG.photo(id));
+    if(id)loadPhotoInto(img,()=>GG.photoMemo(id));
     return img;
   }
   function open(x,update,editNow,twoPhotos){
@@ -230,7 +230,7 @@ function makeBoard(B){
             const im=pair?h('div',{class:'kb-mem-photo'}):mem;
             if(pair)mem.append(im);
             loadPhotoInto(im,async()=>{
-              const url=await GG.photo(x[field]);
+              const url=await GG.photoMemo(x[field]);
               if(url)keyboardClick(im,pair?'Ver foto de '+name+' en el recuerdo':'Ver foto del recuerdo');
               return url;
             });

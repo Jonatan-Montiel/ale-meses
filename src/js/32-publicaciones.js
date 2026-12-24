@@ -56,7 +56,7 @@
     return view==='fotos'||view==='guardadas'?result.sort((a,b)=>pinOrder(a.record,b.record)):result;
   }
   const poster=it=>/^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(it.portada||'')?it.portada:null;
-  function cover(button,{media:[it,...rest]}){
+  function cover(button,{media:[it,...rest],record}){
     const video=esVideoMomento(it), thumbnail=video?poster(it):null;
     if(video&&!thumbnail){
       const element=h('video',{preload:'metadata',playsinline:true,'aria-hidden':'true'});
@@ -64,6 +64,9 @@
       button.append(element);
       alAcercarseFoto(button,async()=>{const src=await source(it);if(src&&element.isConnected)element.src=src});
     }else{
+      // Mientras llega la foto se ve su miniatura borrosa.
+      const previa=!thumbnail&&!it.src&&lowRes(record?.lq?.[it.id]);
+      if(previa)button.style.background='center/cover '+cssUrl(previa);
       button.append(h('img',{src:thumbnail||it.src||null,alt:'',loading:'lazy',decoding:'async'}));
       if(!video&&repoPhotoStates.has(it.src))alAcercarseFoto(button,()=>loadRepoPhoto(it.src));
       else if(!video&&it.own&&!it.src)alAcercarseFoto(button,()=>GAL.loadPhoto?.(it.id));

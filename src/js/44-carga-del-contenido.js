@@ -104,10 +104,11 @@ function parseLetra(txt){const out=[];String(txt||'').split(/\r?\n/).forEach(l=>
   out.push({t:null,s:l})});return out}
 const PHOTO_CACHE=lruBlobs();
 const fotosSinRed=(()=>{
-  const nombre='nl-fotos-cifradas-v2', limite=30, maxBytes=3*1024*1024;
+  const nombre='nl-fotos-cifradas-v2', limite=navigator.connection?.saveData?30:600, maxBytes=3*1024*1024;
   let opening, cerrada=false, recientes, indiceListo;
   let perfiles=new Set();
-  const conservarId=id=>recientes?.has(id)||perfiles.has(id);
+  // «m:» son fotos de recuerdos de los tableros: no están en el índice de la galería y se conservan aparte.
+  const conservarId=id=>id.startsWith('m:')||recientes?.has(id)||perfiles.has(id);
   const primerIndice=new Promise(resolve=>{indiceListo=resolve});
   function borrarBase(id){
     return new Promise((resolve,reject)=>{
@@ -182,6 +183,7 @@ const fotosSinRed=(()=>{
     async get(id){
       return (await operar('readonly',(store,prefijo)=>store.get(prefijo+id)))?.bytes;
     },
+    async tiene(id){return await operar('readonly',(store,prefijo)=>store.getKey(prefijo+id))!==undefined},
     conservar(ids){
       if(PV_MODE)return;
       recientes=new Set([...new Set(ids)].slice(0,limite));
@@ -227,7 +229,7 @@ function observarFotosCerca(){
   function cargar(){
     if(document.hidden)return;
     for(const el of near){
-      if(running>=3)break;
+      if(running>=6)break;
       near.delete(el);
       const load=fotosCerca.get(el);
       if(!el.isConnected||!load)continue;
@@ -239,7 +241,7 @@ function observarFotosCerca(){
   const observer=new IntersectionObserver(entries=>{
     entries.forEach(e=>{if(e.isIntersecting)near.add(e.target);else near.delete(e.target)});
     cargar();
-  },{rootMargin:'200px'});
+  },{rootMargin:'800px'});
   function update(node){
     if(node.nodeType!==1)return;
     const targets=node.querySelectorAll(selector);

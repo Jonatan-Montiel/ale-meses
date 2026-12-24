@@ -88,9 +88,9 @@ const GG=(()=>{
     if(blob.type.startsWith('video/'))videoBlobs.set(id,blob);
     return url;
   }
-  async function photoLocal(id){
+  async function photoLocal(id,clave=id){
     if(PC.has(id))return PC.get(id);
-    const bytes=await fotosSinRed.get(id);
+    const bytes=await fotosSinRed.get(clave);
     if(bytes)try{return cachePhoto(id,new Blob([await decBuf(bytes)],{type:'image/jpeg'}))}catch(e){}
   }
   async function newPhoto(blob,chunkSize=blob.size||1,onEncrypted){
@@ -119,6 +119,8 @@ const GG=(()=>{
     }
     return cachePhoto(id,new Blob(parts,{type:type||'image/jpeg'}));
   }
+  /* Foto de un recuerdo: sale del celular si ya se vio y, si no, se baja y se guarda cifrada. */
+  const photoMemo=async id=>await photoLocal(id,'m:'+id)||photo(id,'image/jpeg',bytes=>fotosSinRed.save('m:'+id,bytes));
   async function media(id,type){
     if(PC.has(id))return PC.get(id);
     const r=await fetch(`https://api.github.com/gists/${id}`,{headers:H(),cache:'no-store'});
@@ -135,6 +137,6 @@ const GG=(()=>{
   }
   const removePhoto=id=>PV_MODE?Promise.resolve():fetch(`https://api.github.com/gists/${id}`,{method:'DELETE',headers:H()});
   const files=async()=>Object.keys((await gist()).files||{});
-  return window.__GG={on,files,firma,edad,enviarYa,pull,push,update,pending,retry,ok,merge,contains,shrink,newPhoto,removePhoto,photo,photoLocal,media,
+  return window.__GG={on,files,firma,edad,enviarYa,pull,push,update,pending,retry,ok,merge,contains,shrink,newPhoto,removePhoto,photo,photoLocal,photoMemo,media,
     cachedPhoto:id=>PC.get(id),attachmentText:url=>attachmentTexts.get(url),videoBlob:id=>videoBlobs.get(id)};
 })();
