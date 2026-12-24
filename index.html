@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dELB6AMZN+f4hHA5taBxU3vu1s+y8agZ3DtMwBM+0Qc=' 'sha256-TvAn+mHJYMP+mmDZtyA2GtbXIros88hDNKN8kKLeh4Y='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://nuestrolugar.vercel.app/api/aviso https://nuestrolugar.vercel.app/api/mfa; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dELB6AMZN+f4hHA5taBxU3vu1s+y8agZ3DtMwBM+0Qc=' 'sha256-V/ZI8nibeJrjDTrOMBKWvoDr4OglhDdkmFmfs74ONPA='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://nuestrolugar.vercel.app/api/aviso https://nuestrolugar.vercel.app/api/mfa; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11956,7 +11956,8 @@ const CAL=(()=>{
       avisos.push({id,texto,destino:['cumple','aniversario','sanvalentin'].includes(evento.id)?evento.id:'calendario'});
     }
     if(VIEWER()!=='yo'||document.hidden||document.body.classList.contains('locked'))return;
-    const vistos=new Set(datosLocales(clave)), nuevos=[];
+    // Es una lista de textos: datosLocales solo deja pasar objetos.
+    const antes=leerCacheLocal(clave), vistos=new Set(Array.isArray(antes)?antes:[]), nuevos=[];
     for(const {id,texto,destino} of avisos){
       if(vistos.has(id)||pendientes.has(id))continue;
       vistos.add(id);pendientes.add(id);nuevos.push(texto);

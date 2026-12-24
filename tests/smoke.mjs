@@ -1639,6 +1639,15 @@ async function checkSesion(browser, origin, key) {
     const jon = await celular('Celular Jon', true);
     await configurar(jon, '739164');
     assert.equal(await jon.evaluate(() => PRIVADO.all().length), 0);
+    // El recordatorio de una fecha sale una vez: al volver a entrar ya no aparece, ni arriba ni en la campana.
+    const recordada = () => jon.evaluate(() => [PEND.all().some(v => v.t === 'Mañana es Fecha sintética'), /Fecha sintética/.test(document.querySelector('.fechas-warn')?.textContent)]);
+    await jon.evaluate(() => EVS.save({ t: 'Fecha sintética', f: new Date(Date.now() + 864e5).toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' }), h: '', r: '', c: 'rosa', importante: 1 }));
+    await esperar(async () => (await recordada()).every(Boolean));
+    await jon.reload({ waitUntil: 'domcontentloaded' });
+    await unlock(jon, false);
+    await new Promise(r => setTimeout(r, 2500));
+    assert.ok(await jon.evaluate(() => EVS.all().some(e => e.t === 'Fecha sintética')));
+    assert.deepEqual(await recordada(), [false, false]);
     await jon.evaluate(() => SESION.abrirAjustes());
     await jon.waitForSelector('.ses-permiso .btn.alt', { visible: true });
     await jon.screenshot({ path: join(output, 'sesion-ajustes.png') });

@@ -191,7 +191,8 @@ const CAL=(()=>{
       avisos.push({id,texto,destino:['cumple','aniversario','sanvalentin'].includes(evento.id)?evento.id:'calendario'});
     }
     if(VIEWER()!=='yo'||document.hidden||document.body.classList.contains('locked'))return;
-    const vistos=new Set(datosLocales(clave)), nuevos=[];
+    // Es una lista de textos: datosLocales solo deja pasar objetos.
+    const antes=leerCacheLocal(clave), vistos=new Set(Array.isArray(antes)?antes:[]), nuevos=[];
     for(const {id,texto,destino} of avisos){
       if(vistos.has(id)||pendientes.has(id))continue;
       vistos.add(id);pendientes.add(id);nuevos.push(texto);
