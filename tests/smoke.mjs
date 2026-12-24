@@ -2674,6 +2674,26 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       const guardado = await page.evaluate(() => JSON.parse(localStorage.getItem('portada-foto')));
       assert.deepEqual(Object.keys(guardado), ['ella']);
 
+      step = 'compartir el tiempo juntos con la foto de portada y sin ella';
+      const tiempo = [];
+      for (const [archivo, conFoto] of [['tiempo-foto', true], ['tiempo-aros', false]]) {
+        const datos = await page.evaluate(async conFoto => {
+          const img = document.querySelector('#inicio .portada-foto img'), padre = img.parentNode;
+          if (!conFoto) img.remove();
+          try {
+            return await new Promise(resolve => {
+              AndroidApp.shareImage = resolve;
+              document.querySelector('#contador .sh-btn').click();
+            });
+          } finally { padre.append(img); delete AndroidApp.shareImage; }
+        }, conFoto);
+        assert.match(datos, /^data:image\/jpeg;base64,/);
+        tiempo.push(datos);
+        await writeFile(join(output, archivo + '.jpg'), Buffer.from(datos.split(',')[1], 'base64'));
+        await page.waitForFunction(() => !document.querySelector('#contador .sh-btn').disabled);
+      }
+      assert.notEqual(tiempo[0], tiempo[1]);
+
       step = 'accesos en Inicio abren su sección';
       const accesos = await page.waitForSelector('#accesos', { visible: true });
       assert.equal(await accesos.$eval('h2', title => title.textContent), 'Accesos rápidos');
