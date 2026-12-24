@@ -412,7 +412,7 @@ let openedDuoLetters=()=>[];
     render();
   }
   const JON={
-    carta(){const cx=CX(), {pv,s}=cx, lector=RV;const L=live('carta',lector).sort((a,b)=>!!(a.o&&!PV)-!!(b.o&&!PV)); if(!L.length){box.append(empty('aquí aparecerán las cartas que te deje '+esc(SN())));return}
+    carta(){const cx=CX(), {pv,s}=cx, lector=RV;const L=live('carta',lector); if(!L.length){box.append(empty('aquí aparecerán las cartas que te deje '+esc(SN())));return}
       const g=document.createElement('div');g.className='whens';
       const hoy=DK(MXD());
       L.forEach(x=>{
@@ -424,7 +424,8 @@ let openedDuoLetters=()=>[];
           b.onclick=()=>appToast('Todavía no se puede abrir: espera al '+fechaCarta(x.f)+' 💌');
           g.append(b);return;
         }
-        const b=el(`<button class="when${x.o&&!pv?' read':''}${claseFiesta}"><div class="when-t">Ábrela cuando ${esc(x.w)}</div>${!x.o&&!pv?unopened:''}</button>`);
+        // Se releen seguido: no se marcan como abiertas. La fecha «o» y el aviso al otro se conservan.
+        const b=el(`<button class="when${claseFiesta}"><div class="when-t">Ábrela cuando ${esc(x.w)}</div></button>`);
         b.onclick=()=>{
           if(s.carta?.id===x.id){s.carta=null;render();return}
           const extras=Array.isArray(x.v)?x.v:P(x)==='ella'?extrasBiblioteca(x):[];
@@ -438,7 +439,7 @@ let openedDuoLetters=()=>[];
             return t;
           };
           if(!fiesta){leer(x);return}
-          CARTA_FIESTA.abrir(fiesta,x.f.slice(0,4),()=>{
+          CARTA_FIESTA.abrir(fiesta,anioCarta(x),()=>{
             const t=leer(live('carta',lector).find(y=>y.id===x.id)||x), antes=RV;
             RV=lector; // la firma es de quien la escribió
             try{return paper(t)}finally{RV=antes}

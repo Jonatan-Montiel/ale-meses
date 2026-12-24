@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-nfizwEVl9NdSrt/miCRHFfdik34ZYtoaouShKv4nI+I='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://ale-meses.vercel.app/api/aviso; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-tLsfdhyHZkQBedjfxn2OjOaU9hzlmg45gC8HVHZDCdM='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://ale-meses.vercel.app/api/aviso; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -227,7 +227,6 @@
   .when:active{transform:scale(.96)}
   .when .we{font-size:30px;display:block;margin-bottom:6px}
   .when small{display:block;font-weight:400;opacity:.65;font-size:12px}
-  .when.read::after{content:"✓";position:absolute;top:6px;right:9px;color:var(--papel-rosa);font-size:14px}
   .when:last-child:nth-child(odd){grid-column:1/-1}
   /* Carta con fecha: sellada hasta su día */
   .when.sellada{cursor:default;background:linear-gradient(160deg,var(--papel),color-mix(in srgb,var(--papel-rosa) 22%,var(--papel)))}
@@ -2219,8 +2218,7 @@
   .when.de-navidad{background:linear-gradient(90deg,transparent calc(50% - 7px),var(--fiesta-cinta) 0 calc(50% + 7px),transparent 0) top/100% 16px no-repeat,var(--fiesta-rojo)}
   .when.de-anio{background:radial-gradient(circle at 18% 22%,var(--fiesta-oro) 0 1.5px,transparent 2px),radial-gradient(circle at 82% 16%,var(--aro-rosa) 0 1.5px,transparent 2px),
     radial-gradient(circle at 74% 80%,var(--fiesta-oro) 0 1px,transparent 1.6px),radial-gradient(circle at 12% 74%,var(--aro-claro) 0 1px,transparent 1.6px),var(--fiesta-medianoche)}
-  .when.de-fiesta :is(small,.faltan,.gift-unopened){color:inherit;opacity:.85}
-  .when.de-fiesta.read::after{color:inherit}
+  .when.de-fiesta :is(small,.faltan){color:inherit;opacity:.85}
   .when.de-fiesta .sello{background:var(--fiesta-oro);color:var(--fiesta-medianoche)}
 
   .fiesta{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;color:var(--blanco);
@@ -5287,7 +5285,7 @@ LAZY('abrela',()=>{
   const giros=new Map();
   let read={}; try{read=JSON.parse(localStorage.getItem(readKey)||'{}')||{}}catch(e){}
   WHENS.forEach((w,i)=>{
-    const b=document.createElement('button'); b.className='when'+(read[i]?' read':'');
+    const b=document.createElement('button'); b.className='when';
     b.innerHTML=`<span class="we">${esc(w[0])}</span><small>Ábrela cuando…</small>${esc(w[1])}`;
     b.onclick=()=>{
       if(m.classList.contains('open'))return;
@@ -5296,7 +5294,7 @@ LAZY('abrela',()=>{
       const versiones=[...new Set([w[2],...(cartaBiblioteca(w[1])?.textos||[]).map(FILL)])];
       m.querySelector('.wtxt').textContent=girarCarta(id,lector,versiones,giros,
         {pv:PV_MODE||EDIT||lector!=='ella',primera:!read[i]});
-      m.classList.add('open'); b.classList.add('read'); burst(10);
+      m.classList.add('open'); burst(10);
       if(PV_MODE||EDIT||VIEWER()!=='ella')return;
       const primera=!read[i], titulo=`Ábrela cuando ${w[1]}`;
       read[i]=1;
@@ -6636,7 +6634,10 @@ let indexExtrano=()=>[];
 /* ====== Cartas de Navidad y Año Nuevo: se abren a pantalla completa ======
    Navidad: nieva y hay un regalo; al tocarlo se suelta el moño y sale la carta.
    Año Nuevo: cuenta regresiva, el año en grande y fuegos artificiales. */
-const fiestaCarta=x=>!fechaValida(x?.f)?'':x.f.endsWith('-12-25')?'navidad':x.f.endsWith('-01-01')?'anio':'';
+// La reconoce por su fecha o, si no tiene, por su título («sea Navidad», «empiece el año nuevo»).
+const fiestaCarta=x=>({'12-25':'navidad','01-01':'anio'})[fechaValida(x.f)?x.f.slice(5):'']
+  ||({'12-25':'navidad','01-01':'anio'})[cartaBiblioteca(x.w)?.abre]||'';
+const anioCarta=(x,hoy=MXD())=>fechaValida(x.f)&&x.f.endsWith('-01-01')?+x.f.slice(0,4):hoy.getFullYear()+(hoy.getMonth()===11?1:0);
 const CARTA_FIESTA=(()=>{
   const REGALO=`<svg viewBox="0 0 200 210" width="200" height="210" aria-hidden="true">
     <g class="rg-caja"><rect x="26" y="96" width="148" height="104" rx="8"/><rect class="rg-cinta" x="88" y="96" width="24" height="104"/></g>
@@ -7174,7 +7175,7 @@ let openedDuoLetters=()=>[];
     render();
   }
   const JON={
-    carta(){const cx=CX(), {pv,s}=cx, lector=RV;const L=live('carta',lector).sort((a,b)=>!!(a.o&&!PV)-!!(b.o&&!PV)); if(!L.length){box.append(empty('aquí aparecerán las cartas que te deje '+esc(SN())));return}
+    carta(){const cx=CX(), {pv,s}=cx, lector=RV;const L=live('carta',lector); if(!L.length){box.append(empty('aquí aparecerán las cartas que te deje '+esc(SN())));return}
       const g=document.createElement('div');g.className='whens';
       const hoy=DK(MXD());
       L.forEach(x=>{
@@ -7186,7 +7187,8 @@ let openedDuoLetters=()=>[];
           b.onclick=()=>appToast('Todavía no se puede abrir: espera al '+fechaCarta(x.f)+' 💌');
           g.append(b);return;
         }
-        const b=el(`<button class="when${x.o&&!pv?' read':''}${claseFiesta}"><div class="when-t">Ábrela cuando ${esc(x.w)}</div>${!x.o&&!pv?unopened:''}</button>`);
+        // Se releen seguido: no se marcan como abiertas. La fecha «o» y el aviso al otro se conservan.
+        const b=el(`<button class="when${claseFiesta}"><div class="when-t">Ábrela cuando ${esc(x.w)}</div></button>`);
         b.onclick=()=>{
           if(s.carta?.id===x.id){s.carta=null;render();return}
           const extras=Array.isArray(x.v)?x.v:P(x)==='ella'?extrasBiblioteca(x):[];
@@ -7200,7 +7202,7 @@ let openedDuoLetters=()=>[];
             return t;
           };
           if(!fiesta){leer(x);return}
-          CARTA_FIESTA.abrir(fiesta,x.f.slice(0,4),()=>{
+          CARTA_FIESTA.abrir(fiesta,anioCarta(x),()=>{
             const t=leer(live('carta',lector).find(y=>y.id===x.id)||x), antes=RV;
             RV=lector; // la firma es de quien la escribió
             try{return paper(t)}finally{RV=antes}

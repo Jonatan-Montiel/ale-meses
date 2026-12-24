@@ -1,7 +1,10 @@
 /* ====== Cartas de Navidad y Año Nuevo: se abren a pantalla completa ======
    Navidad: nieva y hay un regalo; al tocarlo se suelta el moño y sale la carta.
    Año Nuevo: cuenta regresiva, el año en grande y fuegos artificiales. */
-const fiestaCarta=x=>!fechaValida(x?.f)?'':x.f.endsWith('-12-25')?'navidad':x.f.endsWith('-01-01')?'anio':'';
+// La reconoce por su fecha o, si no tiene, por su título («sea Navidad», «empiece el año nuevo»).
+const fiestaCarta=x=>({'12-25':'navidad','01-01':'anio'})[fechaValida(x.f)?x.f.slice(5):'']
+  ||({'12-25':'navidad','01-01':'anio'})[cartaBiblioteca(x.w)?.abre]||'';
+const anioCarta=(x,hoy=MXD())=>fechaValida(x.f)&&x.f.endsWith('-01-01')?+x.f.slice(0,4):hoy.getFullYear()+(hoy.getMonth()===11?1:0);
 const CARTA_FIESTA=(()=>{
   const REGALO=`<svg viewBox="0 0 200 210" width="200" height="210" aria-hidden="true">
     <g class="rg-caja"><rect x="26" y="96" width="148" height="104" rx="8"/><rect class="rg-cinta" x="88" y="96" width="24" height="104"/></g>

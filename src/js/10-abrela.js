@@ -11,7 +11,7 @@ LAZY('abrela',()=>{
   const giros=new Map();
   let read={}; try{read=JSON.parse(localStorage.getItem(readKey)||'{}')||{}}catch(e){}
   WHENS.forEach((w,i)=>{
-    const b=document.createElement('button'); b.className='when'+(read[i]?' read':'');
+    const b=document.createElement('button'); b.className='when';
     b.innerHTML=`<span class="we">${esc(w[0])}</span><small>Ábrela cuando…</small>${esc(w[1])}`;
     b.onclick=()=>{
       if(m.classList.contains('open'))return;
@@ -20,7 +20,7 @@ LAZY('abrela',()=>{
       const versiones=[...new Set([w[2],...(cartaBiblioteca(w[1])?.textos||[]).map(FILL)])];
       m.querySelector('.wtxt').textContent=girarCarta(id,lector,versiones,giros,
         {pv:PV_MODE||EDIT||lector!=='ella',primera:!read[i]});
-      m.classList.add('open'); b.classList.add('read'); burst(10);
+      m.classList.add('open'); burst(10);
       if(PV_MODE||EDIT||VIEWER()!=='ella')return;
       const primera=!read[i], titulo=`Ábrela cuando ${w[1]}`;
       read[i]=1;

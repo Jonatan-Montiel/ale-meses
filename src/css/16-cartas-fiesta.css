@@ -3,8 +3,7 @@
   .when.de-navidad{background:linear-gradient(90deg,transparent calc(50% - 7px),var(--fiesta-cinta) 0 calc(50% + 7px),transparent 0) top/100% 16px no-repeat,var(--fiesta-rojo)}
   .when.de-anio{background:radial-gradient(circle at 18% 22%,var(--fiesta-oro) 0 1.5px,transparent 2px),radial-gradient(circle at 82% 16%,var(--aro-rosa) 0 1.5px,transparent 2px),
     radial-gradient(circle at 74% 80%,var(--fiesta-oro) 0 1px,transparent 1.6px),radial-gradient(circle at 12% 74%,var(--aro-claro) 0 1px,transparent 1.6px),var(--fiesta-medianoche)}
-  .when.de-fiesta :is(small,.faltan,.gift-unopened){color:inherit;opacity:.85}
-  .when.de-fiesta.read::after{color:inherit}
+  .when.de-fiesta :is(small,.faltan){color:inherit;opacity:.85}
   .when.de-fiesta .sello{background:var(--fiesta-oro);color:var(--fiesta-medianoche)}
 
   .fiesta{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;color:var(--blanco);

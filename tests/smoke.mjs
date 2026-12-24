@@ -1356,6 +1356,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       gists.get('gmain').set('parajon.bin', await encryptFixture(key, { p: [
         { id: 'carta-navidad', k: 'carta', para: 'ella', a, u: a, w: 'sea Navidad', t: 'Texto sintético de Navidad.', f: anio + '-12-25' },
         { id: 'carta-anio', k: 'carta', para: 'ella', a: a + 1, u: a, w: 'empiece el año nuevo', t: 'Texto sintético de Año Nuevo.', f: (+anio + 1) + '-01-01' },
+        { id: 'carta-sin-fecha', k: 'carta', para: 'ella', a: a + 2, u: a, w: 'Sea navidad 🎄', t: 'Texto sintético sin fecha.' },
       ] }));
     }
     if (scenario.name === 'ale' && sharedPrefs.ciphertext) {
@@ -2381,7 +2382,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
         intacta,
       ] }));
       await openEditorFromConfig(page, 'Planes, fotos, vales y eventos de Ale');
-      await page.click('.ed-destino button::-p-text(Mostrar de nuevo las fotos ocultas)');
+      await page.waitForSelector('.ed-destino button::-p-text(Mostrar de nuevo las fotos ocultas)', { visible: true }).then(boton => boton.evaluate(el => el.click()));
       await page.waitForFunction(() => [...document.querySelectorAll('.ed-destino .ed-note.ok')]
         .some(note => note.textContent.includes('Se volvieron a mostrar')));
       // El editor solo escribe fotos.bin; la app vuelve a mostrar las publicaciones porque sus fotos son más recientes.
@@ -2650,25 +2651,42 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await sellada.evaluate(el => el.click());
       assert.doesNotMatch(await page.$eval('#abrela', el => el.textContent), /Texto sintético de Navidad/);
       await fechaMexico(page, 12, 25);
-      await page.waitForSelector('#abrela .de-navidad:not(.sellada)');
+      await page.waitForFunction(() => !document.querySelector('#abrela .de-navidad').matches('.sellada'));
+      const abierta = id => page.evaluate(id => !!JSON.parse(localStorage.getItem('parajon-cache')).find(x => x.id === id).o, id);
       await page.$eval('#abrela .de-navidad', el => el.click());
       await page.waitForSelector('#cartaFiesta[open] .fiesta-abrir');
       // Cerrar sin tocar el regalo no la da por abierta.
       await page.$eval('.fiesta-x', el => el.click());
-      assert.equal(await page.$('#abrela .de-navidad.read'), null);
+      assert.equal(await abierta('carta-navidad'), false);
       await page.waitForFunction(() => history.state?.nuestroLugar?.route.overlay !== 'cartaFiesta');
       await page.$eval('#abrela .de-navidad', el => el.click());
       await page.$eval('.fiesta-abrir', el => el.click());
       await page.waitForFunction(() => /Texto sintético de Navidad/.test(document.querySelector('.fiesta-carta')?.textContent));
       await page.$eval('.fiesta-x', el => el.click());
-      await page.waitForSelector('#abrela .de-navidad.read');
+      assert.equal(await abierta('carta-navidad'), true);
+      // Queda igual que antes de abrirla, y volver a leerla avisa otra vez al otro.
+      assert.doesNotMatch(await page.$eval('#abrela .whens', el => el.textContent), /Sin abrir|✓/);
+      assert.equal(await page.$('#abrela .when.read'), null);
+      await page.evaluate(() => {
+        const poner = Storage.prototype.setItem;
+        window.avisosCarta = 0;
+        Storage.prototype.setItem = function (k, v) { if (k.startsWith('carta-aviso:')) window.avisosCarta++; return poner.call(this, k, v); };
+        Object.keys(localStorage).filter(k => k.startsWith('carta-aviso:')).forEach(k => localStorage.removeItem(k));
+      });
+      await page.waitForFunction(() => history.state?.nuestroLugar?.route.overlay !== 'cartaFiesta');
+      await page.$eval('#abrela .de-navidad', el => el.click());
+      await page.$eval('.fiesta-abrir', el => el.click());
+      await page.waitForFunction(() => window.avisosCarta === 1);
+      await page.$eval('.fiesta-x', el => el.click());
+      // Sin fecha, el título basta para la apertura especial.
+      assert.equal(await page.$$eval('#abrela .de-navidad', els => els.length), 2);
       await fechaMexico(page, 1, 1, 1);
       await page.waitForSelector('#abrela .de-anio:not(.sellada)');
       await page.$eval('#abrela .de-anio', el => el.click());
       await page.$eval('.fiesta-abrir', el => el.click());
       await page.waitForFunction(() => /Texto sintético de Año Nuevo/.test(document.querySelector('.fiesta-carta')?.textContent));
       await page.$eval('.fiesta-x', el => el.click());
-      await page.waitForSelector('#abrela .de-anio.read');
+      assert.equal(await abierta('carta-anio'), true);
       await page.evaluate(() => { Intl.DateTimeFormat.prototype.formatToParts = window.partesReales; });
     }
 
