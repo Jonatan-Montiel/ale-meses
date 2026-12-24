@@ -395,7 +395,14 @@
   const voz=(()=>{
     let d,texto,oido='',espera=0;
     const barras=[.35,.55,.8,1,.75,.95,.7,1,.8,.55,.35];
-    const cerrar=()=>{if(d?.open)d.close()};
+    const cerrar=()=>{oido='';if(d?.open)d.close()};
+    // Al terminar se abre otra ventana enseguida: se quita del historial sin volver atrás, para no cerrar la nueva.
+    const terminar=()=>{
+      const t=oido;
+      if(d?.open)NAV_HISTORY.close(d.id,true);
+      cerrar();
+      return t;
+    };
     function crear(){
       texto=h('p',{class:'voz-texto','aria-live':'polite'});
       d=h('dialog',{id:'vozEscucha','aria-label':'Asistente de voz',onclose:()=>{
@@ -418,7 +425,7 @@
     window.__vozParcial=t=>{if(d?.open){oido=String(t);texto.textContent=oido}};
     window.__vozNivel=n=>{if(d?.open)d.style.setProperty('--voz',n)};
     window.__vozCerrar=cerrar;
-    return {cerrar,abrir(){
+    return {terminar,abrir(){
       if(!d)crear();
       oido='';texto.textContent='Un momento…';d.style.setProperty('--voz',0);
       if(!d.open)d.showModal();
@@ -435,9 +442,10 @@
   }
   // Respuesta del micrófono de Android: el texto, vacío si no se dijo nada, o null si el celular no tiene servicio de voz.
   window.__voz=texto=>{
-    voz.cerrar();
+    const oido=voz.terminar();
     if(!desbloqueado())return;
-    const dicho=String(texto||'').trim().slice(0,300);
+    // Android a veces enseña la frase mientras se habla y al final contesta vacío: vale lo que se vio.
+    const dicho=String(texto||oido).trim().slice(0,300);
     if(dicho)entender(dicho);
     else if(texto===null)asistente('','Este celular no tiene servicio de voz. Escríbelo o usa el micrófono del teclado.');
     else asistente('','No alcancé a oírte. Intenta otra vez o escríbelo.');

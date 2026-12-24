@@ -1502,6 +1502,21 @@ async function checkSesion(browser, origin, key) {
     assert.equal(await uno.$('#vozEscucha[open]'), null);
     await uno.keyboard.press('Escape');
     await uno.waitForFunction(() => !document.querySelector('#miDiaEditor[open]'));
+    // Si Android enseñó la frase pero al final contesta vacío, se usa la que se vio, y se guarda.
+    const antesVoz = await total();
+    await uno.click('#navAsistente');
+    await uno.evaluate(() => { __vozParcial('Recuérdame lavar el coche mañana a las 5'); window.__voz(''); });
+    await new Promise(r => setTimeout(r, 500));
+    assert.deepEqual(await uno.$$eval('#miDiaEditor[open] :is([name=k],[name=t],[name=h])', c => c.map(x => x.value)), ['rec', 'Lavar el coche', '17:00']);
+    await uno.$eval('#miDiaEditor form', f => f.requestSubmit());
+    await uno.waitForFunction(n => PRIVADO.all().length === n + 1 && !document.querySelector('dialog[open]'), {}, antesVoz);
+    // La frase anterior no se queda para la siguiente vez.
+    await uno.click('#navAsistente');
+    await uno.evaluate(() => window.__voz(''));
+    await uno.waitForSelector('#miDiaEditor[open] [name=frase]');
+    assert.equal(await uno.$eval('#miDiaEditor [name=frase]', e => e.value), '');
+    await uno.keyboard.press('Escape');
+    await uno.waitForFunction(() => !document.querySelector('#miDiaEditor[open]'));
     // Sin respuesta de Android se usa lo último que se oyó; cancelar no abre nada y apaga el micrófono.
     await uno.click('#navAsistente');
     await uno.evaluate(() => __vozParcial('Comprar focos'));
