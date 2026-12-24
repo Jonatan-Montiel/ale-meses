@@ -421,7 +421,7 @@ let openedDuoLetters=()=>[];
   const ALE={
     carta(){box.append(el(`<div class="pj-note">Cartas para que ${esc(OTN())} las abra cuando las necesite</div>`));
       if(soyJon()&&!PV_MODE){botonesBiblioteca();box.append(importadorCartas())}
-      box.append(form([['w','Ábrela cuando… (ej. estés triste)','in',80],['t','Escribe la carta','ta',2000],['f','Se abre el (opcional)','date']],'📬 Guardar carta',v=>{if(!v.t)return;add({k:'carta',w:v.w,t:v.t,...(fechaValida(v.f)?{f:v.f}:{}),...(v.esp?{esp:v.esp}:{})});avisar(`📬 ${C.ella} te dejó una carta: «Ábrela cuando ${v.w}»`,'parajon')},false,camposEspecial({},'nueva')),
+      box.append(h('div',{class:'pj-fw'},h('button',{type:'button',class:'pj-open',onclick:escribirCarta},'Escribir una carta')),
       listAle(live('carta',RC()),x=>'Ábrela cuando '+esc(x.w)+(fechaValida(x.f)&&!x.o?` <small class="gift-unopened">Se abre el ${fechaCarta(x.f)}</small>`:'')+(x.o?` <b style="color:var(--exito-texto)">la abrió el ${fmtDia(x.o)}</b>`:unopened),EDS.carta))},
     vale(){box.append(el(`<div class="pj-note">Vales que ${esc(OTN())} puede canjear cuando quiera</div>`),
       form([['t','Vale por… (ej. un masaje)','in',80],['d','Detalle (opcional)','in',120],['e','Emoji (opcional)','in',4]],'🎟️ Regalar vale',v=>{add({k:'vale',t:v.t,d:v.d,e:v.e||'🎟️'});avisar(`🎟️ ${C.ella} te regaló un vale: ${v.t}`,'parajon')}),
@@ -436,17 +436,39 @@ let openedDuoLetters=()=>[];
   function giftAction(id){
     return h('button',{type:'button',class:'btn small alt duo-empty-action',onclick:()=>DUO_GO(id,'b')},'Dejarle algo a '+OTN());
   }
-  const ventanaCarta=h('dialog',{id:'cartaVentana',class:'carta-ventana','aria-labelledby':'cartaVentanaTitulo',
-    onclick:e=>{if(e.target===ventanaCarta)ventanaCarta.close()}});
-  document.body.append(ventanaCarta);
-  NAV_HISTORY.watchDialog(ventanaCarta);
+  function crearVentana(id){
+    const d=h('dialog',{id,class:'carta-ventana','aria-labelledby':id+'Titulo',onclick:e=>{if(e.target===d)d.close()}});
+    document.body.append(d);
+    NAV_HISTORY.watchDialog(d);
+    return d;
+  }
+  const botonCerrar=d=>h('button',{type:'button',class:'carta-x','aria-label':'Cerrar',html:icoSVG('x',20),onclick:()=>d.close()});
+  const ventanaCarta=crearVentana('cartaVentana');
   function abrirVentanaCarta(titulo,papel){
     if(ventanaCarta.open)return;
     const hoja=h('div',{class:'carta-hoja',tabindex:-1,html:papel});
     hoja.firstElementChild.prepend(h('h2',{id:'cartaVentanaTitulo'},titulo));
-    ventanaCarta.replaceChildren(hoja,h('button',{type:'button',class:'carta-x','aria-label':'Cerrar',html:icoSVG('x',20),onclick:()=>ventanaCarta.close()}));
+    ventanaCarta.replaceChildren(hoja,botonCerrar(ventanaCarta));
     ventanaCarta.showModal();
     hoja.focus({preventScroll:true});hoja.scrollTop=0;
+  }
+  // La ventana se conserva: si se cierra sin guardar, lo escrito sigue ahí al volver a abrirla.
+  let ventanaNueva;
+  function escribirCarta(){
+    if(!ventanaNueva){
+      const f=form([['w','Ábrela cuando… (ej. estés triste)','in',80],['t','Escribe la carta','ta',2000],['f','Se abre el (opcional)','date']],'📬 Guardar carta',v=>{
+        if(!v.t)return;
+        ventanaNueva.close();
+        add({k:'carta',w:v.w,t:v.t,...(fechaValida(v.f)?{f:v.f}:{}),...(v.esp?{esp:v.esp}:{})});
+        avisar(`📬 ${C.ella} te dejó una carta: «Ábrela cuando ${v.w}»`,'parajon');
+      },true,camposEspecial({},'nueva'));
+      f.elements.w.required=f.elements.t.required=true;
+      f.elements.t.rows=6;
+      ventanaNueva=crearVentana('cartaNueva');
+      ventanaNueva.append(h('div',{class:'carta-hoja'},h('h2',{id:'cartaNuevaTitulo'},'Escribir una carta'),f),botonCerrar(ventanaNueva));
+    }
+    if(!ventanaNueva.open)ventanaNueva.showModal();
+    ventanaNueva.querySelector('[name=w]').focus();
   }
   function abrirCartaDuo(cx,x,titulo,textoInicial){
     const primera=!x.o;

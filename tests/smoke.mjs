@@ -471,9 +471,21 @@ async function checkCartaEspecial(page) {
   const guardada = () => page.evaluate(() => JSON.parse(localStorage.getItem('parajon-cache')).find(x => x.w === 'sea especial de prueba'));
   const abierta = si => page.waitForFunction(si => document.getElementById('cartaFiesta').open === si, {}, si);
   await page.evaluate(() => DUO_GO('abrela', 'b'));
-  const pliegue = zona + ' .pj-fw:has(.carta-esp)', nueva = pliegue + ' form.pj-f';
-  await page.waitForSelector(pliegue);
-  await page.$eval(pliegue + ' .pj-open', el => el.click());
+  const nueva = '#cartaNueva form';
+  const escribir = () => page.$eval(zona, el => [...el.querySelectorAll('.pj-open')].find(b => b.textContent === 'Escribir una carta').click());
+  const ventana = si => page.waitForFunction(si => document.getElementById('cartaNueva').open === si && (history.state?.nuestroLugar?.route.overlay === 'cartaNueva') === si, {}, si);
+  await page.waitForSelector(zona + ' .pj-open');
+  await escribir();
+  await ventana(true);
+  await new Promise(resolve => setTimeout(resolve, 400));
+  await page.screenshot({ path: join(output, 'carta-nueva-ventana.png') });
+  await page.$eval(nueva, form => { form.elements.w.value = 'borrador'; form.requestSubmit(); });
+  assert.equal(await page.$eval('#cartaNueva', el => el.open), true, 'Sin texto no se guarda ni se cierra');
+  await page.evaluate(() => history.back());
+  await ventana(false);
+  await escribir();
+  await ventana(true);
+  assert.equal(await page.$eval(nueva + ' [name=w]', el => el.value), 'borrador', 'Lo escrito se conserva');
   assert.equal(await page.$eval(nueva + ' [name=anim]', el => el.hidden), true);
   await page.$eval(nueva, form => { form.elements.w.value = 'sea especial de prueba'; form.elements.t.value = 'Texto sintético especial.'; });
   await page.select(nueva + ' [name=color]', 'verde');
@@ -495,6 +507,7 @@ async function checkCartaEspecial(page) {
   assert.equal(await page.$eval(nueva + ' [name=w]', el => el.value), 'sea especial de prueba');
   await page.$eval(nueva, form => form.requestSubmit());
   await page.waitForFunction(() => JSON.parse(localStorage.getItem('parajon-cache')).some(x => x.w === 'sea especial de prueba'));
+  await ventana(false);
   assert.deepEqual((await guardada()).esp, { c: 'verde', a: 'corazones' });
   await page.evaluate(zona => [...document.querySelectorAll(zona + ' .pj-l .ds-i')].find(r => /especial de prueba/.test(r.textContent)).querySelector('.ed').click(), zona);
   const ed = zona + ' form.pj-ed';
@@ -2551,11 +2564,16 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
             && button.children[1].textContent === 'Ábrela cuando…').click();
       });
       await page.waitForSelector('#configDuo [data-duo-editor="abrela"]:not([hidden])');
-      await page.$eval('#configDuo [data-duo-editor="abrela"] form', form => {
+      await page.$$eval('#configDuo [data-duo-editor="abrela"] .pj-open', buttons =>
+        buttons.find(button => button.textContent === 'Escribir una carta').click());
+      await page.waitForSelector('#cartaNueva[open]');
+      await page.$eval('#cartaNueva form', form => {
         form.elements.w.value = 'quieras leer';
         form.elements.t.value = 'Esto no se guarda en vista previa';
         form.requestSubmit();
       });
+      await page.$eval('#cartaNueva .carta-x', button => button.click());
+      await page.waitForFunction(() => history.state?.nuestroLugar?.route.overlay !== 'cartaNueva');
       assert.deepEqual(await page.evaluate(() => [JSON.stringify(localStorage), JSON.stringify(sessionStorage)]), before);
       assert.deepEqual(previewNotices, [], 'Vista previa intentó mandar un aviso');
       step = 'hojas de solo lectura en vista previa';
