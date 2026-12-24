@@ -70,6 +70,10 @@ viva $APP1 || falla "$APP1 murio al abrir desde el widget"
 adb exec-out screencap -p > $OUT/4-app-jon.png
 # Aviso de «Mi día»: normal si el celular se está usando y a pantalla completa si está bloqueado
 adb root > /dev/null 2>&1; sleep 3; adb wait-for-device
+# Sin sesión personal la app no guarda avisos retrasados: aquí se simula que ya está abierta (cat conserva el dueño del archivo)
+adb shell am force-stop $APP1
+adb shell "cd /data/data/$APP1/shared_prefs && sed 's/name=\"ses-falta\" value=\"true\"/name=\"ses-falta\" value=\"false\"/' nl.xml > /data/local/tmp/nl.xml && cat /data/local/tmp/nl.xml > nl.xml && rm /data/local/tmp/nl.xml && grep -q 'ses-falta. value=.false' nl.xml" || falla "no se pudo simular la sesion"
+adb shell am start -W -n $APP1/com.jon.nuestrolugar.MainActivity > /dev/null 2>&1; sleep 4
 avisar(){ adb shell am broadcast -n $APP1/com.jon.nuestrolugar.Reminder -a com.jon.nuestrolugar.EJEMPLO > $OUT/aviso.txt 2>&1; }
 ver(){ adb shell uiautomator dump /sdcard/$1 >/dev/null 2>&1; adb pull /sdcard/$1 $OUT/$1 >/dev/null 2>&1; }
 avisar; sleep 2
