@@ -1766,7 +1766,7 @@ async function checkLegacyRoutes(browser, origin, key) {
     await page.waitForSelector('nav.tabbar button[data-k="recuerdos"][aria-current="page"]');
     assert.equal(await page.evaluate(() => TABNAV.gOf('recuerdos')), 'cartas');
     const destinos = ['chat', 'hoy', 'diario', 'rasca', 'p-vernos', 'juntos', 'n:chat\nAviso antiguo',
-      'n:zumbido\nAviso antiguo', 'n:parajon\nTe dejó una sorpresa', 'n:detalle\nAviso antiguo'];
+      'n:zumbido\nAviso antiguo', 'n:parajon\nTe dejó una sorpresa', 'n:detalle\nAviso antiguo', 'voz', 'n:voz\nAviso antiguo'];
     assert.deepEqual(await page.evaluate(ids => ids.map(id => {
       GOTO('perfil');
       GO_ANY(id);
@@ -1822,7 +1822,7 @@ async function checkLegacyRoutes(browser, origin, key) {
       }, roto);
       await page.goto(origin + '/index.html', { waitUntil: 'domcontentloaded' });
       await unlock(page, false);
-      await page.evaluate(() => { for (const id of ['calendario', 'planes', 'pelis', 'lista', 'voz', 'probable']) GOTO(id); });
+      await page.evaluate(() => { for (const id of ['calendario', 'planes', 'pelis', 'lista', 'probable']) GOTO(id); });
     }
     // Lo que se está escribiendo en la lista sigue ahí cuando llega algo del otro celular.
     assert.equal(await page.evaluate(() => {
@@ -1982,22 +1982,6 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       if (name === 'editar') {
         localStorage.setItem('gh-repo', JSON.stringify({ owner: 'mock', repo: 'humo', branch: 'main' }));
         localStorage.setItem('gh-token', 'tok-editor-prueba');
-        navigator.mediaDevices.getUserMedia = async () => ({ getTracks: () => [{ stop() {} }] });
-        window.MediaRecorder = class {
-          static isTypeSupported(type) { return type === 'audio/webm'; }
-          constructor(_stream, { mimeType }) {
-            this.mimeType = mimeType;
-            this.state = 'inactive';
-          }
-          start() { this.state = 'recording'; }
-          stop() {
-            this.state = 'inactive';
-            queueMicrotask(() => {
-              this.ondataavailable({ data: new Blob(['audio sintético'], { type: this.mimeType }) });
-              this.onstop();
-            });
-          }
-        };
       }
     }, scenario);
     await page.goto(`${origin}/index.html${scenario.query}#k=${key}`, { waitUntil: 'domcontentloaded' });
@@ -2041,7 +2025,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
 
     if (scenario.preview) {
       assert.equal(await page.$eval('nav.tabbar [aria-current="page"]', button => button.dataset.k), 'recuerdos');
-      assert.equal(await page.$eval('.subtabs .cur', button => button.textContent), 'Cartas y voz');
+      assert.equal(await page.$eval('.subtabs .cur', button => button.textContent), 'Cartas');
     }
     if (scenario.name === 'ale' || scenario.name === 'jon') {
       step = 'recuerdos de planes con una y dos fotos';
@@ -2302,7 +2286,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await new Promise(resolve => setTimeout(resolve, 5100));
       await page.evaluate(() => { localStorage.removeItem('recuerdo-dia'); document.dispatchEvent(new Event('visibilitychange')); });
     }
-    assert.equal(await page.evaluate(() => { GO_ANY('cartas'); return [document.querySelector('nav.tabbar [aria-current="page"]').dataset.k, document.querySelector('.subtabs .cur')?.textContent].join(); }), 'recuerdos,Cartas y voz');
+    assert.equal(await page.evaluate(() => { GO_ANY('cartas'); return [document.querySelector('nav.tabbar [aria-current="page"]').dataset.k, document.querySelector('.subtabs .cur')?.textContent].join(); }), 'recuerdos,Cartas');
     step = 'cuatro pestañas y destinos anteriores';
     assert.equal(await page.$('#chat, .zb-b, nav.tabbar [data-k="mensajes"]'), null);
     assert.deepEqual(await page.evaluate(() => AV_TIPOS.filter(([tipo]) => ['chat', 'zumbido'].includes(tipo))), []);
@@ -2477,17 +2461,17 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       assert.equal(await page.evaluate(() => document.querySelector('nav.tabbar button.cur')?.dataset.k), 'juntos');
       step = 'los submenús reúnen solo secciones relacionadas';
       const agrupadas = await page.evaluate(async () => {
-        const dejar = ['cancion', 'abrela', 'voz', 'planes', 'calendario', 'aprender', 'pelis', 'bebes', 'cuentas', 'vales', 'elige', 'ruleta', 'comida', 'sorteos'];
+        const dejar = ['cancion', 'abrela', 'planes', 'calendario', 'aprender', 'pelis', 'bebes', 'cuentas', 'vales', 'elige', 'ruleta', 'comida', 'sorteos'];
         const quitadas = [...document.querySelectorAll('main section')]
           .filter(s => ['recuerdos', 'juntos'].includes(s.dataset.tab) && !dejar.includes(s.id) && !s.classList.contains('oculta'));
         const enPagina = id => !document.getElementById(id).matches('.tab-off, .oculta, [hidden]');
         const cambio = () => new Promise(resolve => setTimeout(resolve, 50));
         const barra = () => [...document.querySelectorAll('.subtabs > button')].map(b => b.textContent);
         quitadas.forEach(s => s.classList.add('oculta')); await cambio();
-        GOTO('voz'); await cambio();
+        GOTO('abrela'); await cambio();
         TABNAV.setGrp('juntos', 'prem');
         const guardado = TABNAV.gOf('juntos');
-        const recuerdos = [barra(), document.querySelector('.subtabs .cur').textContent, ['abrela', 'voz'].every(enPagina) && !enPagina('cancion')];
+        const recuerdos = [barra(), document.querySelector('.subtabs .cur').textContent, enPagina('abrela') && !enPagina('cancion')];
         GOTO('vales'); await cambio();
         const juntos = [barra(), document.querySelector('.subtabs .cur').textContent, enPagina('vales') && !enPagina('cuentas') && !enPagina('planes')];
         GO_ANY('cartas'); await cambio();
@@ -2498,7 +2482,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       });
       assert.deepEqual(agrupadas, {
         guardado: 'vales',
-        recuerdos: [['Canciones', 'Cartas y voz'], 'Cartas y voz', true],
+        recuerdos: [['Canciones', 'Cartas'], 'Cartas', true],
         juntos: [['Planes', 'Listas', 'Decidir', 'Vales', 'Bebé', 'Cuentas'], 'Vales', true], cartas: 'recuerdos',
         despues: ['Planes', 'Listas', 'Decidir', 'Vales', 'Bebé', 'Cuentas'],
       });
@@ -2819,7 +2803,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       assert.equal(await page.$eval('nav.tabbar button[aria-current="page"]', button => button.dataset.k), tab);
       const subtabs = await page.$$eval('.subtabs > button', buttons => buttons.map(b => b.textContent));
       const submenus = {
-        recuerdos: ['Canciones', 'Cartas y voz', 'Fotos'],
+        recuerdos: ['Canciones', 'Cartas', 'Fotos'],
         juntos: ['Planes', 'Listas', 'Decidir', 'Vales', 'Bebé', 'Cuentas'],
       };
       assert.deepEqual(subtabs, submenus[tab] || []);
@@ -2991,21 +2975,6 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await page.$eval('.ed-panel.open .ed-x', button => button.click());
     }
     if (scenario.name === 'editar') {
-      step = 'grabar y enviar un mensaje de voz';
-      await page.evaluate(() => GOTO('voz'));
-      await page.$eval('#vzBtn', button => button.click());
-      await page.waitForFunction(() => document.getElementById('vzBtn').classList.contains('rec'));
-      await page.$eval('#vzBtn', button => button.click());
-      await page.waitForSelector('#vzPrev:not([hidden])');
-      await page.$eval('#vzSend', button => button.click());
-      await page.waitForFunction(() => document.getElementById('vzSt').textContent === 'Enviado');
-      await page.waitForNetworkIdle({ idleTime: 300, timeout: 8000 });
-      const { v: voces } = JSON.parse(await decrypt(key, gists.get('gmain').get('voz.bin')));
-      const note = voces.at(-1);
-      assert.match(note.g, /^[0-9a-f]{32}$/);
-      assert.equal(note.mt, 'audio/webm');
-      assert.equal(await decrypt(key, gists.get(note.g).get('f.bin')), 'audio sintético');
-
       step = 'importar listas en el borrador';
       const save = '.ed-panel.open .ed-save';
       await openEditorFromConfig(page);

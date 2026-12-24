@@ -260,15 +260,14 @@
     const grabarBoton=h('button',{type:'button',class:'btn alt',onclick:grabar},'Grabar audio');
     async function grabar(){
       if(rec){rec.stop?.();return}
-      const aviso=voiceRecordNotice();
-      if(aviso){estado.textContent=aviso;return}
+      if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){estado.textContent='Este celular no deja grabar audio desde aquí.';return}
       rec={};estado.textContent='';cambio();
       let stream;
       try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}
       catch(e){rec=null;estado.textContent='Necesito permiso para usar el micrófono.';cambio();return}
       const soltar=()=>stream.getTracks().forEach(t=>t.stop());
       if(!form.isConnected){soltar();return}
-      const partes=[], tipo=tipoAudio(), inicio=Date.now();
+      const partes=[], tipo=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'].find(t=>MediaRecorder.isTypeSupported(t))||'', inicio=Date.now();
       const r=new MediaRecorder(stream,{...(tipo?{mimeType:tipo}:{}),audioBitsPerSecond:48000});
       const reloj=setInterval(pintarTiempo,250);
       function pintarTiempo(){

@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dELB6AMZN+f4hHA5taBxU3vu1s+y8agZ3DtMwBM+0Qc=' 'sha256-XlpgQ6JCztyqgSaNr6okwJi7AIPR5gHchZleX56v3AY='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://nuestrolugar.vercel.app/api/aviso https://nuestrolugar.vercel.app/api/mfa; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dELB6AMZN+f4hHA5taBxU3vu1s+y8agZ3DtMwBM+0Qc=' 'sha256-3yymOkR+SqzjqKTxlRDugAwyyDJKuxDmjyklmQFh0TI='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://nuestrolugar.vercel.app/api/aviso https://nuestrolugar.vercel.app/api/mfa; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -513,8 +513,6 @@
   .logout{margin-top:26px;background:none;border:1px solid var(--borde);color:var(--texto-suave);border-radius:var(--radio-chip);padding:10px 16px;font:700 13px var(--f-body);cursor:pointer;opacity:.8}
   /* Vales: fecha de canje */
   .c-when{font-size:11.5px;color:var(--texto-suave);font-weight:700;margin-top:2px}
-  .vz-when{display:grid;gap:8px;margin:8px 0}
-  .vz-m.lock .vz-play{opacity:.6}
   .mp{text-align:center}
   .mp-q{font-family:var(--f-body);font-weight:700;font-size:21px;line-height:1.3;margin:6px 0 14px}
   .mp-b{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -615,10 +613,6 @@
   .ex-cnt{display:flex;justify-content:center;gap:34px;margin-top:20px;text-align:center}
   .ex-cnt b{display:block;font-family:var(--f-body);font-weight:700;font-size:30px;line-height:1}.ex-cnt span{font-size:12.5px;opacity:.75;}
   .ex-l{text-align:center;font-size:13.5px;opacity:.75;margin-top:8px}
-  /* Likes */
-  .lk{border:0;background:none;color:inherit;font-size:15px;cursor:pointer;padding:0 0 0 6px;line-height:1}
-  .lk.on{animation:boing .35s}
-  .lk-got{font-size:13px;padding-left:6px}
   /* Para Jon */
   .pj-mode{display:flex;gap:var(--e2);justify-content:center;flex-wrap:wrap;margin:0 0 var(--e3)}
   .pj-mode button{border:0;background:var(--superficie-2);color:var(--texto);border-radius:var(--radio-chip);
@@ -716,21 +710,6 @@
   .uxa-opciones:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
   .uxa-opciones .btn{margin:0}
   .uxa-registro{max-height:32vh;overflow-y:auto}
-  /* Voz */
-  .vz-list{display:grid;gap:10px;max-height:380px;overflow-y:auto;padding:2px}
-  .vz-m{display:flex;align-items:center;gap:10px;max-width:88%;background:var(--superficie);border:1px solid var(--borde);border-radius:18px 18px 18px 6px;padding:10px 12px}
-  .vz-m.me{margin-left:auto;background:var(--superficie-2);border-radius:18px 18px 6px 18px}
-  .vz-play{flex:none;width:42px;height:42px;border-radius:50%;border:0;background:var(--acento-fondo);color:var(--acento-texto);font:700 15px/1 var(--f-body);display:grid;place-items:center;padding:0 0 0 2px;cursor:pointer}
-  .vz-play.on{padding:0}
-  .vz-body{flex:1;min-width:120px}
-  .vz-bar{height:5px;border-radius:5px;background:var(--superficie-2);overflow:hidden}
-  .vz-bar i{display:block;height:100%;width:0;background:var(--texto)}
-  .vz-meta{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;opacity:.75;margin-top:6px}
-  .vz-x{background:none;border:0;color:var(--texto);opacity:.6;font-size:13px;cursor:pointer}
-  .vz-rec{text-align:center;margin-top:6px}
-  .vz-rec .btn.rec{background:var(--peligro);animation:beat 1.4s ease-in-out infinite}
-  .vz-prev{margin-top:14px}
-  .vz-prev audio{width:100%;max-width:320px}
   /* Rueda de comida */
   #fdWheel{width:100%;display:block;border-radius:50%;box-shadow:none;transition:transform 4.5s cubic-bezier(.12, .8, .15, 1)}
   /* Calificación de pelis */
@@ -1473,7 +1452,6 @@
   .pr-btn{border:0;border-radius:var(--radio-chip);padding:7px 14px;background:var(--acento-fondo);color:var(--acento-texto);font:inherit;font-size:13px;cursor:pointer}
   .pr-ruta{max-height:calc(5 * 2.35em);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;font-size:13.5px;scrollbar-width:thin}.pr-ruta>div{display:flex;gap:10px;line-height:1.35;padding:.3em 0;min-height:2.35em;box-sizing:border-box;border-top:1px dashed var(--borde)}.pr-ruta>div:first-child{border-top:0}.pr-ruta .h{opacity:.6;min-width:62px;flex:none;font-variant-numeric:tabular-nums}.pr-ruta .pr-ev{color:var(--texto-suave)}.pr-more{display:block;text-align:center;margin-top:6px}
   .pr-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}.pr-stats b{display:block;font-size:18px}.pr-top{margin-top:10px;font-size:13px;opacity:.85}
-  .pr-vi{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;padding:5px 0;border-top:1px dashed var(--borde)}.pr-vi span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pr-vi em{font-style:normal;opacity:.6;white-space:nowrap}.pr-vi em.ok{opacity:1;color:var(--texto)}
   .pj-dl{font-size:12.5px;opacity:.75;margin:4px 2px -2px;display:block;text-align:left}
 
 
@@ -1513,9 +1491,6 @@
   .mesario li{overflow-wrap:anywhere}
 
   nav.tabbar button[hidden]{display:none}
-  /* ===== Reacciones ===== */
-  .re-pk{display:inline-flex;flex-wrap:wrap;gap:4px;margin-left:4px}
-  .re-pk button{background:var(--superficie);border:0;border-radius:var(--radio-chip);padding:3px 7px;font-size:13px;color:inherit;cursor:pointer}
   /* Cartas, contadores y accesos */
   .cu:not(.today){background:transparent;border-color:transparent}
   .since,.scrollhint,.daily-l{
@@ -1526,14 +1501,12 @@
   }
   .song{border-radius:var(--radio-tarjeta)}
   .note{background:var(--papel);border:1px solid var(--papel-borde);border-radius:var(--radio-papel)}
-  .pq-a,.vz-m{background:var(--papel);color:var(--papel-tinta);border-color:var(--papel-borde)}
-  .vz-m .vz-bar{background:var(--papel-borde)}
-  .vz-m .vz-bar i{background:var(--papel-tinta)}
+  .pq-a{background:var(--papel);color:var(--papel-tinta);border-color:var(--papel-borde)}
   .coupon{border:1px solid var(--papel-borde)}
   .lb-bar button{color:var(--texto)}
   .ma-r i::after{background:var(--texto)}
   .paper{padding:24px;box-shadow:none}
-  .pq-a.me,.vz-m.me{background:var(--papel-tinte);color:var(--papel-tinta)}
+  .pq-a.me{background:var(--papel-tinte);color:var(--papel-tinta)}
   .c-txt .c-when{color:var(--exito)}
   main section>h2::before{background:none;border:0;box-shadow:none}
   main section.is-empty:not(.empty-open){display:none}
@@ -1631,7 +1604,7 @@
   .th-tamano{flex-wrap:wrap}
   .th-tamano select{max-width:100%}
   html[data-letra-grande] :is(main,.th-box,.pend-box,.pr-sbox,.idx-p,.ed-panel){overflow-wrap:anywhere}
-  html[data-letra-grande] :is(.sm-dtitle,.pr-vi span,.rs-g>summary span,.slide figcaption,.kb-rr span){
+  html[data-letra-grande] :is(.sm-dtitle,.rs-g>summary span,.slide figcaption,.kb-rr span){
     white-space:normal;overflow-wrap:anywhere
   }
   html[data-letra-grande] :is(.pj-slot .pj-l .ds-f,.pj-slot .pj-l .ds-b.ed,.ver-pill){white-space:normal;height:auto}
@@ -2863,20 +2836,6 @@ try{if(window.AndroidApp?.flotante?.()===true&&!/[?&]pv=1\b/.test(location.searc
     <div class="whens" id="whens"></div>
   </section>
 
-  <!-- MENSAJES DE VOZ -->
-  <section id="voz">
-    <h2>Mensajes de voz</h2>
-    <div class="sub" id="vzSub">los dos pueden grabar y escuchar</div>
-    <div class="vz-list" id="vzList"></div>
-    <div class="vz-rec">
-      <button class="btn" id="vzBtn">Grabar mensaje</button>
-      <div class="vz-prev" id="vzPrev" hidden><audio id="vzAud" controls></audio>
-        <div class="vz-when"><select id="vzWhen" class="pq-in"><option value="">Que lo escuche ya</option><option value="m8">Mañana a las 8 am</option><option value="n">Hoy en la noche (10 pm)</option><option value="f">Elegir fecha y hora…</option></select>
-        <input type="datetime-local" id="vzAt" class="pq-in" hidden></div><div><button class="btn small" id="vzSend">Enviar</button> <button class="btn small alt" id="vzDel">Borrar</button></div></div>
-    </div>
-    <div class="kb-st" id="vzSt"></div>
-  </section>
-
   <!-- MOMENTOS -->
   <section id="momentos">
     <h2>Nuestros momentos</h2>
@@ -3634,7 +3593,7 @@ const seccionesRetiradas=new Set([
   'cielo','sorpresas','arbol','constelacion','capsula','albumes','historia',
   'libro','rasca','debo','fotoreto','memorama','rompecabezas','adivina',
   'recetas','reto','deseos','viene','bingo','p-frase','p-creditos',
-  'p-wa','p-vernos','p-secreto'
+  'p-wa','p-vernos','p-secreto','voz'
 ]);
 const avisosRetirados=new Set([
   ...seccionesRetiradas,'nota','notas','vernos','sorpresa','insignia','dibujo','dibujos',
@@ -3645,7 +3604,7 @@ const tipoAvisoRetirado=tipo=>avisosRetirados.has(tipo)||/^dt-/.test(tipo)||
 const archivosRetirados=new Set([
   'racha','insignias','detalles','sellos','fotoreto','dibujos','botella',
   'debo','animo','deseos','diario','retos','recetas','notas',
-  'noches','albumes','historia','bingo','juntos','pense'
+  'noches','albumes','historia','bingo','juntos','pense','voz'
 ]);
 const esPendienteGitHub=k=>{
   const archivo=k?.match(/^gg-pend:(.+)\.bin$/)?.[1];
@@ -3662,7 +3621,7 @@ const duoDestinoAviso=texto=>{
 function avisoRetirado(tipo,texto=''){
   if(tipoAvisoRetirado(tipo))return true;
   if(tipo==='parajon')return !duoDestinoAviso(String(texto));
-  if(tipo==='like')return /notita|dibujito|carta del mes/i.test(texto);
+  if(tipo==='like')return /notita|dibujito|carta del mes|mensaje de voz/i.test(texto);
   if(tipo==='recuerdo')return /diario|álbum|reto de fotos/i.test(texto);
   return false;
 }
@@ -3847,11 +3806,11 @@ const AV_CATALOGO=[
   ['recuerdo', 'Guarda un recuerdo de algo que hicieron', ['momentos', 'planes'], 'Guarda un recuerdo', ['momentos', 'planes'], 'planes'],
   ['probable', 'Vota en «¿Quién es más probable?»', ['probable']],
   ['fotocom', 'Comenta o le da like a una foto', ['momentos'], 'Comenta o le da a una foto'],
-  ['voz', 'Te manda un mensaje de voz', ['voz']],
   ['comida', 'Gira la rueda de la comida', ['comida']],
   ['pregunta', 'Responde la pregunta del día', ['pregunta'], 'Contesta la pregunta del día'],
   ['extrano', 'Te dice que te extraña', ['extrano']],
-  ['like', 'Le da like a tus audios', ['voz'], 'Le da like a tus audios', ['voz'], 'voz'],
+  // Lo mandan los botones de las notificaciones de Android.
+  ['like', 'Responde un aviso con «Me encanta» o «Te quiero»', null, null, null, 'inicio'],
   ['cumple', 'Abre su carta de cumpleaños', null, null, null, 'cumple'],
   ['especial', 'Fechas especiales (San Valentín, aniversario)', ['sanvalentin', 'aniversario']],
   ['parajon', 'Te deja algo en «Para ti» (vales y cartas)', ['vales', 'abrela', 'cumpleyo'], 'Usa lo que le dejas en «Para ti»', null, 'parajon'],
@@ -3871,7 +3830,7 @@ const AV_TITULOS_ROMANTICOS=Object.fromEntries(AV_ROMANTICOS);
 const AV_TIPOS=window.AV_TIPOS=AV_CATALOGO.filter(([,etiqueta])=>etiqueta).map(([tipo,etiqueta])=>[tipo,etiqueta]);
 /* El orden de Ale también se usa para los candados y los avisos recibidos. */
 const AV_ORDEN_ELLA=[
-  'entrada','cancion','voz','like','extrano','pregunta','plan','aprender','peli',
+  'entrada','cancion','like','extrano','pregunta','plan','aprender','peli',
   'evento','probable','fotocom','foto','recuerdo','parajon','tregua','lista','ayuda',
   ...AV_ROMANTICOS.map(([tipo])=>tipo)
 ];
@@ -4003,7 +3962,7 @@ function avisarElla(txt,tipo,directo=false,prefs=ELLA_PREF){
   if(tipo!=='entrada'||prefs.ok(tipo))ACT_LOG(m,tipo,'yo');
   const title=AV_TITULOS_ROMANTICOS[tipo]||({entrada:C.yo+' está en la app',cancion:'Nuestras canciones',
     tregua:'Botón de tregua',lista:'Nuestra lista',ayuda:'Te pide ayuda',probable:'¿Quién es más probable?',fotocom:'Nuestras fotos',
-    voz:'Mensaje de voz de '+C.yo,pregunta:'Pregunta del día',plan:'Nuestros planes',aprender:'Cosas que aprender',
+    pregunta:'Pregunta del día',plan:'Nuestros planes',aprender:'Cosas que aprender',
     peli:'Pelis y series',evento:'Nuestro calendario',foto:'Fotos nuevas',recuerdo:'Un recuerdo nuevo',
     extrano:C.yo+' te extraña',like:'A '+C.yo+' le gustó'}[tipo])||C.yo;
   return enviarAvisoElla(tipo,{topic:AV.ntfyElla,title,message:m,tags:['love_letter'],priority:4,
@@ -4022,7 +3981,7 @@ function avisar(txt,tipo,destino){
   const title=AV_TITULOS_ROMANTICOS[tipo]||({cancion:'Nuestras canciones',tregua:'Botón de tregua',lista:'Nuestra lista',
     probable:'¿Quién es más probable?',fotocom:'Nuestras fotos',vale:'Vale canjeado',ruleta:'Ruleta de citas',
     abrela:'Abrió una carta',plan:'Nuestros planes',aprender:'Cosas que aprender',evento:'Nuestro calendario',
-    foto:'Fotos nuevas',recuerdo:'Un recuerdo nuevo',voz:'Mensaje de voz',comida:'¿Qué comemos?',especial:'Fecha especial',
+    foto:'Fotos nuevas',recuerdo:'Un recuerdo nuevo',comida:'¿Qué comemos?',especial:'Fecha especial',
     parajon:'Para '+C.yo,extrano:'Te extraña',like:'Le gustó',cumple:'Cumpleaños',pregunta:'Pregunta del día',
     peli:'Pelis y series',ayuda:'Te pide ayuda',entrada:quien+' está en la app'}[tipo]||quien);
   const title2=title.includes(quien)?title:title+' ('+quien+')';
@@ -8478,7 +8437,7 @@ if(!PV_MODE&&VIEWER()==='yo'&&typeof window.AndroidApp?.setLocks==='function'){
 })();
 
 function ajustesImportantesJon(){
-  const predeterminados={abrela:1,cumple:1,parajon:1,voz:1,extrano:1};
+  const predeterminados={abrela:1,cumple:1,parajon:1,extrano:1};
   const tipos=new Map([...TIPOS_AVISO,...AV_TIPOS]);
   const A=window.AndroidApp, nativo=typeof A?.setImportantes==='function';
   const ayuda=h('small',null,nativo?'':'Este ajuste se aplica en la app de Android.');
@@ -8645,9 +8604,6 @@ let ultimaPresenciaAle=()=>0, comparteVistoAle=()=>false;
   }
   const enLinea=()=>!!(pr&&pr.on&&Date.now()-pr.t<3*60e3);
   const ago=t=>{const m=Math.max(0,Math.round((Date.now()-t)/6e4));return m<2?'hace un momento':m<60?'hace '+m+' min':m<1440?'hace '+Math.round(m/60)+' h':(()=>{const d=Math.floor(m/1440);return d===1?'ayer':'hace '+d+' días'})()};
-  /* ---------- visto de mensajes de voz ---------- */
-  const lvOf=id=>{let t=0;recs(oth).forEach(x=>{const v=(x.lv||{})[id]||0;if(v>t)t=v});return t};
-  window.USO_VISTO=(id,t)=>{if(!veo('visto'))return null;const v=lvOf(id);return v&&v>=t?v:0};
   /* ---------- pintar ---------- */
   const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
   const fmtMs=ms=>{const m=Math.round(ms/6e4);return m<1?'<1 min':m<60?m+' min':Math.floor(m/60)+' h '+(m%60?m%60+' min':'')};
@@ -8663,7 +8619,7 @@ let ultimaPresenciaAle=()=>0, comparteVistoAle=()=>false;
       else{c.append(mk('span','pr-dot off'),mk('b',null,sinDatos?'Todavía no hay datos de '+nm(oth):nm(oth)+' entró '+ago(lv)));
         if(!sinDatos)c.append(mk('small',null,fmtDia(lv)+' a las '+fmtHora(lv)))}
       if(veo('inactiva')&&!sinDatos&&Date.now()-lv>dias*864e5){const w=mk('div','pr-warn',''+nm(oth)+' no entra desde hace '+Math.floor((Date.now()-lv)/864e5)+' días');
-        const b=mk('button','pr-btn','Mándale algo bonito');b.type='button';b.onclick=()=>GOTO('voz');w.append(b);c.append(w)}
+        const b=mk('button','pr-btn','Mándale algo bonito');b.type='button';b.onclick=()=>DUO_GO('abrela','b');w.append(b);c.append(w)}
       box.append(c)}
     // ruta de hoy
     if(veo('ruta')){const c=mk('div','pr-card');c.append(mk('h4',null,'Lo que vio hoy'));
@@ -8684,14 +8640,6 @@ let ultimaPresenciaAle=()=>0, comparteVistoAle=()=>false;
         const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k])=>label(k));
         const g=mk('div','pr-stats');[[W.filter(x=>(x.n||0)||(x.ms||0)).length+'/7','días que entró'],[fmtMs(ms),'en la app (aprox.)'],[n,n===1?'vez que abrió':'veces que abrió']].forEach(([v,l])=>{const s=mk('div');s.append(mk('b',null,String(v)),mk('small',null,l));g.append(s)});
         c.append(g);if(top.length)c.append(mk('div','pr-top','Lo que más ve: '+top.join(', ')))}
-      box.append(c)}
-    // lo último que le dejaste y si ya lo vio
-    if(veo('visto')){const c=mk('div','pr-card');c.append(mk('h4',null,'✓✓ Lo último que le dejaste'));
-      const LS=datosLocales;
-      const L=LS('voz-cache').filter(x=>!x.x&&x.w===me&&x.a)
-        .map(x=>['voz','Mensaje de voz',x.a]).sort((a,b)=>b[2]-a[2]).slice(0,6);
-      if(!L.length)c.append(mk('small',null,'Todavía no le dejas mensajes de voz'));
-      else L.forEach(([id,t,a])=>{const v=lvOf(id),r=mk('div','pr-vi');r.append(mk('span',null,t));r.append(mk('em',v>=a?'ok':'',v>=a?'✓✓ visto '+fmtHora(v):'✓ enviado'));c.append(r)});
       box.append(c)}
     // aviso en la campana si lleva días sin entrar
     if(veo('inactiva')&&!sinDatos&&Date.now()-lv>dias*864e5)PEND.set('uso-inactiva',{n:1,t:'😢 '+nm(oth)+' lleva '+Math.floor((Date.now()-lv)/864e5)+' días sin entrar',go:()=>PR_OPEN()});
@@ -8714,7 +8662,7 @@ let ultimaPresenciaAle=()=>0, comparteVistoAle=()=>false;
   const ELLA=VIEWER()==='ella', fromOther=x=>VIEWER()==='ella'?x.w!=='ella':x.w==='ella';
   window.addEventListener('viewerchange',()=>show());
   // lo que ya tiene su propio pendiente en la campana no se repite
-  const DUP=x=>['probable','voz','pregunta'].includes(x.k)||
+  const DUP=x=>['probable','pregunta'].includes(x.k)||
     x.k==='fotocom'&&/comentó/.test(x.t||'')||
     x.k==='parajon'&&/te dejó una carta: «Ábrela|te regaló un vale/.test(x.t||'');
   const seccion=x=>{
@@ -8937,7 +8885,7 @@ function avisosUnoPorUno(){
   const silencio=h('div',{class:'uxa-grupo'},
     h('label',null,activo,' Horario de silencio'),horas,error,
     h('p',{class:'uxa-n'},'Al terminar el horario se mandan juntos los avisos pendientes, incluso los de «Siempre». Se usa la hora de este aparato.'));
-  const importantes=new Set(['nota','voz','extrano','termo','parajon']);
+  const importantes=new Set(['nota','extrano','termo','parajon']);
   const acciones=[
     ['Decide '+C.ella+' en todo',()=>({})],
     ['Todo siempre',()=>Object.fromEntries(TIPOS_AVISO.map(([k])=>[k,'on']))],
@@ -9006,7 +8954,6 @@ function avisosUnoPorUno(){
 (function(){
   if(VIEWER()!=='ella')return;
   const T={cumpleyo:'Escríbele su carta de cumpleaños cuando quieras: queda sellada y '+C.yo+' solo la puede leer ese día',
-    voz:'Toca «Grabar mensaje», escúchalo y envíalo. Le llega a '+C.yo+' al instante',
     pregunta:'Cada día hay una pregunta nueva. Contesta para ver lo que respondió '+C.yo+'',
     extrano:'Tócalo cuando lo extrañes y le llega un aviso',
     pelis:'Lo que quieren ver juntos; al terminar cada quien pone sus estrellas',
@@ -9080,12 +9027,11 @@ function avisosUnoPorUno(){
   const n1=yrs>=1?yrs:1, from=new Date(SY+(yrs>=1?yrs-1:0),SM-1,SD).getTime(), to=yrs>=1?new Date(SY+yrs,SM-1,SD+1).getTime():Date.now();
   function stats(){
     const L=datosLocales, inR=x=>{const t=x.a||x.u||0;return t>=from&&t<to&&!x.x};
-    const voz=L('voz-cache').filter(inR),
-      pelis=L('pelis-cache').filter(x=>!x.x&&x.c==='d'), planes=L('planes-cache').filter(x=>!x.x&&x.c==='d'),
+    const pelis=L('pelis-cache').filter(x=>!x.x&&x.c==='d'), planes=L('planes-cache').filter(x=>!x.x&&x.c==='d'),
       ex=L('extrano-cache').filter(inR), preg=L('preguntas-cache').filter(inR), fotosAle=L('fotos-ale-cache');
     const days=Math.round(((yrs>=1?Math.min(Date.now(),to):Date.now())-START)/864e5);
     const pq=new Set(); const by={}; preg.forEach(x=>{by[x.d]=(by[x.d]||0)+1}); Object.entries(by).forEach(([d,c])=>{if(c>=2)pq.add(d)});
-    return [['💞',days,'días juntos','y cada uno valió la pena'],['🎙️',voz.length,'mensajes de voz',''],
+    return [['💞',days,'días juntos','y cada uno valió la pena'],
       ['📸',(C.fotos||[]).length+(Array.isArray(fotosAle)?fotosAle.length:0),'fotos juntos',''],['💭',pq.size,'preguntas que contestamos los dos',''],
       ['🍿',pelis.length,'pelis y series que vimos',''],['🎉',planes.length,'planes que logramos',''],
       ['🥺',ex.length,'veces que nos extrañamos',`${C.ella}: ${ex.filter(x=>x.w==='ella').length} y ${C.yo}: ${ex.filter(x=>x.w==='yo').length}`]].filter(s=>s[1]>0);
@@ -9127,7 +9073,7 @@ const pendingSince=new Map();
 const ARCHIVOS_ENVIO={planes:'Nuestros planes',pelis:'Pelis y series',aprender:'Cosas que aprender',canciones:'Nuestras canciones',
   fotos:'Nuestras fotos',fotocom:'Comentarios y corazones',publicaciones:'Publicaciones',probable:'¿Quién es más probable?',
   elige:'¿Quién elige hoy?',preguntas:'Pregunta del día',profunda:'Pregunta de la semana',promesas:'Nuestras promesas',extrano:'Te extraño',
-  parajon:'Vales y cartas',vales:'Vales',especiales:'Fechas especiales',voz:'Mensajes de voz',cuentas:'Nuestras cuentas',
+  parajon:'Vales y cartas',vales:'Vales',especiales:'Fechas especiales',cuentas:'Nuestras cuentas',
   bebes:'Nombres para bebé',tregua:'Botón de tregua',lista:'Nuestra lista',eventos:'Nuestro calendario',juegos:'Ruleta',
   prefs:'Preferencias de avisos','priv-yo':'Mi día','priv-ella':'Mi día',ayuda:'Pedidos de ayuda',tema:'Tema'};
 // Registros que la app escribe sola: se reintentan, pero no son algo que hayan hecho ellos.
@@ -9137,7 +9083,7 @@ const ARCHIVOS_INTERNOS=new Set(['uso','versiones','diag','actividad','tokaviso'
   const GRP={
     recuerdos:[
       ['canciones','Canciones',['cancion'],'musica'],
-      ['cartas','Cartas y voz',['abrela','voz','tregua'],'cartas'],
+      ['cartas','Cartas',['abrela','tregua'],'cartas'],
       ['fotos','Fotos',['momentos'],'galeria']
     ],
     juntos:[
@@ -9378,7 +9324,7 @@ const ARCHIVOS_INTERNOS=new Set(['uso','versiones','diag','actividad','tokaviso'
     pinta();new MutationObserver(pinta).observe(document.body,{attributes:true,attributeFilter:['class']});
   }
   {let on=null,q=false;const sc=()=>{q=false;const v=window.scrollY>4;if(v!==on){on=v;subBar.classList.toggle('sc',v)}};window.addEventListener('scroll',()=>{if(!q){q=true;requestAnimationFrame(sc)}},{passive:true});requestAnimationFrame(sc)}
-  const PK={fotocom:'momentos',pregunta:'pregunta',probable:'probable',voz:'voz'};
+  const PK={fotocom:'momentos',pregunta:'pregunta',probable:'probable'};
   const sidOf=x=>x.sid||PK[x.k]||(/^pj-/.test(x.k)?PJSEC[x.k.slice(3)]:(!x.act&&document.getElementById(x.k))?x.k:null);
   let DOT=new Set(), activeSub=null, subFrame=0, origenSub;
   const pildoras=new Map();
@@ -9461,9 +9407,8 @@ const ARCHIVOS_INTERNOS=new Set(['uso','versiones','diag','actividad','tokaviso'
   }
   // Solo listas con un estado vacío inequívoco y el lado receptor de DUO.
   const emptyViews=[
-    ...[...document.querySelectorAll('.dp-a > .pj-slot')].map(view=>[view,'.nb-empty',true]),
-    ...['vzList'].map(id=>[document.getElementById(id),'.nb-empty,.kb-empty',false])
-  ].filter(([view])=>view);
+    ...[...document.querySelectorAll('.dp-a > .pj-slot')].map(view=>[view,'.nb-empty',true])
+  ];
   const emptyCard=document.createElement('div');emptyCard.className='card empty-card';emptyCard.hidden=true;
   document.querySelector('main').append(emptyCard);
   let emptyKey='';
@@ -9562,8 +9507,6 @@ const ARCHIVOS_INTERNOS=new Set(['uso','versiones','diag','actividad','tokaviso'
     const E=VIEWER()==='ella', other=E?C.yo:C.ella;
     const toMe='para ti, de '+other;
     const labels={ella:E?toMe:'para '+C.ella+'. Así lo ve ella',yo:E?'para '+C.yo+'. Tú se lo dejas':toMe};
-    const vz=document.getElementById('vzSub');
-    if(vz)vz.textContent=`mensajes de voz entre ${other} y tú: los dos graban y escuchan`;
     document.querySelectorAll('main section[id]').forEach(sec=>{
       const title=sec.querySelector(':scope>h2'), label=labels[FOR[sec.id]];
       if(!title||!label)return;
@@ -9621,7 +9564,7 @@ const ARCHIVOS_INTERNOS=new Set(['uso','versiones','diag','actividad','tokaviso'
     dots();
   }
   const gestureMain=document.querySelector('main');
-  const gestureControls='#momentos, #ordenFotos, .lb-frame, #calendario, .pend-i, .pend-ov, .subtabs, .ed-panel, #voz, input, textarea, select, canvas, [contenteditable], [role="slider"]';
+  const gestureControls='#momentos, #ordenFotos, .lb-frame, #calendario, .pend-i, .pend-ov, .subtabs, .ed-panel, input, textarea, select, canvas, [contenteditable], [role="slider"]';
   const gestureOverlays=overlaysCandado+', dialog[open], [aria-modal="true"], [role="dialog"].open, .pr-sheet.open, .pend-ov.open, .ed-panel.open, .idx-ov, .an-ov, .celebrate.open, .sh-ask';
   const gestureBlocked=()=>document.body.classList.contains('locked')||Boolean(window.getSelection()?.toString())||
     [...document.querySelectorAll(gestureOverlays)].some(el=>el.getClientRects().length&&getComputedStyle(el).visibility==='visible');
@@ -11455,104 +11398,6 @@ const ARCHIVOS_INTERNOS=new Set(['uso','versiones','diag','actividad','tokaviso'
   window.addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(check)}},{passive:true});
   new MutationObserver(()=>{if(!body.classList.contains('perfil-on'))set(false)}).observe(body,{attributes:true,attributeFilter:['class']});
 }
-/* ====== Mensajes de voz ====== */
-(function(){
-  function REACT(btn,x,w,save,what){
-    const old=btn.parentNode.querySelector('.re-pk'); if(old){old.remove();return}
-    const pk=document.createElement('span'); pk.className='re-pk';
-    [['😂','Risa'],['🥺','Ternura'],['😍','Me encanta'],['🙌','Celebración'],['🥰','Cariño'],['💗 yo también','Yo también']].forEach(([e,label])=>{const b=document.createElement('button');b.type='button';b.textContent=e;b.setAttribute('aria-label','Reaccionar: '+label);
-      b.onclick=ev=>{ev.stopPropagation();const on=!(x.re&&x.re[w]===e);x.re=Object.assign({},x.re,{[w]:on?e:''});x.u=Date.now();save();
-        if(on){burst(6);avisar(`${e.split(' ')[0]} ${C.ella} reaccionó a tu ${what}`,'like')}};pk.append(b)});
-    btn.after(pk);
-  }
-  const $=id=>document.getElementById(id), list=$('vzList'), btn=$('vzBtn'), prev=$('vzPrev'), aud=$('vzAud'), st=$('vzSt');
-  const voiceIcon=(b,on=false)=>buttonIcon(b,on?'pause':'play',on?'Pausar mensaje de voz':'Escuchar mensaje de voz',20);
-  const S=SHARED('voz.bin','v','voz-cache',40,render,{readOnly:PV_MODE});
-  const fmtT=s=>{s=Math.max(0,Math.round(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
-  const player=new Audio(); let playing=null;
-  player.addEventListener('timeupdate',()=>{if(!playing)return;const bar=list.querySelector(`[data-id="${playing}"] .vz-bar i`);if(bar&&player.duration&&isFinite(player.duration))bar.style.width=(player.currentTime/player.duration*100)+'%'});
-  player.addEventListener('ended',()=>{const el=list.querySelector(`[data-id="${playing}"]`);if(el){voiceIcon(el.querySelector('.vz-play'));el.querySelector('.vz-bar i').style.width='0'}playing=null});
-  function render(){
-    const live=S.all().filter(x=>!x.x&&NEWER(x,'rvz')).sort((a,b)=>a.a-b.a), me=VIEWER();
-    {let seen=0;try{seen=+(localStorage.getItem('voz-visto')||0)}catch(e){}const now=Date.now(),n=live.filter(x=>x.w!==me&&(x.at||x.a)>seen&&!(x.at>now)).length;
-      PEND.set('voz',{n,t:n===1?'🎙️ 1 mensaje de voz nuevo':'🎙️ '+n+' mensajes de voz nuevos',go:()=>GOTO('voz')})}
-    list.innerHTML=live.length?'':'<div class="nb-empty">aún no hay mensajes de voz… ¡graba el primero!</div>';
-    live.forEach(x=>{
-      const locked=x.at&&x.at>Date.now()&&x.w!==me;
-      const d=document.createElement('div');d.className='vz-m '+(x.w===me?'me':'them')+(locked?' lock':'');d.dataset.id=x.id;
-      const pl=document.createElement('button');pl.className='vz-play';voiceIcon(pl,playing===x.id);
-      const bd=document.createElement('div');bd.className='vz-body';
-      bd.innerHTML=`<div class="vz-bar"><i></i></div><div class="vz-meta"><span>${esc(x.w==='yo'?C.yo:C.ella)} el ${fmtDia(x.a)} a las ${fmtHora(x.a)}${x.at&&x.at>Date.now()?`. Se abre el ${fmtDia(x.at)} a las ${fmtHora(x.at)}`:''}</span><span>${fmtT(x.d)}</span></div>`;
-      if(locked){buttonIcon(pl,'lock','Ver cuándo se abre el mensaje',20);pl.onclick=()=>{st.textContent=`Este mensaje se abre el ${fmtDia(x.at)} a las ${fmtHora(x.at)}`};d.append(pl,bd);list.append(d);return}
-      pl.onclick=async()=>{
-        if(playing===x.id){player.pause();playing=null;voiceIcon(pl);return}
-        list.querySelectorAll('.vz-m:not(.lock) .vz-play').forEach(b=>voiceIcon(b)); pl.textContent='…';
-        try{const u=await GG.photo(x.g,x.mt||'audio/webm');player.src=u;playing=x.id;await player.play();voiceIcon(pl,true)}catch(e){voiceIcon(pl);st.textContent='No se pudo reproducir, intenta de nuevo'}
-      };
-      d.append(pl,bd);
-      if(PV_MODE){list.append(d);return}
-      const lk=x.lk||{}, oth=x.w==='yo'?'ella':'yo';
-      if(x.w!==me){const h=document.createElement('button');h.className='lk';h.textContent=lk[me]?'❤️':'🤍';h.setAttribute('aria-label','Me gusta');
-        h.onclick=()=>{const on=!(x.lk||{})[me];x.lk=Object.assign({},x.lk,{[me]:on?Date.now():0});x.u=Date.now();S.save();if(on){burst(6);avisar(`❤️ ${C.ella} le dio like a tu mensaje de voz`,'like')}};d.append(h)}
-      else if(lk[oth]){const g=document.createElement('span');g.className='lk-got';g.textContent='❤️';d.append(g)}
-      if(x.w!==me){const rb=document.createElement('button');rb.className='lk re';rb.textContent=(x.re&&x.re[me])||'😊';rb.setAttribute('aria-label','Reaccionar');rb.onclick=()=>REACT(rb,x,me,()=>S.save(),'mensaje de voz');d.append(rb)}
-      else if(x.re&&x.re[oth]){const g=document.createElement('span');g.className='lk-got';g.textContent=x.re[oth];d.append(g)}
-      if(x.w===me){const del=document.createElement('button');del.className='vz-x';buttonIcon(del,'trash','Borrar');
-        del.onclick=()=>{confirmAction(del,'Borrar para los dos',()=>deleteSharedItem(S,x.id))};d.append(del)}
-      list.append(d);
-    });
-    list.scrollTop=list.scrollHeight;
-  }
-  render(); pollVisible(()=>{if(S.all().some(x=>x.at&&x.at>Date.now()-70000&&x.at<=Date.now()))render()},60000);
-  new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting&&!document.body.classList.contains('locked'))setTimeout(()=>{try{localStorage.setItem('voz-visto',String(Date.now()))}catch(_){}PEND.set('voz',null)},1500)}),{threshold:.3}).observe(list);
-  {const w=$('vzWhen'),at=$('vzAt');w.onchange=()=>{at.hidden=w.value!=='f';if(w.value==='f'){const d=new Date(Date.now()+864e5);d.setMinutes(0);at.value=new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,16)}}}
-  function whenTs(){const v=$('vzWhen').value,d=new Date();
-    if(v==='m8'){d.setDate(d.getDate()+1);d.setHours(8,0,0,0);return +d}
-    if(v==='n'){d.setHours(22,0,0,0);return +d>Date.now()?+d:null}
-    if(v==='f'){const t=new Date($('vzAt').value).getTime();return t>Date.now()?t:null}
-    return 0} // null: la fecha elegida ya pasó o falta
-  if(PV_MODE){btn.hidden=true;return}
-  const notice=voiceRecordNotice();
-  if(notice){btn.hidden=true;st.textContent=notice;return}
-  let rec=null, chunks=[], t0=0, tick=null, blob=null, secs=0, stream=null;
-  const MT=tipoAudio();
-  function stop(){if(rec&&rec.state!=='inactive')rec.stop()}
-  btn.onclick=async()=>{
-    if(rec&&rec.state==='recording'){stop();return}
-    st.textContent='';
-    try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){st.textContent='Necesito permiso para usar el micrófono';return}
-    chunks=[]; rec=new MediaRecorder(stream,MT?{mimeType:MT}:undefined);
-    rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
-    rec.onstop=()=>{clearInterval(tick);stream.getTracks().forEach(t=>t.stop());secs=(Date.now()-t0)/1000;
-      blob=new Blob(chunks,{type:(rec.mimeType||MT||'audio/webm').split(';')[0]});
-      btn.classList.remove('rec');btn.textContent='Grabar otro';if(aud._bu){try{URL.revokeObjectURL(aud._bu)}catch(e){}}aud.src=aud._bu=URL.createObjectURL(blob);prev.hidden=false};
-    rec.start(); t0=Date.now(); btn.classList.add('rec'); prev.hidden=true;
-    const up=()=>{const s=(Date.now()-t0)/1000;btn.textContent='Detener ('+fmtT(s)+')';if(s>=60)stop()};up();tick=setInterval(up,250);
-  };
-  $('vzDel').onclick=()=>{blob=null;prev.hidden=true;aud.removeAttribute('src');btn.textContent='Grabar mensaje'};
-  $('vzSend').onclick=async()=>{
-    if(!blob)return; const at=whenTs();
-    if(at===null){st.textContent='Esa hora ya pasó. Elige otra para enviarlo.';return}
-    const sb=$('vzSend'); sb.disabled=true; st.textContent='Enviando…';
-    try{const g=await GG.newPhoto(blob);
-      S.add(Object.assign({id:UID(),w:VIEWER(),g,mt:blob.type,d:Math.round(secs),a:Date.now(),u:Date.now()},at?{at}:{}));
-      if(at)avisar(`🎙️ ${C.ella} te dejó un mensaje de voz que se abre el ${fmtDia(at)} a las ${fmtHora(at)} ⏰`,'voz');else avisar(`🎙️ ${C.ella} te mandó un mensaje de voz`,'voz');
-      $('vzWhen').value='';$('vzAt').hidden=true;
-      blob=null;prev.hidden=true;btn.textContent='Grabar mensaje';st.textContent='Enviado';burst(14)}
-    catch(e){st.textContent='No se pudo enviar, intenta de nuevo'}
-    sb.disabled=false;
-  };
-})();
-
-
-function tipoAudio(){
-  return ['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'].find(t=>{try{return MediaRecorder.isTypeSupported(t)}catch(e){return false}})||'';
-}
-function voiceRecordNotice(){
-  if(!GG.on)return 'Los mensajes de voz necesitan el guardado compartido activado';
-  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)return 'Este celular no deja grabar audio desde aquí';
-  return '';
-}
 /* ====== Rueda de la comida ====== */
 LAZY('comida',()=>{
   const P=((C.comida||[]).length?C.comida:['🌮 Tacos']).slice(0,12).map(FILL);
@@ -12956,15 +12801,14 @@ const ADJUNTOS=(()=>{
     const grabarBoton=h('button',{type:'button',class:'btn alt',onclick:grabar},'Grabar audio');
     async function grabar(){
       if(rec){rec.stop?.();return}
-      const aviso=voiceRecordNotice();
-      if(aviso){estado.textContent=aviso;return}
+      if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){estado.textContent='Este celular no deja grabar audio desde aquí.';return}
       rec={};estado.textContent='';cambio();
       let stream;
       try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}
       catch(e){rec=null;estado.textContent='Necesito permiso para usar el micrófono.';cambio();return}
       const soltar=()=>stream.getTracks().forEach(t=>t.stop());
       if(!form.isConnected){soltar();return}
-      const partes=[], tipo=tipoAudio(), inicio=Date.now();
+      const partes=[], tipo=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'].find(t=>MediaRecorder.isTypeSupported(t))||'', inicio=Date.now();
       const r=new MediaRecorder(stream,{...(tipo?{mimeType:tipo}:{}),audioBitsPerSecond:48000});
       const reloj=setInterval(pintarTiempo,250);
       function pintarTiempo(){
@@ -16422,7 +16266,7 @@ function initEditor(){
       }
       if(sec.special==='actividad'){
         D.actividad=(D.actividad&&typeof D.actividad==='object'&&!Array.isArray(D.actividad))?D.actividad:{}; const A=D.actividad, E=D.ella||'Ale';
-        const rows=[['online','En línea ahora','si tiene la app abierta en este momento, o cuándo entró por última vez'],['visto','✓✓ Visto','si ya vio los mensajes de voz que le dejas'],
+        const rows=[['online','En línea ahora','si tiene la app abierta en este momento, o cuándo entró por última vez'],['visto','✓✓ Visto','si entró después de cada aviso que se le mandó'],
           ['ruta','Lo que vio hoy','las secciones que abrió y lo que hizo, con la hora'],['resumen','Resumen de la semana','días que entró, tiempo aproximado y lo que más ve'],['inactiva','Días sin entrar','avisa en la campanita cuando lleve varios días sin entrar']];
         const cb=(f,w)=>{const c=h('input',{type:'checkbox'});const o=A[f]||{};c.checked=w==='yo'?o.yo!==false:o.ella===true;c.addEventListener('change',()=>{A[f]=A[f]||{};A[f][w]=c.checked;markDirty()});return h('label',{style:'display:flex;gap:6px;align-items:center;font-size:13px;font-weight:600'},c,w==='yo'?'Yo veo lo de '+E:E+' ve lo mío')};
         const list=h('div',null); rows.forEach(([f,t,d])=>list.append(h('div',{style:'padding:10px 0;border-top:1px solid var(--borde)'},h('div',{style:'font-weight:600;font-size:14.5px'},t),h('div',{class:'ed-note',style:'margin:2px 0 6px'},d),h('div',{style:'display:flex;flex-wrap:wrap;gap:6px 16px'},cb(f,'yo'),cb(f,'ella')))));
@@ -16505,7 +16349,7 @@ function initEditor(){
             const cm=h('input',{class:'ed-in',placeholder:'Ej. Te dejé algo en nuestro lugar',maxlength:200});
             return h('div',{style:'margin-top:18px;padding-top:14px;border-top:1px solid var(--borde)'},
               h('div',{class:'ed-flab'},'Notificaciones para '+(D.ella||'Ale')+' (app ntfy)'),
-              h('div',{class:'ed-note',html:'Cuando <b>tú</b> le dejas una notita, un mensaje de voz, contestas la pregunta del día, etc., le llega una notificación a su celular por la app <b>ntfy</b> (igual que a ti).'}),
+              h('div',{class:'ed-note',html:'Cuando <b>tú</b> le dejas una notita, contestas la pregunta del día, etc., le llega una notificación a su celular por la app <b>ntfy</b> (igual que a ti).'}),
               h('label',{class:'ed-lab'},h('span',null,'Nombre secreto de sus avisos'),t),gen,
               h('label',{class:'ed-lab'},h('span',null,'Mandarle un aviso ahora'),cm),
               h('button',{class:'ed-btn',onclick:()=>{const v=cm.value.trim();if(!v){cm.focus();return}send(D.yo||'Jon',v).then(()=>{cm.value=''})}},'Enviar aviso'),
@@ -16667,7 +16511,6 @@ function initEditor(){
             F('Campana: lo nuevo del otro','actividad.bin','la campana queda sin avisos.')]),
           grp('Recuerdos',[
             F('Comentarios y likes de fotos','fotocom.bin','los comentarios y corazones de las fotos se quitan.'),
-            X('Mensajes de voz','rvz','los mensajes de voz quedan vacíos.'),
             F('Botón de tregua','tregua.bin','el botón de tregua queda como nuevo.')]),
           grp('Decidir',[
             R('Ruleta de citas','rq','todas las opciones de la ruleta vuelven a estar disponibles.'),

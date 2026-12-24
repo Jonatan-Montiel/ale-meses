@@ -33,10 +33,6 @@
   .ex-cnt{display:flex;justify-content:center;gap:34px;margin-top:20px;text-align:center}
   .ex-cnt b{display:block;font-family:var(--f-body);font-weight:700;font-size:30px;line-height:1}.ex-cnt span{font-size:12.5px;opacity:.75;}
   .ex-l{text-align:center;font-size:13.5px;opacity:.75;margin-top:8px}
-  /* Likes */
-  .lk{border:0;background:none;color:inherit;font-size:15px;cursor:pointer;padding:0 0 0 6px;line-height:1}
-  .lk.on{animation:boing .35s}
-  .lk-got{font-size:13px;padding-left:6px}
   /* Para Jon */
   .pj-mode{display:flex;gap:var(--e2);justify-content:center;flex-wrap:wrap;margin:0 0 var(--e3)}
   .pj-mode button{border:0;background:var(--superficie-2);color:var(--texto);border-radius:var(--radio-chip);

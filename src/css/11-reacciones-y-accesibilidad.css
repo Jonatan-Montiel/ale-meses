@@ -1,6 +1,3 @@
-  /* ===== Reacciones ===== */
-  .re-pk{display:inline-flex;flex-wrap:wrap;gap:4px;margin-left:4px}
-  .re-pk button{background:var(--superficie);border:0;border-radius:var(--radio-chip);padding:3px 7px;font-size:13px;color:inherit;cursor:pointer}
   /* Cartas, contadores y accesos */
   .cu:not(.today){background:transparent;border-color:transparent}
   .since,.scrollhint,.daily-l{
@@ -11,14 +8,12 @@
   }
   .song{border-radius:var(--radio-tarjeta)}
   .note{background:var(--papel);border:1px solid var(--papel-borde);border-radius:var(--radio-papel)}
-  .pq-a,.vz-m{background:var(--papel);color:var(--papel-tinta);border-color:var(--papel-borde)}
-  .vz-m .vz-bar{background:var(--papel-borde)}
-  .vz-m .vz-bar i{background:var(--papel-tinta)}
+  .pq-a{background:var(--papel);color:var(--papel-tinta);border-color:var(--papel-borde)}
   .coupon{border:1px solid var(--papel-borde)}
   .lb-bar button{color:var(--texto)}
   .ma-r i::after{background:var(--texto)}
   .paper{padding:24px;box-shadow:none}
-  .pq-a.me,.vz-m.me{background:var(--papel-tinte);color:var(--papel-tinta)}
+  .pq-a.me{background:var(--papel-tinte);color:var(--papel-tinta)}
   .c-txt .c-when{color:var(--exito)}
   main section>h2::before{background:none;border:0;box-shadow:none}
   main section.is-empty:not(.empty-open){display:none}

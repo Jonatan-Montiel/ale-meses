@@ -312,7 +312,7 @@ function initEditor(){
       }
       if(sec.special==='actividad'){
         D.actividad=(D.actividad&&typeof D.actividad==='object'&&!Array.isArray(D.actividad))?D.actividad:{}; const A=D.actividad, E=D.ella||'Ale';
-        const rows=[['online','En línea ahora','si tiene la app abierta en este momento, o cuándo entró por última vez'],['visto','✓✓ Visto','si ya vio los mensajes de voz que le dejas'],
+        const rows=[['online','En línea ahora','si tiene la app abierta en este momento, o cuándo entró por última vez'],['visto','✓✓ Visto','si entró después de cada aviso que se le mandó'],
           ['ruta','Lo que vio hoy','las secciones que abrió y lo que hizo, con la hora'],['resumen','Resumen de la semana','días que entró, tiempo aproximado y lo que más ve'],['inactiva','Días sin entrar','avisa en la campanita cuando lleve varios días sin entrar']];
         const cb=(f,w)=>{const c=h('input',{type:'checkbox'});const o=A[f]||{};c.checked=w==='yo'?o.yo!==false:o.ella===true;c.addEventListener('change',()=>{A[f]=A[f]||{};A[f][w]=c.checked;markDirty()});return h('label',{style:'display:flex;gap:6px;align-items:center;font-size:13px;font-weight:600'},c,w==='yo'?'Yo veo lo de '+E:E+' ve lo mío')};
         const list=h('div',null); rows.forEach(([f,t,d])=>list.append(h('div',{style:'padding:10px 0;border-top:1px solid var(--borde)'},h('div',{style:'font-weight:600;font-size:14.5px'},t),h('div',{class:'ed-note',style:'margin:2px 0 6px'},d),h('div',{style:'display:flex;flex-wrap:wrap;gap:6px 16px'},cb(f,'yo'),cb(f,'ella')))));
@@ -395,7 +395,7 @@ function initEditor(){
             const cm=h('input',{class:'ed-in',placeholder:'Ej. Te dejé algo en nuestro lugar',maxlength:200});
             return h('div',{style:'margin-top:18px;padding-top:14px;border-top:1px solid var(--borde)'},
               h('div',{class:'ed-flab'},'Notificaciones para '+(D.ella||'Ale')+' (app ntfy)'),
-              h('div',{class:'ed-note',html:'Cuando <b>tú</b> le dejas una notita, un mensaje de voz, contestas la pregunta del día, etc., le llega una notificación a su celular por la app <b>ntfy</b> (igual que a ti).'}),
+              h('div',{class:'ed-note',html:'Cuando <b>tú</b> le dejas una notita, contestas la pregunta del día, etc., le llega una notificación a su celular por la app <b>ntfy</b> (igual que a ti).'}),
               h('label',{class:'ed-lab'},h('span',null,'Nombre secreto de sus avisos'),t),gen,
               h('label',{class:'ed-lab'},h('span',null,'Mandarle un aviso ahora'),cm),
               h('button',{class:'ed-btn',onclick:()=>{const v=cm.value.trim();if(!v){cm.focus();return}send(D.yo||'Jon',v).then(()=>{cm.value=''})}},'Enviar aviso'),
@@ -557,7 +557,6 @@ function initEditor(){
             F('Campana: lo nuevo del otro','actividad.bin','la campana queda sin avisos.')]),
           grp('Recuerdos',[
             F('Comentarios y likes de fotos','fotocom.bin','los comentarios y corazones de las fotos se quitan.'),
-            X('Mensajes de voz','rvz','los mensajes de voz quedan vacíos.'),
             F('Botón de tregua','tregua.bin','el botón de tregua queda como nuevo.')]),
           grp('Decidir',[
             R('Ruleta de citas','rq','todas las opciones de la ruleta vuelven a estar disponibles.'),

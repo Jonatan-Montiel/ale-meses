@@ -4,7 +4,7 @@ const pendingSince=new Map();
 const ARCHIVOS_ENVIO={planes:'Nuestros planes',pelis:'Pelis y series',aprender:'Cosas que aprender',canciones:'Nuestras canciones',
   fotos:'Nuestras fotos',fotocom:'Comentarios y corazones',publicaciones:'Publicaciones',probable:'¿Quién es más probable?',
   elige:'¿Quién elige hoy?',preguntas:'Pregunta del día',profunda:'Pregunta de la semana',promesas:'Nuestras promesas',extrano:'Te extraño',
-  parajon:'Vales y cartas',vales:'Vales',especiales:'Fechas especiales',voz:'Mensajes de voz',cuentas:'Nuestras cuentas',
+  parajon:'Vales y cartas',vales:'Vales',especiales:'Fechas especiales',cuentas:'Nuestras cuentas',
   bebes:'Nombres para bebé',tregua:'Botón de tregua',lista:'Nuestra lista',eventos:'Nuestro calendario',juegos:'Ruleta',
   prefs:'Preferencias de avisos','priv-yo':'Mi día','priv-ella':'Mi día',ayuda:'Pedidos de ayuda',tema:'Tema'};
 // Registros que la app escribe sola: se reintentan, pero no son algo que hayan hecho ellos.
@@ -14,7 +14,7 @@ const ARCHIVOS_INTERNOS=new Set(['uso','versiones','diag','actividad','tokaviso'
   const GRP={
     recuerdos:[
       ['canciones','Canciones',['cancion'],'musica'],
-      ['cartas','Cartas y voz',['abrela','voz','tregua'],'cartas'],
+      ['cartas','Cartas',['abrela','tregua'],'cartas'],
       ['fotos','Fotos',['momentos'],'galeria']
     ],
     juntos:[
@@ -255,7 +255,7 @@ const ARCHIVOS_INTERNOS=new Set(['uso','versiones','diag','actividad','tokaviso'
     pinta();new MutationObserver(pinta).observe(document.body,{attributes:true,attributeFilter:['class']});
   }
   {let on=null,q=false;const sc=()=>{q=false;const v=window.scrollY>4;if(v!==on){on=v;subBar.classList.toggle('sc',v)}};window.addEventListener('scroll',()=>{if(!q){q=true;requestAnimationFrame(sc)}},{passive:true});requestAnimationFrame(sc)}
-  const PK={fotocom:'momentos',pregunta:'pregunta',probable:'probable',voz:'voz'};
+  const PK={fotocom:'momentos',pregunta:'pregunta',probable:'probable'};
   const sidOf=x=>x.sid||PK[x.k]||(/^pj-/.test(x.k)?PJSEC[x.k.slice(3)]:(!x.act&&document.getElementById(x.k))?x.k:null);
   let DOT=new Set(), activeSub=null, subFrame=0, origenSub;
   const pildoras=new Map();
@@ -338,9 +338,8 @@ const ARCHIVOS_INTERNOS=new Set(['uso','versiones','diag','actividad','tokaviso'
   }
   // Solo listas con un estado vacío inequívoco y el lado receptor de DUO.
   const emptyViews=[
-    ...[...document.querySelectorAll('.dp-a > .pj-slot')].map(view=>[view,'.nb-empty',true]),
-    ...['vzList'].map(id=>[document.getElementById(id),'.nb-empty,.kb-empty',false])
-  ].filter(([view])=>view);
+    ...[...document.querySelectorAll('.dp-a > .pj-slot')].map(view=>[view,'.nb-empty',true])
+  ];
   const emptyCard=document.createElement('div');emptyCard.className='card empty-card';emptyCard.hidden=true;
   document.querySelector('main').append(emptyCard);
   let emptyKey='';
@@ -439,8 +438,6 @@ const ARCHIVOS_INTERNOS=new Set(['uso','versiones','diag','actividad','tokaviso'
     const E=VIEWER()==='ella', other=E?C.yo:C.ella;
     const toMe='para ti, de '+other;
     const labels={ella:E?toMe:'para '+C.ella+'. Así lo ve ella',yo:E?'para '+C.yo+'. Tú se lo dejas':toMe};
-    const vz=document.getElementById('vzSub');
-    if(vz)vz.textContent=`mensajes de voz entre ${other} y tú: los dos graban y escuchan`;
     document.querySelectorAll('main section[id]').forEach(sec=>{
       const title=sec.querySelector(':scope>h2'), label=labels[FOR[sec.id]];
       if(!title||!label)return;
@@ -498,7 +495,7 @@ const ARCHIVOS_INTERNOS=new Set(['uso','versiones','diag','actividad','tokaviso'
     dots();
   }
   const gestureMain=document.querySelector('main');
-  const gestureControls='#momentos, #ordenFotos, .lb-frame, #calendario, .pend-i, .pend-ov, .subtabs, .ed-panel, #voz, input, textarea, select, canvas, [contenteditable], [role="slider"]';
+  const gestureControls='#momentos, #ordenFotos, .lb-frame, #calendario, .pend-i, .pend-ov, .subtabs, .ed-panel, input, textarea, select, canvas, [contenteditable], [role="slider"]';
   const gestureOverlays=overlaysCandado+', dialog[open], [aria-modal="true"], [role="dialog"].open, .pr-sheet.open, .pend-ov.open, .ed-panel.open, .idx-ov, .an-ov, .celebrate.open, .sh-ask';
   const gestureBlocked=()=>document.body.classList.contains('locked')||Boolean(window.getSelection()?.toString())||
     [...document.querySelectorAll(gestureOverlays)].some(el=>el.getClientRects().length&&getComputedStyle(el).visibility==='visible');

@@ -9,7 +9,7 @@
   const ELLA=VIEWER()==='ella', fromOther=x=>VIEWER()==='ella'?x.w!=='ella':x.w==='ella';
   window.addEventListener('viewerchange',()=>show());
   // lo que ya tiene su propio pendiente en la campana no se repite
-  const DUP=x=>['probable','voz','pregunta'].includes(x.k)||
+  const DUP=x=>['probable','pregunta'].includes(x.k)||
     x.k==='fotocom'&&/comentó/.test(x.t||'')||
     x.k==='parajon'&&/te dejó una carta: «Ábrela|te regaló un vale/.test(x.t||'');
   const seccion=x=>{
@@ -232,7 +232,7 @@ function avisosUnoPorUno(){
   const silencio=h('div',{class:'uxa-grupo'},
     h('label',null,activo,' Horario de silencio'),horas,error,
     h('p',{class:'uxa-n'},'Al terminar el horario se mandan juntos los avisos pendientes, incluso los de «Siempre». Se usa la hora de este aparato.'));
-  const importantes=new Set(['nota','voz','extrano','termo','parajon']);
+  const importantes=new Set(['nota','extrano','termo','parajon']);
   const acciones=[
     ['Decide '+C.ella+' en todo',()=>({})],
     ['Todo siempre',()=>Object.fromEntries(TIPOS_AVISO.map(([k])=>[k,'on']))],

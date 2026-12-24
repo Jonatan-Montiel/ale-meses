@@ -38,7 +38,7 @@ if(!PV_MODE&&VIEWER()==='yo'&&typeof window.AndroidApp?.setLocks==='function'){
 })();
 
 function ajustesImportantesJon(){
-  const predeterminados={abrela:1,cumple:1,parajon:1,voz:1,extrano:1};
+  const predeterminados={abrela:1,cumple:1,parajon:1,extrano:1};
   const tipos=new Map([...TIPOS_AVISO,...AV_TIPOS]);
   const A=window.AndroidApp, nativo=typeof A?.setImportantes==='function';
   const ayuda=h('small',null,nativo?'':'Este ajuste se aplica en la app de Android.');
@@ -205,9 +205,6 @@ let ultimaPresenciaAle=()=>0, comparteVistoAle=()=>false;
   }
   const enLinea=()=>!!(pr&&pr.on&&Date.now()-pr.t<3*60e3);
   const ago=t=>{const m=Math.max(0,Math.round((Date.now()-t)/6e4));return m<2?'hace un momento':m<60?'hace '+m+' min':m<1440?'hace '+Math.round(m/60)+' h':(()=>{const d=Math.floor(m/1440);return d===1?'ayer':'hace '+d+' días'})()};
-  /* ---------- visto de mensajes de voz ---------- */
-  const lvOf=id=>{let t=0;recs(oth).forEach(x=>{const v=(x.lv||{})[id]||0;if(v>t)t=v});return t};
-  window.USO_VISTO=(id,t)=>{if(!veo('visto'))return null;const v=lvOf(id);return v&&v>=t?v:0};
   /* ---------- pintar ---------- */
   const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
   const fmtMs=ms=>{const m=Math.round(ms/6e4);return m<1?'<1 min':m<60?m+' min':Math.floor(m/60)+' h '+(m%60?m%60+' min':'')};
@@ -223,7 +220,7 @@ let ultimaPresenciaAle=()=>0, comparteVistoAle=()=>false;
       else{c.append(mk('span','pr-dot off'),mk('b',null,sinDatos?'Todavía no hay datos de '+nm(oth):nm(oth)+' entró '+ago(lv)));
         if(!sinDatos)c.append(mk('small',null,fmtDia(lv)+' a las '+fmtHora(lv)))}
       if(veo('inactiva')&&!sinDatos&&Date.now()-lv>dias*864e5){const w=mk('div','pr-warn',''+nm(oth)+' no entra desde hace '+Math.floor((Date.now()-lv)/864e5)+' días');
-        const b=mk('button','pr-btn','Mándale algo bonito');b.type='button';b.onclick=()=>GOTO('voz');w.append(b);c.append(w)}
+        const b=mk('button','pr-btn','Mándale algo bonito');b.type='button';b.onclick=()=>DUO_GO('abrela','b');w.append(b);c.append(w)}
       box.append(c)}
     // ruta de hoy
     if(veo('ruta')){const c=mk('div','pr-card');c.append(mk('h4',null,'Lo que vio hoy'));
@@ -244,14 +241,6 @@ let ultimaPresenciaAle=()=>0, comparteVistoAle=()=>false;
         const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k])=>label(k));
         const g=mk('div','pr-stats');[[W.filter(x=>(x.n||0)||(x.ms||0)).length+'/7','días que entró'],[fmtMs(ms),'en la app (aprox.)'],[n,n===1?'vez que abrió':'veces que abrió']].forEach(([v,l])=>{const s=mk('div');s.append(mk('b',null,String(v)),mk('small',null,l));g.append(s)});
         c.append(g);if(top.length)c.append(mk('div','pr-top','Lo que más ve: '+top.join(', ')))}
-      box.append(c)}
-    // lo último que le dejaste y si ya lo vio
-    if(veo('visto')){const c=mk('div','pr-card');c.append(mk('h4',null,'✓✓ Lo último que le dejaste'));
-      const LS=datosLocales;
-      const L=LS('voz-cache').filter(x=>!x.x&&x.w===me&&x.a)
-        .map(x=>['voz','Mensaje de voz',x.a]).sort((a,b)=>b[2]-a[2]).slice(0,6);
-      if(!L.length)c.append(mk('small',null,'Todavía no le dejas mensajes de voz'));
-      else L.forEach(([id,t,a])=>{const v=lvOf(id),r=mk('div','pr-vi');r.append(mk('span',null,t));r.append(mk('em',v>=a?'ok':'',v>=a?'✓✓ visto '+fmtHora(v):'✓ enviado'));c.append(r)});
       box.append(c)}
     // aviso en la campana si lleva días sin entrar
     if(veo('inactiva')&&!sinDatos&&Date.now()-lv>dias*864e5)PEND.set('uso-inactiva',{n:1,t:'😢 '+nm(oth)+' lleva '+Math.floor((Date.now()-lv)/864e5)+' días sin entrar',go:()=>PR_OPEN()});

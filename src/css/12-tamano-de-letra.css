@@ -21,7 +21,7 @@
   .th-tamano{flex-wrap:wrap}
   .th-tamano select{max-width:100%}
   html[data-letra-grande] :is(main,.th-box,.pend-box,.pr-sbox,.idx-p,.ed-panel){overflow-wrap:anywhere}
-  html[data-letra-grande] :is(.sm-dtitle,.pr-vi span,.rs-g>summary span,.slide figcaption,.kb-rr span){
+  html[data-letra-grande] :is(.sm-dtitle,.rs-g>summary span,.slide figcaption,.kb-rr span){
     white-space:normal;overflow-wrap:anywhere
   }
   html[data-letra-grande] :is(.pj-slot .pj-l .ds-f,.pj-slot .pj-l .ds-b.ed,.ver-pill){white-space:normal;height:auto}

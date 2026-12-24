@@ -35,11 +35,11 @@ const AV_CATALOGO=[
   ['recuerdo', 'Guarda un recuerdo de algo que hicieron', ['momentos', 'planes'], 'Guarda un recuerdo', ['momentos', 'planes'], 'planes'],
   ['probable', 'Vota en «¿Quién es más probable?»', ['probable']],
   ['fotocom', 'Comenta o le da like a una foto', ['momentos'], 'Comenta o le da a una foto'],
-  ['voz', 'Te manda un mensaje de voz', ['voz']],
   ['comida', 'Gira la rueda de la comida', ['comida']],
   ['pregunta', 'Responde la pregunta del día', ['pregunta'], 'Contesta la pregunta del día'],
   ['extrano', 'Te dice que te extraña', ['extrano']],
-  ['like', 'Le da like a tus audios', ['voz'], 'Le da like a tus audios', ['voz'], 'voz'],
+  // Lo mandan los botones de las notificaciones de Android.
+  ['like', 'Responde un aviso con «Me encanta» o «Te quiero»', null, null, null, 'inicio'],
   ['cumple', 'Abre su carta de cumpleaños', null, null, null, 'cumple'],
   ['especial', 'Fechas especiales (San Valentín, aniversario)', ['sanvalentin', 'aniversario']],
   ['parajon', 'Te deja algo en «Para ti» (vales y cartas)', ['vales', 'abrela', 'cumpleyo'], 'Usa lo que le dejas en «Para ti»', null, 'parajon'],
@@ -59,7 +59,7 @@ const AV_TITULOS_ROMANTICOS=Object.fromEntries(AV_ROMANTICOS);
 const AV_TIPOS=window.AV_TIPOS=AV_CATALOGO.filter(([,etiqueta])=>etiqueta).map(([tipo,etiqueta])=>[tipo,etiqueta]);
 /* El orden de Ale también se usa para los candados y los avisos recibidos. */
 const AV_ORDEN_ELLA=[
-  'entrada','cancion','voz','like','extrano','pregunta','plan','aprender','peli',
+  'entrada','cancion','like','extrano','pregunta','plan','aprender','peli',
   'evento','probable','fotocom','foto','recuerdo','parajon','tregua','lista','ayuda',
   ...AV_ROMANTICOS.map(([tipo])=>tipo)
 ];
@@ -191,7 +191,7 @@ function avisarElla(txt,tipo,directo=false,prefs=ELLA_PREF){
   if(tipo!=='entrada'||prefs.ok(tipo))ACT_LOG(m,tipo,'yo');
   const title=AV_TITULOS_ROMANTICOS[tipo]||({entrada:C.yo+' está en la app',cancion:'Nuestras canciones',
     tregua:'Botón de tregua',lista:'Nuestra lista',ayuda:'Te pide ayuda',probable:'¿Quién es más probable?',fotocom:'Nuestras fotos',
-    voz:'Mensaje de voz de '+C.yo,pregunta:'Pregunta del día',plan:'Nuestros planes',aprender:'Cosas que aprender',
+    pregunta:'Pregunta del día',plan:'Nuestros planes',aprender:'Cosas que aprender',
     peli:'Pelis y series',evento:'Nuestro calendario',foto:'Fotos nuevas',recuerdo:'Un recuerdo nuevo',
     extrano:C.yo+' te extraña',like:'A '+C.yo+' le gustó'}[tipo])||C.yo;
   return enviarAvisoElla(tipo,{topic:AV.ntfyElla,title,message:m,tags:['love_letter'],priority:4,
@@ -210,7 +210,7 @@ function avisar(txt,tipo,destino){
   const title=AV_TITULOS_ROMANTICOS[tipo]||({cancion:'Nuestras canciones',tregua:'Botón de tregua',lista:'Nuestra lista',
     probable:'¿Quién es más probable?',fotocom:'Nuestras fotos',vale:'Vale canjeado',ruleta:'Ruleta de citas',
     abrela:'Abrió una carta',plan:'Nuestros planes',aprender:'Cosas que aprender',evento:'Nuestro calendario',
-    foto:'Fotos nuevas',recuerdo:'Un recuerdo nuevo',voz:'Mensaje de voz',comida:'¿Qué comemos?',especial:'Fecha especial',
+    foto:'Fotos nuevas',recuerdo:'Un recuerdo nuevo',comida:'¿Qué comemos?',especial:'Fecha especial',
     parajon:'Para '+C.yo,extrano:'Te extraña',like:'Le gustó',cumple:'Cumpleaños',pregunta:'Pregunta del día',
     peli:'Pelis y series',ayuda:'Te pide ayuda',entrada:quien+' está en la app'}[tipo]||quien);
   const title2=title.includes(quien)?title:title+' ('+quien+')';

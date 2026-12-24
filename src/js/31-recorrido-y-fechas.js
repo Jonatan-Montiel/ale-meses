@@ -2,7 +2,6 @@
 (function(){
   if(VIEWER()!=='ella')return;
   const T={cumpleyo:'Escríbele su carta de cumpleaños cuando quieras: queda sellada y '+C.yo+' solo la puede leer ese día',
-    voz:'Toca «Grabar mensaje», escúchalo y envíalo. Le llega a '+C.yo+' al instante',
     pregunta:'Cada día hay una pregunta nueva. Contesta para ver lo que respondió '+C.yo+'',
     extrano:'Tócalo cuando lo extrañes y le llega un aviso',
     pelis:'Lo que quieren ver juntos; al terminar cada quien pone sus estrellas',
@@ -76,12 +75,11 @@
   const n1=yrs>=1?yrs:1, from=new Date(SY+(yrs>=1?yrs-1:0),SM-1,SD).getTime(), to=yrs>=1?new Date(SY+yrs,SM-1,SD+1).getTime():Date.now();
   function stats(){
     const L=datosLocales, inR=x=>{const t=x.a||x.u||0;return t>=from&&t<to&&!x.x};
-    const voz=L('voz-cache').filter(inR),
-      pelis=L('pelis-cache').filter(x=>!x.x&&x.c==='d'), planes=L('planes-cache').filter(x=>!x.x&&x.c==='d'),
+    const pelis=L('pelis-cache').filter(x=>!x.x&&x.c==='d'), planes=L('planes-cache').filter(x=>!x.x&&x.c==='d'),
       ex=L('extrano-cache').filter(inR), preg=L('preguntas-cache').filter(inR), fotosAle=L('fotos-ale-cache');
     const days=Math.round(((yrs>=1?Math.min(Date.now(),to):Date.now())-START)/864e5);
     const pq=new Set(); const by={}; preg.forEach(x=>{by[x.d]=(by[x.d]||0)+1}); Object.entries(by).forEach(([d,c])=>{if(c>=2)pq.add(d)});
-    return [['💞',days,'días juntos','y cada uno valió la pena'],['🎙️',voz.length,'mensajes de voz',''],
+    return [['💞',days,'días juntos','y cada uno valió la pena'],
       ['📸',(C.fotos||[]).length+(Array.isArray(fotosAle)?fotosAle.length:0),'fotos juntos',''],['💭',pq.size,'preguntas que contestamos los dos',''],
       ['🍿',pelis.length,'pelis y series que vimos',''],['🎉',planes.length,'planes que logramos',''],
       ['🥺',ex.length,'veces que nos extrañamos',`${C.ella}: ${ex.filter(x=>x.w==='ella').length} y ${C.yo}: ${ex.filter(x=>x.w==='yo').length}`]].filter(s=>s[1]>0);

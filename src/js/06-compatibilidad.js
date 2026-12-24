@@ -7,7 +7,7 @@ const seccionesRetiradas=new Set([
   'cielo','sorpresas','arbol','constelacion','capsula','albumes','historia',
   'libro','rasca','debo','fotoreto','memorama','rompecabezas','adivina',
   'recetas','reto','deseos','viene','bingo','p-frase','p-creditos',
-  'p-wa','p-vernos','p-secreto'
+  'p-wa','p-vernos','p-secreto','voz'
 ]);
 const avisosRetirados=new Set([
   ...seccionesRetiradas,'nota','notas','vernos','sorpresa','insignia','dibujo','dibujos',
@@ -18,7 +18,7 @@ const tipoAvisoRetirado=tipo=>avisosRetirados.has(tipo)||/^dt-/.test(tipo)||
 const archivosRetirados=new Set([
   'racha','insignias','detalles','sellos','fotoreto','dibujos','botella',
   'debo','animo','deseos','diario','retos','recetas','notas',
-  'noches','albumes','historia','bingo','juntos','pense'
+  'noches','albumes','historia','bingo','juntos','pense','voz'
 ]);
 const esPendienteGitHub=k=>{
   const archivo=k?.match(/^gg-pend:(.+)\.bin$/)?.[1];
@@ -35,7 +35,7 @@ const duoDestinoAviso=texto=>{
 function avisoRetirado(tipo,texto=''){
   if(tipoAvisoRetirado(tipo))return true;
   if(tipo==='parajon')return !duoDestinoAviso(String(texto));
-  if(tipo==='like')return /notita|dibujito|carta del mes/i.test(texto);
+  if(tipo==='like')return /notita|dibujito|carta del mes|mensaje de voz/i.test(texto);
   if(tipo==='recuerdo')return /diario|álbum|reto de fotos/i.test(texto);
   return false;
 }
