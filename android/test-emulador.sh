@@ -58,10 +58,24 @@ sleep 10
 viva $APP2 || falla "$APP2 no esta corriendo tras abrir"
 if ! adb shell dumpsys appwidget > "$OUT/widgets.txt"; then
   falla "no se pudo consultar appwidget"
-elif grep -Fq "$APP1" "$OUT/widgets.txt"; then
-  falla "se encontraron proveedores de appwidget de Nuestro lugar"
+else
+  for a in $APP1 $APP2; do
+    grep -Fq "$a/com.jon.nuestrolugar.AsistenteWidget" "$OUT/widgets.txt" || grep -Fq "$a/.AsistenteWidget" "$OUT/widgets.txt" || falla "falta el widget del asistente en $a"
+  done
 fi
+# Abrir como lo hace el widget no debe cerrar la app
+adb shell am start -W -n $APP1/com.jon.nuestrolugar.MainActivity -a asistente --es ir asistente > $OUT/widget-abre.txt 2>&1
+sleep 3
+viva $APP1 || falla "$APP1 murio al abrir desde el widget"
 adb exec-out screencap -p > $OUT/4-app-jon.png
+# Aviso de «Mi día»: la tarjeta propia se tiene que poder dibujar y leer en el panel de avisos
+adb root > /dev/null 2>&1; sleep 3; adb wait-for-device
+adb shell am broadcast -n $APP1/com.jon.nuestrolugar.Reminder -a com.jon.nuestrolugar.EJEMPLO > $OUT/aviso.txt 2>&1
+sleep 2
+adb shell cmd statusbar expand-notifications; sleep 3
+adb shell uiautomator dump /sdcard/u3.xml >/dev/null 2>&1; adb pull /sdcard/u3.xml $OUT/u3.xml >/dev/null 2>&1
+grep -q 'resource-id="com.jon.nuestrolugar:id/aviso_texto"' $OUT/u3.xml || falla "no se vio la tarjeta del aviso de Mi dia"
+adb shell cmd statusbar collapse
 # Fuerza una vuelta del job (revisa avisos y el actualizador). En el emulador el actualizador solo registra: no descarga ni instala.
 timeout 30 adb shell cmd jobscheduler run -f $APP1 1203 > $OUT/job-run.txt 2>&1 || true
 sleep 8

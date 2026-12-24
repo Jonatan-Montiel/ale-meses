@@ -407,19 +407,28 @@ const PRIVADO=window.PRIVADO=(()=>{
   }
   const proximo=x=>veces(x,Date.now(),Date.now()+(x.rep?400*DIA:1e13))[0]??null;
   const avisosListos=()=>typeof A?.setRecordatorios==='function';
+  const ANTES={10:'En 10 minutos: ',60:'En 1 hora: ',1440:'Mañana: '};
   let programado='';
   function programar(){
     // Sin haber leído la lista no se tocan las alarmas: vacía las borraría todas.
     if(!listo||!SESION.activa()||!avisosListos())return;
-    const ahora=Date.now(), hasta=ahora+90*DIA, lista=[];
+    const ahora=Date.now(), hasta=ahora+90*DIA, lista=[], marcas=new Set(L.filter(x=>!x.x&&x.k==='marca'&&x.on).map(x=>x.id));
     for(const x of L){
       if(x.x)continue;
-      if(x.k==='rec')for(const t of veces(x,ahora,hasta))lista.push({t,x:x.t});
+      const poner=(t,antes='')=>{if(t>=ahora&&t<=hasta)lista.push({t,x:antes+x.t,k:x.k})};
+      if(x.k==='rec')for(const t of veces(x,ahora,hasta)){
+        poner(t);
+        if(ANTES[x.av])poner(t-x.av*6e4,ANTES[x.av]);
+      }
+      if(x.k==='pend'&&x.f&&!x.ok)veces(x,ahora,hasta).forEach(t=>poner(t));
+      // Un hábito no avisa el día que ya se marcó.
+      if(x.k==='hab'&&x.h)for(const t of veces({f:DK(new Date()),h:x.h,rep:'dia'},ahora,hasta))
+        if(!marcas.has(x.id+':'+DK(new Date(t))))poner(t);
       if(x.k==='venc'){
         const p=partes(x);
-        for(const n of [30,7,1,0]){
-          const t=new Date(p.y,p.m,p.d-n,10,0).getTime();
-          if(t>=ahora&&t<=hasta)lista.push({t,x:x.t+(n?n===1?' vence mañana':' vence en '+n+' días':' vence hoy')});
+        for(const n of [30,7,1,0].filter(n=>n<=(x.av??30))){
+          const t=new Date(p.y,p.m,p.d-n,p.hh,p.mm).getTime();
+          if(t>=ahora&&t<=hasta)lista.push({t,k:x.k,x:x.t+(n?n===1?' vence mañana':' vence en '+n+' días':' vence hoy')});
         }
       }
     }

@@ -207,7 +207,8 @@ public class MainActivity extends Activity {
     void handleIntent(Intent i) {
         if (i == null) return;
         String ir = i.getStringExtra("ir");
-        if (ir != null) { goTo = ir; i.removeExtra("ir"); }
+        // Al volver desde «Recientes» Android repite el mismo Intent: no se abre otra vez.
+        if (ir != null) { if ((i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) goTo = ir; i.removeExtra("ir"); }
         String a = i.getAction();
         if (Intent.ACTION_SEND.equals(a) || Intent.ACTION_SEND_MULTIPLE.equals(a)) {
             ArrayList<Uri> us = new ArrayList<>();
@@ -863,7 +864,11 @@ public class MainActivity extends Activity {
             return true;
         }
 
-        /** Lista ordenada [{t: ms, x: texto}] de los próximos recordatorios privados. */
+        /** Muestra un aviso de «Mi día» de ejemplo, para ver cómo llega. */
+        @JavascriptInterface
+        public void ejemploRecordatorio() { if (fromOurPage()) Reminder.ejemplo(MainActivity.this); }
+
+        /** Lista ordenada [{t: ms, x: texto, k: tipo}] de los próximos avisos privados. */
         @JavascriptInterface
         public boolean setRecordatorios(String json) { return fromOurPage() && Reminder.guardar(MainActivity.this, json); }
 

@@ -1279,6 +1279,7 @@ async function checkSesion(browser, origin, key) {
         hasBio: () => !!localStorage.getItem('modo-prueba'), bioOk: () => true, pedirEntrada: () => true,
         entrada: () => localStorage.getItem('modo-prueba'), bio() { window.pidioHuella = true; },
         setRecordatorios(j) { window.recordatorios = JSON.parse(j); return true; },
+        ejemploRecordatorio() { window.ejemplo = true; },
         escuchar() { window.microfono = (window.microfono || 0) + 1; return true; },
       };
     }, jon, nuevo);
@@ -1425,6 +1426,75 @@ async function checkSesion(browser, origin, key) {
     await uno.waitForFunction(() => PRIVADO.all().some(x => x.k === 'gasto' && x.n === 8000));
     await uno.evaluate(() => { TABNAV.setGrp('midia', 'hoy'); });
     await uno.screenshot({ path: join(output, 'asistente-boton.png') });
+    // Cada cosa avisa cuando se eligió; lo ya hecho no avisa.
+    const cuandoAvisa = await uno.evaluate(async () => {
+      const f = n => new Date(Date.now() + n * 864e5).toLocaleDateString('sv-SE');
+      const de = t => recordatorios.filter(x => x.x.includes(t)).map(x => x.k + ' ' + x.x + ' ' + new Date(x.t).toLocaleString('sv-SE').slice(0, 16));
+      const rec = PRIVADO.put({ k: 'rec', t: 'Junta', f: f(3), h: '09:00', rep: '', av: '60' });
+      const venc = PRIVADO.put({ k: 'venc', t: 'Seguro', f: f(20), h: '18:30', av: '1' });
+      const pend = PRIVADO.put({ k: 'pend', t: 'Banco', ok: 0, f: f(2), h: '12:15' });
+      const hab = PRIVADO.put({ k: 'hab', t: 'Leer', h: '21:00' });
+      PRIVADO.put({ id: hab.id + ':' + f(1), k: 'marca', h: hab.id, d: f(1), on: true });
+      const r = { rec: de('Junta'), venc: de('Seguro'), pend: de('Banco'), hab: de('Leer').some(x => x.includes(f(1))), habitos: de('Leer').length };
+      PRIVADO.put({ ...pend, ok: Date.now() });
+      r.hecho = de('Banco').length;
+      for (const x of [rec, venc, pend, hab]) PRIVADO.del(x.id);
+      PRIVADO.del(hab.id + ':' + f(1));
+      return [r, { rec: [`rec En 1 hora: Junta ${f(3)} 08:00`, `rec Junta ${f(3)} 09:00`], venc: [`venc Seguro vence mañana ${f(19)} 18:30`, `venc Seguro vence hoy ${f(20)} 18:30`],
+        pend: [`pend Banco ${f(2)} 12:15`], hab: false, habitos: r.habitos, hecho: 0 }];
+    });
+    assert.deepEqual(cuandoAvisa[0], cuandoAvisa[1]);
+    assert.ok(cuandoAvisa[0].habitos > 80);
+    await uno.evaluate(() => { TABNAV.setGrp('midia', 'avisos'); });
+    await uno.click('#mirec button::-p-text(Ver cómo llega un aviso)');
+    assert.ok(await uno.evaluate(() => ejemplo));
+    await uno.click('#mirec .mi-dia-agregar');
+    await uno.waitForSelector('#miDiaEditor[open] [name=av]');
+    await uno.screenshot({ path: join(output, 'midia-aviso-recordatorio.png') });
+    await uno.keyboard.press('Escape');
+    await uno.waitForSelector('#miDiaEditor[open]', { hidden: true });
+    // Lo compartido avisa que lo verán los dos y se guarda en su sección, sin tocar lo privado.
+    const privados = await total();
+    const decir = async (frase, k, captura) => {
+      await uno.evaluate(t => window.__voz(t), frase);
+      await uno.waitForFunction(x => document.querySelector('#miDiaEditor[open] [name=k]')?.value === x, {}, k);
+      assert.match(await uno.$eval('#miDiaEditor .mi-dia-aviso', e => e.textContent), /Lo verán los dos/);
+      if (captura) await uno.screenshot({ path: join(output, captura) });
+    };
+    const guardar = async () => {
+      await uno.$eval('#miDiaEditor form', f => f.requestSubmit());
+      await uno.waitForFunction(() => !document.querySelector('#miDiaEditor[open]'));
+    };
+    await decir('Agrega leche, huevos y pan a la lista de la casa', 'lista', 'asistente-lista.png');
+    await guardar();
+    assert.deepEqual(await uno.evaluate(() => JSON.parse(localStorage.getItem('lista-cache')).filter(x => x.c === 'casa').map(x => x.t).slice(-3)), ['Leche', 'Huevos', 'Pan']);
+    await decir('Queremos ir a Tlaxcala', 'plan');
+    await guardar();
+    await decir('Agrega la peli Interestelar', 'peli');
+    await guardar();
+    await decir('Queremos aprender a hacer pan', 'apr');
+    await guardar();
+    for (const [cache, t] of [['planes-cache', 'Ir a Tlaxcala'], ['pelis-cache', 'Interestelar'], ['aprender-cache', 'Aprender a hacer pan']])
+      assert.ok(await uno.evaluate((c, x) => JSON.parse(localStorage.getItem(c)).some(y => y.t === x), cache, t), cache);
+    await decir('Agrega al calendario viaje a Oaxaca del 10 al 14 de enero', 'ev', 'asistente-evento.png');
+    const fin = await uno.$eval('#miDiaEditor [name=ff]', c => c.value);
+    await uno.$eval('#miDiaEditor [name=ff]', c => { c.value = '2020-01-01'; });
+    await uno.$eval('#miDiaEditor form', f => f.requestSubmit());
+    assert.ok(await uno.$eval('#miDiaEditor[open] [name=ff]', c => c.validity.customError));
+    await uno.$eval('#miDiaEditor [name=ff]', (c, v) => { c.value = v; c.dispatchEvent(new Event('input', { bubbles: true })); }, fin);
+    await guardar();
+    assert.ok(await uno.evaluate(v => EVS.all().some(e => e.t === 'Viaje a Oaxaca' && e.ff === v && e.r === ''), fin));
+    assert.equal(await total(), privados);
+    // El widget de Android entra por GO_ANY; con el candado puesto no se abre nada.
+    const abiertos = await uno.evaluate(() => microfono);
+    await uno.evaluate(() => GO_ANY('asistente'));
+    assert.equal(await uno.evaluate(() => microfono), abiertos + 1);
+    assert.ok(await uno.evaluate(() => {
+      document.body.classList.add('locked');
+      window.__voz('Queremos ir a Puebla');
+      document.body.classList.remove('locked');
+      return !document.querySelector('#miDiaEditor[open]');
+    }));
     assert.ok(await uno.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 
     // Otro celular: pide PIN y MFA; al entrar trae lo privado y cierra el primero.

@@ -139,7 +139,14 @@ const CAL=(()=>{
     return starts(e,from,shift(from,366*8)).next().value;
   }
   const format=(f,options)=>date(f).toLocaleDateString('es-MX',{...options,timeZone:'UTC'});
-  return {colors,color,date,valid,shift,shiftMonth,today,occurrences,next,format,order,span};
+  // Por qué no se puede guardar un evento con esas fechas, o vacío si está bien.
+  function error(f,ff,r){
+    const end=ff||f;
+    if(!valid(f)||!valid(end)||end<f)return 'El fin debe ser igual o posterior al inicio';
+    if((date(end)-date(f))/day>(MAXSPAN[r]??366))return r?'Si se repite, no puede durar más que el tiempo entre repeticiones':'Un evento puede durar hasta un año';
+    return '';
+  }
+  return {error,colors,color,date,valid,shift,shiftMonth,today,occurrences,next,format,order,span};
 })();
 
 /* ====== Recordatorios de fechas para Jon ====== */
@@ -264,11 +271,8 @@ const CAL=(()=>{
     const {t,f,h,ff,hf,r,n}=Object.fromEntries(new FormData(form));
     const title=t.trim(), end=ff||f;
     if(!title){report('Escribe el título');field('t').focus();return}
-    if(!CAL.valid(f)||(ff&&!CAL.valid(ff))||end<f||(h&&hf&&end===f&&hf<h)){
-      report('El fin debe ser igual o posterior al inicio');return;
-    }
-    const days=(CAL.date(end)-CAL.date(f))/86400000, lim={semana:6,mes:27,'año':364}[r]??366;
-    if(days>lim){report(r?'Si se repite, no puede durar más que el tiempo entre repeticiones':'Un evento puede durar hasta un año');return}
+    const error=CAL.error(f,ff,r)||(h&&hf&&end===f&&hf<h?'El fin debe ser igual o posterior al inicio':'');
+    if(error){report(error);return}
     const fields={t:title.slice(0,80),f,h:h||'',ff,hf:hf||'',n:n.trim().slice(0,500),r,c:chosen};
     if(editing){fields.id=editing.id;
       const cur=EVS.all().find(x=>x.id===editing.id);

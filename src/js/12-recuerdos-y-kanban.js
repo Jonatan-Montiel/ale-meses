@@ -129,6 +129,7 @@ function abrirBoletoPeli(pendientes,anterior,recordar){
 }
 
 /* ====== Tableros tipo kanban (planes y aprender) ====== */
+const AGREGAR={}; // Cómo agrega cada sección compartida; lo usa el asistente.
 function makeBoard(B){
   const CFG=C.kanban||{}, CACHE=B.cache, FILE=B.file, $=id=>document.getElementById(B.p+id);
   const nowT=()=>Date.now(), uid=()=>nowT().toString(36)+Math.random().toString(36).slice(2,7);
@@ -252,9 +253,14 @@ function makeBoard(B){
     col.addEventListener('drop',e=>{e.preventDefault();col.classList.remove('over');move(e.dataTransfer.getData('text/plain'),col.dataset.c)});
   });
   $('Form').addEventListener('submit',e=>{
-    e.preventDefault(); const i=$('In'), v=i.value.trim().slice(0,160); if(!v)return;
-    cards.push({id:uid(),t:v,c:'p',a:nowT(),u:nowT()}); avisar(`${B.avNew} ${v}`,B.avTipo); i.value=''; vista='p'; burst(10); changed();
+    e.preventDefault(); const i=$('In'), v=i.value.trim(); if(!v)return;
+    i.value=''; agregar(v);
   });
+  function agregar(t){
+    const v=t.slice(0,160);
+    cards.push({id:uid(),t:v,c:'p',a:nowT(),u:nowT()}); avisar(`${B.avNew} ${v}`,B.avTipo); vista='p'; burst(10); changed();
+  }
+  AGREGAR[B.sec]=agregar;
   /* --- sincronización cifrada (gist privado) --- */
   /* misma ruta que el resto (GG): GET fresco + mezcla justo antes de escribir; formato {cards} intacto */
   const pull=async()=>{const r=await GG.pull(FILE);return (r&&r.cards)||[]};

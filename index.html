@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-HGdNHoupIU+2PGh55tnz4Sso1qkUxLf5HvKnJRiQ2AE='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://nuestrolugar.vercel.app/api/aviso https://nuestrolugar.vercel.app/api/mfa; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-irdPwJpSOHO7TOeyJOZ7Oqp6rSy2AfibOFdfW/bbE1E='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://nuestrolugar.vercel.app/api/aviso https://nuestrolugar.vercel.app/api/mfa; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -4438,19 +4438,28 @@ const PRIVADO=window.PRIVADO=(()=>{
   }
   const proximo=x=>veces(x,Date.now(),Date.now()+(x.rep?400*DIA:1e13))[0]??null;
   const avisosListos=()=>typeof A?.setRecordatorios==='function';
+  const ANTES={10:'En 10 minutos: ',60:'En 1 hora: ',1440:'Mañana: '};
   let programado='';
   function programar(){
     // Sin haber leído la lista no se tocan las alarmas: vacía las borraría todas.
     if(!listo||!SESION.activa()||!avisosListos())return;
-    const ahora=Date.now(), hasta=ahora+90*DIA, lista=[];
+    const ahora=Date.now(), hasta=ahora+90*DIA, lista=[], marcas=new Set(L.filter(x=>!x.x&&x.k==='marca'&&x.on).map(x=>x.id));
     for(const x of L){
       if(x.x)continue;
-      if(x.k==='rec')for(const t of veces(x,ahora,hasta))lista.push({t,x:x.t});
+      const poner=(t,antes='')=>{if(t>=ahora&&t<=hasta)lista.push({t,x:antes+x.t,k:x.k})};
+      if(x.k==='rec')for(const t of veces(x,ahora,hasta)){
+        poner(t);
+        if(ANTES[x.av])poner(t-x.av*6e4,ANTES[x.av]);
+      }
+      if(x.k==='pend'&&x.f&&!x.ok)veces(x,ahora,hasta).forEach(t=>poner(t));
+      // Un hábito no avisa el día que ya se marcó.
+      if(x.k==='hab'&&x.h)for(const t of veces({f:DK(new Date()),h:x.h,rep:'dia'},ahora,hasta))
+        if(!marcas.has(x.id+':'+DK(new Date(t))))poner(t);
       if(x.k==='venc'){
         const p=partes(x);
-        for(const n of [30,7,1,0]){
-          const t=new Date(p.y,p.m,p.d-n,10,0).getTime();
-          if(t>=ahora&&t<=hasta)lista.push({t,x:x.t+(n?n===1?' vence mañana':' vence en '+n+' días':' vence hoy')});
+        for(const n of [30,7,1,0].filter(n=>n<=(x.av??30))){
+          const t=new Date(p.y,p.m,p.d-n,p.hh,p.mm).getTime();
+          if(t>=ahora&&t<=hasta)lista.push({t,k:x.k,x:x.t+(n?n===1?' vence mañana':' vence en '+n+' días':' vence hoy')});
         }
       }
     }
@@ -6223,6 +6232,7 @@ function abrirBoletoPeli(pendientes,anterior,recordar){
 }
 
 /* ====== Tableros tipo kanban (planes y aprender) ====== */
+const AGREGAR={}; // Cómo agrega cada sección compartida; lo usa el asistente.
 function makeBoard(B){
   const CFG=C.kanban||{}, CACHE=B.cache, FILE=B.file, $=id=>document.getElementById(B.p+id);
   const nowT=()=>Date.now(), uid=()=>nowT().toString(36)+Math.random().toString(36).slice(2,7);
@@ -6346,9 +6356,14 @@ function makeBoard(B){
     col.addEventListener('drop',e=>{e.preventDefault();col.classList.remove('over');move(e.dataTransfer.getData('text/plain'),col.dataset.c)});
   });
   $('Form').addEventListener('submit',e=>{
-    e.preventDefault(); const i=$('In'), v=i.value.trim().slice(0,160); if(!v)return;
-    cards.push({id:uid(),t:v,c:'p',a:nowT(),u:nowT()}); avisar(`${B.avNew} ${v}`,B.avTipo); i.value=''; vista='p'; burst(10); changed();
+    e.preventDefault(); const i=$('In'), v=i.value.trim(); if(!v)return;
+    i.value=''; agregar(v);
   });
+  function agregar(t){
+    const v=t.slice(0,160);
+    cards.push({id:uid(),t:v,c:'p',a:nowT(),u:nowT()}); avisar(`${B.avNew} ${v}`,B.avTipo); vista='p'; burst(10); changed();
+  }
+  AGREGAR[B.sec]=agregar;
   /* --- sincronización cifrada (gist privado) --- */
   /* misma ruta que el resto (GG): GET fresco + mezcla justo antes de escribir; formato {cards} intacto */
   const pull=async()=>{const r=await GG.pull(FILE);return (r&&r.cards)||[]};
@@ -8462,6 +8477,7 @@ let ultimaPresenciaAle=()=>0, comparteVistoAle=()=>false;
   window.GO_ANY=g=>{
     g=String(g||'');
     if(/^(n:)?actualizar(\n|$)/.test(g)&&window.VER_GO)return window.VER_GO();
+    if(g==='asistente')return window.ASISTENTE_ABRIR?.();
     if(!g.startsWith('n:'))return GOTO(seccion({k:g})||g);
     const i=g.indexOf('\n'), k=g.slice(2,i<0?undefined:i);
     return ir({k,t:i<0?'':g.slice(i+1)});
@@ -11679,7 +11695,14 @@ const CAL=(()=>{
     return starts(e,from,shift(from,366*8)).next().value;
   }
   const format=(f,options)=>date(f).toLocaleDateString('es-MX',{...options,timeZone:'UTC'});
-  return {colors,color,date,valid,shift,shiftMonth,today,occurrences,next,format,order,span};
+  // Por qué no se puede guardar un evento con esas fechas, o vacío si está bien.
+  function error(f,ff,r){
+    const end=ff||f;
+    if(!valid(f)||!valid(end)||end<f)return 'El fin debe ser igual o posterior al inicio';
+    if((date(end)-date(f))/day>(MAXSPAN[r]??366))return r?'Si se repite, no puede durar más que el tiempo entre repeticiones':'Un evento puede durar hasta un año';
+    return '';
+  }
+  return {error,colors,color,date,valid,shift,shiftMonth,today,occurrences,next,format,order,span};
 })();
 
 /* ====== Recordatorios de fechas para Jon ====== */
@@ -11804,11 +11827,8 @@ const CAL=(()=>{
     const {t,f,h,ff,hf,r,n}=Object.fromEntries(new FormData(form));
     const title=t.trim(), end=ff||f;
     if(!title){report('Escribe el título');field('t').focus();return}
-    if(!CAL.valid(f)||(ff&&!CAL.valid(ff))||end<f||(h&&hf&&end===f&&hf<h)){
-      report('El fin debe ser igual o posterior al inicio');return;
-    }
-    const days=(CAL.date(end)-CAL.date(f))/86400000, lim={semana:6,mes:27,'año':364}[r]??366;
-    if(days>lim){report(r?'Si se repite, no puede durar más que el tiempo entre repeticiones':'Un evento puede durar hasta un año');return}
+    const error=CAL.error(f,ff,r)||(h&&hf&&end===f&&hf<h?'El fin debe ser igual o posterior al inicio':'');
+    if(error){report(error);return}
     const fields={t:title.slice(0,80),f,h:h||'',ff,hf:hf||'',n:n.trim().slice(0,500),r,c:chosen};
     if(editing){fields.id=editing.id;
       const cur=EVS.all().find(x=>x.id===editing.id);
@@ -11957,6 +11977,7 @@ function burst(n=30){const L=window.LITE;if(L)n=Math.ceil(n/2);for(let i=0;i<n;i
     apply(); pollVisible(apply,3600e3);
 })();
 /* ====== Tregua y lista compartida ====== */
+const LISTAS=[['super','Súper'],['casa','Casa'],['viaje','Viaje'],['otro','Otro']];
 (function(){
   const $=id=>document.getElementById(id), ME=VIEWER, OT=()=>ME()==='yo'?'ella':'yo';
   const NM=w=>w==='yo'?C.yo:C.ella;
@@ -12001,17 +12022,20 @@ function burst(n=30){const L=window.LITE;if(L)n=Math.ceil(n/2);for(let i=0;i<n;i
     const S=SHARED('lista.bin','l','lista-cache',500,render,{readOnly:PV_MODE});
     window.addEventListener('online',showPending);
     window.addEventListener('offline',showPending);
-    const CAT=[['super','Súper'],['casa','Casa'],['viaje','Viaje'],['otro','Otro']];
+    const CAT=LISTAS;
     let cat='super'; try{cat=localStorage.getItem('li-cat')||'super'}catch(e){} if(!CAT.some(c=>c[0]===cat))cat='super';
+    function agregar(ts,c){
+      for(const t of ts)S.add({id:UID(),c,t,w:ME(),a:Date.now(),u:Date.now()});
+      let l=0;try{l=+(localStorage.getItem('li-av')||0)}catch(_){}if(Date.now()-l>15*60e3){try{localStorage.setItem('li-av',String(Date.now()))}catch(_){}avisar(`🛒 ${C.ella} agregó a nuestra lista: ${ts.join(', ')}`,'lista')}
+    }
+    AGREGAR.lista=(ts,c)=>{agregar(ts,c);render()};
     function render(focus){
       box.innerHTML='';
       const ch=mk('div','cm-chips'); CAT.forEach(([k,l])=>{const n=S.all().filter(x=>!x.x&&!x.ok&&x.c===k).length;const b=mk('button',k===cat?'cur':'',l+(n?' ('+n+')':''));b.type='button';b.onclick=()=>{cat=k;if(!PV_MODE)try{localStorage.setItem('li-cat',k)}catch(_){}render()};ch.append(b)});
       box.append(ch);
       const lab=CAT.find(c=>c[0]===cat), f=mk('form','kb-add li-add'), i=mk('input'), b=mk('button','btn small');buttonIcon(b,'plus','Agregar');
       i.placeholder='Agregar a '+lab[1].toLowerCase()+'…'; i.maxLength=80; i.disabled=b.disabled=PV_MODE; f.append(i,b);
-      f.onsubmit=e=>{e.preventDefault();if(PV_MODE)return;const t=i.value.trim();if(!t)return;S.add({id:UID(),c:cat,t,w:ME(),a:Date.now(),u:Date.now()});
-        let l=0;try{l=+(localStorage.getItem('li-av')||0)}catch(_){}if(Date.now()-l>15*60e3){try{localStorage.setItem('li-av',String(Date.now()))}catch(_){}avisar(`🛒 ${C.ella} agregó a nuestra lista: ${t}`,'lista')}
-        render(true)};
+      f.onsubmit=e=>{e.preventDefault();if(PV_MODE)return;const t=i.value.trim();if(!t)return;agregar([t],cat);render(true)};
       box.append(f,syncStatus);
       queueMicrotask(showPending);
       const L=S.all().filter(x=>!x.x&&x.c===cat).sort((a,b)=>(a.ok?1:0)-(b.ok?1:0)||a.a-b.a), ul=mk('div','li-l');
@@ -12025,7 +12049,7 @@ function burst(n=30){const L=window.LITE;if(L)n=Math.ceil(n/2);for(let i=0;i<n;i
     render();
   })();
 })();
-/* ====== Asistente: convierte una frase en un registro de «Mi día» ======
+/* ====== Asistente: convierte una frase en un registro de «Mi día» o de lo que comparten ======
    Son reglas en el celular: no usa red ni guarda nada. Lo que no se entiende queda vacío para completarlo. */
 const ASISTENTE=(()=>{
   const DIAS=['domingo','lunes','martes','miercoles','jueves','viernes','sabado'];
@@ -12039,7 +12063,17 @@ const ASISTENTE=(()=>{
   const agrega='(?:(?:agrega|anade|pon|crea|anota|apunta|registra|guarda|haz|programa)(?:r|me)?|nuev[oa]|quiero|necesito)';
   const TIPOS=[
     ['rec','recordatorio|alarma|aviso'],['gasto','gasto'],['nota','nota'],['hab','habito'],
-    ['pend','pendiente|tarea'],['venc','vencimiento']
+    ['pend','pendiente|tarea'],['venc','vencimiento'],['ev','evento'],['plan','plan'],
+    ['peli','peli|pelicula|serie']
+  ];
+  // «…a la lista del súper», «…a nuestros planes», «…al calendario»: el destino manda sobre lo demás.
+  const LUGARES=[
+    ['ev','(?:al|en el|a nuestro|en nuestro) calendario'],
+    ['pend','(?:a|en) (?:la lista de |los |mis )(?:pendientes|tareas)'],
+    ['peli','(?:a|en) (?:la lista de |las |nuestras )?(?:pelis|peliculas|series)(?: y series)?'],
+    ['plan','(?:a|en) (?:la lista de |los |nuestros )planes'],
+    ['apr','(?:a|en) (?:la lista de |las |nuestras )?cosas (?:que|por|para) aprender'],
+    ['lista','(?:a|en) (?:la|nuestra) lista(?: compartida)?(?: (?:del?|de la|para el|para la) (super|supermercado|compras|mandado|casa|viaje|otro|otros))?']
   ];
   const CATEGORIAS=[
     ['Comida','super|supermercado|comida|comer|restaurante|tacos?|cafes?|cena|desayuno|almuerzo|pizza|despensa|mercado|oxxo|tortas?|pan|tortillas|botanas?|helados?|sushi|hamburguesas?'],
@@ -12072,21 +12106,36 @@ const ASISTENTE=(()=>{
     if(!forzado&&/^¿|^(?:cuantos?|cuantas?|cuando|cual|borra|elimina|quita|edita|cambia|busca|abre|muestra|marca)(?:me)? /.test(plano))return null;
 
     /* ---- Qué es ---- */
-    let k=null;
-    for(const [tipo,nombres] of TIPOS){
-      if(saca(`^(?:${agrega} )?(?:(?:un|una|el|la|mi|como) )?(?:nuev[oa] )?(?:${nombres})(?=$|[ ,:])[,:]?(?: (?:que diga|de que|de|del|para|que))?(?= |$)`)){k=tipo;break}
+    let k=null, sub='';
+    if(!/^(?:recuerda|recordar|avisa|acuerda|gaste|pague|anota que|apunta que)/.test(plano)){
+      for(const [tipo,re] of LUGARES){
+        const m=saca('\\b'+re+'(?= |,|:|$)');
+        if(m){k=tipo;sub=m[1]||'';saca('^[ ,:]+');saca(`^${agrega}(?= |$)`);saca('^[ ,:]+');break}
+      }
+      const m=!k&&saca('^(?:nueva )?lista (?:del?|de la|para el|para la) (super|supermercado|compras|mandado|casa|viaje)(?= |,|:|$)');
+      if(m){k='lista';sub=m[1]}
+      if(!k&&/^(?:(?:queremos|quiero que|vamos a|hay que|tenemos que|agregar?) )?aprend(?:er|amos)(?: |$)/.test(plano)&&
+        /^(?:queremos|quiero que|vamos)|\bjuntos\b/.test(plano)){
+        k='apr';saca('^(?:queremos|quiero que|vamos a|hay que|tenemos que|agregar?)(?= )');saca('\\bjuntos(?= |,|$)');
+      }
+      if(!k&&saca('^(?:quiero|queremos|hay que|tenemos que|vamos a) ver (?:(?:la|una) )?(?:peli|pelicula|serie)(?= )(?: de(?= ))?'))k='peli';
+    }
+    if(k)saca(`^(?:(?:un|una|el|la) )?(?:nuev[oa] )?(?:${TIPOS.find(([t])=>t===k)?.[1]||'cosa'})(?= |:|$)[:,]?(?: (?:de|para)(?= ))?`);
+    else for(const [tipo,nombres] of TIPOS){
+      if(saca(`^(?:${agrega} )?(?:(?:un|una|el|la|mi|como) )?(?:nuev[oa] )?(?:${nombres})(?=$|[ ,:])[,:]?(?: (?:que diga|que se llama|llamada|de que|de|del|para|que))?(?= |$)`)){k=tipo;break}
     }
     if(!k){
       if(saca('(?:^|\\b)(?:recuerda(?:me|rme)|^recuerda|recordar(?:me)?|avisame|acuerdame|hazme acordar)(?: (?:de que|de|que|para))?(?= |$)'))k='rec';
       else if(/\b(?:vencen?|caducan?|expiran?)\b/.test(plano))k='venc';
       else if(saca('^(?:me )?(?:gaste|pague|compre|costo)(?= |$)'))k='gasto';
       else if(saca('^(?:anota|apunta|escribe)(?:me)?(?: que)?(?= |$)'))k='nota';
-      else if(saca('^(?:tengo que|hay que|debo|necesito|me falta|agrega(?:r|me)?|pon(?:me)?|anade)(?= |$)'))k='pend?';
+      else if(saca('^(?:queremos|vamos a|hagamos|algun dia|tenemos ganas de)(?= |$)'))k='plan?';
+      else if(saca('^tenemos(?= )(?! que )'))k='ev';
+      else if(saca('^(?:tengo que|tenemos que|hay que|debo|necesito|me falta|agrega(?:r|me)?|pon(?:me)?|anade)(?= |$)'))k='pend?';
       else k=/\$ ?\d|\d ?pesos\b/.test(plano)?'gasto':'pend?';
     }
-    const dicho=k;
     if(forzado)k=forzado;
-    const v={k:k==='pend?'?'pend':k,t:''};
+    const v={k:k==='pend?'?'pend':k==='plan?'?'plan':k,t:''};
     const limpio=()=>{
       let t=texto.replace(/\s+/g,' ').replace(/ ([,.])/g,'$1').trim(), antes;
       do{antes=t;t=t.replace(/^(?:que|de que|de|del|para|y)\s+|^[\s,.:;-]+|[\s,:;-]+$|\s+(?:que|de|del|para|por|en|el|la|a|y|con|cada)$/gi,'')}while(t!==antes);
@@ -12097,7 +12146,14 @@ const ASISTENTE=(()=>{
       v.t=v.b.length>40?v.b.slice(0,41).replace(/\s+\S*$/,'')+'…':v.b;
       return v;
     }
-    if(k==='hab'||k==='pend'){
+    if(k==='lista'){
+      // Una cosa por renglón: «leche, huevos y pan».
+      saca('^(?:falta(?:n|r)?|comprar)(?= )');
+      v.t=limpio().split(/\s*,\s*(?:[ye]\s+)?|\s+[ye]\s+/i).filter(Boolean).map(mayuscula).join('\n');
+      v.c=/^(casa|viaje|otro)/.exec(sub)?.[1]||'super';
+      return v;
+    }
+    if(['hab','pend','plan','peli','apr'].includes(k)){
       if(k==='hab')saca('(?:todos los dias|cada dia|diario|diariamente)');
       v.t=limpio();
       return v;
@@ -12130,7 +12186,7 @@ const ASISTENTE=(()=>{
     const hoy=new Date(ahora.getFullYear(),ahora.getMonth(),ahora.getDate());
     const mas=n=>new Date(hoy.getFullYear(),hoy.getMonth(),hoy.getDate()+n);
     const real=(y,m,d)=>{const f=new Date(y,m,d);return f.getMonth()===m&&f.getDate()===d?f:null};
-    let fecha=null, hora=null, rep='', aviso='', revisada=false;
+    let fecha=null, fin=null, hora=null, rep='', aviso='', revisada=false;
     // Sin año: la más cercana hacia adelante, o hacia atrás en los gastos.
     const cercana=(m,d,y)=>{
       if(y)return real(y<100?2000+y:y,m,d);
@@ -12167,7 +12223,14 @@ const ASISTENTE=(()=>{
         else if(saca('\\b(?:cada mes|mensualmente|todos los meses)(?= |,|$)'))rep='mes';
         else if(saca('\\b(?:cada ano|anualmente|todos los anos)(?= |,|$)'))rep='anio';
       }
-      if(m=saca(`(?:\\bel )?(?:\\b${dia},? )?(?:\\bdia )?(?<!\\d)(\\d{1,2}|primero|uno) de (${mes})(?:,? (?:de |del )?(\\d{4}))?(?= |,|$)`))fecha=cercana(mesDe(m[2]),numero(m[1]),+m[3]||0)||fecha;
+      if(k==='ev'&&(m=saca(`\\bdel? (?:dia )?(\\d{1,2}|primero|uno)(?: de (${mes}))? al? (?:dia )?(\\d{1,2}) de (${mes})(?:,? (?:de |del )?(\\d{4}))?(?= |,|$)`))){
+        fecha=cercana(mesDe(m[2]||m[4]),numero(m[1]),+m[5]||0);
+        if(fecha){
+          fin=real(fecha.getFullYear(),mesDe(m[4]),+m[3]);
+          if(fin&&fin<fecha)fin=real(fecha.getFullYear()+1,mesDe(m[4]),+m[3]);
+        }
+      }
+      else if(m=saca(`(?:\\bel )?(?:\\b${dia},? )?(?:\\bdia )?(?<!\\d)(\\d{1,2}|primero|uno) de (${mes})(?:,? (?:de |del )?(\\d{4}))?(?= |,|$)`))fecha=cercana(mesDe(m[2]),numero(m[1]),+m[3]||0)||fecha;
       else if(m=saca('(?:\\bel )?(?<!\\d)(\\d{1,2})[/-](\\d{1,2})(?:[/-](\\d{4}|\\d{2}))?(?!\\d)'))fecha=(+m[2]>=1&&+m[2]<=12&&cercana(+m[2]-1,+m[1],+m[3]||0))||fecha;
       else if(saca('\\bpasado manana(?= |,|$)'))fecha=mas(2);
       else if(saca('\\b(?:antier|anteayer)(?= |,|$)'))fecha=mas(-2);
@@ -12250,6 +12313,8 @@ const ASISTENTE=(()=>{
       if(cuando==='tarde')h=h===12?12:h+12;
       else if(cuando==='noche'){if(h===12){h=0;otroDia=true}else if(h>=5)h+=12}
       else if(cuando)h=h===12?0:h;
+      // Una cena o el cine a las 8 son de noche aunque no se diga.
+      else if(h>=7&&h<=11&&/\b(?:cenar?|cine|fiesta|concierto|posada|teatro|antro|bar)\b/.test(plano))h+=12;
       else if(h>=1&&h<=6)h+=12;
       else if(h>=7&&h<=11&&!rep&&!aviso&&(!fecha||+fecha===+hoy)&&new Date(+hoy).setHours(h,min)<=+ahora)h+=12;
     }
@@ -12260,9 +12325,13 @@ const ASISTENTE=(()=>{
       if(otroDia&&!rep)fecha=new Date(fecha.getFullYear(),fecha.getMonth(),fecha.getDate()+1);
     }else if(rep&&!fecha)fecha=hoy;
 
-    // Sin decir qué es: con fecha u hora es recordatorio; si no, pendiente.
-    if(k==='pend?'&&!fecha&&!hora){v.t=limpio();return v}
-    v.k='rec';v.t=limpio();v.f=fecha?clave(fecha):'';v.h=hora||'';v.rep=rep;
+    // Sin decir qué es: con fecha u hora es recordatorio (o evento, si es de los dos); si no, pendiente o plan.
+    if(/\?$/.test(k)&&!fecha&&!hora&&!rep&&!aviso){v.t=limpio();return v}
+    v.k=k==='ev'||k==='plan?'?'ev':'rec';v.t=limpio();v.f=fecha?clave(fecha):'';v.h=hora||'';v.rep=rep;
+    if(v.k==='ev'){
+      v.ff=fin?clave(fin):'';
+      if(rep==='dia'){v.rep='';aviso='El calendario no repite cada día. Elige otra opción de la lista.'}
+    }
     if(aviso)v.aviso=aviso;
     return v;
   }
@@ -12274,8 +12343,16 @@ const ASISTENTE=(()=>{
     pend:['mipend','pendiente'],hab:['mihab','hábito'],rec:['mirec','recordatorio'],
     venc:['mivenc','vencimiento'],gasto:['migastos','gasto'],nota:['minotas','nota']
   };
+  // Lo que el asistente guarda en secciones de los dos: nombre, sección y etiqueta del texto.
+  const compartidos={
+    ev:['evento del calendario','calendario','Título'],lista:['nuestra lista','lista','Qué falta (uno por renglón)'],
+    plan:['plan','planes','Plan'],peli:['peli o serie','pelis','Título'],apr:['algo por aprender','aprender','Qué queremos aprender']
+  };
+  const repeticionesEvento=[['','No'],['semana','Cada semana'],['mes','Cada mes'],['anio','Cada año']];
   const categorias=['Comida','Transporte','Casa','Salud','Gustos','Otro'];
   const repeticiones=[['','No se repite'],['dia','Cada día'],['semana','Cada semana'],['mes','Cada mes'],['anio','Cada año']];
+  const avisosRec=[['','Solo a esa hora'],['10','También 10 minutos antes'],['60','También 1 hora antes'],['1440','También 1 día antes']];
+  const avisosVenc=[['30','30, 7 y 1 día antes, y ese día'],['7','7 y 1 día antes, y ese día'],['1','1 día antes y ese día'],['0','Solo ese día']];
   const dias=['lunes','martes','miércoles','jueves','viernes','sábado','domingo'];
   const iniciales=['L','M','X','J','V','S','D'];
   const diaMs=864e5;
@@ -12361,6 +12438,11 @@ const ASISTENTE=(()=>{
     return 'Desde el '+(inicio>=CAL.shift(fecha,-6)?dias[diaSemana(inicio)]:fechaCompleta.format(CAL.date(inicio)));
   }
 
+  function avisoDe(item){
+    const at=item.f&&!item.ok?PRIVADO.proximo(item):null;
+    return at===null?'':'Aviso: '+cuando(item,at).toLowerCase();
+  }
+
   function pendientes(items){
     const fecha=hoy(), me=VIEWER();
     const compartidos=ayuda.all().filter(x=>!x.x).sort((a,b)=>Number(Boolean(a.ok))-Number(Boolean(b.ok))||b.a-a.a);
@@ -12378,7 +12460,7 @@ const ASISTENTE=(()=>{
       h('li',{class:'mi-dia-fila'},datos(item.t,item.ok?'Ya quedó, con ayuda de '+nombreOtro():'Le pediste ayuda a '+nombreOtro())));
     const propios=items.filter(x=>!x.ok||DK(new Date(x.ok))===fecha)
       .sort((a,b)=>Number(Boolean(a.ok))-Number(Boolean(b.ok))||a.a-b.a).map(item=>
-        h('li',{class:'mi-dia-fila'},casilla(item,desde(item,fecha),marcar=>{
+        h('li',{class:'mi-dia-fila'},casilla(item,[desde(item,fecha),avisoDe(item)].filter(Boolean).join('. '),marcar=>{
           const vigente=actual(item.id,'pend');
           if(vigente)PRIVADO.put({...vigente,ok:marcar?Date.now():0});
         }),opciones(item,{pedir:true})));
@@ -12399,7 +12481,7 @@ const ASISTENTE=(()=>{
         },iniciales[i]);
       });
       return h('li',{class:'mi-dia-bloque'},
-        h('div',{class:'mi-dia-fila'},datos(item.t,total+' de 7 esta semana'),opciones(item)),
+        h('div',{class:'mi-dia-fila'},datos(item.t,total+' de 7 esta semana'+(item.h?'. Aviso a las '+item.h:'')),opciones(item)),
         h('div',{class:'mi-dia-semana',role:'group','aria-label':'De lunes a domingo'},botones));
     }),'Agrega un hábito para empezar.');
   }
@@ -12418,15 +12500,17 @@ const ASISTENTE=(()=>{
   }
 
   const avisoLocal=()=>PRIVADO.avisosListos()?null:suave('Este celular no puede programar avisos.');
+  const ejemplo=()=>typeof window.AndroidApp?.ejemploRecordatorio==='function'?h('button',{type:'button',class:'btn alt',
+    onclick:()=>AndroidApp.ejemploRecordatorio()},'Ver cómo llega un aviso'):null;
   function recordatorios(items){
     const orden=items.map(item=>[item,PRIVADO.proximo(item)])
       .sort(([,a],[,b])=>(a??Infinity)-(b??Infinity));
-    return [avisoLocal(),lista(orden.map(([item,at])=>fila(item,cuando(item,at))),'No hay recordatorios.')];
+    return [avisoLocal(),ejemplo(),lista(orden.map(([item,at])=>fila(item,cuando(item,at))),'No hay recordatorios.')];
   }
 
   function vencimientos(items){
     const fecha=CAL.date(hoy());
-    return [suave('Recibirás un aviso 30, 7 y 1 día antes, y el mismo día.'),avisoLocal(),
+    return [suave('En cada uno eliges desde cuándo y a qué hora te avisa.'),avisoLocal(),
       lista(items.sort((a,b)=>a.f.localeCompare(b.f)).map(item=>{
         const n=(CAL.date(item.f)-fecha)/diaMs;
         const estado=n===0?'Vence hoy':n===1?'Falta 1 día':n>1?`Faltan ${n} días`:n===-1?'Venció hace 1 día':`Venció hace ${-n} días`;
@@ -12500,9 +12584,19 @@ const ASISTENTE=(()=>{
     foco.focus({preventScroll:true});
   }
 
+  // Tipos que se pueden guardar ahora: lo privado pide sesión; lo compartido, que la sección esté visible.
+  const desbloqueado=()=>!PV_MODE&&!document.body.classList.contains('locked');
+  const visible=id=>{const s=document.getElementById(id);return !!s&&!s.hidden&&!s.matches('.oculta,.fuera')};
+  const guardables=()=>[
+    ...(disponible()?Object.entries(tipos).map(([k,[,nombre]])=>[k,nombre]):[]),
+    ...Object.entries(compartidos).filter(([,[,id]])=>visible(id)).map(([k,[nombre]])=>[k,nombre])
+  ];
+  const puede=k=>desbloqueado()&&(k in compartidos?visible(compartidos[k][1]):disponible());
+
   // «dicho» trae lo que entendió el asistente: llena el formulario, y la persona revisa y guarda.
   function editar(k,item,id,dicho){
-    if(!activo()||(id&&!item))return;
+    if(!puede(k)||(id&&!item))return;
+    const comun=compartidos[k];
     ventana();
     const form=h('form',{class:'mi-dia-form',autocomplete:'off'});
     const campos={};
@@ -12510,7 +12604,8 @@ const ASISTENTE=(()=>{
       form.append(suave('Entendí esto de «'+dicho.texto+'». Revísalo antes de guardar.'));
       campo(form,'Guardar como','k',{onchange:e=>editar(e.target.value,null,null,
         {texto:dicho.texto,valores:ASISTENTE.interpretar(dicho.texto,new Date(),e.target.value)})},
-        Object.entries(tipos).map(([key,[,nombre]])=>[key,mayuscula(nombre)])).value=k;
+        guardables().map(([key,nombre])=>[key,mayuscula(nombre)])).value=k;
+      if(comun)form.append(h('p',{class:'mi-dia-aviso'},'Lo verán los dos.'));
       if(dicho.valores.aviso)form.append(h('p',{class:'mi-dia-aviso',role:'status'},dicho.valores.aviso));
     }
     const agregar=(label,nombre,attrs,opts)=>campos[nombre]=campo(form,label,nombre,attrs,opts);
@@ -12518,39 +12613,72 @@ const ASISTENTE=(()=>{
       agregar('Cantidad en pesos','n',{inputmode:'decimal'});
       agregar('Categoría','c',{},categorias.map(c=>[c,c]));
       agregar('Nota (opcional)','t',{required:false});
-    }else agregar(k==='hab'?'Nombre':k==='pend'?'Pendiente':'Título','t');
+    }else if(k==='lista'){
+      agregar('Lista','c',{},LISTAS);
+      agregar(comun[2],'t',{rows:4,maxlength:800});
+    }else if(comun)agregar(comun[2],'t',{maxlength:k==='ev'?80:160});
+    else agregar(k==='hab'?'Nombre':k==='pend'?'Pendiente':'Título','t');
     if(['rec','venc','gasto'].includes(k))agregar('Fecha','f',{type:'date'});
     if(k==='rec'){
       agregar('Hora','h',{type:'time'});
-      agregar('Repetir','rep',{},repeticiones).required=false;
+      agregar('Repetir','rep',{required:false},repeticiones);
+      agregar('Avisarme','av',{required:false},avisosRec);
+    }
+    if(k==='venc'){
+      agregar('Avisarme','av',{},avisosVenc);
+      agregar('Hora del aviso','h',{type:'time'});
+    }
+    if(k==='pend'){
+      agregar('Avisarme el día (opcional)','f',{type:'date',required:false});
+      agregar('A la hora (opcional)','h',{type:'time',required:false});
+    }
+    if(k==='hab')agregar('Avisarme cada día a las (opcional)','h',{type:'time',required:false});
+    if(k==='ev'){
+      agregar('Fecha','f',{type:'date'});
+      agregar('Hora (opcional)','h',{type:'time',required:false});
+      agregar('Termina (opcional)','ff',{type:'date',required:false});
+      agregar('Repetir','rep',{required:false},repeticionesEvento);
     }
     if(k==='nota'){
       agregar('Texto','b',{rows:6});
       form.append(suave('Para contraseñas usa mejor un gestor'));
     }
+    const porDefecto={f:dicho||k==='pend'?'':hoy(),c:categorias[0],...(k==='venc'?{av:'30',h:'10:00'}:{})};
     for(const [nombre,control] of Object.entries(campos)){
-      control.value=item?.[nombre]??(dicho?dicho.valores[nombre]??'':nombre==='f'?hoy():nombre==='c'?categorias[0]:'');
+      control.value=item?.[nombre]??dicho?.valores[nombre]??porDefecto[nombre]??'';
       if(nombre==='n'&&item){
         const n=String(item.n).padStart(3,'0');
         control.value=n.slice(0,-2)+'.'+n.slice(-2);
       }
-      control.addEventListener('input',()=>control.setCustomValidity(''));
     }
+    // Un error puede depender de otro campo: al cambiar cualquiera se vuelve a revisar.
+    form.addEventListener('input',()=>Object.values(campos).forEach(c=>c.setCustomValidity('')));
     form.append(h('button',{type:'submit',class:'btn'},'Guardar'));
     form.onsubmit=e=>{
       e.preventDefault();
-      if(!activo())return;
+      if(!puede(k))return;
       const vigente=item?actual(item.id,k):null;
       if(item&&!vigente){dialogo.close();appToast('El registro ya no está disponible.');return}
       const valores=Object.fromEntries(Object.entries(campos).map(([nombre,c])=>[nombre,c.value.trim()]));
       if(k==='gasto')valores.n=centavos(valores.n);
+      if(k==='pend'&&valores.f&&!valores.h)valores.h='10:00';
+      if(k==='pend'&&valores.h&&!valores.f){
+        campos.f.setCustomValidity('Elige el día del aviso.');campos.f.reportValidity();return;
+      }
       for(const [nombre,control] of Object.entries(campos)){
         const valor=valores[nombre];
-        if((control.required&&!valor)||(nombre==='f'&&!CAL.valid(valor))){
+        if((control.required&&!valor)||(nombre==='f'&&valor&&!CAL.valid(valor))){
           control.setCustomValidity(nombre==='n'?'Escribe una cantidad mayor a cero con hasta dos decimales.':'Completa este campo.');
           control.reportValidity();
           return;
         }
+      }
+      if(comun){
+        const error=guardarComun(k,valores);
+        if(error){campos.ff.setCustomValidity(error);campos.ff.reportValidity();return}
+        dialogo.close();
+        appToast('Guardado en «'+document.getElementById(comun[1]).querySelector('h2').textContent.trim()+'».');
+        return;
       }
       if(k==='gasto')mes=valores.f.slice(0,7)+'-01';
       PRIVADO.put({...vigente,k,...(k==='pend'&&!vigente?{ok:0}:{}),...valores});
@@ -12558,28 +12686,38 @@ const ASISTENTE=(()=>{
       if(dicho)appToast('Guardado en «'+document.getElementById(tipos[k][0]+'Titulo').textContent+'».');
     };
     const falta=dicho&&(Object.values(campos).find(c=>c.required&&!c.value)||form.lastElementChild);
-    mostrar((item?'Editar ':'Agregar ')+tipos[k][1],form,falta||Object.values(campos)[0]);
+    mostrar(k==='lista'?'Agregar a nuestra lista':(item?'Editar ':'Agregar ')+(comun?comun[0]:tipos[k][1]),form,falta||Object.values(campos)[0]);
+  }
+
+  function guardarComun(k,v){
+    if(k==='ev'){
+      const r=v.rep==='anio'?'año':v.rep, error=CAL.error(v.f,v.ff,r);
+      if(error)return error;
+      EVS.save({t:v.t.slice(0,80),f:v.f,h:v.h,ff:v.ff,hf:'',n:'',r,c:'rosa'});
+    }else if(k==='lista')AGREGAR.lista(v.t.split('\n').map(t=>t.trim().slice(0,80)).filter(Boolean),v.c);
+    else AGREGAR[compartidos[k][1]](v.t);
   }
 
   /* ---- Asistente: escribir o decir algo y que se guarde donde va ---- */
   const conVoz=()=>typeof window.AndroidApp?.escuchar==='function';
   function asistente(texto='',mensaje=''){
-    if(!activo())return;
+    if(!desbloqueado())return;
     ventana();
     const form=h('form',{class:'mi-dia-form',autocomplete:'off'});
-    const input=campo(form,'¿Qué quieres guardar?','frase',{rows:3,maxlength:300,placeholder:'Recuérdame pagar la luz el viernes a las 5'});
+    const input=campo(form,'¿Qué quieres guardar?','frase',{rows:3,maxlength:300,placeholder:disponible()?'Recuérdame pagar la luz el viernes a las 5':'Cena con mis papás el sábado a las 8'});
     input.value=texto;
     input.addEventListener('input',()=>input.setCustomValidity(''));
     input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();form.requestSubmit()}});
     const estado=h('p',{class:'mi-dia-suave',role:'status'},mensaje||
-      'También puedes decir «gasté 250 en el súper», «mi licencia vence el 12 de marzo» o «anota que…».');
+      (disponible()?'También puedes decir «gasté 250 en el súper», «agrega leche a la lista» o «queremos ir a Tlaxcala».':
+        'También puedes decir «agrega leche a la lista», «queremos ir a Tlaxcala» o «agrega la peli Interestelar».'));
     const botones=h('div',{class:'mi-dia-asistente'},h('button',{type:'submit',class:'btn'},'Continuar'));
     if(conVoz())botones.prepend(h('button',{type:'button',class:'btn alt',onclick:escuchar},
       h('span',{'aria-hidden':'true',html:icoSVG('mic',20)}),'Hablar'));
     form.append(estado,botones);
     form.onsubmit=e=>{
       e.preventDefault();
-      if(!activo())return;
+      if(!desbloqueado())return;
       if(!input.value.trim()){input.setCustomValidity('Escribe o di qué quieres guardar.');input.reportValidity();return}
       entender(input.value.trim());
     };
@@ -12587,18 +12725,20 @@ const ASISTENTE=(()=>{
   }
   function entender(texto){
     const valores=ASISTENTE.interpretar(texto);
-    if(valores)editar(valores.k,null,null,{texto,valores});
-    else asistente(texto,'Por ahora solo puedo agregar cosas a «Mi día». Dime qué quieres guardar.');
+    if(!valores)asistente(texto,'Por ahora solo puedo agregar cosas nuevas. Dime qué quieres guardar.');
+    else if(puede(valores.k))editar(valores.k,null,null,{texto,valores});
+    else asistente(texto,valores.k in compartidos?'Esa sección no está visible ahora. Dilo de otra forma para guardarlo en otro lugar.':
+      'Tus cosas personales se guardan desde la app con tu sesión. Aquí puedo agregar planes, eventos o cosas a la lista.');
   }
   function escuchar(){
-    if(!activo())return;
+    if(!desbloqueado())return;
     let abierto=false;
     try{abierto=AndroidApp.escuchar()}catch(e){}
     if(!abierto)asistente('','No se pudo abrir el micrófono. Escríbelo aquí.');
   }
   // Respuesta del micrófono de Android: el texto, vacío si no se dijo nada, o null si el celular no tiene servicio de voz.
   window.__voz=texto=>{
-    if(!activo())return;
+    if(!desbloqueado())return;
     const dicho=String(texto||'').trim().slice(0,300);
     if(dicho)entender(dicho);
     else if(texto===null)asistente('','Este celular no tiene servicio de voz. Escríbelo o usa el micrófono del teclado.');
@@ -12606,7 +12746,12 @@ const ASISTENTE=(()=>{
   };
   const botonAsistente=document.getElementById('navAsistente');
   botonAsistente.innerHTML=icoSVG('mic',24);
-  botonAsistente.onclick=()=>conVoz()?escuchar():asistente();
+  // También lo abre el widget de Android, después del candado.
+  window.ASISTENTE_ABRIR=()=>{if(guardables().length)conVoz()?escuchar():asistente()};
+  botonAsistente.onclick=()=>ASISTENTE_ABRIR();
+  const pintarBoton=()=>{botonAsistente.hidden=PV_MODE||!guardables().length};
+  window.addEventListener('secciones-visibles',pintarBoton);
+  pintarBoton();
 
   const vistas={pend:pendientes,hab:habitos,rec:recordatorios,venc:vencimientos,gasto:gastos,nota:notas};
   function pintar(k){
@@ -12653,7 +12798,6 @@ const ASISTENTE=(()=>{
       suscrito=true;
     }
     for(const [id] of Object.values(tipos))document.getElementById(id).classList.toggle('oculta',!identidad);
-    botonAsistente.hidden=!identidad;
     TABNAV.rebuild();
     pintarTodo();
   }

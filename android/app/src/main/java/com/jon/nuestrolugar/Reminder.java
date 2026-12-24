@@ -11,6 +11,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.os.Build;
+import android.widget.RemoteViews;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -22,8 +23,10 @@ import org.json.JSONObject;
  */
 public class Reminder extends BroadcastReceiver {
     private static final String SUENA = "com.jon.nuestrolugar.RECORDATORIO";
+    private static final String EJEMPLO = "com.jon.nuestrolugar.EJEMPLO";
     private static final String LISTA = "recordatorios";
-    private static final String CANAL = "recordatorios";
+    private static final String CANAL = "mi-dia";
+    private static final long[] VIBRA = {0, 500, 200, 500, 200, 800};
     private static final long ATRASO = 24 * 60 * 60 * 1000L;
 
     static void cancelLegacyAlarm(Context c) {
@@ -90,36 +93,63 @@ public class Reminder extends BroadcastReceiver {
             JSONObject o = l.getJSONObject(i);
             long t = o.getLong("t");
             if (t > ahora + 1000) quedan.put(o);
-            else if (ahora - t < ATRASO) mostrar(c, o.optString("x", ""), t);
+            else if (ahora - t < ATRASO) mostrar(c, o.optString("x", ""), o.optString("k", ""), t);
         }
         if (quedan.length() != l.length())
             Loc.sp(c).edit().putString(LISTA, SecureKey.encrypt(quedan.toString())).commit();
     }
 
-    private static void mostrar(Context c, String texto, long t) {
+    static void ejemplo(Context c) {
+        mostrar(c, "Así llegan los avisos de «Mi día»", "rec", System.currentTimeMillis());
+    }
+
+    /** Tarjeta de color con letra grande: a la vista en la pantalla de bloqueo, arriba y al desplegarla. */
+    private static RemoteViews tarjeta(Context c, int layout, String texto, String tipo, int renglones) {
+        RemoteViews v = new RemoteViews(c.getPackageName(), layout);
+        v.setTextViewText(R.id.aviso_texto, texto);
+        v.setTextViewText(R.id.aviso_tipo, tipo);
+        v.setInt(R.id.aviso_texto, "setMaxLines", renglones);
+        return v;
+    }
+
+    private static void mostrar(Context c, String texto, String k, long t) {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         if (nm == null) return;
         if (Build.VERSION.SDK_INT >= 26) {
-            NotificationChannel ch = new NotificationChannel(CANAL, "Mis recordatorios", NotificationManager.IMPORTANCE_HIGH);
-            ch.setDescription("Lo que programas en «Mi día»");
+            NotificationChannel ch = new NotificationChannel(CANAL, "Avisos de «Mi día»", NotificationManager.IMPORTANCE_HIGH);
+            ch.setDescription("Recordatorios, pendientes, hábitos y vencimientos");
             ch.enableVibration(true);
+            ch.setVibrationPattern(VIBRA);
             ch.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
             nm.createNotificationChannel(ch);
+            // La vibración de un canal no se puede cambiar después de crearlo: el anterior se reemplaza.
+            nm.deleteNotificationChannel("recordatorios");
         }
-        Intent abrir = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        String tipo = "Recordatorio", seccion = "mirec";
+        if ("pend".equals(k)) { tipo = "Pendiente"; seccion = "mipend"; }
+        else if ("hab".equals(k)) { tipo = "Hábito"; seccion = "mihab"; }
+        else if ("venc".equals(k)) { tipo = "Vencimiento"; seccion = "mivenc"; }
+        int id = (texto + t).hashCode();
+        Intent abrir = new Intent(c, MainActivity.class).putExtra("ir", seccion)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CANAL)
-                : new Notification.Builder(c).setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_ALL);
-        b.setSmallIcon(R.drawable.ic_stat).setColor(Color.parseColor("#e85d84"))
-                .setContentTitle(texto).setContentText("Recordatorio de «Mi día»")
-                .setStyle(new Notification.BigTextStyle().bigText("Recordatorio de «Mi día»"))
+                : new Notification.Builder(c).setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_SOUND).setVibrate(VIBRA);
+        b.setSmallIcon(R.drawable.ic_mi_dia).setColor(Color.parseColor("#4a5df9"))
+                .setContentTitle(texto).setContentText(tipo + " de «Mi día»")
+                .setStyle(new Notification.DecoratedCustomViewStyle())
+                .setCustomContentView(tarjeta(c, R.layout.aviso_mi_dia, texto, tipo, 1))
+                .setCustomHeadsUpContentView(tarjeta(c, R.layout.aviso_mi_dia, texto, tipo, 2))
+                .setCustomBigContentView(tarjeta(c, R.layout.aviso_mi_dia_grande, texto, tipo, 5))
                 .setVisibility(Notification.VISIBILITY_PRIVATE).setCategory(Notification.CATEGORY_REMINDER)
                 .setWhen(t).setShowWhen(true).setAutoCancel(true)
-                .setContentIntent(PendingIntent.getActivity(c, 12, abrir, PendingIntent.FLAG_IMMUTABLE));
-        nm.notify("rec", (texto + t).hashCode(), b.build());
+                .setContentIntent(PendingIntent.getActivity(c, id, abrir, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+        nm.notify("rec", id, b.build());
     }
 
     @Override
     public void onReceive(Context c, Intent i) {
+        // Solo la propia app (o la prueba del emulador) puede pedirlo: el receptor no está exportado.
+        if (EJEMPLO.equals(i.getAction())) { ejemplo(c); return; }
         if (!SUENA.equals(i.getAction())) { cancelLegacyAlarm(c); return; }
         synchronized (Reminder.class) {
             try { if (!Priv.falta(c)) avisarVencidos(c, System.currentTimeMillis()); } catch (Exception ignored) { }

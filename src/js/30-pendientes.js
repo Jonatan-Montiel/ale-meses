@@ -25,6 +25,7 @@
   window.GO_ANY=g=>{
     g=String(g||'');
     if(/^(n:)?actualizar(\n|$)/.test(g)&&window.VER_GO)return window.VER_GO();
+    if(g==='asistente')return window.ASISTENTE_ABRIR?.();
     if(!g.startsWith('n:'))return GOTO(seccion({k:g})||g);
     const i=g.indexOf('\n'), k=g.slice(2,i<0?undefined:i);
     return ir({k,t:i<0?'':g.slice(i+1)});

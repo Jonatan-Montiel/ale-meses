@@ -2,6 +2,8 @@
 <resources>
   <string name="canal_silencio">Avisos de noche (sin sonido)</string>
   <string name="aviso_yo_tambien">Yo también</string>
+  <string name="widget_asistente">Asistente</string>
+  <string name="widget_asistente_abrir">Agregar con tu voz o texto</string>
   <string name="aviso_te_quiero">Te quiero</string>
   <string name="canal_avisos_pequenos">Avisos pequeños</string>
   <plurals name="avisos_pequenos">

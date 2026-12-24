@@ -1,4 +1,5 @@
 /* ====== Tregua y lista compartida ====== */
+const LISTAS=[['super','Súper'],['casa','Casa'],['viaje','Viaje'],['otro','Otro']];
 (function(){
   const $=id=>document.getElementById(id), ME=VIEWER, OT=()=>ME()==='yo'?'ella':'yo';
   const NM=w=>w==='yo'?C.yo:C.ella;
@@ -43,17 +44,20 @@
     const S=SHARED('lista.bin','l','lista-cache',500,render,{readOnly:PV_MODE});
     window.addEventListener('online',showPending);
     window.addEventListener('offline',showPending);
-    const CAT=[['super','Súper'],['casa','Casa'],['viaje','Viaje'],['otro','Otro']];
+    const CAT=LISTAS;
     let cat='super'; try{cat=localStorage.getItem('li-cat')||'super'}catch(e){} if(!CAT.some(c=>c[0]===cat))cat='super';
+    function agregar(ts,c){
+      for(const t of ts)S.add({id:UID(),c,t,w:ME(),a:Date.now(),u:Date.now()});
+      let l=0;try{l=+(localStorage.getItem('li-av')||0)}catch(_){}if(Date.now()-l>15*60e3){try{localStorage.setItem('li-av',String(Date.now()))}catch(_){}avisar(`🛒 ${C.ella} agregó a nuestra lista: ${ts.join(', ')}`,'lista')}
+    }
+    AGREGAR.lista=(ts,c)=>{agregar(ts,c);render()};
     function render(focus){
       box.innerHTML='';
       const ch=mk('div','cm-chips'); CAT.forEach(([k,l])=>{const n=S.all().filter(x=>!x.x&&!x.ok&&x.c===k).length;const b=mk('button',k===cat?'cur':'',l+(n?' ('+n+')':''));b.type='button';b.onclick=()=>{cat=k;if(!PV_MODE)try{localStorage.setItem('li-cat',k)}catch(_){}render()};ch.append(b)});
       box.append(ch);
       const lab=CAT.find(c=>c[0]===cat), f=mk('form','kb-add li-add'), i=mk('input'), b=mk('button','btn small');buttonIcon(b,'plus','Agregar');
       i.placeholder='Agregar a '+lab[1].toLowerCase()+'…'; i.maxLength=80; i.disabled=b.disabled=PV_MODE; f.append(i,b);
-      f.onsubmit=e=>{e.preventDefault();if(PV_MODE)return;const t=i.value.trim();if(!t)return;S.add({id:UID(),c:cat,t,w:ME(),a:Date.now(),u:Date.now()});
-        let l=0;try{l=+(localStorage.getItem('li-av')||0)}catch(_){}if(Date.now()-l>15*60e3){try{localStorage.setItem('li-av',String(Date.now()))}catch(_){}avisar(`🛒 ${C.ella} agregó a nuestra lista: ${t}`,'lista')}
-        render(true)};
+      f.onsubmit=e=>{e.preventDefault();if(PV_MODE)return;const t=i.value.trim();if(!t)return;agregar([t],cat);render(true)};
       box.append(f,syncStatus);
       queueMicrotask(showPending);
       const L=S.all().filter(x=>!x.x&&x.c===cat).sort((a,b)=>(a.ok?1:0)-(b.ok?1:0)||a.a-b.a), ul=mk('div','li-l');

@@ -1,4 +1,4 @@
-/* ====== Asistente: convierte una frase en un registro de «Mi día» ======
+/* ====== Asistente: convierte una frase en un registro de «Mi día» o de lo que comparten ======
    Son reglas en el celular: no usa red ni guarda nada. Lo que no se entiende queda vacío para completarlo. */
 const ASISTENTE=(()=>{
   const DIAS=['domingo','lunes','martes','miercoles','jueves','viernes','sabado'];
@@ -12,7 +12,17 @@ const ASISTENTE=(()=>{
   const agrega='(?:(?:agrega|anade|pon|crea|anota|apunta|registra|guarda|haz|programa)(?:r|me)?|nuev[oa]|quiero|necesito)';
   const TIPOS=[
     ['rec','recordatorio|alarma|aviso'],['gasto','gasto'],['nota','nota'],['hab','habito'],
-    ['pend','pendiente|tarea'],['venc','vencimiento']
+    ['pend','pendiente|tarea'],['venc','vencimiento'],['ev','evento'],['plan','plan'],
+    ['peli','peli|pelicula|serie']
+  ];
+  // «…a la lista del súper», «…a nuestros planes», «…al calendario»: el destino manda sobre lo demás.
+  const LUGARES=[
+    ['ev','(?:al|en el|a nuestro|en nuestro) calendario'],
+    ['pend','(?:a|en) (?:la lista de |los |mis )(?:pendientes|tareas)'],
+    ['peli','(?:a|en) (?:la lista de |las |nuestras )?(?:pelis|peliculas|series)(?: y series)?'],
+    ['plan','(?:a|en) (?:la lista de |los |nuestros )planes'],
+    ['apr','(?:a|en) (?:la lista de |las |nuestras )?cosas (?:que|por|para) aprender'],
+    ['lista','(?:a|en) (?:la|nuestra) lista(?: compartida)?(?: (?:del?|de la|para el|para la) (super|supermercado|compras|mandado|casa|viaje|otro|otros))?']
   ];
   const CATEGORIAS=[
     ['Comida','super|supermercado|comida|comer|restaurante|tacos?|cafes?|cena|desayuno|almuerzo|pizza|despensa|mercado|oxxo|tortas?|pan|tortillas|botanas?|helados?|sushi|hamburguesas?'],
@@ -45,21 +55,36 @@ const ASISTENTE=(()=>{
     if(!forzado&&/^¿|^(?:cuantos?|cuantas?|cuando|cual|borra|elimina|quita|edita|cambia|busca|abre|muestra|marca)(?:me)? /.test(plano))return null;
 
     /* ---- Qué es ---- */
-    let k=null;
-    for(const [tipo,nombres] of TIPOS){
-      if(saca(`^(?:${agrega} )?(?:(?:un|una|el|la|mi|como) )?(?:nuev[oa] )?(?:${nombres})(?=$|[ ,:])[,:]?(?: (?:que diga|de que|de|del|para|que))?(?= |$)`)){k=tipo;break}
+    let k=null, sub='';
+    if(!/^(?:recuerda|recordar|avisa|acuerda|gaste|pague|anota que|apunta que)/.test(plano)){
+      for(const [tipo,re] of LUGARES){
+        const m=saca('\\b'+re+'(?= |,|:|$)');
+        if(m){k=tipo;sub=m[1]||'';saca('^[ ,:]+');saca(`^${agrega}(?= |$)`);saca('^[ ,:]+');break}
+      }
+      const m=!k&&saca('^(?:nueva )?lista (?:del?|de la|para el|para la) (super|supermercado|compras|mandado|casa|viaje)(?= |,|:|$)');
+      if(m){k='lista';sub=m[1]}
+      if(!k&&/^(?:(?:queremos|quiero que|vamos a|hay que|tenemos que|agregar?) )?aprend(?:er|amos)(?: |$)/.test(plano)&&
+        /^(?:queremos|quiero que|vamos)|\bjuntos\b/.test(plano)){
+        k='apr';saca('^(?:queremos|quiero que|vamos a|hay que|tenemos que|agregar?)(?= )');saca('\\bjuntos(?= |,|$)');
+      }
+      if(!k&&saca('^(?:quiero|queremos|hay que|tenemos que|vamos a) ver (?:(?:la|una) )?(?:peli|pelicula|serie)(?= )(?: de(?= ))?'))k='peli';
+    }
+    if(k)saca(`^(?:(?:un|una|el|la) )?(?:nuev[oa] )?(?:${TIPOS.find(([t])=>t===k)?.[1]||'cosa'})(?= |:|$)[:,]?(?: (?:de|para)(?= ))?`);
+    else for(const [tipo,nombres] of TIPOS){
+      if(saca(`^(?:${agrega} )?(?:(?:un|una|el|la|mi|como) )?(?:nuev[oa] )?(?:${nombres})(?=$|[ ,:])[,:]?(?: (?:que diga|que se llama|llamada|de que|de|del|para|que))?(?= |$)`)){k=tipo;break}
     }
     if(!k){
       if(saca('(?:^|\\b)(?:recuerda(?:me|rme)|^recuerda|recordar(?:me)?|avisame|acuerdame|hazme acordar)(?: (?:de que|de|que|para))?(?= |$)'))k='rec';
       else if(/\b(?:vencen?|caducan?|expiran?)\b/.test(plano))k='venc';
       else if(saca('^(?:me )?(?:gaste|pague|compre|costo)(?= |$)'))k='gasto';
       else if(saca('^(?:anota|apunta|escribe)(?:me)?(?: que)?(?= |$)'))k='nota';
-      else if(saca('^(?:tengo que|hay que|debo|necesito|me falta|agrega(?:r|me)?|pon(?:me)?|anade)(?= |$)'))k='pend?';
+      else if(saca('^(?:queremos|vamos a|hagamos|algun dia|tenemos ganas de)(?= |$)'))k='plan?';
+      else if(saca('^tenemos(?= )(?! que )'))k='ev';
+      else if(saca('^(?:tengo que|tenemos que|hay que|debo|necesito|me falta|agrega(?:r|me)?|pon(?:me)?|anade)(?= |$)'))k='pend?';
       else k=/\$ ?\d|\d ?pesos\b/.test(plano)?'gasto':'pend?';
     }
-    const dicho=k;
     if(forzado)k=forzado;
-    const v={k:k==='pend?'?'pend':k,t:''};
+    const v={k:k==='pend?'?'pend':k==='plan?'?'plan':k,t:''};
     const limpio=()=>{
       let t=texto.replace(/\s+/g,' ').replace(/ ([,.])/g,'$1').trim(), antes;
       do{antes=t;t=t.replace(/^(?:que|de que|de|del|para|y)\s+|^[\s,.:;-]+|[\s,:;-]+$|\s+(?:que|de|del|para|por|en|el|la|a|y|con|cada)$/gi,'')}while(t!==antes);
@@ -70,7 +95,14 @@ const ASISTENTE=(()=>{
       v.t=v.b.length>40?v.b.slice(0,41).replace(/\s+\S*$/,'')+'…':v.b;
       return v;
     }
-    if(k==='hab'||k==='pend'){
+    if(k==='lista'){
+      // Una cosa por renglón: «leche, huevos y pan».
+      saca('^(?:falta(?:n|r)?|comprar)(?= )');
+      v.t=limpio().split(/\s*,\s*(?:[ye]\s+)?|\s+[ye]\s+/i).filter(Boolean).map(mayuscula).join('\n');
+      v.c=/^(casa|viaje|otro)/.exec(sub)?.[1]||'super';
+      return v;
+    }
+    if(['hab','pend','plan','peli','apr'].includes(k)){
       if(k==='hab')saca('(?:todos los dias|cada dia|diario|diariamente)');
       v.t=limpio();
       return v;
@@ -103,7 +135,7 @@ const ASISTENTE=(()=>{
     const hoy=new Date(ahora.getFullYear(),ahora.getMonth(),ahora.getDate());
     const mas=n=>new Date(hoy.getFullYear(),hoy.getMonth(),hoy.getDate()+n);
     const real=(y,m,d)=>{const f=new Date(y,m,d);return f.getMonth()===m&&f.getDate()===d?f:null};
-    let fecha=null, hora=null, rep='', aviso='', revisada=false;
+    let fecha=null, fin=null, hora=null, rep='', aviso='', revisada=false;
     // Sin año: la más cercana hacia adelante, o hacia atrás en los gastos.
     const cercana=(m,d,y)=>{
       if(y)return real(y<100?2000+y:y,m,d);
@@ -140,7 +172,14 @@ const ASISTENTE=(()=>{
         else if(saca('\\b(?:cada mes|mensualmente|todos los meses)(?= |,|$)'))rep='mes';
         else if(saca('\\b(?:cada ano|anualmente|todos los anos)(?= |,|$)'))rep='anio';
       }
-      if(m=saca(`(?:\\bel )?(?:\\b${dia},? )?(?:\\bdia )?(?<!\\d)(\\d{1,2}|primero|uno) de (${mes})(?:,? (?:de |del )?(\\d{4}))?(?= |,|$)`))fecha=cercana(mesDe(m[2]),numero(m[1]),+m[3]||0)||fecha;
+      if(k==='ev'&&(m=saca(`\\bdel? (?:dia )?(\\d{1,2}|primero|uno)(?: de (${mes}))? al? (?:dia )?(\\d{1,2}) de (${mes})(?:,? (?:de |del )?(\\d{4}))?(?= |,|$)`))){
+        fecha=cercana(mesDe(m[2]||m[4]),numero(m[1]),+m[5]||0);
+        if(fecha){
+          fin=real(fecha.getFullYear(),mesDe(m[4]),+m[3]);
+          if(fin&&fin<fecha)fin=real(fecha.getFullYear()+1,mesDe(m[4]),+m[3]);
+        }
+      }
+      else if(m=saca(`(?:\\bel )?(?:\\b${dia},? )?(?:\\bdia )?(?<!\\d)(\\d{1,2}|primero|uno) de (${mes})(?:,? (?:de |del )?(\\d{4}))?(?= |,|$)`))fecha=cercana(mesDe(m[2]),numero(m[1]),+m[3]||0)||fecha;
       else if(m=saca('(?:\\bel )?(?<!\\d)(\\d{1,2})[/-](\\d{1,2})(?:[/-](\\d{4}|\\d{2}))?(?!\\d)'))fecha=(+m[2]>=1&&+m[2]<=12&&cercana(+m[2]-1,+m[1],+m[3]||0))||fecha;
       else if(saca('\\bpasado manana(?= |,|$)'))fecha=mas(2);
       else if(saca('\\b(?:antier|anteayer)(?= |,|$)'))fecha=mas(-2);
@@ -223,6 +262,8 @@ const ASISTENTE=(()=>{
       if(cuando==='tarde')h=h===12?12:h+12;
       else if(cuando==='noche'){if(h===12){h=0;otroDia=true}else if(h>=5)h+=12}
       else if(cuando)h=h===12?0:h;
+      // Una cena o el cine a las 8 son de noche aunque no se diga.
+      else if(h>=7&&h<=11&&/\b(?:cenar?|cine|fiesta|concierto|posada|teatro|antro|bar)\b/.test(plano))h+=12;
       else if(h>=1&&h<=6)h+=12;
       else if(h>=7&&h<=11&&!rep&&!aviso&&(!fecha||+fecha===+hoy)&&new Date(+hoy).setHours(h,min)<=+ahora)h+=12;
     }
@@ -233,9 +274,13 @@ const ASISTENTE=(()=>{
       if(otroDia&&!rep)fecha=new Date(fecha.getFullYear(),fecha.getMonth(),fecha.getDate()+1);
     }else if(rep&&!fecha)fecha=hoy;
 
-    // Sin decir qué es: con fecha u hora es recordatorio; si no, pendiente.
-    if(k==='pend?'&&!fecha&&!hora){v.t=limpio();return v}
-    v.k='rec';v.t=limpio();v.f=fecha?clave(fecha):'';v.h=hora||'';v.rep=rep;
+    // Sin decir qué es: con fecha u hora es recordatorio (o evento, si es de los dos); si no, pendiente o plan.
+    if(/\?$/.test(k)&&!fecha&&!hora&&!rep&&!aviso){v.t=limpio();return v}
+    v.k=k==='ev'||k==='plan?'?'ev':'rec';v.t=limpio();v.f=fecha?clave(fecha):'';v.h=hora||'';v.rep=rep;
+    if(v.k==='ev'){
+      v.ff=fin?clave(fin):'';
+      if(rep==='dia'){v.rep='';aviso='El calendario no repite cada día. Elige otra opción de la lista.'}
+    }
     if(aviso)v.aviso=aviso;
     return v;
   }

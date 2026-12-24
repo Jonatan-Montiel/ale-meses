@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/asistente" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@string/widget_asistente_abrir">
+  <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/widget_asistente" android:scaleType="fitCenter" android:importantForAccessibility="no"/>
+</FrameLayout>
