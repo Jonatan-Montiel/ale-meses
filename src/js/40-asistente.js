@@ -9,10 +9,13 @@ const ASISTENTE=(()=>{
     seiscientos:600,setecientos:700,ochocientos:800,novecientos:900,mil:1000};
   for(const p of ['un','una','uno','primero'])delete CANTIDAD[p];
   const dia=`(?:${DIAS.join('|')})`, mes=`(?:${MESES.join('|')}|setiembre)`, num=`(?:\\d{1,3}|${Object.keys(NUM).join('|')})`;
-  const verbo='(?:(?:(?:agreg|anot|apunt|registr|guard|program|agend|cre)(?:ar?|u?es?)|anad(?:e|ir|as?)|pon(?:er|gas?)?|haz)(?:me|nos)?|(?:hacer(?:me|nos)?|hagas?)(?= una? ))';
+  const verbo='(?:(?:(?:agreg|anot|apunt|registr|guard|program|agend|cre)(?:as?|ar|u?es?)|anad(?:es?|ir|as?)|met(?:er?|es|as?)|inclu(?:ir|yes?|yas?)|pon(?:er|es|gas?)?|haz|haces)(?:me|nos|le)?|(?:hacer(?:me|nos)?|hagas?)(?= (?:una?|1|otr[oa]) ))';
+  // Estos solo cuentan si después se dice qué crear: «genera un recordatorio», pero «configura la tele» es el pendiente.
+  const crea=`(?:${verbo}|(?:(?:gener|sum|ingres|configur|elabor)(?:as?|ar|es?)|colo(?:c(?:as?|ar)|ques?)|establ(?:ecer?|eces|ezcas?))(?:me|nos|le)?)`;
   const agrega=`(?:${verbo}|nuev[oa]|quiero|necesito)`;
   const recordar='(?:recuerdame|recordar(?:me)?|avisar?me|acuerdame|acordarme|hazme acordar|me (?:recuerd|avis|acuerd)es?|(?:que )?no (?:se me (?:vaya a )?olvid(?:e|ar)|(?:me dejes|quiero|vaya a) olvidar(?:me)?))';
   // Lo que presenta el título: «que sea…», «que se llame…», «con el nombre de…».
+  const pide='(?:\\b(?:quiero|quisiera|necesito|puedes|podrias)(?: que)? )?(?:\\b(?:me|te|nos) )?';
   const intro='(?:que (?:sean?|diga|se (?:llam|titul)[ae]|(?:me )?(?:recuerde|avise))|(?:llamad|titulad)[oa](?! (?:a|al|con|de)\\b)|con (?:el )?(?:titulo|nombre|texto)(?: de)?)(?=[ ,:]|$)';
   const enlace='(?: (?:de que|del?|para(?! las? (?:\\d|una\\b|dos\\b|tres\\b|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce))|que))?';
   const TIPOS=[
@@ -55,9 +58,9 @@ const ASISTENTE=(()=>{
     };
     saca('[.!?]+$');
     saca('(?:^|,? )(?:por favor|porfa(?:vor)?)(?:,? |$)');
-    saca('^(?:(?:oye|hola|eh+|ey|bueno|ok|okey|asistente)[, ]+)+');
+    saca('^(?:(?:oye|hola|eh+|ey|bueno|ok|okey|asistente|a ver|haz(?:me)? (?:el |un )?favor de)[, ]+)+');
     // «¿Me puedes recordar…?», «quiero que me pongas…»: queda solo la orden.
-    saca(`^¿?(?:me )?(?:puedes|podrias|quiero|quisiera|queremos|necesito|me gustaria|ayudame a)(?: que)?(?= (?:(?:me )?${verbo}|${recordar}) )`);
+    saca(`^¿?(?:me )?(?:puedes|podrias|quiero|quisiera|queremos|necesito|me gustaria|ayudame a)(?: que)?(?= (?:(?:me )?${crea}|${recordar}) )`);
     saca('^ +');
     if(!plano.trim())return null;
     if(!forzado&&/^¿|^(?:cuantos?|cuantas?|cuando|cual|borra|elimina|quita|edita|cambia|busca|abre|muestra|marca)(?:me)? /.test(plano))return null;
@@ -79,14 +82,17 @@ const ASISTENTE=(()=>{
     }
     if(k){if(saca(`^(?:(?:un|una|el|la) )?(?:nuev[oa] )?(?:${TIPOS.find(([t])=>t===k)?.[1]||'cosa'})(?= |:|$)[:,]?(?: (?:de|para)(?= ))?`))nombrado=true}
     else for(const [tipo,nombres] of TIPOS){
-      if(saca(`^(?:(?:me )?${agrega} )?(?:(?:un|una|otr[oa]|el|la|mi|como) )?(?:nuev[oa] )?(?:${nombres})(?=$|[ ,:])[,:]?(?: ${intro})?${enlace}(?=[ ,:]|$)`)){k=tipo;nombrado=true;break}
+      if(saca(`^(?:(?:me )?(?:${crea}|${agrega}) )?(?:(?:una?|1|otr[oa]|el|la|mi|como) )?(?:nuev[oa] )?(?:${nombres})(?=$|[ ,:])[,:]?(?: ${intro})?${enlace}(?=[ ,:]|$)`)){k=tipo;nombrado=true;break}
     }
     if(!k){
       if(saca(`(?:\\b${recordar}|^recuerda)${enlace}(?= |$)`))k='rec';
       // «Mañana a las 5 ponme un recordatorio para…»
-      else if(saca(`\\b${verbo} (?:un |una )?(?:${TIPOS[0][1]})(?: ${intro})?${enlace}(?= |$)`)){k='rec';nombrado=true}
+      else if(saca(`${pide}\\b${crea} (?:un |una )?(?:${TIPOS[0][1]})(?: ${intro})?${enlace}(?= |$)`)){k='rec';nombrado=true}
       else if(/\b(?:vencen?|caducan?|expiran?)\b/.test(plano))k='venc';
       else if(saca('^(?:me )?(?:gaste|pague|compre|costo)(?= |$)'))k='gasto';
+      // Con otro verbo también se entiende: «mándame un recordatorio para…», «activa una alarma a las 7».
+      else if(!/^(?:cancel|desactiv|compr|gast|pag|no )/.test(plano)&&(saca(`${pide}(?:\\b(?!(?:hoy|manana|tarde|noche|mediodia|semana|mes|${DIAS.join('|')}) )[a-z]+ )?\\b(?:un|1|otro) (?:nuevo )?recordatorio(?: ${intro})?${enlace}(?=[ ,:]|$)`)||
+        saca(`^(?:me )?(?:activ|mand|envi|dej|prend|da|fij)[a-z]* (?:una?|1|otr[oa]) (?:nuev[oa] )?(?:${TIPOS[0][1]})(?: ${intro})?${enlace}(?=[ ,:]|$)`))){k='rec';nombrado=true}
       else if(saca('^(?:(?:anota|apunta|escribe)(?:me)?|toma(?:r)? nota(?: de)?)(?: que)?(?= |$)'))k='nota';
       else if(saca('^(?:queremos|vamos a|hagamos|algun dia|tenemos ganas de)(?= |$)'))k='plan?';
       else if(saca('^tenemos(?= )(?! que )'))k='ev';
