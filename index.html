@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-4q3hgeveg73QhMtwZQtKINf0XuOGSVnRvASPjR95DGs='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://ale-meses.vercel.app/api/aviso; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-tUXdLJ4hHla0zPej4QtN9ucHRYKwVeBwHnZIdJJDk48='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://ale-meses.vercel.app/api/aviso; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -229,6 +229,17 @@
   .when small{display:block;font-weight:400;opacity:.65;font-size:12px}
   .when:last-child:nth-child(odd){grid-column:1/-1}
   .cartas-archivo{margin-top:var(--e4)}
+  /* La carta abierta */
+  .carta-ventana{width:min(460px,calc(100% - 2*var(--e4)));max-width:none;max-height:calc(100dvh - 2*var(--e8));margin:auto;padding:0;border:0;overflow:hidden;
+    background:var(--papel);color:var(--papel-tinta);border-radius:var(--radio-hoja);box-shadow:var(--elevacion)}
+  .carta-ventana[open]{display:flex}
+  .carta-ventana::backdrop{background:var(--velo-dialogo);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+  .carta-hoja{flex:1;min-width:0;overflow:auto;overscroll-behavior:contain;outline:0}
+  .carta-hoja .paper{margin:0;border:0;border-radius:0;overflow-wrap:anywhere}
+  .carta-hoja h2{margin:0 0 var(--e4);padding-right:44px;text-align:left;color:inherit;font:700 var(--t-hoja)/1.25 var(--f-body)}
+  .carta-x{position:absolute;top:var(--e3);right:var(--e3);display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;
+    background:var(--papel-tinte);color:var(--papel-tinta);cursor:pointer}
+  @media (prefers-reduced-motion:no-preference){.carta-ventana[open]{animation:ventana-entra var(--suave) var(--curva)}}
   .cartas-archivo .whens{margin-top:var(--e4)}
   /* Carta con fecha: sellada hasta su día */
   .when.sellada{cursor:default;background:linear-gradient(160deg,var(--papel),color-mix(in srgb,var(--papel-rosa) 22%,var(--papel)))}
@@ -7170,6 +7181,18 @@ let openedDuoLetters=()=>[];
   function giftAction(id){
     return h('button',{type:'button',class:'btn small alt duo-empty-action',onclick:()=>DUO_GO(id,'b')},'Dejarle algo a '+OTN());
   }
+  const ventanaCarta=h('dialog',{id:'cartaVentana',class:'carta-ventana','aria-labelledby':'cartaVentanaTitulo',
+    onclick:e=>{if(e.target===ventanaCarta)ventanaCarta.close()}});
+  document.body.append(ventanaCarta);
+  NAV_HISTORY.watchDialog(ventanaCarta);
+  function abrirVentanaCarta(titulo,papel){
+    if(ventanaCarta.open)return;
+    const hoja=h('div',{class:'carta-hoja',tabindex:-1,html:papel});
+    hoja.firstElementChild.prepend(h('h2',{id:'cartaVentanaTitulo'},titulo));
+    ventanaCarta.replaceChildren(hoja,h('button',{type:'button',class:'carta-x','aria-label':'Cerrar',html:icoSVG('x',20),onclick:()=>ventanaCarta.close()}));
+    ventanaCarta.showModal();
+    hoja.focus({preventScroll:true});hoja.scrollTop=0;
+  }
   function abrirCartaDuo(cx,x,titulo,textoInicial){
     const primera=!x.o;
     if(!cx.pv){
@@ -7195,29 +7218,27 @@ let openedDuoLetters=()=>[];
         // Se releen seguido: no se marcan como abiertas. La fecha «o» y el aviso al otro se conservan.
         const b=el(`<button class="when${claseFiesta}"><div class="when-t">Ábrela cuando ${esc(x.w)}</div>${cartaArchivada(x)?`<small>Se abrió el ${fdate(DK(MXD(x.o)))}</small>`:''}</button>`);
         b.onclick=()=>{
-          if(s.carta?.id===x.id){s.carta=null;render();return}
           const extras=Array.isArray(x.v)?x.v:P(x)==='ella'?extrasBiblioteca(x):[];
           const versiones=[...new Set([x.t,...extras.filter(t=>typeof t==='string'&&nz(t))])];
           s.girosCartas??=new Map();
           const titulo=`Ábrela cuando ${x.w}`;
           const leer=actual=>{
             const t=girarCarta(x.id,lector,versiones,s.girosCartas,{pv,primera:!actual.o});
-            s.carta=fiesta?null:{id:x.id,t};
             abrirCartaDuo(cx,actual,titulo,nombre=>`📬 ${nombre} abrió tu carta «${titulo}»`);
             return t;
           };
-          if(!fiesta){leer(x);return}
-          CARTA_FIESTA.abrir(fiesta,anioCarta(x),()=>{
+          const papel=()=>{
             const t=leer(live('carta',lector).find(y=>y.id===x.id)||x), antes=RV;
             RV=lector; // la firma es de quien la escribió
             try{return paper(t)}finally{RV=antes}
-          });
+          };
+          if(fiesta)CARTA_FIESTA.abrir(fiesta,anioCarta(x),papel);
+          else abrirVentanaCarta(titulo,papel());
         };(cartaArchivada(x)?archivo:g).append(b)});
       const n=g.childElementCount, guardadas=archivo.childElementCount;
       if(n)box.append(scr(g,n));
       if(guardadas)box.append(h('details',{class:'card romance-entry cartas-archivo',open:!!s.archivo,ontoggle:e=>{s.archivo=e.target.open}},
-        h('summary',null,`Cartas archivadas (${guardadas})`),archivo));
-      if(L.some(x=>x.id===s.carta?.id&&(pv||!cartaSellada(x))))box.append(el(paper(s.carta.t)))},
+        h('summary',null,`Cartas archivadas (${guardadas})`),archivo));},
     vale(){const {pv}=CX();const L=live('vale',RV).sort((a,b)=>!!(a.c&&!pv)-!!(b.c&&!pv)); if(!L.length){box.append(empty('cuando '+esc(SN())+' te regale vales aparecerán aquí'));return}
       const g=document.createElement('div');g.className='coupons';
       L.forEach(x=>{const c=el(`<div class="coupon${x.c&&!pv?' used':''}"><div class="c-emoji">${esc(x.e||'🎟️')}</div><div class="c-txt"><b>Vale por: ${esc(String(FILL(x.t)).replace(/^\s*vale\s+por:?\s*/i,''))}</b><small>${esc(FILL(x.d||''))}</small>${x.c&&!pv?`<div class="c-when">Canjeado el ${fmtDia(x.c)} ✓</div>`:!x.c&&!pv?unused:''}</div></div>`);

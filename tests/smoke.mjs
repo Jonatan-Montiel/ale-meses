@@ -1358,6 +1358,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
         { id: 'carta-navidad', k: 'carta', para: 'ella', a, u: a, w: 'sea Navidad', t: 'Texto sintético de Navidad.', f: anio + '-12-25' },
         { id: 'carta-anio', k: 'carta', para: 'ella', a: a + 1, u: a, w: 'empiece el año nuevo', t: 'Texto sintético de Año Nuevo.', f: (+anio + 1) + '-01-01' },
         { id: 'carta-sin-fecha', k: 'carta', para: 'ella', a: a + 2, u: a, w: 'Sea navidad 🎄', t: 'Texto sintético sin fecha.' },
+        { id: 'carta-normal', k: 'carta', para: 'ella', a: a + 3, u: a, w: 'llueva mucho', t: 'Texto sintético en ventana. ' + 'Una línea más de prueba. '.repeat(12) },
       ] }));
     }
     if (scenario.name === 'ale' && sharedPrefs.ciphertext) {
@@ -2703,6 +2704,21 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await page.$eval('.fiesta-x', el => el.click());
       assert.equal(await abierta('carta-anio'), true);
       await page.evaluate(() => { Intl.DateTimeFormat.prototype.formatToParts = window.partesReales; });
+      step = 'la carta se abre en una ventana';
+      const normal = async () => page.evaluate(() => [...document.querySelectorAll('#abrela .when')].find(b => /llueva/.test(b.textContent)).click());
+      const cerrada = () => page.waitForFunction(() => !document.getElementById('cartaVentana').open && history.state?.nuestroLugar?.route.overlay !== 'cartaVentana');
+      await normal();
+      await page.waitForSelector('#cartaVentana[open] .paper', { visible: true });
+      assert.match(await page.$eval('#cartaVentana', el => el.textContent), /Ábrela cuando llueva mucho.*Texto sintético en ventana.*— Jon/s);
+      assert.equal(await page.$('#abrela .paper'), null, 'La carta ya no aparece debajo de la lista');
+      await new Promise(resolve => setTimeout(resolve, 500));
+      await page.screenshot({ path: join(output, 'ale-carta-ventana.png') });
+      await page.evaluate(() => history.back());
+      await cerrada();
+      await normal();
+      await page.waitForSelector('#cartaVentana[open]');
+      await page.$eval('.carta-x', el => el.click());
+      await cerrada();
       step = 'recordatorio de la carta a las 3 de la tarde';
       const letras = gists.get('gmain');
       const manana = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(Date.now() + 864e5);

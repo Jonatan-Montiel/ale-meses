@@ -403,6 +403,18 @@ let openedDuoLetters=()=>[];
   function giftAction(id){
     return h('button',{type:'button',class:'btn small alt duo-empty-action',onclick:()=>DUO_GO(id,'b')},'Dejarle algo a '+OTN());
   }
+  const ventanaCarta=h('dialog',{id:'cartaVentana',class:'carta-ventana','aria-labelledby':'cartaVentanaTitulo',
+    onclick:e=>{if(e.target===ventanaCarta)ventanaCarta.close()}});
+  document.body.append(ventanaCarta);
+  NAV_HISTORY.watchDialog(ventanaCarta);
+  function abrirVentanaCarta(titulo,papel){
+    if(ventanaCarta.open)return;
+    const hoja=h('div',{class:'carta-hoja',tabindex:-1,html:papel});
+    hoja.firstElementChild.prepend(h('h2',{id:'cartaVentanaTitulo'},titulo));
+    ventanaCarta.replaceChildren(hoja,h('button',{type:'button',class:'carta-x','aria-label':'Cerrar',html:icoSVG('x',20),onclick:()=>ventanaCarta.close()}));
+    ventanaCarta.showModal();
+    hoja.focus({preventScroll:true});hoja.scrollTop=0;
+  }
   function abrirCartaDuo(cx,x,titulo,textoInicial){
     const primera=!x.o;
     if(!cx.pv){
@@ -428,29 +440,27 @@ let openedDuoLetters=()=>[];
         // Se releen seguido: no se marcan como abiertas. La fecha «o» y el aviso al otro se conservan.
         const b=el(`<button class="when${claseFiesta}"><div class="when-t">Ábrela cuando ${esc(x.w)}</div>${cartaArchivada(x)?`<small>Se abrió el ${fdate(DK(MXD(x.o)))}</small>`:''}</button>`);
         b.onclick=()=>{
-          if(s.carta?.id===x.id){s.carta=null;render();return}
           const extras=Array.isArray(x.v)?x.v:P(x)==='ella'?extrasBiblioteca(x):[];
           const versiones=[...new Set([x.t,...extras.filter(t=>typeof t==='string'&&nz(t))])];
           s.girosCartas??=new Map();
           const titulo=`Ábrela cuando ${x.w}`;
           const leer=actual=>{
             const t=girarCarta(x.id,lector,versiones,s.girosCartas,{pv,primera:!actual.o});
-            s.carta=fiesta?null:{id:x.id,t};
             abrirCartaDuo(cx,actual,titulo,nombre=>`📬 ${nombre} abrió tu carta «${titulo}»`);
             return t;
           };
-          if(!fiesta){leer(x);return}
-          CARTA_FIESTA.abrir(fiesta,anioCarta(x),()=>{
+          const papel=()=>{
             const t=leer(live('carta',lector).find(y=>y.id===x.id)||x), antes=RV;
             RV=lector; // la firma es de quien la escribió
             try{return paper(t)}finally{RV=antes}
-          });
+          };
+          if(fiesta)CARTA_FIESTA.abrir(fiesta,anioCarta(x),papel);
+          else abrirVentanaCarta(titulo,papel());
         };(cartaArchivada(x)?archivo:g).append(b)});
       const n=g.childElementCount, guardadas=archivo.childElementCount;
       if(n)box.append(scr(g,n));
       if(guardadas)box.append(h('details',{class:'card romance-entry cartas-archivo',open:!!s.archivo,ontoggle:e=>{s.archivo=e.target.open}},
-        h('summary',null,`Cartas archivadas (${guardadas})`),archivo));
-      if(L.some(x=>x.id===s.carta?.id&&(pv||!cartaSellada(x))))box.append(el(paper(s.carta.t)))},
+        h('summary',null,`Cartas archivadas (${guardadas})`),archivo));},
     vale(){const {pv}=CX();const L=live('vale',RV).sort((a,b)=>!!(a.c&&!pv)-!!(b.c&&!pv)); if(!L.length){box.append(empty('cuando '+esc(SN())+' te regale vales aparecerán aquí'));return}
       const g=document.createElement('div');g.className='coupons';
       L.forEach(x=>{const c=el(`<div class="coupon${x.c&&!pv?' used':''}"><div class="c-emoji">${esc(x.e||'🎟️')}</div><div class="c-txt"><b>Vale por: ${esc(String(FILL(x.t)).replace(/^\s*vale\s+por:?\s*/i,''))}</b><small>${esc(FILL(x.d||''))}</small>${x.c&&!pv?`<div class="c-when">Canjeado el ${fmtDia(x.c)} ✓</div>`:!x.c&&!pv?unused:''}</div></div>`);
