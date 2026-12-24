@@ -13,6 +13,7 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
+import android.media.AudioAttributes;
 import android.os.Build;
 import android.text.format.DateFormat;
 import android.widget.RemoteViews;
@@ -31,7 +32,7 @@ public class Reminder extends BroadcastReceiver {
     private static final String SUENA = "com.jon.nuestrolugar.RECORDATORIO";
     private static final String EJEMPLO = "com.jon.nuestrolugar.EJEMPLO";
     private static final String LISTA = "recordatorios";
-    private static final String CANAL = "mi-dia";
+    private static final String CANAL = "mi-dia-calma";
     private static final long[] VIBRA = {0, 500, 200, 500, 200, 800};
     private static final long ATRASO = 24 * 60 * 60 * 1000L;
 
@@ -60,7 +61,22 @@ public class Reminder extends BroadcastReceiver {
         try {
             // Lo que ya tocaba y aún no suena no se pierde al recibir la lista nueva.
             avisarVencidos(c, System.currentTimeMillis());
-            JSONArray l = new JSONArray(json);
+            JSONArray l = new JSONArray(json), antes = lista(c);
+            // Los retrasados solo existen aquí: la página no los conoce.
+            for (int i = 0; i < antes.length(); i++)
+                if (antes.getJSONObject(i).has("p")) l.put(antes.getJSONObject(i));
+            if (!Loc.sp(c).edit().putString(LISTA, SecureKey.encrypt(l.toString())).commit()) return false;
+            programar(c);
+            return true;
+        } catch (Exception e) { return false; }
+    }
+
+    /** Vuelve a avisar en 5 minutos. */
+    static synchronized boolean retrasar(Context c, String texto, String k) {
+        if (texto == null || Priv.falta(c)) return false;
+        try {
+            JSONArray l = lista(c).put(new JSONObject().put("t", System.currentTimeMillis() + 5 * 60 * 1000L)
+                    .put("x", texto).put("k", k).put("p", 1));
             if (!Loc.sp(c).edit().putString(LISTA, SecureKey.encrypt(l.toString())).commit()) return false;
             programar(c);
             return true;
@@ -82,8 +98,9 @@ public class Reminder extends BroadcastReceiver {
         JSONArray l = lista(c);
         if (am == null) return;
         if (l.length() == 0) { am.cancel(alarma(c)); return; }
-        long t = Math.max(l.optJSONObject(0).optLong("t"), System.currentTimeMillis() + 500);
-        poner(am, t, alarma(c));
+        long t = Long.MAX_VALUE;
+        for (int i = 0; i < l.length(); i++) t = Math.min(t, l.optJSONObject(i).optLong("t"));
+        poner(am, Math.max(t, System.currentTimeMillis() + 500), alarma(c));
     }
 
     private static void poner(AlarmManager am, long t, PendingIntent pi) {
@@ -143,12 +160,15 @@ public class Reminder extends BroadcastReceiver {
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationChannel ch = new NotificationChannel(CANAL, "Avisos de «Mi día»", NotificationManager.IMPORTANCE_HIGH);
             ch.setDescription("Recordatorios, pendientes, hábitos y vencimientos");
+            ch.setSound(Notif.snd(c, "calma"), new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
             ch.enableVibration(true);
             ch.setVibrationPattern(VIBRA);
             ch.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
             nm.createNotificationChannel(ch);
-            // La vibración de un canal no se puede cambiar después de crearlo: el anterior se reemplaza.
+            // El sonido y la vibración de un canal no se pueden cambiar después de crearlo: los anteriores se reemplazan.
             nm.deleteNotificationChannel("recordatorios");
+            nm.deleteNotificationChannel("mi-dia");
         }
         String tipo = "Recordatorio", seccion = "mirec";
         if ("pend".equals(k)) { tipo = "Pendiente"; seccion = "mipend"; }
@@ -157,12 +177,12 @@ public class Reminder extends BroadcastReceiver {
         int id = (texto + t).hashCode(), fijo = PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT;
         String detalle = tipo + ", " + hora(c, t);
         Intent pantalla = new Intent(c, AvisoActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                .putExtra("texto", texto).putExtra("tipo", tipo).putExtra("t", t).putExtra("id", id).putExtra("ir", seccion);
+                .putExtra("texto", texto).putExtra("tipo", tipo).putExtra("k", k).putExtra("t", t).putExtra("id", id).putExtra("ir", seccion);
         RemoteViews grande = new RemoteViews(c.getPackageName(), R.layout.aviso_mi_dia_grande);
         grande.setTextViewText(R.id.aviso_texto, texto);
         grande.setTextViewText(R.id.aviso_tipo, detalle);
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CANAL)
-                : new Notification.Builder(c).setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_SOUND).setVibrate(VIBRA);
+                : new Notification.Builder(c).setPriority(Notification.PRIORITY_HIGH).setSound(Notif.snd(c, "calma")).setVibrate(VIBRA);
         b.setSmallIcon(R.drawable.ic_mi_dia).setLargeIcon(campana(c)).setColor(Color.parseColor("#4a5df9"))
                 .setContentTitle(texto).setContentText(detalle)
                 .setStyle(new Notification.DecoratedCustomViewStyle()).setCustomBigContentView(grande)

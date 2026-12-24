@@ -80,11 +80,24 @@ adb shell cmd statusbar collapse
 adb shell input keyevent 223; sleep 3
 avisar; sleep 5
 ver u4.xml
-for t in aviso_hora aviso_texto aviso_cerrar aviso_abrir; do
+for t in aviso_hora aviso_texto aviso_apagar aviso_campana aviso_abrir; do
   grep -q "resource-id=\"$APP1:id/$t\"" $OUT/u4.xml || falla "el aviso a pantalla completa no mostro $t"
 done
-tap_res "resource-id=\"$APP1:id/aviso_cerrar\""; sleep 2
-adb shell dumpsys activity activities | grep -q "ResumedActivity.*AvisoActivity" && falla "el aviso a pantalla completa no se cerro"
+# Arrastrar la campana: a medio camino no pasa nada, abajo lo retrasa y arriba lo apaga
+abierto(){ adb shell dumpsys activity activities | grep -q "ResumedActivity.*AvisoActivity"; }
+arrastra(){ # puntos (dp) que se mueve la campana
+  set -- "$1" $(grep -o "resource-id=\"$APP1:id/aviso_campana\"[^>]*bounds=\"[^\"]*" $OUT/u4.xml | grep -o '\[.*' | tr -c '0-9\n' ' ')
+  d=$(adb shell wm density | tail -1 | tr -dc 0-9); x=$(( ($2+$4)/2 )); y=$(( ($3+$5)/2 ))
+  adb shell input swipe $x $y $x $(( y + $1*d/160 )) 700; sleep 2
+}
+adb shell dumpsys notification --noredact | grep -q "raw/calma" || falla "el aviso de Mi dia no lleva su sonido"
+arrastra -35; abierto || falla "el aviso se cerro con un arrastre a medias"
+arrastra 100; abierto && falla "el aviso no se cerro al retrasarlo"
+adb shell dumpsys alarm | grep -q "nuestrolugar.RECORDATORIO" || falla "el aviso retrasado no quedo programado"
+adb shell input keyevent 223; sleep 3
+avisar; sleep 5
+abierto || falla "el segundo aviso no aparecio"
+arrastra -130; abierto && falla "el aviso no se apago"
 adb shell input keyevent 224; adb shell input keyevent 82
 # Fuerza una vuelta del job (revisa avisos y el actualizador). En el emulador el actualizador solo registra: no descarga ni instala.
 timeout 30 adb shell cmd jobscheduler run -f $APP1 1203 > $OUT/job-run.txt 2>&1 || true
