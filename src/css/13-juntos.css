@@ -3,6 +3,8 @@
   .romance-list h3,.romance-entry h3,.romance-entry h4{margin:0}
   .romance-actions{display:flex;align-items:center;flex-wrap:wrap;gap:var(--e2)}
   .romance-form textarea{width:100%;resize:vertical}
+  :is(#profunda,#promesa) .romance-form>.romance-actions{justify-content:center}
+  #profunda .romance-form{padding:0;background:none}
   .romance-entry{display:grid;gap:8px}
   .romance-entry small{color:var(--texto-suave)}
   .romance-entry summary{cursor:pointer;color:var(--texto)}

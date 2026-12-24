@@ -2753,6 +2753,9 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       }
       assert.notEqual(tiempo[0], tiempo[1]);
       // Las ruletas dibujan íconos de la app: por emoji, por palabras y, si nada coincide, el del centro.
+      // Las preguntas de pacientes se detectan sin acentos y las de pareja se quedan como están.
+      const deUno = new Function((await readFile(new URL('../src/js/25-pregunta-y-ajustes.js', import.meta.url), 'utf8')).match(/const PREGUNTAS_DE_UNO=.*/)[0] + ';return PREGUNTAS_DE_UNO')();
+      assert.deepEqual(['¿que paciente te ha hecho reir mas?', '¿como te fue en tu guardia de guardia?', '¿cuando bajaste la guardia conmigo?', '¿que cancion te recuerda a mi?'].map(q => deUno.test(q)), [true, true, false, false]);
       const fuenteRuedas = (await readFile(new URL('../src/js/11-ruleta.js', import.meta.url), 'utf8')).split('/* ====== Ruleta de citas')[0];
       const { ICONOS_RUEDA, RUEDA, iconoRueda } = new Function(fuenteRuedas + ';return {ICONOS_RUEDA,RUEDA,iconoRueda}')();
       {

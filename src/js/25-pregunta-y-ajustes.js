@@ -1,4 +1,28 @@
 /* ====== Pregunta del día ====== */
+// Las que solo puede contestar quien atiende pacientes se cambian por una de estas, para los dos.
+const PREGUNTAS_DE_UNO=/\b(pacientes?|consultas?|consultorio|hospital|clinica|guardias|de guardia|quirofano|cirugias?|enfermer[ao]s?|doctor(a|es|as)?|medic[ao]s?|medicina|diagnosticos?|residencia|internado|urgencias|bata|rotacion(es)?|muelas?)\b/;
+const PREGUNTAS_DE_DOS=[
+  '¿Qué fue lo mejor de tu día y qué parte te hubiera gustado compartir conmigo?',
+  '¿Qué momento nuestro te hace reír cada vez que te acuerdas?',
+  '¿Qué plan sencillo te gustaría que hiciéramos esta semana?',
+  '¿Qué costumbre nuestra te gustaría que nunca perdiéramos?',
+  '¿Qué cosa rara tenemos en común que casi nadie sabe?',
+  '¿Qué olor o sabor te lleva directo a un momento conmigo?',
+  '¿Qué serie o película deberíamos volver a ver juntos?',
+  '¿Qué fue lo último que viste y pensaste «esto se lo tengo que contar»?',
+  '¿Qué tradición te gustaría que inventáramos nosotros dos?',
+  '¿En qué nos parecemos más de lo que creíamos al principio?',
+  '¿Qué te gustaría que hiciéramos el próximo día que llueva?',
+  '¿Qué foto nos falta tomarnos y en qué lugar?',
+  '¿Qué cosa te gustaría que hiciéramos juntos por primera vez?',
+  '¿Qué canción pondrías si hoy cocináramos juntos?',
+  '¿Qué día nuestro repetirías tal cual, sin cambiarle nada?',
+  '¿En qué hacemos buen equipo sin darnos cuenta?',
+  '¿Qué frase o broma nuestra no entendería nadie más?',
+  '¿Qué antojo te gustaría compartir conmigo ahora mismo?',
+  '¿Cómo sería para ti una noche perfecta en casa, los dos?',
+  '¿Qué meta te gustaría que lográramos juntos este año?'
+];
 (function(){
   const Q=(C.preguntas||[]).map(FILL).filter(x=>x.trim()); if(!Q.length)return;
   const $=id=>document.getElementById(id), box=$('pqBox'), hist=$('pqHist'), hb=$('pqHistBtn');
@@ -6,11 +30,15 @@
   const me=()=>VIEWER(), other=()=>me()==='yo'?'ella':'yo', nm=w=>w==='yo'?C.yo:C.ella;
   const d0=new Date(SY,SM-1,SD);
   const idxOf=k=>{const [y,m,d]=k.split('-').map(Number);return ((Math.round((new Date(y,m-1,d)-d0)/864e5)%Q.length)+Q.length)%Q.length};
+  // Los días anteriores conservan la pregunta que se contestó.
+  let cambios=0;
+  const Q2=Q.map(q=>PREGUNTAS_DE_UNO.test(q.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''))?PREGUNTAS_DE_DOS[cambios++%PREGUNTAS_DE_DOS.length]:q);
+  const preguntaDe=k=>(k<'2026-12-24'?Q:Q2)[idxOf(k)];
   const ans=(k,w)=>S.all().filter(x=>!x.x&&NEWER(x,'rpr')&&x.d===k&&x.w===w).sort((a,b)=>b.u-a.u)[0];
   let editing=false, showH=false;
   const bub=(w,t)=>`<div class="pq-a ${w===me()?'me':'them'}"><b>${esc(nm(w))}</b>${esc(t).replace(/\n/g,'<br>')}</div>`;
   function render(){
-    const k=DK(MXD()), q=Q[idxOf(k)], mine=ans(k,me()), his=ans(k,other());
+    const k=DK(MXD()), q=preguntaDe(k), mine=ans(k,me()), his=ans(k,other());
     PEND.set('pregunta',{n:his&&!mine?1:0,t:'💭 '+nm(other())+' ya contestó la pregunta del día',go:()=>GOTO('pregunta')});
     const [y,m,d]=k.split('-').map(Number);
     let h=`<div class="card pq"><div class="daily-l">Pregunta del día del ${d} de ${MESN[m-1]}</div><div class="daily">${esc(GEN(q))}</div>`;
@@ -34,7 +62,7 @@
     const days=[...new Set(S.all().filter(x=>!x.x&&NEWER(x,'rpr')&&x.d!==k&&x.w===me()).map(x=>x.d))].sort().reverse().slice(0,60);
     hb.hidden=!days.length; hb.textContent=showH?'Ocultar respuestas anteriores':`Ver respuestas anteriores (${days.length})`;
     hist.innerHTML=showH?days.map(dk=>{const [yy,mm,dd]=dk.split('-').map(Number),a1=ans(dk,me()),a2=ans(dk,other());
-      return `<div class="card pq old"><div class="daily-l">${dd} de ${MESN[mm-1]}</div><div class="pq-q">${esc(GEN(Q[idxOf(dk)]))}</div>${bub(me(),a1.t)}${a2?bub(other(),a2.t):`<div class="pq-st">${esc(nm(other()))} no contestó ese día</div>`}</div>`}).join(''):'';
+      return `<div class="card pq old"><div class="daily-l">${dd} de ${MESN[mm-1]}</div><div class="pq-q">${esc(GEN(preguntaDe(dk)))}</div>${bub(me(),a1.t)}${a2?bub(other(),a2.t):`<div class="pq-st">${esc(nm(other()))} no contestó ese día</div>`}</div>`}).join(''):'';
   }
   hb.onclick=()=>{showH=!showH;render()};
   render();
