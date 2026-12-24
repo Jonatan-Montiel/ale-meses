@@ -201,3 +201,97 @@
       transition: none;
     }
   }
+  /* Asistente de voz: luz en la orilla y una barra abajo, sin tapar la página */
+  #vozEscucha {
+    --voz: 0;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    color: #fff;
+    overflow: hidden;
+  }
+  #vozEscucha::backdrop {background: rgb(0 0 0 / .35); backdrop-filter: none}
+  .voz-orilla, .voz-fondo {position: absolute; inset: 0; pointer-events: none}
+  .voz-fondo {
+    background:
+      radial-gradient(90% 26% at 50% 104%, rgb(139 124 255 / .85), transparent),
+      linear-gradient(transparent 45%, rgb(5 6 14 / .92) 78%);
+  }
+  .voz-fondo::after {
+    content: "";
+    position: absolute;
+    inset: 66% 0 0;
+    background: radial-gradient(circle, #a79bff 1.3px, transparent 1.8px) 0 0 / 9px 9px;
+    mask-image: radial-gradient(75% 90% at 78% 100%, #000, transparent);
+    opacity: calc(.45 + var(--voz) * .55);
+    transition: opacity .15s;
+  }
+  .voz-orilla {
+    z-index: 1;
+    border-radius: 34px;
+    box-shadow: inset 0 0 10px 3px #9a8cff, inset 0 0 38px 8px rgb(98 91 240 / .75), inset 0 0 90px 10px rgb(74 125 249 / .35);
+    animation: voz-luz 2.8s ease-in-out infinite alternate;
+  }
+  @keyframes voz-luz {from {opacity: .65} to {opacity: 1}}
+  .voz-texto {
+    position: absolute;
+    inset: auto 28px calc(150px + env(safe-area-inset-bottom, 0px));
+    max-height: 45%;
+    margin: 0;
+    overflow: auto;
+    font-size: 1.65rem;
+    font-weight: 700;
+    line-height: 1.25;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  .voz-barra {
+    position: absolute;
+    z-index: 2;
+    inset: auto 24px calc(40px + env(safe-area-inset-bottom, 0px));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    max-width: 440px;
+    margin-inline: auto;
+    padding: 10px 12px;
+    border-radius: 99px;
+    background: #050609;
+    box-shadow: 0 0 22px 12px #050609;
+  }
+  .voz-boton {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: #fff;
+  }
+  .voz-listo {background: var(--acento-fondo)}
+  .voz-boton svg {width: 28px; height: 28px}
+  .voz-boton:focus-visible {outline: 2px solid #fff; outline-offset: 2px}
+  .voz-onda {display: flex; align-items: center; gap: 7px; height: 44px}
+  .voz-onda i {
+    width: 3px;
+    height: 100%;
+    border-radius: 2px;
+    background: #fff;
+    transform: scaleY(calc(var(--n) * (.28 + var(--voz) * .72)));
+    transition: transform .12s ease-out;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .voz-orilla {animation: none}
+    .voz-onda i, .voz-fondo::after {transition: none}
+  }

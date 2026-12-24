@@ -1485,6 +1485,35 @@ async function checkSesion(browser, origin, key) {
     await guardar();
     assert.ok(await uno.evaluate(v => EVS.all().some(e => e.t === 'Viaje a Oaxaca' && e.ff === v && e.r === ''), fin));
     assert.equal(await total(), privados);
+    // Con la app nueva se escucha en la pantalla propia, que enseña lo que se va diciendo.
+    await uno.evaluate(() => {
+      AndroidApp.oir = () => { window.oyendo = true; return true; };
+      AndroidApp.oirFin = enviar => { (window.oirFin ||= []).push(enviar); };
+    });
+    await uno.click('#navAsistente');
+    await uno.waitForSelector('#vozEscucha[open]');
+    await uno.evaluate(() => { __vozLista(); __vozParcial('Recuérdame pagar la luz mañana a las'); __vozNivel(0.8); });
+    assert.match(await uno.$eval('.voz-texto', e => e.textContent), /pagar la luz mañana/);
+    await uno.screenshot({ path: join(output, 'asistente-voz.png') });
+    await uno.click('#vozEscucha [aria-label="Listo"]');
+    assert.deepEqual(await uno.evaluate(() => oirFin), [true]);
+    await uno.evaluate(() => window.__voz('Recuérdame pagar la luz mañana a las 5'));
+    await uno.waitForSelector('#miDiaEditor[open] [name=h]');
+    assert.equal(await uno.$('#vozEscucha[open]'), null);
+    await uno.keyboard.press('Escape');
+    await uno.waitForFunction(() => !document.querySelector('#miDiaEditor[open]'));
+    // Sin respuesta de Android se usa lo último que se oyó; cancelar no abre nada y apaga el micrófono.
+    await uno.click('#navAsistente');
+    await uno.evaluate(() => __vozParcial('Comprar focos'));
+    await uno.click('#vozEscucha [aria-label="Listo"]');
+    await uno.waitForSelector('#miDiaEditor[open] [name=k]');
+    await uno.keyboard.press('Escape');
+    await uno.waitForFunction(() => !document.querySelector('#miDiaEditor[open]'));
+    await uno.click('#navAsistente');
+    await uno.click('#vozEscucha [aria-label="Cancelar"]');
+    await uno.waitForFunction(() => !document.querySelector('#vozEscucha[open]') && oirFin.at(-1) === false);
+    assert.equal(await uno.$('#miDiaEditor[open]'), null);
+    await uno.evaluate(() => { delete AndroidApp.oir; });
     // El widget de Android entra por GO_ANY; con el candado puesto no se abre nada.
     const abiertos = await uno.evaluate(() => microfono);
     await uno.evaluate(() => GO_ANY('asistente'));

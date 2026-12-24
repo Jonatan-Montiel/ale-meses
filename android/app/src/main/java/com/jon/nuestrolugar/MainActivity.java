@@ -337,6 +337,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onStop() {
         super.onStop();
+        if (oido != null) { callar(); vozJs("__vozCerrar", ""); } // nunca se escucha con la app cerrada
         try { Updater.onLeave(getApplicationContext()); } catch (Throwable ignored) { } // si ya hay una versión lista, se instala sola al salir
     }
 
@@ -602,6 +603,10 @@ public class MainActivity extends Activity {
 
     @Override
     public void onRequestPermissionsResult(int c, String[] p, int[] g) {
+        if (c == 5) {
+            if (g.length > 0 && g[0] == PackageManager.PERMISSION_GRANTED) oirYa(); else ventanaVoz();
+            return;
+        }
         if (c == 2 && pendingPerm != null) {
             if (g.length > 0 && g[0] == PackageManager.PERMISSION_GRANTED) pendingPerm.grant(pendingPerm.getResources());
             else pendingPerm.deny();
@@ -610,6 +615,71 @@ public class MainActivity extends Activity {
     }
 
     /** Entrega a la página lo que se dictó: el texto, "" si no se oyó nada o null si el celular no tiene servicio de voz. */
+    private android.speech.SpeechRecognizer oido;
+
+    private static Intent pedirVoz() {
+        return new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "es-MX")
+                .putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+    }
+
+    /** La ventana de voz de Google: para apps con la página anterior y de respaldo. */
+    private void ventanaVoz() {
+        callar();
+        vozJs("__vozCerrar", "");
+        try { startActivityForResult(pedirVoz().putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "¿Qué quieres guardar?"), 4); }
+        catch (Exception e) { vozFin(null); }
+    }
+
+    private void callar() {
+        if (oido == null) return;
+        oido.destroy();
+        oido = null;
+    }
+
+    private void vozJs(String f, String arg) {
+        if (wv != null && fromOurPage()) wv.evaluateJavascript("window." + f + "&&window." + f + "(" + arg + ")", null);
+    }
+
+    private static String primero(Bundle b) {
+        java.util.ArrayList<String> t = b == null ? null : b.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION);
+        return t == null || t.isEmpty() || t.get(0) == null ? "" : t.get(0);
+    }
+
+    private void oirYa() {
+        callar();
+        if (!android.speech.SpeechRecognizer.isRecognitionAvailable(this)) { ventanaVoz(); return; }
+        final android.speech.SpeechRecognizer este = android.speech.SpeechRecognizer.createSpeechRecognizer(this);
+        oido = este;
+        este.setRecognitionListener(new android.speech.RecognitionListener() {
+            private long nivel;
+            @Override public void onReadyForSpeech(Bundle b) { if (oido == este) vozJs("__vozLista", ""); }
+            @Override public void onRmsChanged(float db) {
+                long ahora = android.os.SystemClock.uptimeMillis();
+                if (oido != este || ahora - nivel < 80) return;
+                nivel = ahora;
+                vozJs("__vozNivel", String.valueOf(Math.max(0, Math.min(1, (db + 2) / 12))));
+            }
+            @Override public void onPartialResults(Bundle b) {
+                String t = primero(b);
+                if (oido == este && !t.isEmpty()) vozJs("__vozParcial", JSONObject.quote(t));
+            }
+            @Override public void onResults(Bundle b) { if (oido == este) { callar(); vozFin(primero(b)); } }
+            @Override public void onError(int e) {
+                if (oido != este) return;
+                if (e == android.speech.SpeechRecognizer.ERROR_NO_MATCH || e == android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT) { callar(); vozFin(""); }
+                else ventanaVoz();
+            }
+            @Override public void onBeginningOfSpeech() { }
+            @Override public void onBufferReceived(byte[] b) { }
+            @Override public void onEndOfSpeech() { }
+            @Override public void onEvent(int t, Bundle b) { }
+        });
+        try { este.startListening(pedirVoz().putExtra(android.speech.RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)); }
+        catch (Exception e) { ventanaVoz(); }
+    }
+
     void vozFin(String texto) {
         if (wv != null && fromOurPage()) wv.evaluateJavascript("window.__voz&&window.__voz(" + (texto == null ? "null" : JSONObject.quote(texto)) + ")", null);
     }
@@ -852,16 +922,26 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public boolean escuchar() {
             if (!fromOurPage()) return false;
+            runOnUiThread(() -> ventanaVoz());
+            return true;
+        }
+
+        /** Escucha sin la ventana de Google: la página dibuja la suya con __vozLista, __vozParcial y __vozNivel; termina en __voz. */
+        @JavascriptInterface
+        public boolean oir() {
+            if (!fromOurPage()) return false;
             runOnUiThread(() -> {
-                try {
-                    startActivityForResult(new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-                            .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                            .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "es-MX")
-                            .putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 1)
-                            .putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "¿Qué quieres guardar?"), 4);
-                } catch (Exception e) { vozFin(null); }
+                if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) oirYa();
+                else requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 5);
             });
             return true;
+        }
+
+        /** true: ya terminé de hablar, manda el texto. false: cancelar. */
+        @JavascriptInterface
+        public void oirFin(boolean enviar) {
+            if (!fromOurPage()) return;
+            runOnUiThread(() -> { if (!enviar) callar(); else if (oido != null) oido.stopListening(); });
         }
 
         /** Programa un aviso de «Mi día» de ejemplo; si falta el permiso de pantalla completa, abre su ajuste. */

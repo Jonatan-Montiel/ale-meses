@@ -391,14 +391,51 @@
     else asistente(texto,valores.k in compartidos?'Esa sección no está visible ahora. Dilo de otra forma para guardarlo en otro lugar.':
       'Tus cosas personales se guardan desde la app con tu sesión. Aquí puedo agregar planes, eventos o cosas a la lista.');
   }
+  /* Pantalla propia para hablar: Android manda el volumen y el texto mientras se habla. */
+  const voz=(()=>{
+    let d,texto,oido='',espera=0;
+    const barras=[.35,.55,.8,1,.75,.95,.7,1,.8,.55,.35];
+    const cerrar=()=>{if(d?.open)d.close()};
+    function crear(){
+      texto=h('p',{class:'voz-texto','aria-live':'polite'});
+      d=h('dialog',{id:'vozEscucha','aria-label':'Asistente de voz',onclose:()=>{
+        clearTimeout(espera);
+        try{AndroidApp.oirFin(false)}catch(e){}
+      }},h('div',{class:'voz-orilla'}),h('div',{class:'voz-fondo'}),texto,
+      h('div',{class:'voz-barra'},icono('x','Cancelar',cerrar,{class:'voz-boton'}),
+        h('div',{class:'voz-onda','aria-hidden':'true'},barras.map(n=>h('i',{style:'--n:'+n}))),
+        icono('mic','Listo',listo,{class:'voz-boton voz-listo'})));
+      document.body.append(d);
+      NAV_HISTORY.watchDialog(d);
+    }
+    // A veces Android no contesta al terminar: entonces se usa lo último que se alcanzó a oír.
+    function listo(){
+      try{AndroidApp.oirFin(true)}catch(e){}
+      clearTimeout(espera);
+      espera=setTimeout(()=>{if(d.open)window.__voz(oido)},2500);
+    }
+    window.__vozLista=()=>{if(d?.open&&!oido)texto.textContent='Te escucho…'};
+    window.__vozParcial=t=>{if(d?.open){oido=String(t);texto.textContent=oido}};
+    window.__vozNivel=n=>{if(d?.open)d.style.setProperty('--voz',n)};
+    window.__vozCerrar=cerrar;
+    return {cerrar,abrir(){
+      if(!d)crear();
+      oido='';texto.textContent='Un momento…';d.style.setProperty('--voz',0);
+      if(!d.open)d.showModal();
+    }};
+  })();
   function escuchar(){
     if(!desbloqueado())return;
     let abierto=false;
-    try{abierto=AndroidApp.escuchar()}catch(e){}
+    try{
+      if(typeof AndroidApp.oir==='function'){abierto=AndroidApp.oir();if(abierto)voz.abrir()}
+      else abierto=AndroidApp.escuchar();
+    }catch(e){}
     if(!abierto)asistente('','No se pudo abrir el micrófono. Escríbelo aquí.');
   }
   // Respuesta del micrófono de Android: el texto, vacío si no se dijo nada, o null si el celular no tiene servicio de voz.
   window.__voz=texto=>{
+    voz.cerrar();
     if(!desbloqueado())return;
     const dicho=String(texto||'').trim().slice(0,300);
     if(dicho)entender(dicho);

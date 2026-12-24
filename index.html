@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-rUq66pSiw0tx4kKY2DOsV9x0ZVkbEIKecqBG5i4SQGk='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://nuestrolugar.vercel.app/api/aviso https://nuestrolugar.vercel.app/api/mfa; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-grBRG6GNIEDDLIJT95r6DVenlAgMypY4gn/ymUGr0E0='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://nuestrolugar.vercel.app/api/aviso https://nuestrolugar.vercel.app/api/mfa; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -2499,6 +2499,100 @@
       animation: none;
       transition: none;
     }
+  }
+  /* Asistente de voz: luz en la orilla y una barra abajo, sin tapar la página */
+  #vozEscucha {
+    --voz: 0;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    color: #fff;
+    overflow: hidden;
+  }
+  #vozEscucha::backdrop {background: rgb(0 0 0 / .35); backdrop-filter: none}
+  .voz-orilla, .voz-fondo {position: absolute; inset: 0; pointer-events: none}
+  .voz-fondo {
+    background:
+      radial-gradient(90% 26% at 50% 104%, rgb(139 124 255 / .85), transparent),
+      linear-gradient(transparent 45%, rgb(5 6 14 / .92) 78%);
+  }
+  .voz-fondo::after {
+    content: "";
+    position: absolute;
+    inset: 66% 0 0;
+    background: radial-gradient(circle, #a79bff 1.3px, transparent 1.8px) 0 0 / 9px 9px;
+    mask-image: radial-gradient(75% 90% at 78% 100%, #000, transparent);
+    opacity: calc(.45 + var(--voz) * .55);
+    transition: opacity .15s;
+  }
+  .voz-orilla {
+    z-index: 1;
+    border-radius: 34px;
+    box-shadow: inset 0 0 10px 3px #9a8cff, inset 0 0 38px 8px rgb(98 91 240 / .75), inset 0 0 90px 10px rgb(74 125 249 / .35);
+    animation: voz-luz 2.8s ease-in-out infinite alternate;
+  }
+  @keyframes voz-luz {from {opacity: .65} to {opacity: 1}}
+  .voz-texto {
+    position: absolute;
+    inset: auto 28px calc(150px + env(safe-area-inset-bottom, 0px));
+    max-height: 45%;
+    margin: 0;
+    overflow: auto;
+    font-size: 1.65rem;
+    font-weight: 700;
+    line-height: 1.25;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  .voz-barra {
+    position: absolute;
+    z-index: 2;
+    inset: auto 24px calc(40px + env(safe-area-inset-bottom, 0px));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    max-width: 440px;
+    margin-inline: auto;
+    padding: 10px 12px;
+    border-radius: 99px;
+    background: #050609;
+    box-shadow: 0 0 22px 12px #050609;
+  }
+  .voz-boton {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: #fff;
+  }
+  .voz-listo {background: var(--acento-fondo)}
+  .voz-boton svg {width: 28px; height: 28px}
+  .voz-boton:focus-visible {outline: 2px solid #fff; outline-offset: 2px}
+  .voz-onda {display: flex; align-items: center; gap: 7px; height: 44px}
+  .voz-onda i {
+    width: 3px;
+    height: 100%;
+    border-radius: 2px;
+    background: #fff;
+    transform: scaleY(calc(var(--n) * (.28 + var(--voz) * .72)));
+    transition: transform .12s ease-out;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .voz-orilla {animation: none}
+    .voz-onda i, .voz-fondo::after {transition: none}
   }
   /* Sesión personal: va antes del teclado y la huella */
   #lock.ses :is(.pin-dots,.pad,.bio-btn,.pin-msg),#lock.ses .lock-marca .aros,#lock.ses .lock-marca p,#lock.upd>.ses{display:none}
@@ -12730,14 +12824,51 @@ const ASISTENTE=(()=>{
     else asistente(texto,valores.k in compartidos?'Esa sección no está visible ahora. Dilo de otra forma para guardarlo en otro lugar.':
       'Tus cosas personales se guardan desde la app con tu sesión. Aquí puedo agregar planes, eventos o cosas a la lista.');
   }
+  /* Pantalla propia para hablar: Android manda el volumen y el texto mientras se habla. */
+  const voz=(()=>{
+    let d,texto,oido='',espera=0;
+    const barras=[.35,.55,.8,1,.75,.95,.7,1,.8,.55,.35];
+    const cerrar=()=>{if(d?.open)d.close()};
+    function crear(){
+      texto=h('p',{class:'voz-texto','aria-live':'polite'});
+      d=h('dialog',{id:'vozEscucha','aria-label':'Asistente de voz',onclose:()=>{
+        clearTimeout(espera);
+        try{AndroidApp.oirFin(false)}catch(e){}
+      }},h('div',{class:'voz-orilla'}),h('div',{class:'voz-fondo'}),texto,
+      h('div',{class:'voz-barra'},icono('x','Cancelar',cerrar,{class:'voz-boton'}),
+        h('div',{class:'voz-onda','aria-hidden':'true'},barras.map(n=>h('i',{style:'--n:'+n}))),
+        icono('mic','Listo',listo,{class:'voz-boton voz-listo'})));
+      document.body.append(d);
+      NAV_HISTORY.watchDialog(d);
+    }
+    // A veces Android no contesta al terminar: entonces se usa lo último que se alcanzó a oír.
+    function listo(){
+      try{AndroidApp.oirFin(true)}catch(e){}
+      clearTimeout(espera);
+      espera=setTimeout(()=>{if(d.open)window.__voz(oido)},2500);
+    }
+    window.__vozLista=()=>{if(d?.open&&!oido)texto.textContent='Te escucho…'};
+    window.__vozParcial=t=>{if(d?.open){oido=String(t);texto.textContent=oido}};
+    window.__vozNivel=n=>{if(d?.open)d.style.setProperty('--voz',n)};
+    window.__vozCerrar=cerrar;
+    return {cerrar,abrir(){
+      if(!d)crear();
+      oido='';texto.textContent='Un momento…';d.style.setProperty('--voz',0);
+      if(!d.open)d.showModal();
+    }};
+  })();
   function escuchar(){
     if(!desbloqueado())return;
     let abierto=false;
-    try{abierto=AndroidApp.escuchar()}catch(e){}
+    try{
+      if(typeof AndroidApp.oir==='function'){abierto=AndroidApp.oir();if(abierto)voz.abrir()}
+      else abierto=AndroidApp.escuchar();
+    }catch(e){}
     if(!abierto)asistente('','No se pudo abrir el micrófono. Escríbelo aquí.');
   }
   // Respuesta del micrófono de Android: el texto, vacío si no se dijo nada, o null si el celular no tiene servicio de voz.
   window.__voz=texto=>{
+    voz.cerrar();
     if(!desbloqueado())return;
     const dicho=String(texto||'').trim().slice(0,300);
     if(dicho)entender(dicho);
