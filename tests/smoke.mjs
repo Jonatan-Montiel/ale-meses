@@ -2146,6 +2146,37 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await page.screenshot({ path: join(output, `${scenario.name}-recuerdo-editar.png`) });
       await page.$eval('#memoX', button => button.click());
     }
+    step = 'cada aviso abre su sección';
+    // Lo mismo que manda Android al tocar una notificación: «n:tipo» y el mensaje.
+    const fallas = [];
+    for (const [tipo, seccion, texto = 'Aviso de prueba'] of [
+      ['cancion', 'cancion'], ['vale', 'vales'], ['ruleta', 'ruleta'], ['abrela', 'abrela'], ['plan', 'planes'],
+      ['aprender', 'aprender'], ['evento', 'calendario'], ['foto', 'momentos'], ['recuerdo', 'planes'], ['probable', 'probable'],
+      ['fotocom', 'momentos'], ['comida', 'comida'], ['pregunta', 'pregunta'], ['extrano', 'extrano'], ['peli', 'pelis'],
+      ['tregua', 'tregua'], ['lista', 'lista'], ['promesa', 'promesa'], ['profunda', 'profunda'], ['cuentas', 'cuentas'], ['bebes', 'bebes'],
+      ['parajon', 'vales', 'Jon te regaló un vale: prueba'], ['parajon', 'abrela', 'Jon te dejó una carta: «Ábrela cuando pruebes»']]) {
+      const falla = await page.evaluate(async (aviso, seccion) => {
+        GOTO('perfil'); await new Promise(r => setTimeout(r, 60));
+        GO_ANY(aviso);
+        const s = document.getElementById(seccion), fin = Date.now() + 4000;
+        let r;
+        do {
+          await new Promise(r => setTimeout(r, 100));
+          r = s.getBoundingClientRect();
+          if (r.height && r.top > -40 && r.top < innerHeight * .6) return null;
+          // Lo último de la página no puede subir más.
+          if (r.height && r.top >= 0 && r.top < innerHeight && Math.ceil(scrollY + innerHeight) >= document.documentElement.scrollHeight) return null;
+        } while (Date.now() < fin);
+        return [aviso.split('\n')[0], seccion, TABNAV.cur(), Math.round(r.top), Math.round(r.height)].join(' ');
+      }, 'n:' + tipo + '\n' + texto, seccion);
+      if (falla) fallas.push(falla);
+    }
+    assert.deepEqual(fallas, []);
+    await page.evaluate(() => { GOTO('inicio'); GO_ANY('pendientes'); });
+    await page.waitForSelector('.pend-ov.open');
+    await page.$eval('.pend-ov .pend-x', boton => boton.click());
+    await page.waitForSelector('.pend-ov.open', { hidden: true });
+    await page.evaluate(() => GOTO('inicio'));
     if (scenario.name === 'ale') {
       step = 'publicaciones del perfil como Instagram';
       // El recuerdo del día saldría encima de las publicaciones. Se vuelve a pedir al terminar este bloque.

@@ -297,9 +297,9 @@ class Notif {
             inbox.addLine(previos[i]);
         }
         nuevosPequenos.clear();
-        Intent open = new Intent(c, MainActivity.class)
+        Intent open = new Intent(c, MainActivity.class).putExtra("ir", "pendientes")
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        PendingIntent pi = PendingIntent.getActivity(c, PEQUENOS_ID, open, PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent pi = PendingIntent.getActivity(c, PEQUENOS_ID, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
                 ? new Notification.Builder(c, enSilencio(c) ? CH_SILENCIO : CH_PEQUENOS)
                 : new Notification.Builder(c).setPriority(Notification.PRIORITY_LOW);
@@ -448,7 +448,8 @@ class Notif {
             }
             Intent i = new Intent(c, MainActivity.class);
             i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-            PendingIntent pi = PendingIntent.getActivity(c, 0, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+            i.putExtra("ir", "pendientes");
+            PendingIntent pi = PendingIntent.getActivity(c, AVISOS_SUMMARY, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
             Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CH) : new Notification.Builder(c);
             b.setSmallIcon(R.drawable.ic_stat)
                 .setColor(Color.parseColor("#e85d84"))

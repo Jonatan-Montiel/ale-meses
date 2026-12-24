@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-91AaPXqDktDmb4b5ElSoT2pVR4IwDjPr+oCBeGik6/8=' 'sha256-5o5sAJvrRF2mbMNTiPvXRG6oXyr06e9ikUC0SnO7nkw='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://nuestrolugar.vercel.app/api/aviso https://nuestrolugar.vercel.app/api/mfa; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-91AaPXqDktDmb4b5ElSoT2pVR4IwDjPr+oCBeGik6/8=' 'sha256-eHMRLf61cBzgehGdQxvGcILSMpqhALaH2nRQaM6oSUg='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://nuestrolugar.vercel.app/api/aviso https://nuestrolugar.vercel.app/api/mfa; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8837,7 +8837,6 @@ let ultimaPresenciaAle=()=>0, comparteVistoAle=()=>false;
     x.k==='parajon'&&/te dejó una carta: «Ábrela|te regaló un vale/.test(x.t||'');
   const seccion=x=>{
     if(x.k==='cumple'&&ELLA)return 'cumpleyo';
-    if(['cuentas','bebes'].includes(x.k))return;
     return seccionAviso(x.k);
   };
   let seen=new Set(); try{seen=new Set(JSON.parse(localStorage.getItem('act-visto')||'[]'))}catch(e){}
@@ -8849,6 +8848,8 @@ let ultimaPresenciaAle=()=>0, comparteVistoAle=()=>false;
     g=String(g||'');
     if(/^(n:)?actualizar(\n|$)/.test(g)&&window.VER_GO)return window.VER_GO();
     if(g==='asistente')return window.ASISTENTE_ABRIR?.();
+    // La notificación que junta varias abre la campana, donde está cada una.
+    if(g==='pendientes')return document.getElementById('navAvisos').click();
     if(!g.startsWith('n:'))return GOTO(seccion({k:g})||g);
     const i=g.indexOf('\n'), k=g.slice(2,i<0?undefined:i);
     return ir({k,t:i<0?'':g.slice(i+1)});
@@ -8861,8 +8862,10 @@ let ultimaPresenciaAle=()=>0, comparteVistoAle=()=>false;
   };
   function ir(x){
     if(x.k==='parajon'&&!x.t)return GOTO('parajon');
-    if(avisoRetirado(x.k,x.t)||['cuentas','bebes'].includes(x.k))return GOTO('inicio');
-    return GOTO(sidA(x)||x.k);
+    if(avisoRetirado(x.k,x.t))return GOTO('inicio');
+    const id=sidA(x)||x.k, sec=document.getElementById(id);
+    if(!ELLA&&sec?.classList.contains('oculta'))appToast('«'+(sec.querySelector('h2')?.textContent||'Esa sección')+'» está oculta. Puedes volver a mostrarla en Editar.',6000);
+    return GOTO(id);
   }
   const hora=t=>new Date(t).toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit',timeZone:'America/Mexico_City'});
   const txt=x=>x.k==='entrada'?`👀 ${x.w==='ella'?C.ella:C.yo} entró a la app${x.n>1?' '+x.n+' veces hoy. La última fue':''} a las ${hora(x.a)}`:x.t;

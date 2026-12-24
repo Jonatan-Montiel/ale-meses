@@ -14,7 +14,6 @@
     x.k==='parajon'&&/te dejó una carta: «Ábrela|te regaló un vale/.test(x.t||'');
   const seccion=x=>{
     if(x.k==='cumple'&&ELLA)return 'cumpleyo';
-    if(['cuentas','bebes'].includes(x.k))return;
     return seccionAviso(x.k);
   };
   let seen=new Set(); try{seen=new Set(JSON.parse(localStorage.getItem('act-visto')||'[]'))}catch(e){}
@@ -26,6 +25,8 @@
     g=String(g||'');
     if(/^(n:)?actualizar(\n|$)/.test(g)&&window.VER_GO)return window.VER_GO();
     if(g==='asistente')return window.ASISTENTE_ABRIR?.();
+    // La notificación que junta varias abre la campana, donde está cada una.
+    if(g==='pendientes')return document.getElementById('navAvisos').click();
     if(!g.startsWith('n:'))return GOTO(seccion({k:g})||g);
     const i=g.indexOf('\n'), k=g.slice(2,i<0?undefined:i);
     return ir({k,t:i<0?'':g.slice(i+1)});
@@ -38,8 +39,10 @@
   };
   function ir(x){
     if(x.k==='parajon'&&!x.t)return GOTO('parajon');
-    if(avisoRetirado(x.k,x.t)||['cuentas','bebes'].includes(x.k))return GOTO('inicio');
-    return GOTO(sidA(x)||x.k);
+    if(avisoRetirado(x.k,x.t))return GOTO('inicio');
+    const id=sidA(x)||x.k, sec=document.getElementById(id);
+    if(!ELLA&&sec?.classList.contains('oculta'))appToast('«'+(sec.querySelector('h2')?.textContent||'Esa sección')+'» está oculta. Puedes volver a mostrarla en Editar.',6000);
+    return GOTO(id);
   }
   const hora=t=>new Date(t).toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit',timeZone:'America/Mexico_City'});
   const txt=x=>x.k==='entrada'?`👀 ${x.w==='ella'?C.ella:C.yo} entró a la app${x.n>1?' '+x.n+' veces hoy. La última fue':''} a las ${hora(x.a)}`:x.t;
