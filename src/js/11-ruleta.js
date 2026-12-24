@@ -40,14 +40,18 @@ const ICONOS_RUEDA=[
   [/🐶|🐾|🦁|🐘|🦒|🐼|zoologico|\bzoo\b|perrit/u,'M12 12c-3 0-5.500 3-5.500 5.500 0 3 3 2.500 5.500 2.500s5.500.500 5.500-2.500C17.500 15 15 12 12 12ZM5 10v1M9.500 5.500v2M14.500 5.500v2M19 10v1'],
   [/🌹|🌷|🌸|💐|🌻|🌺|flor/u,'M12 13V21M12 18c-3 0-4-1.500-4-3M12 18c3 0 4-1.500 4-3M8 4l2 2 2-3 2 3 2-2v5a4 4 0 0 1-8 0Z'],
   [/🏠|🏡|🛋|\bcasa\b/u,'M3 10.500 12 3l9 7.500M5 9.500V20h14V9.500M10 20v-6h4v6'],
+  [/😘|💋|😍|🥰|💏|💆|\bbes(o|ito)s?\b|abraz|apapach|carin|mimos|masaje/u,'M12 20s-7.500-4.600-7.500-10.300A4.200 4.200 0 0 1 12 7.200a4.200 4.200 0 0 1 7.500 2.500C19.500 15.400 12 20 12 20Z'],
   [/🍽|🍴|cena|restaurante|comer|comida|buffet/u,'M5 3v5a2 2 0 0 0 4 0V3M7 10v11M18 3c-3 2-4 5-4 9h4m0-9v18']
 ];
 const RUEDA={corazon:'M12 20s-7.500-4.600-7.500-10.300A4.200 4.200 0 0 1 12 7.200a4.200 4.200 0 0 1 7.500 2.500C19.500 15.400 12 20 12 20Z',
-  cubiertos:ICONOS_RUEDA[ICONOS_RUEDA.length-1][1],check:'m5 12 4 4L19 6'};
+  cubiertos:ICONOS_RUEDA[ICONOS_RUEDA.length-1][1],check:'m5 12 4 4L19 6',
+  vale:'M3 7h18v3.500a1.500 1.500 0 0 0 0 3V17H3v-3.500a1.500 1.500 0 0 0 0-3ZM14 7v2m0 2v2m0 2v2'};
 function iconoRueda(t,otro){
   const plano=t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''), emojis=(t.match(/\p{Extended_Pictographic}/gu)||[]).join(' ');
   return (ICONOS_RUEDA.find(([re])=>re.test(emojis))||ICONOS_RUEDA.find(([re])=>re.test(plano))||[0,otro])[1];
 }
+// El mismo ícono para los vales, como SVG; si nada coincide, el de vale.
+const iconoVale=(emoji,texto,sz=24)=>icoSVG('',sz).replace('></svg>','><path d="'+iconoRueda((emoji||'')+' '+texto,RUEDA.vale)+'"/></svg>');
 function trazoRueda(x,d,cx,cy,tam,color){
   x.save();x.translate(cx-tam/2,cy-tam/2);x.scale(tam/24,tam/24);x.strokeStyle=color;x.lineWidth=1.75;x.lineCap=x.lineJoin='round';x.stroke(new Path2D(d));x.restore();
 }

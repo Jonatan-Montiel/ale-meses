@@ -16,7 +16,7 @@ const COUPONS=C.vales.map(o=>[o.emoji,FILL(o.titulo),FILL(o.detalle)]);
   LAZY('vales',()=>{
     COUPONS.forEach(c=>{
       const k=key(c), el=document.createElement('div'); el.className='coupon'; els[k]=el;
-      el.innerHTML=`<div class="c-emoji">${esc(c[0])}</div><div class="c-body"><div class="c-title">Vale por: ${esc(c[1])}</div><div class="c-sub">${esc(c[2])}</div><div class="c-when"></div></div><button class="c-btn">Canjear</button><div class="stamp">CANJEADO ♥</div>`;
+      el.innerHTML=`<div class="c-emoji">${iconoVale(c[0],c[1])}</div><div class="c-body"><div class="c-title">Vale por: ${esc(c[1])}</div><div class="c-sub">${esc(c[2])}</div><div class="c-when"></div></div><button class="c-btn">Canjear</button><div class="stamp">CANJEADO ♥</div>`;
       el.querySelector('.c-btn').addEventListener('click',()=>{
         const on=!(st[k]&&st[k].on); st[k]={on:on?1:0,t:on?Date.now():0,u:Date.now()}; save(); paint();
         if(on){burst(15); avisar(`🎟️ ${C.ella} canjeó un vale: ${c[1]} ${c[0]}`,'vale')}

@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-91AaPXqDktDmb4b5ElSoT2pVR4IwDjPr+oCBeGik6/8=' 'sha256-aMlG4y4KC62P0oH1ur1yJvq0kK7I6XL7sh0FuBmymSs='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://nuestrolugar.vercel.app/api/aviso https://nuestrolugar.vercel.app/api/mfa; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-91AaPXqDktDmb4b5ElSoT2pVR4IwDjPr+oCBeGik6/8=' 'sha256-W56n9pknoe8tHSPNGGBfMiM3S+RIqSjtM3ZbiJUpi04='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://nuestrolugar.vercel.app/api/aviso https://nuestrolugar.vercel.app/api/mfa; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -892,16 +892,16 @@
   @keyframes pop{from{transform:translateY(-80px) scale(.3) rotate(-20deg);opacity:0}to{transform:rotate(-1.5deg);opacity:1}}
   /* Vales */
   .coupons{display:grid;gap:14px}
-  .coupon{position:relative;display:flex;align-items:center;gap:14px;background:var(--papel);color:var(--papel-tinta);border-radius:14px;padding:16px 16px 16px 18px;
-    box-shadow:0 2px 4px var(--sombra);overflow:hidden}
+  .coupon{position:relative;display:flex;align-items:center;gap:14px;background:var(--superficie-fluid);color:var(--texto);border-radius:var(--radio-tarjeta);padding:16px;overflow:hidden}
   .coupon::before,.coupon::after{content:none}
   .c-txt{flex:1;min-width:0}.c-txt b{display:block;font-size:16px;line-height:1.3}.c-txt small{display:block;font-size:13px;opacity:.7;margin-top:3px}.c-txt small:empty{display:none}
   .c-txt .c-when{font-size:12px;color:var(--exito-texto);margin-top:4px;font-weight:700}
-  .c-emoji{font-size:34px;width:62px;text-align:center;border-right:2px dashed var(--borde);padding-right:12px}
+  .c-emoji{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--fondo);color:var(--texto)}
+  .c-ico{display:inline-block;vertical-align:-4px}
   .c-body{flex:1}.c-title{font-weight:700;font-size:16px}.c-sub{font-size:13px;opacity:.7}
   .c-btn{background:var(--acento-fondo);color:var(--acento-texto);border:0;border-radius:var(--radio-chip);padding:8px 13px;font:700 13px var(--f-body);cursor:pointer}
   .coupon.used .c-btn{background:var(--superficie-2);color:var(--texto)}
-  .stamp{position:absolute;right:60px;top:50%;transform:translateY(-50%) rotate(-14deg) scale(1.12);visibility:hidden;border:3px solid var(--borde);color:var(--papel-rosa);
+  .stamp{position:absolute;right:60px;top:50%;transform:translateY(-50%) rotate(-14deg) scale(1.12);visibility:hidden;border:3px solid var(--borde);color:var(--exito-texto);
     font:800 15px var(--f-body);padding:4px 8px;border-radius:6px;transition:opacity .35s, transform .35s cubic-bezier(.2, .9, .3, 1.4);pointer-events:none}
   .coupon.used .stamp{visibility:visible;opacity:.85;transform:translateY(-50%) rotate(-14deg) scale(1)}
   .photo{border-radius:var(--radio-tarjeta);overflow:hidden;aspect-ratio:4/3;display:grid;place-items:center;font-size:54px;
@@ -1505,12 +1505,10 @@
   .song{border-radius:var(--radio-tarjeta)}
   .note{background:var(--papel);border:1px solid var(--papel-borde);border-radius:var(--radio-papel)}
   .pq-a{background:var(--papel);color:var(--papel-tinta);border-color:var(--papel-borde)}
-  .coupon{border:1px solid var(--papel-borde)}
   .lb-bar button{color:var(--texto)}
   .ma-r i::after{background:var(--texto)}
   .paper{padding:24px;box-shadow:none}
   .pq-a.me{background:var(--papel-tinte);color:var(--papel-tinta)}
-  .c-txt .c-when{color:var(--exito)}
   main section>h2::before{background:none;border:0;box-shadow:none}
   main section.is-empty:not(.empty-open){display:none}
   .empty-card{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;margin:18px 0 calc(96px + env(safe-area-inset-bottom,0px));color:var(--texto-suave);font-size:13px;text-align:left;padding:8px 14px}
@@ -1525,7 +1523,7 @@
     outline:2px solid var(--acento)!important;outline-offset:2px;
     box-shadow:0 0 0 2px var(--fondo)!important
   }
-  :is(.paper,.coupon,.note) :focus-visible{outline-color:var(--papel-rosa)!important}
+  :is(.paper,.note) :focus-visible{outline-color:var(--papel-rosa)!important}
   /* La respuesta táctil compartida deja intactas las piezas y los controles de papel. */
   :is(.btn,.ed-btn,.ed-save,.kb-add button,.kb-b button,.dp-chips button,
     .subtabs button,.top-actions button,.tabbar button,.config-lista button,.config-grupo button,
@@ -6326,14 +6324,18 @@ const ICONOS_RUEDA=[
   [/🐶|🐾|🦁|🐘|🦒|🐼|zoologico|\bzoo\b|perrit/u,'M12 12c-3 0-5.500 3-5.500 5.500 0 3 3 2.500 5.500 2.500s5.500.500 5.500-2.500C17.500 15 15 12 12 12ZM5 10v1M9.500 5.500v2M14.500 5.500v2M19 10v1'],
   [/🌹|🌷|🌸|💐|🌻|🌺|flor/u,'M12 13V21M12 18c-3 0-4-1.500-4-3M12 18c3 0 4-1.500 4-3M8 4l2 2 2-3 2 3 2-2v5a4 4 0 0 1-8 0Z'],
   [/🏠|🏡|🛋|\bcasa\b/u,'M3 10.500 12 3l9 7.500M5 9.500V20h14V9.500M10 20v-6h4v6'],
+  [/😘|💋|😍|🥰|💏|💆|\bbes(o|ito)s?\b|abraz|apapach|carin|mimos|masaje/u,'M12 20s-7.500-4.600-7.500-10.300A4.200 4.200 0 0 1 12 7.200a4.200 4.200 0 0 1 7.500 2.500C19.500 15.400 12 20 12 20Z'],
   [/🍽|🍴|cena|restaurante|comer|comida|buffet/u,'M5 3v5a2 2 0 0 0 4 0V3M7 10v11M18 3c-3 2-4 5-4 9h4m0-9v18']
 ];
 const RUEDA={corazon:'M12 20s-7.500-4.600-7.500-10.300A4.200 4.200 0 0 1 12 7.200a4.200 4.200 0 0 1 7.500 2.500C19.500 15.400 12 20 12 20Z',
-  cubiertos:ICONOS_RUEDA[ICONOS_RUEDA.length-1][1],check:'m5 12 4 4L19 6'};
+  cubiertos:ICONOS_RUEDA[ICONOS_RUEDA.length-1][1],check:'m5 12 4 4L19 6',
+  vale:'M3 7h18v3.500a1.500 1.500 0 0 0 0 3V17H3v-3.500a1.500 1.500 0 0 0 0-3ZM14 7v2m0 2v2m0 2v2'};
 function iconoRueda(t,otro){
   const plano=t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''), emojis=(t.match(/\p{Extended_Pictographic}/gu)||[]).join(' ');
   return (ICONOS_RUEDA.find(([re])=>re.test(emojis))||ICONOS_RUEDA.find(([re])=>re.test(plano))||[0,otro])[1];
 }
+// El mismo ícono para los vales, como SVG; si nada coincide, el de vale.
+const iconoVale=(emoji,texto,sz=24)=>icoSVG('',sz).replace('></svg>','><path d="'+iconoRueda((emoji||'')+' '+texto,RUEDA.vale)+'"/></svg>');
 function trazoRueda(x,d,cx,cy,tam,color){
   x.save();x.translate(cx-tam/2,cy-tam/2);x.scale(tam/24,tam/24);x.strokeStyle=color;x.lineWidth=1.75;x.lineCap=x.lineJoin='round';x.stroke(new Path2D(d));x.restore();
 }
@@ -7005,7 +7007,7 @@ const COUPONS=C.vales.map(o=>[o.emoji,FILL(o.titulo),FILL(o.detalle)]);
   LAZY('vales',()=>{
     COUPONS.forEach(c=>{
       const k=key(c), el=document.createElement('div'); el.className='coupon'; els[k]=el;
-      el.innerHTML=`<div class="c-emoji">${esc(c[0])}</div><div class="c-body"><div class="c-title">Vale por: ${esc(c[1])}</div><div class="c-sub">${esc(c[2])}</div><div class="c-when"></div></div><button class="c-btn">Canjear</button><div class="stamp">CANJEADO ♥</div>`;
+      el.innerHTML=`<div class="c-emoji">${iconoVale(c[0],c[1])}</div><div class="c-body"><div class="c-title">Vale por: ${esc(c[1])}</div><div class="c-sub">${esc(c[2])}</div><div class="c-when"></div></div><button class="c-btn">Canjear</button><div class="stamp">CANJEADO ♥</div>`;
       el.querySelector('.c-btn').addEventListener('click',()=>{
         const on=!(st[k]&&st[k].on); st[k]={on:on?1:0,t:on?Date.now():0,u:Date.now()}; save(); paint();
         if(on){burst(15); avisar(`🎟️ ${C.ella} canjeó un vale: ${c[1]} ${c[0]}`,'vale')}
@@ -8322,7 +8324,7 @@ let openedDuoLetters=()=>[];
       listAle(live('carta',RC()),x=>'Ábrela cuando '+esc(x.w)+(fechaValida(x.f)&&!x.o?` <small class="gift-unopened">Se abre el ${fechaCarta(x.f)}</small>`:'')+(x.o?` <b style="color:var(--exito-texto)">la abrió el ${fmtDia(x.o)}</b>`:unopened),EDS.carta))},
     vale(){box.append(el(`<div class="pj-note">Vales que ${esc(OTN())} puede canjear cuando quiera</div>`),
       form([['t','Vale por… (ej. un masaje)','in',80],['d','Detalle (opcional)','in',120],['e','Emoji (opcional)','in',4]],'🎟️ Regalar vale',v=>{add({k:'vale',t:v.t,d:v.d,e:v.e||'🎟️'});avisar(`🎟️ ${C.ella} te regaló un vale: ${v.t}`,'parajon')}),
-      listAle(live('vale',RC()),x=>esc(x.e||'🎟️')+' Vale por: '+esc(x.t)+(x.c?` <b style="color:var(--exito-texto)">✓ canjeado el ${fmtDia(x.c)}</b>`:unused),EDS.vale))}
+      listAle(live('vale',RC()),x=>'<span class="c-ico">'+iconoVale(x.e,x.t,18)+'</span> Vale por: '+esc(x.t)+(x.c?` <b style="color:var(--exito-texto)">✓ canjeado el ${fmtDia(x.c)}</b>`:unused),EDS.vale))}
   };
   const scr=(g,n)=>n>4?scrollBox(g,'rv'):g;
   const empty=t=>{
@@ -8429,7 +8431,7 @@ let openedDuoLetters=()=>[];
         h('summary',null,`Cartas archivadas (${guardadas})`),archivo));},
     vale(){const {pv}=CX();const L=live('vale',RV).sort((a,b)=>!!(a.c&&!pv)-!!(b.c&&!pv)); if(!L.length){box.append(empty('cuando '+esc(SN())+' te regale vales aparecerán aquí'));return}
       const g=document.createElement('div');g.className='coupons';
-      L.forEach(x=>{const c=el(`<div class="coupon${x.c&&!pv?' used':''}"><div class="c-emoji">${esc(x.e||'🎟️')}</div><div class="c-txt"><b>Vale por: ${esc(String(FILL(x.t)).replace(/^\s*vale\s+por:?\s*/i,''))}</b><small>${esc(FILL(x.d||''))}</small>${x.c&&!pv?`<div class="c-when">Canjeado el ${fmtDia(x.c)} ✓</div>`:!x.c&&!pv?unused:''}</div></div>`);
+      L.forEach(x=>{const c=el(`<div class="coupon${x.c&&!pv?' used':''}"><div class="c-emoji">${iconoVale(x.e,FILL(x.t))}</div><div class="c-txt"><b>Vale por: ${esc(String(FILL(x.t)).replace(/^\s*vale\s+por:?\s*/i,''))}</b><small>${esc(FILL(x.d||''))}</small>${x.c&&!pv?`<div class="c-when">Canjeado el ${fmtDia(x.c)} ✓</div>`:!x.c&&!pv?unused:''}</div></div>`);
         if(pv)c.querySelector('.c-txt').append(el(`<div class="c-when">solo ${esc(NM(RV))} lo puede canjear</div>`));else if(!x.c){const b=document.createElement('button');b.className='c-btn';b.textContent='Canjear';
           b.onclick=()=>{confirmAction(b,'Canjear vale',()=>{const current=live('vale',ME()).find(y=>y.id===x.id);if(!current||current.c)return;upd(current,{c:Date.now()});burst(20);avisar(`🎟️ ${C.ella} canjeó tu vale: ${x.t}`,'parajon')})};c.append(b)}
         g.append(c)}); box.append(scr(g,L.length))}

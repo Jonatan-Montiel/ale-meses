@@ -9,12 +9,10 @@
   .song{border-radius:var(--radio-tarjeta)}
   .note{background:var(--papel);border:1px solid var(--papel-borde);border-radius:var(--radio-papel)}
   .pq-a{background:var(--papel);color:var(--papel-tinta);border-color:var(--papel-borde)}
-  .coupon{border:1px solid var(--papel-borde)}
   .lb-bar button{color:var(--texto)}
   .ma-r i::after{background:var(--texto)}
   .paper{padding:24px;box-shadow:none}
   .pq-a.me{background:var(--papel-tinte);color:var(--papel-tinta)}
-  .c-txt .c-when{color:var(--exito)}
   main section>h2::before{background:none;border:0;box-shadow:none}
   main section.is-empty:not(.empty-open){display:none}
   .empty-card{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;margin:18px 0 calc(96px + env(safe-area-inset-bottom,0px));color:var(--texto-suave);font-size:13px;text-align:left;padding:8px 14px}
@@ -29,7 +27,7 @@
     outline:2px solid var(--acento)!important;outline-offset:2px;
     box-shadow:0 0 0 2px var(--fondo)!important
   }
-  :is(.paper,.coupon,.note) :focus-visible{outline-color:var(--papel-rosa)!important}
+  :is(.paper,.note) :focus-visible{outline-color:var(--papel-rosa)!important}
   /* La respuesta táctil compartida deja intactas las piezas y los controles de papel. */
   :is(.btn,.ed-btn,.ed-save,.kb-add button,.kb-b button,.dp-chips button,
     .subtabs button,.top-actions button,.tabbar button,.config-lista button,.config-grupo button,

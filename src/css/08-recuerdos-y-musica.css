@@ -113,16 +113,16 @@
   @keyframes pop{from{transform:translateY(-80px) scale(.3) rotate(-20deg);opacity:0}to{transform:rotate(-1.5deg);opacity:1}}
   /* Vales */
   .coupons{display:grid;gap:14px}
-  .coupon{position:relative;display:flex;align-items:center;gap:14px;background:var(--papel);color:var(--papel-tinta);border-radius:14px;padding:16px 16px 16px 18px;
-    box-shadow:0 2px 4px var(--sombra);overflow:hidden}
+  .coupon{position:relative;display:flex;align-items:center;gap:14px;background:var(--superficie-fluid);color:var(--texto);border-radius:var(--radio-tarjeta);padding:16px;overflow:hidden}
   .coupon::before,.coupon::after{content:none}
   .c-txt{flex:1;min-width:0}.c-txt b{display:block;font-size:16px;line-height:1.3}.c-txt small{display:block;font-size:13px;opacity:.7;margin-top:3px}.c-txt small:empty{display:none}
   .c-txt .c-when{font-size:12px;color:var(--exito-texto);margin-top:4px;font-weight:700}
-  .c-emoji{font-size:34px;width:62px;text-align:center;border-right:2px dashed var(--borde);padding-right:12px}
+  .c-emoji{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--fondo);color:var(--texto)}
+  .c-ico{display:inline-block;vertical-align:-4px}
   .c-body{flex:1}.c-title{font-weight:700;font-size:16px}.c-sub{font-size:13px;opacity:.7}
   .c-btn{background:var(--acento-fondo);color:var(--acento-texto);border:0;border-radius:var(--radio-chip);padding:8px 13px;font:700 13px var(--f-body);cursor:pointer}
   .coupon.used .c-btn{background:var(--superficie-2);color:var(--texto)}
-  .stamp{position:absolute;right:60px;top:50%;transform:translateY(-50%) rotate(-14deg) scale(1.12);visibility:hidden;border:3px solid var(--borde);color:var(--papel-rosa);
+  .stamp{position:absolute;right:60px;top:50%;transform:translateY(-50%) rotate(-14deg) scale(1.12);visibility:hidden;border:3px solid var(--borde);color:var(--exito-texto);
     font:800 15px var(--f-body);padding:4px 8px;border-radius:6px;transition:opacity .35s, transform .35s cubic-bezier(.2, .9, .3, 1.4);pointer-events:none}
   .coupon.used .stamp{visibility:visible;opacity:.85;transform:translateY(-50%) rotate(-14deg) scale(1)}
   .photo{border-radius:var(--radio-tarjeta);overflow:hidden;aspect-ratio:4/3;display:grid;place-items:center;font-size:54px;
