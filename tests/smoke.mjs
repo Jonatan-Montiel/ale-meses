@@ -1645,10 +1645,12 @@ async function checkSesion(browser, origin, key) {
     await flota.waitForFunction(() => window.flota.at(-1) === 'fin:Guardado en «Mis recordatorios».');
     // La app que estaba abierta detrás lo recibe al momento.
     await uno.waitForFunction(n => PRIVADO.all().length === n + 1 && PRIVADO.all().some(x => x.t === 'Regar las plantas'), {}, antesFlota);
-    // Cancelar cierra la ventana; sin sesión personal se sigue en la app.
+    // Tocar la barra no la cierra; tocar fuera sí. Sin sesión personal se sigue en la app.
     await flota.reload({ waitUntil: 'domcontentloaded' });
     await flota.waitForSelector('#vozEscucha[open]');
-    await flota.click('#vozEscucha [aria-label="Cancelar"]');
+    await flota.click('#vozEscucha .voz-onda');
+    assert.ok(await flota.$('#vozEscucha[open]'));
+    await flota.mouse.click(195, 200);
     await flota.waitForFunction(() => window.flota.at(-1) === 'fin:');
     // La ventana de Google de respaldo no cierra la flotante, y sin huella se pide el código antes de enseñar nada.
     await uno.evaluate(() => localStorage.removeItem('modo-prueba'));

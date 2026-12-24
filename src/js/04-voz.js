@@ -8,13 +8,14 @@ const VOZ=(()=>{
   const boton=(icono,nombre,onclick,extra='')=>h('button',{type:'button',class:'voz-boton'+extra,'aria-label':nombre,onclick,html:icoSVG(icono,28)});
   const cerrar=()=>{oido='';if(d?.open)d.close()};
   function crear(){
-    d=h('dialog',{id:'vozEscucha',tabindex:'-1',autofocus:'','aria-label':'Asistente de voz. Te escucho',onclose:()=>{
+    d=h('dialog',{id:'vozEscucha',tabindex:'-1',autofocus:'','aria-label':'Asistente de voz. Te escucho',
+      // Tocar fuera de la barra cancela.
+      onclick:e=>{if(e.target===d)cerrar()},onclose:()=>{
       clearTimeout(espera);
       if(terminada)return;
       try{AndroidApp.oirFin(false)}catch(e){}
       if(FLOTA&&!document.querySelector('dialog[open]'))AndroidApp.flotaFin('');
-    }},h('div',{class:'voz-orilla'}),h('div',{class:'voz-fondo'}),
-    h('div',{class:'voz-barra'},boton('x','Cancelar',cerrar),
+    }},h('div',{class:'voz-barra'},boton('x','Cancelar',cerrar),
       h('div',{class:'voz-onda','aria-hidden':'true'},barras.map((n,i)=>h('i',{style:`--n:${n};--i:${i}`}))),
       boton('mic','Listo',listo,' voz-listo')));
     document.body.append(d);

@@ -251,7 +251,7 @@
       transition: none;
     }
   }
-  /* Asistente de voz: luz en la orilla y una barra abajo, sin tapar la página */
+  /* Asistente de voz: solo una barra abajo, sin tapar la página */
   #vozEscucha {
     --voz: 0;
     position: fixed;
@@ -270,23 +270,6 @@
     overflow: hidden;
   }
   #vozEscucha::backdrop {background: none; backdrop-filter: none}
-  .voz-orilla, .voz-fondo {position: absolute; inset: 0; pointer-events: none}
-  .voz-fondo {background: linear-gradient(transparent 62%, rgb(5 6 14 / .7) 88%), radial-gradient(95% 20% at 50% 103%, rgb(125 116 255 / .8), transparent)}
-  .voz-fondo::after {
-    content: "";
-    position: absolute;
-    inset: 74% 0 0;
-    background: radial-gradient(circle, #a79bff 1.2px, transparent 1.7px) 0 0 / 9px 9px;
-    mask-image: radial-gradient(70% 90% at 82% 100%, #000, transparent);
-    opacity: calc(.4 + var(--voz) * .6);
-    transition: opacity .15s;
-  }
-  .voz-orilla {
-    border-radius: 34px;
-    box-shadow: inset 0 0 6px 2px rgb(163 160 255 / .9), inset 0 0 26px 4px rgb(98 91 240 / .7), inset 0 0 60px 4px rgb(74 125 249 / .3);
-    animation: voz-luz 2.8s ease-in-out infinite alternate;
-  }
-  @keyframes voz-luz {from {opacity: .6} to {opacity: 1}}
   .voz-barra {
     position: absolute;
     inset: auto 34px calc(22px + env(safe-area-inset-bottom, 0px));
@@ -333,8 +316,8 @@
   }
   @keyframes voz-onda {from {transform: scaleY(.55)} to {transform: scaleY(1.25)}}
   @media (prefers-reduced-motion: reduce) {
-    .voz-orilla, .voz-onda i::after {animation: none}
-    .voz-onda i, .voz-fondo::after {transition: none}
+    .voz-onda i::after {animation: none}
+    .voz-onda i {transition: none}
   }
   /* Ventana flotante del widget: solo la voz, su formulario y, si hace falta, el código para entrar. */
   html.flotante, .flotante body {background: none !important}

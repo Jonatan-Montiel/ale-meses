@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dELB6AMZN+f4hHA5taBxU3vu1s+y8agZ3DtMwBM+0Qc=' 'sha256-3yymOkR+SqzjqKTxlRDugAwyyDJKuxDmjyklmQFh0TI='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://nuestrolugar.vercel.app/api/aviso https://nuestrolugar.vercel.app/api/mfa; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dELB6AMZN+f4hHA5taBxU3vu1s+y8agZ3DtMwBM+0Qc=' 'sha256-bhXtahVtQ4RvIQuq8eCB5MscHf+epc6o9gGI0j77FQ4='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://nuestrolugar.vercel.app/api/aviso https://nuestrolugar.vercel.app/api/mfa; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -2523,7 +2523,7 @@
       transition: none;
     }
   }
-  /* Asistente de voz: luz en la orilla y una barra abajo, sin tapar la página */
+  /* Asistente de voz: solo una barra abajo, sin tapar la página */
   #vozEscucha {
     --voz: 0;
     position: fixed;
@@ -2542,23 +2542,6 @@
     overflow: hidden;
   }
   #vozEscucha::backdrop {background: none; backdrop-filter: none}
-  .voz-orilla, .voz-fondo {position: absolute; inset: 0; pointer-events: none}
-  .voz-fondo {background: linear-gradient(transparent 62%, rgb(5 6 14 / .7) 88%), radial-gradient(95% 20% at 50% 103%, rgb(125 116 255 / .8), transparent)}
-  .voz-fondo::after {
-    content: "";
-    position: absolute;
-    inset: 74% 0 0;
-    background: radial-gradient(circle, #a79bff 1.2px, transparent 1.7px) 0 0 / 9px 9px;
-    mask-image: radial-gradient(70% 90% at 82% 100%, #000, transparent);
-    opacity: calc(.4 + var(--voz) * .6);
-    transition: opacity .15s;
-  }
-  .voz-orilla {
-    border-radius: 34px;
-    box-shadow: inset 0 0 6px 2px rgb(163 160 255 / .9), inset 0 0 26px 4px rgb(98 91 240 / .7), inset 0 0 60px 4px rgb(74 125 249 / .3);
-    animation: voz-luz 2.8s ease-in-out infinite alternate;
-  }
-  @keyframes voz-luz {from {opacity: .6} to {opacity: 1}}
   .voz-barra {
     position: absolute;
     inset: auto 34px calc(22px + env(safe-area-inset-bottom, 0px));
@@ -2605,8 +2588,8 @@
   }
   @keyframes voz-onda {from {transform: scaleY(.55)} to {transform: scaleY(1.25)}}
   @media (prefers-reduced-motion: reduce) {
-    .voz-orilla, .voz-onda i::after {animation: none}
-    .voz-onda i, .voz-fondo::after {transition: none}
+    .voz-onda i::after {animation: none}
+    .voz-onda i {transition: none}
   }
   /* Ventana flotante del widget: solo la voz, su formulario y, si hace falta, el código para entrar. */
   html.flotante, .flotante body {background: none !important}
@@ -3405,13 +3388,14 @@ const VOZ=(()=>{
   const boton=(icono,nombre,onclick,extra='')=>h('button',{type:'button',class:'voz-boton'+extra,'aria-label':nombre,onclick,html:icoSVG(icono,28)});
   const cerrar=()=>{oido='';if(d?.open)d.close()};
   function crear(){
-    d=h('dialog',{id:'vozEscucha',tabindex:'-1',autofocus:'','aria-label':'Asistente de voz. Te escucho',onclose:()=>{
+    d=h('dialog',{id:'vozEscucha',tabindex:'-1',autofocus:'','aria-label':'Asistente de voz. Te escucho',
+      // Tocar fuera de la barra cancela.
+      onclick:e=>{if(e.target===d)cerrar()},onclose:()=>{
       clearTimeout(espera);
       if(terminada)return;
       try{AndroidApp.oirFin(false)}catch(e){}
       if(FLOTA&&!document.querySelector('dialog[open]'))AndroidApp.flotaFin('');
-    }},h('div',{class:'voz-orilla'}),h('div',{class:'voz-fondo'}),
-    h('div',{class:'voz-barra'},boton('x','Cancelar',cerrar),
+    }},h('div',{class:'voz-barra'},boton('x','Cancelar',cerrar),
       h('div',{class:'voz-onda','aria-hidden':'true'},barras.map((n,i)=>h('i',{style:`--n:${n};--i:${i}`}))),
       boton('mic','Listo',listo,' voz-listo')));
     document.body.append(d);
