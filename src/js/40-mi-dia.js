@@ -162,7 +162,7 @@
 
   const avisoLocal=()=>PRIVADO.avisosListos()?null:suave('Este celular no puede programar avisos.');
   const ejemplo=()=>typeof window.AndroidApp?.ejemploRecordatorio==='function'?h('button',{type:'button',class:'btn alt',
-    onclick:()=>AndroidApp.ejemploRecordatorio()},'Ver cómo llega un aviso'):null;
+    onclick:()=>{if(AndroidApp.ejemploRecordatorio()===true)appToast('Bloquea el celular: el aviso llega en 10 segundos.',6000)}},'Ver cómo llega un aviso'):null;
   function recordatorios(items){
     const orden=items.map(item=>[item,PRIVADO.proximo(item)])
       .sort(([,a],[,b])=>(a??Infinity)-(b??Infinity));

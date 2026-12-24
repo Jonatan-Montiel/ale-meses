@@ -864,9 +864,18 @@ public class MainActivity extends Activity {
             return true;
         }
 
-        /** Muestra un aviso de «Mi día» de ejemplo, para ver cómo llega. */
+        /** Programa un aviso de «Mi día» de ejemplo; si falta el permiso de pantalla completa, abre su ajuste. */
         @JavascriptInterface
-        public void ejemploRecordatorio() { if (fromOurPage()) Reminder.ejemplo(MainActivity.this); }
+        public boolean ejemploRecordatorio() {
+            if (!fromOurPage()) return false;
+            if (Reminder.ejemplo(MainActivity.this)) return true;
+            if (Build.VERSION.SDK_INT >= 34) runOnUiThread(() -> {
+                Toast.makeText(MainActivity.this, "Permite los avisos de pantalla completa, regresa y toca el botón otra vez", Toast.LENGTH_LONG).show();
+                try { startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:" + getPackageName()))); }
+                catch (android.content.ActivityNotFoundException ignored) { }
+            });
+            return false;
+        }
 
         /** Lista ordenada [{t: ms, x: texto, k: tipo}] de los próximos avisos privados. */
         @JavascriptInterface

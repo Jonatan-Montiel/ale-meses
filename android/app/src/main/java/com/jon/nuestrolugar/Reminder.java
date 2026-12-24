@@ -9,12 +9,18 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.drawable.Drawable;
 import android.os.Build;
+import android.text.format.DateFormat;
 import android.widget.RemoteViews;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
+
+import java.util.Date;
 
 /**
  * Recordatorios de «Mi día»: la página deja la lista de los próximos y aquí se programa solo el que sigue.
@@ -77,12 +83,16 @@ public class Reminder extends BroadcastReceiver {
         if (am == null) return;
         if (l.length() == 0) { am.cancel(alarma(c)); return; }
         long t = Math.max(l.optJSONObject(0).optLong("t"), System.currentTimeMillis() + 500);
+        poner(am, t, alarma(c));
+    }
+
+    private static void poner(AlarmManager am, long t, PendingIntent pi) {
         try {
             if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms())
-                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, alarma(c));
-            else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, alarma(c));
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, pi);
+            else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, pi);
         } catch (SecurityException e) {
-            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, alarma(c));
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, pi);
         }
     }
 
@@ -99,19 +109,34 @@ public class Reminder extends BroadcastReceiver {
             Loc.sp(c).edit().putString(LISTA, SecureKey.encrypt(quedan.toString())).commit();
     }
 
-    static void ejemplo(Context c) {
-        mostrar(c, "Así llegan los avisos de «Mi día»", "rec", System.currentTimeMillis());
+    /** Deja un ejemplo para dentro de unos segundos (da tiempo de bloquear el celular). false si antes hay que dar el permiso. */
+    static boolean ejemplo(Context c) {
+        NotificationManager nm = c.getSystemService(NotificationManager.class);
+        AlarmManager am = c.getSystemService(AlarmManager.class);
+        if (nm == null || am == null) return false;
+        if (Build.VERSION.SDK_INT >= 34 && !nm.canUseFullScreenIntent()) return false;
+        poner(am, System.currentTimeMillis() + 10000, PendingIntent.getBroadcast(c, 13, new Intent(c, Reminder.class).setAction(EJEMPLO),
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+        return true;
     }
 
-    /** Tarjeta de color con letra grande: a la vista en la pantalla de bloqueo, arriba y al desplegarla. */
-    private static RemoteViews tarjeta(Context c, int layout, String texto, String tipo, int renglones) {
-        RemoteViews v = new RemoteViews(c.getPackageName(), layout);
-        v.setTextViewText(R.id.aviso_texto, texto);
-        v.setTextViewText(R.id.aviso_tipo, tipo);
-        v.setInt(R.id.aviso_texto, "setMaxLines", renglones);
-        return v;
+    static String hora(Context c, long t) { return DateFormat.getTimeFormat(c).format(new Date(t)); }
+
+    static Intent abrir(Context c, String seccion) {
+        return new Intent(c, MainActivity.class).putExtra("ir", seccion)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
     }
 
+    private static Bitmap campana(Context c) {
+        int n = Math.round(56 * c.getResources().getDisplayMetrics().density);
+        Bitmap b = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888);
+        Drawable d = c.getDrawable(R.drawable.aviso_campana);
+        d.setBounds(0, 0, n, n);
+        d.draw(new Canvas(b));
+        return b;
+    }
+
+    /** Con el celular bloqueado Android abre AvisoActivity a pantalla completa; si se está usando, llega como aviso normal. */
     private static void mostrar(Context c, String texto, String k, long t) {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         if (nm == null) return;
@@ -129,27 +154,29 @@ public class Reminder extends BroadcastReceiver {
         if ("pend".equals(k)) { tipo = "Pendiente"; seccion = "mipend"; }
         else if ("hab".equals(k)) { tipo = "Hábito"; seccion = "mihab"; }
         else if ("venc".equals(k)) { tipo = "Vencimiento"; seccion = "mivenc"; }
-        int id = (texto + t).hashCode();
-        Intent abrir = new Intent(c, MainActivity.class).putExtra("ir", seccion)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        int id = (texto + t).hashCode(), fijo = PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT;
+        String detalle = tipo + ", " + hora(c, t);
+        Intent pantalla = new Intent(c, AvisoActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra("texto", texto).putExtra("tipo", tipo).putExtra("t", t).putExtra("id", id).putExtra("ir", seccion);
+        RemoteViews grande = new RemoteViews(c.getPackageName(), R.layout.aviso_mi_dia_grande);
+        grande.setTextViewText(R.id.aviso_texto, texto);
+        grande.setTextViewText(R.id.aviso_tipo, detalle);
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CANAL)
                 : new Notification.Builder(c).setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_SOUND).setVibrate(VIBRA);
-        b.setSmallIcon(R.drawable.ic_mi_dia).setColor(Color.parseColor("#4a5df9"))
-                .setContentTitle(texto).setContentText(tipo + " de «Mi día»")
-                .setStyle(new Notification.DecoratedCustomViewStyle())
-                .setCustomContentView(tarjeta(c, R.layout.aviso_mi_dia, texto, tipo, 1))
-                .setCustomHeadsUpContentView(tarjeta(c, R.layout.aviso_mi_dia, texto, tipo, 2))
-                .setCustomBigContentView(tarjeta(c, R.layout.aviso_mi_dia_grande, texto, tipo, 5))
+        b.setSmallIcon(R.drawable.ic_mi_dia).setLargeIcon(campana(c)).setColor(Color.parseColor("#4a5df9"))
+                .setContentTitle(texto).setContentText(detalle)
+                .setStyle(new Notification.DecoratedCustomViewStyle()).setCustomBigContentView(grande)
                 .setVisibility(Notification.VISIBILITY_PRIVATE).setCategory(Notification.CATEGORY_REMINDER)
                 .setWhen(t).setShowWhen(true).setAutoCancel(true)
-                .setContentIntent(PendingIntent.getActivity(c, id, abrir, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+                .setContentIntent(PendingIntent.getActivity(c, id, abrir(c, seccion), fijo))
+                .setFullScreenIntent(PendingIntent.getActivity(c, id, pantalla, fijo), true);
         nm.notify("rec", id, b.build());
     }
 
     @Override
     public void onReceive(Context c, Intent i) {
         // Solo la propia app (o la prueba del emulador) puede pedirlo: el receptor no está exportado.
-        if (EJEMPLO.equals(i.getAction())) { ejemplo(c); return; }
+        if (EJEMPLO.equals(i.getAction())) { mostrar(c, "Así llegan los avisos de «Mi día»", "rec", System.currentTimeMillis()); return; }
         if (!SUENA.equals(i.getAction())) { cancelLegacyAlarm(c); return; }
         synchronized (Reminder.class) {
             try { if (!Priv.falta(c)) avisarVencidos(c, System.currentTimeMillis()); } catch (Exception ignored) { }

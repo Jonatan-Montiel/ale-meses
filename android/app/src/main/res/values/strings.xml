@@ -4,6 +4,8 @@
   <string name="aviso_yo_tambien">Yo también</string>
   <string name="widget_asistente">Asistente</string>
   <string name="widget_asistente_abrir">Agregar con tu voz o texto</string>
+  <string name="aviso_entendido">Entendido</string>
+  <string name="aviso_abrir_mi_dia">Abrir «Mi día»</string>
   <string name="aviso_te_quiero">Te quiero</string>
   <string name="canal_avisos_pequenos">Avisos pequeños</string>
   <plurals name="avisos_pequenos">

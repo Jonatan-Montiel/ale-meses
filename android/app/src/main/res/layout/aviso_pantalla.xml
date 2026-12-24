@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@drawable/aviso_pantalla" android:fitsSystemWindows="true">
+  <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center" android:padding="28dp">
+      <TextView android:id="@+id/aviso_hora" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#ffffff" android:textSize="52sp" android:fontFamily="sans-serif-light"/>
+      <ImageView android:layout_width="96dp" android:layout_height="96dp" android:layout_marginTop="36dp" android:layout_marginBottom="28dp" android:src="@drawable/aviso_campana" android:scaleType="fitCenter" android:importantForAccessibility="no"/>
+      <TextView android:id="@+id/aviso_tipo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#d5daff" android:textSize="18sp"/>
+      <TextView android:id="@+id/aviso_texto" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:gravity="center" android:textColor="#ffffff" android:textSize="32sp" android:textStyle="bold"/>
+    </LinearLayout>
+  </ScrollView>
+  <Button android:id="@+id/aviso_cerrar" android:layout_width="match_parent" android:layout_height="60dp" android:layout_marginLeft="28dp" android:layout_marginRight="28dp" android:background="@drawable/aviso_boton" android:stateListAnimator="@null" android:text="@string/aviso_entendido" android:textAllCaps="false" android:textColor="#ffffff" android:textSize="18sp" android:textStyle="bold"/>
+  <Button android:id="@+id/aviso_abrir" android:layout_width="match_parent" android:layout_height="56dp" android:layout_marginLeft="28dp" android:layout_marginRight="28dp" android:layout_marginTop="4dp" android:layout_marginBottom="20dp" android:background="?android:attr/selectableItemBackground" android:text="@string/aviso_abrir_mi_dia" android:textAllCaps="false" android:textColor="#d5daff" android:textSize="17sp"/>
+</LinearLayout>

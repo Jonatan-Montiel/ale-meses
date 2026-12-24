@@ -1279,7 +1279,7 @@ async function checkSesion(browser, origin, key) {
         hasBio: () => !!localStorage.getItem('modo-prueba'), bioOk: () => true, pedirEntrada: () => true,
         entrada: () => localStorage.getItem('modo-prueba'), bio() { window.pidioHuella = true; },
         setRecordatorios(j) { window.recordatorios = JSON.parse(j); return true; },
-        ejemploRecordatorio() { window.ejemplo = true; },
+        ejemploRecordatorio() { window.ejemplo = true; return true; },
         escuchar() { window.microfono = (window.microfono || 0) + 1; return true; },
       };
     }, jon, nuevo);

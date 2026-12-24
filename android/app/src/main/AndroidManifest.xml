@@ -8,6 +8,7 @@
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
   <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32"/>
   <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
+  <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>
   <uses-permission android:name="android.permission.RECORD_AUDIO"/>
   <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
@@ -33,6 +34,8 @@
         <data android:mimeType="image/*"/>
       </intent-filter>
     </activity>
+    <activity android:name=".AvisoActivity" android:exported="false" android:launchMode="singleInstance" android:taskAffinity="" android:excludeFromRecents="true"
+        android:theme="@style/TemaAviso" android:screenOrientation="portrait" android:showWhenLocked="true" android:turnScreenOn="true"/>
     <service android:name=".PollJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false"/>
     <service android:name=".StreamService" android:exported="false" android:foregroundServiceType="remoteMessaging"/>
     <provider android:name=".ShareProvider" android:authorities="${applicationId}.share" android:exported="false" android:grantUriPermissions="true"/>

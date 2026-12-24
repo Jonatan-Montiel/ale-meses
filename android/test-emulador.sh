@@ -68,14 +68,24 @@ adb shell am start -W -n $APP1/com.jon.nuestrolugar.MainActivity -a asistente --
 sleep 3
 viva $APP1 || falla "$APP1 murio al abrir desde el widget"
 adb exec-out screencap -p > $OUT/4-app-jon.png
-# Aviso de «Mi día»: la tarjeta propia se tiene que poder dibujar y leer en el panel de avisos
+# Aviso de «Mi día»: normal si el celular se está usando y a pantalla completa si está bloqueado
 adb root > /dev/null 2>&1; sleep 3; adb wait-for-device
-adb shell am broadcast -n $APP1/com.jon.nuestrolugar.Reminder -a com.jon.nuestrolugar.EJEMPLO > $OUT/aviso.txt 2>&1
-sleep 2
+avisar(){ adb shell am broadcast -n $APP1/com.jon.nuestrolugar.Reminder -a com.jon.nuestrolugar.EJEMPLO > $OUT/aviso.txt 2>&1; }
+ver(){ adb shell uiautomator dump /sdcard/$1 >/dev/null 2>&1; adb pull /sdcard/$1 $OUT/$1 >/dev/null 2>&1; }
+avisar; sleep 2
 adb shell cmd statusbar expand-notifications; sleep 3
-adb shell uiautomator dump /sdcard/u3.xml >/dev/null 2>&1; adb pull /sdcard/u3.xml $OUT/u3.xml >/dev/null 2>&1
-grep -q 'resource-id="com.jon.nuestrolugar:id/aviso_texto"' $OUT/u3.xml || falla "no se vio la tarjeta del aviso de Mi dia"
+ver u3.xml
+grep -q 'llegan los avisos de' $OUT/u3.xml || falla "no se vio el aviso de Mi dia"
 adb shell cmd statusbar collapse
+adb shell input keyevent 223; sleep 3
+avisar; sleep 5
+ver u4.xml
+for t in aviso_hora aviso_texto aviso_cerrar aviso_abrir; do
+  grep -q "resource-id=\"$APP1:id/$t\"" $OUT/u4.xml || falla "el aviso a pantalla completa no mostro $t"
+done
+tap_res "resource-id=\"$APP1:id/aviso_cerrar\""; sleep 2
+adb shell dumpsys activity activities | grep -q "ResumedActivity.*AvisoActivity" && falla "el aviso a pantalla completa no se cerro"
+adb shell input keyevent 224; adb shell input keyevent 82
 # Fuerza una vuelta del job (revisa avisos y el actualizador). En el emulador el actualizador solo registra: no descarga ni instala.
 timeout 30 adb shell cmd jobscheduler run -f $APP1 1203 > $OUT/job-run.txt 2>&1 || true
 sleep 8
