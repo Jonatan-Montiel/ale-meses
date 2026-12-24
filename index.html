@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-nvCZFikRdFqPCTTplap8lIPcBnQvsPHDNgdzX86x8Wo='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://ale-meses.vercel.app/api/aviso; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-4q3hgeveg73QhMtwZQtKINf0XuOGSVnRvASPjR95DGs='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://ale-meses.vercel.app/api/aviso; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7193,7 +7193,7 @@ let openedDuoLetters=()=>[];
           g.append(b);return;
         }
         // Se releen seguido: no se marcan como abiertas. La fecha «o» y el aviso al otro se conservan.
-        const b=el(`<button class="when${claseFiesta}"><div class="when-t">Ábrela cuando ${esc(x.w)}</div></button>`);
+        const b=el(`<button class="when${claseFiesta}"><div class="when-t">Ábrela cuando ${esc(x.w)}</div>${cartaArchivada(x)?`<small>Se abrió el ${fdate(DK(MXD(x.o)))}</small>`:''}</button>`);
         b.onclick=()=>{
           if(s.carta?.id===x.id){s.carta=null;render();return}
           const extras=Array.isArray(x.v)?x.v:P(x)==='ella'?extrasBiblioteca(x):[];

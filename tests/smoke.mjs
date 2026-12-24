@@ -2685,6 +2685,8 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await page.waitForFunction(() => document.querySelectorAll('.cartas-archivo .de-navidad').length === 1);
       assert.equal(await page.$$eval('#abrela .de-navidad', els => els.length), 2);
       await page.$eval('.cartas-archivo summary', el => el.click());
+      assert.match(await page.$eval('.cartas-archivo .de-navidad small', el => el.textContent), /^Se abrió el \d+ de [a-z]+ de \d{4}$/);
+      assert.equal(await page.$('#abrela .when:not(.sellada, .cartas-archivo *) small'), null);
       await page.waitForFunction(() => document.querySelector('.cartas-archivo').open);
       await new Promise(resolve => setTimeout(resolve, 300));
       await page.screenshot({ path: join(output, 'ale-cartas-archivadas.png') });
