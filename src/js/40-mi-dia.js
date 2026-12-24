@@ -228,11 +228,18 @@
     return Number.isSafeInteger(n)?n:0;
   }
 
+  // En la ventana del widget el mensaje lo muestra Android, porque la página ya se cerró.
+  let guardado='';
+  const avisarGuardado=t=>{if(FLOTA)guardado=t;else appToast(t)};
   function ventana(){
     if(!dialogo){
       dialogo=h('dialog',{id:'miDiaEditor',class:'carta-ventana mi-dia-editor','aria-labelledby':'miDiaEditorTitulo',
         onclick:e=>{if(e.target===dialogo)dialogo.close()},
-        onclose:()=>{if(!dialogo.open)dialogo.replaceChildren()}});
+        onclose:()=>{
+          if(dialogo.open)return;
+          dialogo.replaceChildren();
+          if(FLOTA)AndroidApp.flotaFin(guardado);
+        }});
       document.body.append(dialogo);
       NAV_HISTORY.watchDialog(dialogo);
     }
@@ -338,13 +345,13 @@
         const error=guardarComun(k,valores);
         if(error){campos.ff.setCustomValidity(error);campos.ff.reportValidity();return}
         dialogo.close();
-        appToast('Guardado en «'+document.getElementById(comun[1]).querySelector('h2').textContent.trim()+'».');
+        avisarGuardado('Guardado en «'+document.getElementById(comun[1]).querySelector('h2').textContent.trim()+'».');
         return;
       }
       if(k==='gasto')mes=valores.f.slice(0,7)+'-01';
       PRIVADO.put({...vigente,k,...(k==='pend'&&!vigente?{ok:0}:{}),...valores});
       dialogo.close();
-      if(dicho)appToast('Guardado en «'+document.getElementById(tipos[k][0]+'Titulo').textContent+'».');
+      if(dicho)avisarGuardado('Guardado en «'+document.getElementById(tipos[k][0]+'Titulo').textContent+'».');
     };
     const falta=dicho&&(Object.values(campos).find(c=>c.required&&!c.value)||form.lastElementChild);
     mostrar(k==='lista'?'Agregar a nuestra lista':(item?'Editar ':'Agregar ')+(comun?comun[0]:tipos[k][1]),form,falta||Object.values(campos)[0]);
@@ -391,65 +398,20 @@
     else asistente(texto,valores.k in compartidos?'Esa sección no está visible ahora. Dilo de otra forma para guardarlo en otro lugar.':
       'Tus cosas personales se guardan desde la app con tu sesión. Aquí puedo agregar planes, eventos o cosas a la lista.');
   }
-  /* Pantalla propia para hablar: Android manda el volumen y el texto mientras se habla. */
-  const voz=(()=>{
-    let d,texto,oido='',espera=0;
-    const barras=[.35,.55,.8,1,.75,.95,.7,1,.8,.55,.35];
-    const cerrar=()=>{oido='';if(d?.open)d.close()};
-    // Al terminar se abre otra ventana enseguida: se quita del historial sin volver atrás, para no cerrar la nueva.
-    const terminar=()=>{
-      const t=oido;
-      if(d?.open)NAV_HISTORY.close(d.id,true);
-      cerrar();
-      return t;
-    };
-    function crear(){
-      texto=h('p',{class:'voz-texto','aria-live':'polite'});
-      d=h('dialog',{id:'vozEscucha','aria-label':'Asistente de voz',onclose:()=>{
-        clearTimeout(espera);
-        try{AndroidApp.oirFin(false)}catch(e){}
-      }},h('div',{class:'voz-orilla'}),h('div',{class:'voz-fondo'}),texto,
-      h('div',{class:'voz-barra'},icono('x','Cancelar',cerrar,{class:'voz-boton'}),
-        h('div',{class:'voz-onda','aria-hidden':'true'},barras.map(n=>h('i',{style:'--n:'+n}))),
-        icono('mic','Listo',listo,{class:'voz-boton voz-listo'})));
-      document.body.append(d);
-      NAV_HISTORY.watchDialog(d);
-    }
-    // A veces Android no contesta al terminar: entonces se usa lo último que se alcanzó a oír.
-    function listo(){
-      try{AndroidApp.oirFin(true)}catch(e){}
-      clearTimeout(espera);
-      espera=setTimeout(()=>{if(d.open)window.__voz(oido)},2500);
-    }
-    window.__vozLista=()=>{if(d?.open&&!oido)texto.textContent='Te escucho…'};
-    window.__vozParcial=t=>{if(d?.open){oido=String(t);texto.textContent=oido}};
-    window.__vozNivel=n=>{if(d?.open)d.style.setProperty('--voz',n)};
-    window.__vozCerrar=cerrar;
-    return {terminar,abrir(){
-      if(!d)crear();
-      oido='';texto.textContent='Un momento…';d.style.setProperty('--voz',0);
-      if(!d.open)d.showModal();
-    }};
-  })();
   function escuchar(){
     if(!desbloqueado())return;
     let abierto=false;
-    try{
-      if(typeof AndroidApp.oir==='function'){abierto=AndroidApp.oir();if(abierto)voz.abrir()}
-      else abierto=AndroidApp.escuchar();
-    }catch(e){}
+    try{abierto=typeof AndroidApp.oir==='function'?VOZ.escuchar():AndroidApp.escuchar()}catch(e){}
     if(!abierto)asistente('','No se pudo abrir el micrófono. Escríbelo aquí.');
   }
-  // Respuesta del micrófono de Android: el texto, vacío si no se dijo nada, o null si el celular no tiene servicio de voz.
-  window.__voz=texto=>{
-    const oido=voz.terminar();
+  function oir(dicho,sinServicio){
     if(!desbloqueado())return;
-    // Android a veces enseña la frase mientras se habla y al final contesta vacío: vale lo que se vio.
-    const dicho=String(texto||oido).trim().slice(0,300);
     if(dicho)entender(dicho);
-    else if(texto===null)asistente('','Este celular no tiene servicio de voz. Escríbelo o usa el micrófono del teclado.');
+    else if(sinServicio)asistente('','Este celular no tiene servicio de voz. Escríbelo o usa el micrófono del teclado.');
     else asistente('','No alcancé a oírte. Intenta otra vez o escríbelo.');
-  };
+  }
+  // Desde el widget se oye antes de entrar: la frase espera al candado.
+  VOZ.alOir(FLOTA?(...r)=>VOZ.entrar(()=>oir(...r)):oir);
   const botonAsistente=document.getElementById('navAsistente');
   botonAsistente.innerHTML=icoSVG('mic',24);
   // También lo abre el widget de Android, después del candado.

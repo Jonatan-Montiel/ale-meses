@@ -12,3 +12,5 @@ function aplicarTamanoLetra(tamano){
 aplicarTamanoLetra(tamanoLetra);
 
 document.body.dataset.t='negro';
+// El widget de Android abre la página como ventana transparente sobre la pantalla de inicio.
+try{if(window.AndroidApp?.flotante?.()===true&&!/[?&]pv=1\b/.test(location.search))document.documentElement.classList.add('flotante')}catch(e){}

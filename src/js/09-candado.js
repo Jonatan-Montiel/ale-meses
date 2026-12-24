@@ -5,6 +5,8 @@ const overlaysCandado='.lb.open,.modal.open';
   const MAX=5, WAIT=5*60*1000, IDLE=5*60*1000, AWAY=2*60*1000;
   const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}}, set=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
   let v='', open=false, cd=null;
+  // La ventana del widget no cuenta como entrar a la app: no saluda, no avisa ni marca nada como visto.
+  const ENTRO=FLOTA?'flota-abierta':'unlocked';
   function cerrarOverlays(){
     document.querySelectorAll(overlaysCandado).forEach(e=>e.classList.remove('open'));
     document.querySelectorAll('dialog.nav-menu[open],#calEditor[open],dialog.confirm-action:not([id])[open]').forEach(dialog=>dialog.close());
@@ -54,7 +56,7 @@ const overlaysCandado='.lb.open,.modal.open';
     if(!revisado){window.addEventListener('upd-revisado',()=>ok(),{once:true});return}
     set('pin-fails','0');
     msg.textContent=''; separar(0);
-    setTimeout(()=>{if(gated||SESION.bloqueada())return;lock.classList.add('out');document.body.classList.remove('locked');burst(45);open=true;last=Date.now();window.dispatchEvent(new Event('unlocked'))},600);
+    setTimeout(()=>{if(gated||SESION.bloqueada())return;lock.classList.add('out');document.body.classList.remove('locked');burst(45);open=true;last=Date.now();window.dispatchEvent(new Event(ENTRO))},FLOTA?0:600);
     setTimeout(()=>{if(open)lock.style.display='none'},1500);
   }
   /* ---- Huella (solo dentro de la app de Android) ---- */
@@ -81,16 +83,16 @@ const overlaysCandado='.lb.open,.modal.open';
       if(m==='huella'){try{r=AndroidApp.pedirEntrada('huella')===true}catch(e){}pintaModo();return cb?.(r)}
       alCambiar=cb;try{r=AndroidApp.pedirEntrada(m)===true}catch(e){}
       if(!r){alCambiar=null;cb?.(false)}}};
-  const askBio=()=>{if(open||gated||SESION.bloqueada()||modo()!=='huella'||(lockedFor()>0&&!nativeBio())||!hasBio())return;try{AndroidApp.bio()}catch(e){}};
+  const askBio=()=>{if(!dicho||open||gated||SESION.bloqueada()||modo()!=='huella'||(lockedFor()>0&&!nativeBio())||!hasBio())return;try{AndroidApp.bio()}catch(e){}};
   window.__bioOk=()=>{if(open||gated||SESION.bloqueada())return; if(nativeBio()&&!nativeOk())return; v='';paint();ok()};
   // después de guardar en el editor, la página se recarga: no vuelvas a pedir el código
   let edU=0; if(!PV_MODE)try{edU=+(sessionStorage.getItem('ed-unlock')||0);sessionStorage.removeItem('ed-unlock')}catch(e){}
   /* ---- Actualización obligatoria (solo en la app de Android): con una versión vieja no se entra, ni con huella, código o directo ----
      La versión más nueva sale de dl/version.json (la publica el CI junto con la APK). Sin internet se usa la última que se vio. */
   const appVc=(()=>{try{return typeof window.AndroidApp?.appVersion==='function'?(+AndroidApp.appVersion()||0):0}catch(e){return 0}})();
-  const conPuerta=!PV_MODE&&!!window.AndroidApp;
+  const conPuerta=!PV_MODE&&!FLOTA&&!!window.AndroidApp;
   const puertaNativa=conPuerta&&typeof AndroidApp.abrirPermiso==='function';
-  let gated=false, revisado=!conPuerta, gate=null, meta=0;
+  let gated=false, revisado=!conPuerta, dicho=!FLOTA, gate=null, meta=0;
   /* versión válida: entero positivo que cabe en el int del puente (un número raro nunca debe encerrar a nadie) */
   const vcOk=x=>{x=+x;return Number.isInteger(x)&&x>0&&x<1e6?x:0};
   const vistaMin=()=>{let x=0;try{x=vcOk(localStorage.getItem('ver-min'))}catch(e){}try{x=Math.max(x,vcOk(JSON.parse(localStorage.getItem('ver-latest')||'{}').v))}catch(e){}return x};
@@ -238,13 +240,24 @@ const overlaysCandado='.lb.open,.modal.open';
     if(revisado)setTimeout(abrirDirecto,0);else window.addEventListener('upd-revisado',()=>setTimeout(abrirDirecto,0),{once:true})}
   else if(hasBio()){pintaModo();setTimeout(askBio,500)}
   bioB.onclick=askBio;
-  function abrirDirecto(){if(open||gated||SESION.bloqueada())return;lock.style.display='none';lock.classList.add('out');document.body.classList.remove('locked');open=true;last=Date.now();window.dispatchEvent(new Event('unlocked'))}
+  function abrirDirecto(){if(!dicho||open||gated||SESION.bloqueada())return;lock.style.display='none';lock.classList.add('out');document.body.classList.remove('locked');open=true;last=Date.now();window.dispatchEvent(new Event(ENTRO))}
   // revisión de versión: va después de la entrada para poder cerrar lo que se haya abierto (p. ej. la recarga del editor)
   if(conPuerta){
     const m=puertaNativa?guardarMin(vcOk(estadoUpd().disponible)):vistaMin();
     if(m>appVc)puerta(m);
     revisar();
   }
+  /* Ventana del widget: primero se oye y después se pide lo mismo que para entrar. Si falta la sesión o actualizar, sigue en la app. */
+  if(FLOTA)VOZ.entrar=async fn=>{
+    await SESION.cargada;
+    if(vistaMin()>appVc||SESION.bloqueada())return AndroidApp.flotaApp();
+    dicho=true;
+    window.addEventListener(ENTRO,fn,{once:true});
+    if(open)return fn();
+    if(modo()==='directo')abrirDirecto();
+    else if(modo()==='huella'&&hasBio())askBio();
+    else{lock.classList.add('flota-ver');checkWait()}
+  };
   /* en directo tampoco se ve el teclado del PIN (mientras se revisa la versión, el candado queda sin teclado) */
   function pintaModo(){if(!hasBio())return;const m=modo(),h=m==='huella';bioB.hidden=!h;lock.classList.toggle('nat',(h&&nativeBio())||m==='directo')}
   /* ---- Volver a bloquear si se deja sin usar o al regresar de otra app ---- */

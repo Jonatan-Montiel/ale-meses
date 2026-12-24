@@ -72,6 +72,7 @@ const EVS=window.EVS=(()=>{
   }
   GG.pending(file,sync,1800);
   refresh();
+  window.addEventListener('storage',e=>{if(e.key===cache&&e.newValue){events=GG.merge(events,datosLocales(cache));listeners.forEach(fn=>fn())}});
   document.addEventListener('visibilitychange',()=>{
     if(!document.hidden)refresh();
     else if(timer){clearTimeout(timer);timer=null;sync()}

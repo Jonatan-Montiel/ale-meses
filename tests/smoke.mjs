@@ -1255,9 +1255,9 @@ async function checkListImport(page) {
 async function checkSesion(browser, origin, key) {
   process.env.MFA_SECRETO = randomBytes(32).toString('hex');
   const gists = new Map([['gmain', new Map()]]), files = gists.get('gmain'), errors = new Set(), contexts = [], avisos = [];
-  const celular = async (modelo, jon = false, nuevo = true) => {
-    const context = await browser.createBrowserContext();
-    contexts.push(context);
+  const celular = async (modelo, jon = false, nuevo = true, abierto = null) => {
+    const context = abierto || await browser.createBrowserContext();
+    if (!abierto) contexts.push(context);
     const page = await context.newPage();
     page.setDefaultTimeout(10000);
     page.on('pageerror', e => errors.add(modelo + ': ' + e.message));
@@ -1283,6 +1283,14 @@ async function checkSesion(browser, origin, key) {
         escuchar() { window.microfono = (window.microfono || 0) + 1; return true; },
       };
     }, jon, nuevo);
+    // La ventana del widget comparte los datos del celular con la app abierta.
+    if (abierto) await page.evaluateOnNewDocument(() => {
+      window.flota = [];
+      Object.assign(AndroidApp, {
+        flotante: () => true, flotaFin(t) { flota.push('fin:' + t); }, flotaApp() { flota.push('app'); },
+        oir() { flota.push('oir'); return true; }, oirFin() {},
+      });
+    });
     await page.goto(origin + '/index.html#k=' + key, { waitUntil: 'domcontentloaded' });
     return page;
   };
@@ -1513,8 +1521,10 @@ async function checkSesion(browser, origin, key) {
     });
     await uno.click('#navAsistente');
     await uno.waitForSelector('#vozEscucha[open]');
-    await uno.evaluate(() => { __vozLista(); __vozParcial('Recuérdame pagar la luz mañana a las'); __vozNivel(0.8); });
-    assert.match(await uno.$eval('.voz-texto', e => e.textContent), /pagar la luz mañana/);
+    await uno.screenshot({ path: join(output, 'asistente-silencio.png') });
+    await uno.evaluate(() => { __vozParcial('Recuérdame pagar la luz mañana a las'); __vozNivel(0.8); });
+    assert.equal(await uno.$eval('#vozEscucha', e => e.innerText.trim()), '');
+    await new Promise(r => setTimeout(r, 200));
     await uno.screenshot({ path: join(output, 'asistente-voz.png') });
     await uno.click('#vozEscucha [aria-label="Listo"]');
     assert.deepEqual(await uno.evaluate(() => oirFin), [true]);
@@ -1550,6 +1560,42 @@ async function checkSesion(browser, origin, key) {
     await uno.waitForFunction(() => !document.querySelector('#vozEscucha[open]') && oirFin.at(-1) === false);
     assert.equal(await uno.$('#miDiaEditor[open]'), null);
     await uno.evaluate(() => { delete AndroidApp.oir; });
+    // Widget: ventana flotante que oye de inmediato, pide lo mismo para entrar, guarda y se cierra sin abrir la app.
+    await uno.evaluate(() => localStorage.setItem('modo-prueba', 'huella'));
+    const antesFlota = await total(), flota = await celular('Celular Uno', false, false, uno.browserContext());
+    await flota.waitForSelector('#vozEscucha[open]');
+    assert.deepEqual(await flota.evaluate(() => window.flota), ['oir']);
+    await flota.evaluate(() => { __vozNivel(0.6); document.documentElement.style.setProperty('background', '#c85a3a', 'important'); });
+    await flota.waitForFunction(() => window.ASISTENTE_ABRIR);
+    await flota.screenshot({ path: join(output, 'asistente-flotante.png') });
+    assert.equal(await flota.evaluate(() => !!window.pidioHuella), false);
+    await flota.evaluate(() => window.__voz('Recuérdame regar las plantas mañana a las 7 de la noche'));
+    await flota.waitForFunction(() => window.pidioHuella);
+    assert.equal(await flota.$('dialog[open]'), null); // sin la huella no se enseña nada
+    await flota.evaluate(() => window.__bioOk());
+    await flota.waitForSelector('#miDiaEditor[open] [name=h]');
+    await flota.screenshot({ path: join(output, 'asistente-flotante-guardar.png') });
+    assert.deepEqual(await flota.$$eval('body > *', x => x.filter(e => e.checkVisibility()).map(e => e.id)), ['miDiaEditor']);
+    await flota.$eval('#miDiaEditor form', f => f.requestSubmit());
+    await flota.waitForFunction(() => window.flota.at(-1) === 'fin:Guardado en «Mis recordatorios».');
+    // La app que estaba abierta detrás lo recibe al momento.
+    await uno.waitForFunction(n => PRIVADO.all().length === n + 1 && PRIVADO.all().some(x => x.t === 'Regar las plantas'), {}, antesFlota);
+    // Cancelar cierra la ventana; sin sesión personal se sigue en la app.
+    await flota.reload({ waitUntil: 'domcontentloaded' });
+    await flota.waitForSelector('#vozEscucha[open]');
+    await flota.click('#vozEscucha [aria-label="Cancelar"]');
+    await flota.waitForFunction(() => window.flota.at(-1) === 'fin:');
+    // La ventana de Google de respaldo no cierra la flotante, y sin huella se pide el código antes de enseñar nada.
+    await uno.evaluate(() => localStorage.removeItem('modo-prueba'));
+    await flota.reload({ waitUntil: 'domcontentloaded' });
+    await flota.waitForSelector('#vozEscucha[open]');
+    await flota.evaluate(() => { __vozCerrar(); window.__voz('Comprar focos'); });
+    await flota.waitForSelector('#lock.flota-ver #pad button', { visible: true });
+    assert.deepEqual(await flota.evaluate(() => [window.flota, !!document.querySelector('dialog[open]')]), [['oir'], false]);
+    await unlock(flota, false);
+    await flota.waitForSelector('#miDiaEditor[open] [name=k]');
+    await flota.close();
+    await uno.evaluate(() => localStorage.removeItem('modo-prueba'));
     // El widget de Android entra por GO_ANY; con el candado puesto no se abre nada.
     const abiertos = await uno.evaluate(() => microfono);
     await uno.evaluate(() => GO_ANY('asistente'));

@@ -5,6 +5,7 @@ El orden lo define `src/index.html`. Los primeros scripts preparan el tema, las 
 | Archivos | Responsabilidad |
 | --- | --- |
 | `05-datos-base.js`, `05-fotos-y-estado-local.js` | Fechas, textos y estado local de fotos. |
+| `04-voz.js` | Pantalla para hablar (onda, sin texto) y modo de ventana flotante (`FLOTA`), que usa el widget de Android. Va antes de `boot(C)` para escuchar mientras carga lo demás. |
 | `07-privado.js`, `40-mi-dia.js`, `40-asistente.js` | Sesión personal con PIN y app autenticadora, datos privados cifrados y pestaña «Mi día». El asistente convierte una frase en un registro con reglas, sin red; lo compartido lo guarda con `AGREGAR` y `EVS`. |
 | `06-compatibilidad.js`, `06-datos-compartidos.js`, `07-ruleta-y-avisos.js` | Compatibilidad con destinos y tipos antiguos, sincronización de gists, listas compartidas y catálogo de avisos. |
 | `08-galeria.js`, `08-transiciones.js`, `21-probable-y-comentarios.js`, `32-publicaciones.js`, `32-perfil.js`, `42-portada.js` | `GAL` y `fotos.bin` alimentan Momentos, la portada, el perfil, las publicaciones y el flujo de compartir desde Android. Los comentarios y reacciones de fotos se comparten entre los visores. |

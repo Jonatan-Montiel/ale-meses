@@ -296,6 +296,7 @@ function makeBoard(B){
     if(navigator.onLine===false)say(guardado?PENDIENTE_SIN_RED:SIN_ESPACIO);clearTimeout(timer);timer=setTimeout(()=>{timer=null;sync()},700)} else say(guardado?'Guardado en este celular':'No hay espacio en este celular para guardarlo')}
   // Mientras falte guardar algo, el estado que importa es ese.
   const porGuardar=()=>{try{return busy||localStorage.getItem('gg-pend:'+FILE)==='1'}catch(e){return busy}};
+  window.addEventListener('storage',e=>{if(e.key===CACHE&&e.newValue){cards=merge(cards,datosLocales(CACHE).filter(x=>x.id&&x.c));if(editando())porPintar=true;else render()}});
   async function refresh(){
     if(!remote||editando())return;
     try{

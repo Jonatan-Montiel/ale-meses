@@ -70,6 +70,15 @@ viva $APP1 || falla "$APP1 murio al abrir desde el widget"
 adb exec-out screencap -p > $OUT/4-app-jon.png
 # Aviso de «Mi día»: normal si el celular se está usando y a pantalla completa si está bloqueado
 adb root > /dev/null 2>&1; sleep 3; adb wait-for-device
+# El widget abre el asistente flotante, que no está exportado (por eso va después de adb root). Con la llave falsa de la prueba, pasa solo a la app.
+adb shell input keyevent 3; sleep 2
+adb shell pm grant $APP1 android.permission.RECORD_AUDIO
+adb shell am start -n $APP1/com.jon.nuestrolugar.AsistenteActivity > $OUT/flotante.txt 2>&1
+grep -qE "Error|Exception" $OUT/flotante.txt && falla "no abrio el asistente flotante"
+sleep 3
+adb exec-out screencap -p > $OUT/5-flotante.png
+adb logcat -d | grep -qE "Displayed $APP1/(com.jon.nuestrolugar)?.AsistenteActivity" || falla "no se dibujo el asistente flotante"
+viva $APP1 || falla "$APP1 murio con el asistente flotante"
 # Sin sesión personal la app no guarda avisos retrasados: aquí se simula que ya está abierta (cat conserva el dueño del archivo)
 adb shell am force-stop $APP1
 adb shell "cd /data/data/$APP1/shared_prefs && sed 's/name=\"ses-falta\" value=\"true\"/name=\"ses-falta\" value=\"false\"/' nl.xml > /data/local/tmp/nl.xml && cat /data/local/tmp/nl.xml > nl.xml && rm /data/local/tmp/nl.xml && grep -q 'ses-falta. value=.false' nl.xml" || falla "no se pudo simular la sesion"

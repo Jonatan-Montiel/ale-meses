@@ -361,6 +361,8 @@ function SHARED(file,field,LK,max,onChange,{readOnly=false,retain=null,encrypted
   async function refresh(force=false){ if(!GG.on)return; try{const r=await GG.pull(file,force)||{}; const b=JSON.stringify(L); L=merge(L,r[field]); keep(); if(JSON.stringify(L)!==b)onChange()}catch(e){return false} }
   setTimeout(refresh,400); document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
   alLlegarDatos(file,()=>refresh());
+  // Otra ventana de la app (p. ej. la del widget) guardó algo en este celular.
+  if(!encryptedCache)window.addEventListener('storage',e=>{if(e.key===LK&&e.newValue){L=merge(L,datosLocales(LK));prune();onChange()}});
   const DK2=LK+'-pend', mark=v=>{try{v?localStorage.setItem(DK2,'1'):localStorage.removeItem(DK2)}catch(e){}};
   const sync0=sync; sync=async function(){if(readOnly)return;mark(1);await sync0();};
   { let p=false; try{p=localStorage.getItem(DK2)==='1'}catch(e){} if(p&&!readOnly)setTimeout(sync,900); }

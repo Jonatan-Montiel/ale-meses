@@ -447,6 +447,12 @@ const PRIVADO=window.PRIVADO=(()=>{
     window.addEventListener('sesion-cambio',()=>{programado='';if(!SESION.activa())L=[];iniciar()});
     window.addEventListener('sesion-llave',cambio);
     alLlegarDatos(ARCHIVO,traer);
+    // Lo que se guardó desde el widget, con la app abierta detrás.
+    window.addEventListener('storage',async e=>{
+      const k=SESION.llave();
+      if(e.key!==LK||!e.newValue||!k)return;
+      try{const lista=await descifrar(e.newValue,k);if(SESION.llave()===k){L=GG.merge(L,lista);avisa()}}catch(_){}
+    });
     document.addEventListener('visibilitychange',()=>{if(!document.hidden){traer();programar()}});
     window.addEventListener('online',()=>{if(LS.get(PEND)==='1')enviar()});
     queueMicrotask(iniciar);

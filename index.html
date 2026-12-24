@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-UlkgGCBikWVkUBJGMaW8BE///nP5f7LJqwhIuybtcmw='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://nuestrolugar.vercel.app/api/aviso https://nuestrolugar.vercel.app/api/mfa; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dELB6AMZN+f4hHA5taBxU3vu1s+y8agZ3DtMwBM+0Qc=' 'sha256-Wbua50til3rNkOzEoCE/OZnV7/9ZnwGFsHQwVIQvE3k='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://nuestrolugar.vercel.app/api/aviso https://nuestrolugar.vercel.app/api/mfa; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -2518,60 +2518,42 @@
     color: #fff;
     overflow: hidden;
   }
-  #vozEscucha::backdrop {background: rgb(0 0 0 / .35); backdrop-filter: none}
+  #vozEscucha::backdrop {background: none; backdrop-filter: none}
   .voz-orilla, .voz-fondo {position: absolute; inset: 0; pointer-events: none}
-  .voz-fondo {
-    background:
-      radial-gradient(90% 26% at 50% 104%, rgb(139 124 255 / .85), transparent),
-      linear-gradient(transparent 45%, rgb(5 6 14 / .92) 78%);
-  }
+  .voz-fondo {background: linear-gradient(transparent 62%, rgb(5 6 14 / .7) 88%), radial-gradient(95% 20% at 50% 103%, rgb(125 116 255 / .8), transparent)}
   .voz-fondo::after {
     content: "";
     position: absolute;
-    inset: 66% 0 0;
-    background: radial-gradient(circle, #a79bff 1.3px, transparent 1.8px) 0 0 / 9px 9px;
-    mask-image: radial-gradient(75% 90% at 78% 100%, #000, transparent);
-    opacity: calc(.45 + var(--voz) * .55);
+    inset: 74% 0 0;
+    background: radial-gradient(circle, #a79bff 1.2px, transparent 1.7px) 0 0 / 9px 9px;
+    mask-image: radial-gradient(70% 90% at 82% 100%, #000, transparent);
+    opacity: calc(.4 + var(--voz) * .6);
     transition: opacity .15s;
   }
   .voz-orilla {
-    z-index: 1;
     border-radius: 34px;
-    box-shadow: inset 0 0 10px 3px #9a8cff, inset 0 0 38px 8px rgb(98 91 240 / .75), inset 0 0 90px 10px rgb(74 125 249 / .35);
+    box-shadow: inset 0 0 6px 2px rgb(163 160 255 / .9), inset 0 0 26px 4px rgb(98 91 240 / .7), inset 0 0 60px 4px rgb(74 125 249 / .3);
     animation: voz-luz 2.8s ease-in-out infinite alternate;
   }
-  @keyframes voz-luz {from {opacity: .65} to {opacity: 1}}
-  .voz-texto {
-    position: absolute;
-    inset: auto 28px calc(150px + env(safe-area-inset-bottom, 0px));
-    max-height: 45%;
-    margin: 0;
-    overflow: auto;
-    font-size: 1.65rem;
-    font-weight: 700;
-    line-height: 1.25;
-    text-align: center;
-    overflow-wrap: anywhere;
-  }
+  @keyframes voz-luz {from {opacity: .6} to {opacity: 1}}
   .voz-barra {
     position: absolute;
-    z-index: 2;
-    inset: auto 24px calc(40px + env(safe-area-inset-bottom, 0px));
+    inset: auto 34px calc(22px + env(safe-area-inset-bottom, 0px));
     display: flex;
     align-items: center;
     justify-content: space-between;
-    max-width: 440px;
+    max-width: 420px;
     margin-inline: auto;
-    padding: 10px 12px;
+    padding: 14px 16px;
     border-radius: 99px;
-    background: #050609;
-    box-shadow: 0 0 22px 12px #050609;
+    background: #040507;
+    box-shadow: inset 0 -10px 26px -8px rgb(120 124 220 / .5), inset 0 0 14px rgb(120 124 220 / .22);
   }
   .voz-boton {
     display: grid;
     place-items: center;
-    width: 56px;
-    height: 56px;
+    width: 46px;
+    height: 46px;
     padding: 0;
     border: 0;
     border-radius: 50%;
@@ -2579,21 +2561,33 @@
     color: #fff;
   }
   .voz-listo {background: var(--acento-fondo)}
-  .voz-boton svg {width: 28px; height: 28px}
+  .voz-boton svg {width: 25px; height: 25px}
   .voz-boton:focus-visible {outline: 2px solid #fff; outline-offset: 2px}
-  .voz-onda {display: flex; align-items: center; gap: 7px; height: 44px}
+  /* En silencio son puntitos que respiran; al hablar crecen con el volumen. */
+  .voz-onda {display: flex; align-items: center; gap: 6px; height: 40px}
   .voz-onda i {
+    display: grid;
+    align-items: center;
     width: 3px;
+    height: 100%;
+    transform: scaleY(calc(.13 + var(--voz) * var(--n) * .87));
+    transition: transform .11s ease-out;
+  }
+  .voz-onda i::after {
+    content: "";
     height: 100%;
     border-radius: 2px;
     background: #fff;
-    transform: scaleY(calc(var(--n) * (.28 + var(--voz) * .72)));
-    transition: transform .12s ease-out;
+    animation: voz-onda .95s ease-in-out calc(var(--i) * -.17s) infinite alternate;
   }
+  @keyframes voz-onda {from {transform: scaleY(.55)} to {transform: scaleY(1.25)}}
   @media (prefers-reduced-motion: reduce) {
-    .voz-orilla {animation: none}
+    .voz-orilla, .voz-onda i::after {animation: none}
     .voz-onda i, .voz-fondo::after {transition: none}
   }
+  /* Ventana flotante del widget: solo la voz, su formulario y, si hace falta, el código para entrar. */
+  html.flotante, .flotante body {background: none !important}
+  .flotante body > :not(#lock, #vozEscucha, #miDiaEditor), .flotante #lock:not(.flota-ver) {display: none !important}
   /* Sesión personal: va antes del teclado y la huella */
   #lock.ses :is(.pin-dots,.pad,.bio-btn,.pin-msg),#lock.ses .lock-marca .aros,#lock.ses .lock-marca p,#lock.upd>.ses{display:none}
   #lock.ses{overflow-y:auto}
@@ -2631,6 +2625,8 @@ function aplicarTamanoLetra(tamano){
 aplicarTamanoLetra(tamanoLetra);
 
 document.body.dataset.t='negro';
+// El widget de Android abre la página como ventana transparente sobre la pantalla de inicio.
+try{if(window.AndroidApp?.flotante?.()===true&&!/[?&]pv=1\b/.test(location.search))document.documentElement.classList.add('flotante')}catch(e){}
 </script>
 <div id="lock" class="booting">
   <div class="lock-marca">
@@ -3390,6 +3386,76 @@ function guardarTamanoLetra(tamano){
 function VER_NAME(vc, vn){return vc==='old'?'muy vieja':vn||(vc==='web'?'navegador (sin app)':'v'+vc)}
 // quién mira (la única regla): global para que la usen boot(), el arranque y el respaldo automático
 const VIEWER=()=>{if(PV_MODE)return 'ella';if(EDIT)return 'yo';try{if(localStorage.getItem('yo-soy')==='yo'||localStorage.getItem('gh-token'))return 'yo'}catch(e){}return 'ella'};
+/* ====== Pantalla para hablar ======
+   Android oye y manda el volumen y el texto; aquí solo se dibuja la onda. Va antes de boot() porque el widget
+   abre la página como ventana flotante (FLOTA) y se empieza a escuchar mientras lo demás termina de cargar. */
+const FLOTA=document.documentElement.classList.contains('flotante');
+const VOZ=(()=>{
+  let d, oido='', espera=0, terminada=false, recibir=null, pendiente=null;
+  const barras=[.4,.6,.8,.95,.75,1,.7,.9,.8,.55,.4];
+  const boton=(icono,nombre,onclick,extra='')=>h('button',{type:'button',class:'voz-boton'+extra,'aria-label':nombre,onclick,html:icoSVG(icono,28)});
+  const cerrar=()=>{oido='';if(d?.open)d.close()};
+  function crear(){
+    d=h('dialog',{id:'vozEscucha',tabindex:'-1',autofocus:'','aria-label':'Asistente de voz. Te escucho',onclose:()=>{
+      clearTimeout(espera);
+      if(terminada)return;
+      try{AndroidApp.oirFin(false)}catch(e){}
+      if(FLOTA&&!document.querySelector('dialog[open]'))AndroidApp.flotaFin('');
+    }},h('div',{class:'voz-orilla'}),h('div',{class:'voz-fondo'}),
+    h('div',{class:'voz-barra'},boton('x','Cancelar',cerrar),
+      h('div',{class:'voz-onda','aria-hidden':'true'},barras.map((n,i)=>h('i',{style:`--n:${n};--i:${i}`}))),
+      boton('mic','Listo',listo,' voz-listo')));
+    document.body.append(d);
+    // En la ventana flotante el botón Atrás lo atiende Android.
+    if(!FLOTA)NAV_HISTORY.watchDialog(d);
+  }
+  // A veces Android no contesta al terminar: entonces se usa lo último que se alcanzó a oír.
+  function listo(){
+    try{AndroidApp.oirFin(true)}catch(e){}
+    clearTimeout(espera);
+    espera=setTimeout(()=>{if(d.open)window.__voz(oido)},2500);
+  }
+  window.__vozParcial=t=>{if(d?.open)oido=String(t)};
+  window.__vozNivel=n=>{if(d?.open)d.style.setProperty('--voz',n)};
+  // Android sigue con la ventana de Google o ya apagó el micrófono: solo se quita esta.
+  window.__vozCerrar=()=>{terminada=true;cerrar()};
+  // Respuesta de Android: el texto, vacío si no se dijo nada, o null si el celular no tiene servicio de voz.
+  window.__voz=texto=>{
+    // Android a veces oye la frase mientras se habla y al final contesta vacío: vale lo que se oyó.
+    const dicho=String(texto||oido).trim().slice(0,300);
+    clearTimeout(espera);
+    if(!recibir){
+      // Falta terminar de abrir la página: la onda sigue a la vista. Si no lo logra, se sigue en la app completa.
+      pendiente=[dicho,texto===null];
+      d?.style.setProperty('--voz',0);
+      setTimeout(()=>{if(!recibir)AndroidApp.flotaApp()},12000);
+      return;
+    }
+    terminada=true;
+    // Se abre otra ventana enseguida: se quita del historial sin volver atrás, para no cerrar la nueva.
+    if(d?.open&&!FLOTA)NAV_HISTORY.close(d.id,true);
+    cerrar();
+    recibir(dicho,texto===null);
+  };
+  function escuchar(){
+    if(AndroidApp.oir()!==true)return false;
+    if(!d)crear();
+    oido='';terminada=false;d.style.setProperty('--voz',0);
+    if(!d.open)d.showModal();
+    return true;
+  }
+  return {escuchar,alOir(fn){
+    recibir=fn;
+    // Se espera a que la página acabe de prepararse (el candado también atiende esto).
+    if(pendiente)setTimeout(()=>window.__voz(pendiente[1]&&!pendiente[0]?null:pendiente[0]));
+  }};
+})();
+if(FLOTA){
+  // Solo se ven la voz y su formulario: ninguna otra ventana de la página se abre encima.
+  const abrir=HTMLDialogElement.prototype.showModal;
+  HTMLDialogElement.prototype.showModal=function(){if(['vozEscucha','miDiaEditor'].includes(this.id))abrir.call(this)};
+  VOZ.escuchar()||AndroidApp.flotaApp();
+}
 function boot(C){
 /* El estado que usa la navegación se prepara al arrancar; estos renders esperan su subpestaña. */
 const lazySections=new Map();
@@ -4057,6 +4123,8 @@ function SHARED(file,field,LK,max,onChange,{readOnly=false,retain=null,encrypted
   async function refresh(force=false){ if(!GG.on)return; try{const r=await GG.pull(file,force)||{}; const b=JSON.stringify(L); L=merge(L,r[field]); keep(); if(JSON.stringify(L)!==b)onChange()}catch(e){return false} }
   setTimeout(refresh,400); document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
   alLlegarDatos(file,()=>refresh());
+  // Otra ventana de la app (p. ej. la del widget) guardó algo en este celular.
+  if(!encryptedCache)window.addEventListener('storage',e=>{if(e.key===LK&&e.newValue){L=merge(L,datosLocales(LK));prune();onChange()}});
   const DK2=LK+'-pend', mark=v=>{try{v?localStorage.setItem(DK2,'1'):localStorage.removeItem(DK2)}catch(e){}};
   const sync0=sync; sync=async function(){if(readOnly)return;mark(1);await sync0();};
   { let p=false; try{p=localStorage.getItem(DK2)==='1'}catch(e){} if(p&&!readOnly)setTimeout(sync,900); }
@@ -4575,6 +4643,12 @@ const PRIVADO=window.PRIVADO=(()=>{
     window.addEventListener('sesion-cambio',()=>{programado='';if(!SESION.activa())L=[];iniciar()});
     window.addEventListener('sesion-llave',cambio);
     alLlegarDatos(ARCHIVO,traer);
+    // Lo que se guardó desde el widget, con la app abierta detrás.
+    window.addEventListener('storage',async e=>{
+      const k=SESION.llave();
+      if(e.key!==LK||!e.newValue||!k)return;
+      try{const lista=await descifrar(e.newValue,k);if(SESION.llave()===k){L=GG.merge(L,lista);avisa()}}catch(_){}
+    });
     document.addEventListener('visibilitychange',()=>{if(!document.hidden){traer();programar()}});
     window.addEventListener('online',()=>{if(LS.get(PEND)==='1')enviar()});
     queueMicrotask(iniciar);
@@ -5542,6 +5616,8 @@ const overlaysCandado='.lb.open,.modal.open';
   const MAX=5, WAIT=5*60*1000, IDLE=5*60*1000, AWAY=2*60*1000;
   const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}}, set=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
   let v='', open=false, cd=null;
+  // La ventana del widget no cuenta como entrar a la app: no saluda, no avisa ni marca nada como visto.
+  const ENTRO=FLOTA?'flota-abierta':'unlocked';
   function cerrarOverlays(){
     document.querySelectorAll(overlaysCandado).forEach(e=>e.classList.remove('open'));
     document.querySelectorAll('dialog.nav-menu[open],#calEditor[open],dialog.confirm-action:not([id])[open]').forEach(dialog=>dialog.close());
@@ -5591,7 +5667,7 @@ const overlaysCandado='.lb.open,.modal.open';
     if(!revisado){window.addEventListener('upd-revisado',()=>ok(),{once:true});return}
     set('pin-fails','0');
     msg.textContent=''; separar(0);
-    setTimeout(()=>{if(gated||SESION.bloqueada())return;lock.classList.add('out');document.body.classList.remove('locked');burst(45);open=true;last=Date.now();window.dispatchEvent(new Event('unlocked'))},600);
+    setTimeout(()=>{if(gated||SESION.bloqueada())return;lock.classList.add('out');document.body.classList.remove('locked');burst(45);open=true;last=Date.now();window.dispatchEvent(new Event(ENTRO))},FLOTA?0:600);
     setTimeout(()=>{if(open)lock.style.display='none'},1500);
   }
   /* ---- Huella (solo dentro de la app de Android) ---- */
@@ -5618,16 +5694,16 @@ const overlaysCandado='.lb.open,.modal.open';
       if(m==='huella'){try{r=AndroidApp.pedirEntrada('huella')===true}catch(e){}pintaModo();return cb?.(r)}
       alCambiar=cb;try{r=AndroidApp.pedirEntrada(m)===true}catch(e){}
       if(!r){alCambiar=null;cb?.(false)}}};
-  const askBio=()=>{if(open||gated||SESION.bloqueada()||modo()!=='huella'||(lockedFor()>0&&!nativeBio())||!hasBio())return;try{AndroidApp.bio()}catch(e){}};
+  const askBio=()=>{if(!dicho||open||gated||SESION.bloqueada()||modo()!=='huella'||(lockedFor()>0&&!nativeBio())||!hasBio())return;try{AndroidApp.bio()}catch(e){}};
   window.__bioOk=()=>{if(open||gated||SESION.bloqueada())return; if(nativeBio()&&!nativeOk())return; v='';paint();ok()};
   // después de guardar en el editor, la página se recarga: no vuelvas a pedir el código
   let edU=0; if(!PV_MODE)try{edU=+(sessionStorage.getItem('ed-unlock')||0);sessionStorage.removeItem('ed-unlock')}catch(e){}
   /* ---- Actualización obligatoria (solo en la app de Android): con una versión vieja no se entra, ni con huella, código o directo ----
      La versión más nueva sale de dl/version.json (la publica el CI junto con la APK). Sin internet se usa la última que se vio. */
   const appVc=(()=>{try{return typeof window.AndroidApp?.appVersion==='function'?(+AndroidApp.appVersion()||0):0}catch(e){return 0}})();
-  const conPuerta=!PV_MODE&&!!window.AndroidApp;
+  const conPuerta=!PV_MODE&&!FLOTA&&!!window.AndroidApp;
   const puertaNativa=conPuerta&&typeof AndroidApp.abrirPermiso==='function';
-  let gated=false, revisado=!conPuerta, gate=null, meta=0;
+  let gated=false, revisado=!conPuerta, dicho=!FLOTA, gate=null, meta=0;
   /* versión válida: entero positivo que cabe en el int del puente (un número raro nunca debe encerrar a nadie) */
   const vcOk=x=>{x=+x;return Number.isInteger(x)&&x>0&&x<1e6?x:0};
   const vistaMin=()=>{let x=0;try{x=vcOk(localStorage.getItem('ver-min'))}catch(e){}try{x=Math.max(x,vcOk(JSON.parse(localStorage.getItem('ver-latest')||'{}').v))}catch(e){}return x};
@@ -5775,13 +5851,24 @@ const overlaysCandado='.lb.open,.modal.open';
     if(revisado)setTimeout(abrirDirecto,0);else window.addEventListener('upd-revisado',()=>setTimeout(abrirDirecto,0),{once:true})}
   else if(hasBio()){pintaModo();setTimeout(askBio,500)}
   bioB.onclick=askBio;
-  function abrirDirecto(){if(open||gated||SESION.bloqueada())return;lock.style.display='none';lock.classList.add('out');document.body.classList.remove('locked');open=true;last=Date.now();window.dispatchEvent(new Event('unlocked'))}
+  function abrirDirecto(){if(!dicho||open||gated||SESION.bloqueada())return;lock.style.display='none';lock.classList.add('out');document.body.classList.remove('locked');open=true;last=Date.now();window.dispatchEvent(new Event(ENTRO))}
   // revisión de versión: va después de la entrada para poder cerrar lo que se haya abierto (p. ej. la recarga del editor)
   if(conPuerta){
     const m=puertaNativa?guardarMin(vcOk(estadoUpd().disponible)):vistaMin();
     if(m>appVc)puerta(m);
     revisar();
   }
+  /* Ventana del widget: primero se oye y después se pide lo mismo que para entrar. Si falta la sesión o actualizar, sigue en la app. */
+  if(FLOTA)VOZ.entrar=async fn=>{
+    await SESION.cargada;
+    if(vistaMin()>appVc||SESION.bloqueada())return AndroidApp.flotaApp();
+    dicho=true;
+    window.addEventListener(ENTRO,fn,{once:true});
+    if(open)return fn();
+    if(modo()==='directo')abrirDirecto();
+    else if(modo()==='huella'&&hasBio())askBio();
+    else{lock.classList.add('flota-ver');checkWait()}
+  };
   /* en directo tampoco se ve el teclado del PIN (mientras se revisa la versión, el candado queda sin teclado) */
   function pintaModo(){if(!hasBio())return;const m=modo(),h=m==='huella';bioB.hidden=!h;lock.classList.toggle('nat',(h&&nativeBio())||m==='directo')}
   /* ---- Volver a bloquear si se deja sin usar o al regresar de otra app ---- */
@@ -6513,6 +6600,7 @@ function makeBoard(B){
     if(navigator.onLine===false)say(guardado?PENDIENTE_SIN_RED:SIN_ESPACIO);clearTimeout(timer);timer=setTimeout(()=>{timer=null;sync()},700)} else say(guardado?'Guardado en este celular':'No hay espacio en este celular para guardarlo')}
   // Mientras falte guardar algo, el estado que importa es ese.
   const porGuardar=()=>{try{return busy||localStorage.getItem('gg-pend:'+FILE)==='1'}catch(e){return busy}};
+  window.addEventListener('storage',e=>{if(e.key===CACHE&&e.newValue){cards=merge(cards,datosLocales(CACHE).filter(x=>x.id&&x.c));if(editando())porPintar=true;else render()}});
   async function refresh(){
     if(!remote||editando())return;
     try{
@@ -11749,6 +11837,7 @@ const EVS=window.EVS=(()=>{
   }
   GG.pending(file,sync,1800);
   refresh();
+  window.addEventListener('storage',e=>{if(e.key===cache&&e.newValue){events=GG.merge(events,datosLocales(cache));listeners.forEach(fn=>fn())}});
   document.addEventListener('visibilitychange',()=>{
     if(!document.hidden)refresh();
     else if(timer){clearTimeout(timer);timer=null;sync()}
@@ -12708,11 +12797,18 @@ const ASISTENTE=(()=>{
     return Number.isSafeInteger(n)?n:0;
   }
 
+  // En la ventana del widget el mensaje lo muestra Android, porque la página ya se cerró.
+  let guardado='';
+  const avisarGuardado=t=>{if(FLOTA)guardado=t;else appToast(t)};
   function ventana(){
     if(!dialogo){
       dialogo=h('dialog',{id:'miDiaEditor',class:'carta-ventana mi-dia-editor','aria-labelledby':'miDiaEditorTitulo',
         onclick:e=>{if(e.target===dialogo)dialogo.close()},
-        onclose:()=>{if(!dialogo.open)dialogo.replaceChildren()}});
+        onclose:()=>{
+          if(dialogo.open)return;
+          dialogo.replaceChildren();
+          if(FLOTA)AndroidApp.flotaFin(guardado);
+        }});
       document.body.append(dialogo);
       NAV_HISTORY.watchDialog(dialogo);
     }
@@ -12818,13 +12914,13 @@ const ASISTENTE=(()=>{
         const error=guardarComun(k,valores);
         if(error){campos.ff.setCustomValidity(error);campos.ff.reportValidity();return}
         dialogo.close();
-        appToast('Guardado en «'+document.getElementById(comun[1]).querySelector('h2').textContent.trim()+'».');
+        avisarGuardado('Guardado en «'+document.getElementById(comun[1]).querySelector('h2').textContent.trim()+'».');
         return;
       }
       if(k==='gasto')mes=valores.f.slice(0,7)+'-01';
       PRIVADO.put({...vigente,k,...(k==='pend'&&!vigente?{ok:0}:{}),...valores});
       dialogo.close();
-      if(dicho)appToast('Guardado en «'+document.getElementById(tipos[k][0]+'Titulo').textContent+'».');
+      if(dicho)avisarGuardado('Guardado en «'+document.getElementById(tipos[k][0]+'Titulo').textContent+'».');
     };
     const falta=dicho&&(Object.values(campos).find(c=>c.required&&!c.value)||form.lastElementChild);
     mostrar(k==='lista'?'Agregar a nuestra lista':(item?'Editar ':'Agregar ')+(comun?comun[0]:tipos[k][1]),form,falta||Object.values(campos)[0]);
@@ -12871,65 +12967,20 @@ const ASISTENTE=(()=>{
     else asistente(texto,valores.k in compartidos?'Esa sección no está visible ahora. Dilo de otra forma para guardarlo en otro lugar.':
       'Tus cosas personales se guardan desde la app con tu sesión. Aquí puedo agregar planes, eventos o cosas a la lista.');
   }
-  /* Pantalla propia para hablar: Android manda el volumen y el texto mientras se habla. */
-  const voz=(()=>{
-    let d,texto,oido='',espera=0;
-    const barras=[.35,.55,.8,1,.75,.95,.7,1,.8,.55,.35];
-    const cerrar=()=>{oido='';if(d?.open)d.close()};
-    // Al terminar se abre otra ventana enseguida: se quita del historial sin volver atrás, para no cerrar la nueva.
-    const terminar=()=>{
-      const t=oido;
-      if(d?.open)NAV_HISTORY.close(d.id,true);
-      cerrar();
-      return t;
-    };
-    function crear(){
-      texto=h('p',{class:'voz-texto','aria-live':'polite'});
-      d=h('dialog',{id:'vozEscucha','aria-label':'Asistente de voz',onclose:()=>{
-        clearTimeout(espera);
-        try{AndroidApp.oirFin(false)}catch(e){}
-      }},h('div',{class:'voz-orilla'}),h('div',{class:'voz-fondo'}),texto,
-      h('div',{class:'voz-barra'},icono('x','Cancelar',cerrar,{class:'voz-boton'}),
-        h('div',{class:'voz-onda','aria-hidden':'true'},barras.map(n=>h('i',{style:'--n:'+n}))),
-        icono('mic','Listo',listo,{class:'voz-boton voz-listo'})));
-      document.body.append(d);
-      NAV_HISTORY.watchDialog(d);
-    }
-    // A veces Android no contesta al terminar: entonces se usa lo último que se alcanzó a oír.
-    function listo(){
-      try{AndroidApp.oirFin(true)}catch(e){}
-      clearTimeout(espera);
-      espera=setTimeout(()=>{if(d.open)window.__voz(oido)},2500);
-    }
-    window.__vozLista=()=>{if(d?.open&&!oido)texto.textContent='Te escucho…'};
-    window.__vozParcial=t=>{if(d?.open){oido=String(t);texto.textContent=oido}};
-    window.__vozNivel=n=>{if(d?.open)d.style.setProperty('--voz',n)};
-    window.__vozCerrar=cerrar;
-    return {terminar,abrir(){
-      if(!d)crear();
-      oido='';texto.textContent='Un momento…';d.style.setProperty('--voz',0);
-      if(!d.open)d.showModal();
-    }};
-  })();
   function escuchar(){
     if(!desbloqueado())return;
     let abierto=false;
-    try{
-      if(typeof AndroidApp.oir==='function'){abierto=AndroidApp.oir();if(abierto)voz.abrir()}
-      else abierto=AndroidApp.escuchar();
-    }catch(e){}
+    try{abierto=typeof AndroidApp.oir==='function'?VOZ.escuchar():AndroidApp.escuchar()}catch(e){}
     if(!abierto)asistente('','No se pudo abrir el micrófono. Escríbelo aquí.');
   }
-  // Respuesta del micrófono de Android: el texto, vacío si no se dijo nada, o null si el celular no tiene servicio de voz.
-  window.__voz=texto=>{
-    const oido=voz.terminar();
+  function oir(dicho,sinServicio){
     if(!desbloqueado())return;
-    // Android a veces enseña la frase mientras se habla y al final contesta vacío: vale lo que se vio.
-    const dicho=String(texto||oido).trim().slice(0,300);
     if(dicho)entender(dicho);
-    else if(texto===null)asistente('','Este celular no tiene servicio de voz. Escríbelo o usa el micrófono del teclado.');
+    else if(sinServicio)asistente('','Este celular no tiene servicio de voz. Escríbelo o usa el micrófono del teclado.');
     else asistente('','No alcancé a oírte. Intenta otra vez o escríbelo.');
-  };
+  }
+  // Desde el widget se oye antes de entrar: la frase espera al candado.
+  VOZ.alOir(FLOTA?(...r)=>VOZ.entrar(()=>oir(...r)):oir);
   const botonAsistente=document.getElementById('navAsistente');
   botonAsistente.innerHTML=icoSVG('mic',24);
   // También lo abre el widget de Android, después del candado.

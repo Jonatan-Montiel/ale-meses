@@ -116,6 +116,10 @@ public class MainActivity extends Activity {
             a.wv.evaluateJavascript("window.__sesionCerrada&&window.__sesionCerrada()", null);
         });
     }
+    /** AsistenteActivity (el widget) usa esta misma pantalla como ventana flotante. */
+    boolean flota() { return false; }
+    void flotaFin(String mensaje) { }
+    void flotaApp() { }
     ValueCallback<Uri[]> fileCb;
     PermissionRequest pendingPerm;
     SharedPreferences sp;
@@ -126,6 +130,11 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         sp = getSharedPreferences("nl", MODE_PRIVATE);
+        if (flota()) {
+            applyEdge("#000000", false, false);
+            if (sp.getBoolean("linked", false)) showWeb(null); else flotaApp();
+            return;
+        }
         Reminder.cancelLegacyAlarm(this);
         sp.edit().remove("chat-replies").remove("pense-replies").apply();
         limpiarDatosRetirados();
@@ -262,7 +271,7 @@ public class MainActivity extends Activity {
             if (diag != null) diag.setText("🔧 Diagnóstico (toca para ocultar)\n" + dlog);
         });
     }
-    void showDiag() { runOnUiThread(() -> { if (diag != null) diag.setVisibility(android.view.View.VISIBLE); }); }
+    void showDiag() { if (flota()) return; runOnUiThread(() -> { if (diag != null) diag.setVisibility(android.view.View.VISIBLE); }); }
     String netInfo() {
         try {
             ConnectivityManager cm = getSystemService(ConnectivityManager.class); Network n = cm.getActiveNetwork();
@@ -297,7 +306,8 @@ public class MainActivity extends Activity {
 
     // Carga la página; si no responde (internet lento o sin permiso de datos) usa la copia guardada y, si tampoco, muestra cómo arreglarlo.
     int loadId = 0; boolean loadErr = false, fromCache = false, visible = false, triedOther = false; String curHost = null;
-    void loadHome(String url) { loadHome(url, !online()); }
+    /** La ventana flotante abre con la copia guardada para no hacer esperar, si la app la bajó hace menos de un día. */
+    void loadHome(String url) { loadHome(url, !online() || flota() && System.currentTimeMillis() - sp.getLong("bajada", 0) < 24 * 3600_000L); }
     void loadHome(String url, boolean cache) {
         if (wv == null) return;
         fromCache = cache; loadErr = false; pageReady = false; visible = false;
@@ -306,12 +316,14 @@ public class MainActivity extends Activity {
         if (url == null && !cache && !triedOther) { dt0 = System.currentTimeMillis(); dlog.setLength(0); dl("red: " + netInfo()); }
         if (curHost == null || url != null) curHost = base();
         dl("cargando " + (cache ? "(copia guardada)" : "(internet)") + " · " + Uri.parse(curHost).getHost());
+        if (flota()) bridgeUrl = home(curHost); // la voz empieza antes de que termine de cargar
         wv.loadUrl(url != null ? url : home(curHost));
         v.postDelayed(() -> { if (wv == v && id == loadId && !pageReady) { showDiag(); netTest(); } }, 6000);
         v.postDelayed(() -> { if (wv == v && id == loadId && !pageReady && !visible) fallback(); }, cache ? 12000 : 6000);
     }
     void fallback() {
         if (wv == null) return;
+        if (flota()) { flotaApp(); return; }
         if (!fromCache && !triedOther) { triedOther = true; wv.stopLoading(); curHost = BASE.equals(curHost) ? MIRROR : BASE; dl("probando el otro servidor"); loadHome(null, false); return; }
         if (!fromCache) { wv.stopLoading(); curHost = base(); loadHome(null, true); return; }
         wv.stopLoading(); loadId++;
@@ -325,6 +337,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (flota()) return;
         Notif.appVisible = true; // lo que llegue mientras la ve, ya lo ve en la página
         cur = this;
         new Thread(() -> Beat.send(getApplicationContext())).start();
@@ -338,11 +351,13 @@ public class MainActivity extends Activity {
     protected void onStop() {
         super.onStop();
         if (oido != null) { callar(); vozJs("__vozCerrar", ""); } // nunca se escucha con la app cerrada
+        if (flota()) return;
         try { Updater.onLeave(getApplicationContext()); } catch (Throwable ignored) { } // si ya hay una versión lista, se instala sola al salir
     }
 
     @Override
     protected void onPause() {
+        if (flota()) { super.onPause(); return; }
         Notif.appVisible = false;
         if (cur == this) cur = null;
         pausedAt = System.currentTimeMillis();
@@ -422,6 +437,7 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowFileAccess(false);
         { String bg = sp.getString("barBot", ""); wv.setBackgroundColor(Color.parseColor(bg != null && bg.matches("#[0-9a-fA-F]{6}") ? bg : "#000000")); } // fondo del último tema mientras carga
+        if (flota()) wv.setBackgroundColor(Color.TRANSPARENT);
         wv.addJavascriptInterface(new Bridge(), "AndroidApp");
         wv.setWebViewClient(new WebViewClient() {
             @Override
@@ -472,6 +488,7 @@ public class MainActivity extends Activity {
                 if (loadErr || !ours(url)) return;
                 dl("terminó de cargar");
                 pageReady = true;
+                if (!fromCache) sp.edit().putLong("bajada", System.currentTimeMillis()).apply();
                 v.postDelayed(MainActivity.this::deliver, 1500);
                 v.postDelayed(MainActivity.this::deliver, 4000);
                 String w = sp.getString("who", "");
@@ -596,7 +613,7 @@ public class MainActivity extends Activity {
                     if (wv != null && fromOurPage()) wv.evaluateJavascript("window.__bioOk&&window.__bioOk()", null);
                 }
                 @Override
-                public void onAuthenticationError(int code, CharSequence msg) { bioBusy = false; entradaFin(false); }
+                public void onAuthenticationError(int code, CharSequence msg) { bioBusy = false; entradaFin(false); flotaFin(""); }
             });
         } catch (Exception e) { bioBusy = false; entradaFin(false); }
     }
@@ -689,6 +706,7 @@ public class MainActivity extends Activity {
         if (c == 4) {
             java.util.ArrayList<String> t = r == RESULT_OK && d != null ? d.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS) : null;
             if (r != RESULT_CANCELED) vozFin(t == null || t.isEmpty() ? "" : t.get(0));
+            else flotaFin("");
             return;
         }
         if (c == 3 && fileCb != null) {
@@ -771,8 +789,9 @@ public class MainActivity extends Activity {
             android.view.Window w = getWindow();
             edgeOn = true;
             w.setStatusBarColor(Color.TRANSPARENT);
-            w.setNavigationBarColor(Color.parseColor(bot));
-            w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.parseColor(bot)));
+            int fondo = flota() ? Color.TRANSPARENT : Color.parseColor(bot);
+            w.setNavigationBarColor(fondo);
+            w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(fondo));
             android.view.View d = w.getDecorView();
             if (Build.VERSION.SDK_INT >= 30) {
                 w.setDecorFitsSystemWindows(false); // nosotros acomodamos el teclado y la barra de abajo
@@ -792,7 +811,7 @@ public class MainActivity extends Activity {
                 root.setOnApplyWindowInsetsListener((v, ins) -> {
                     int b;
                     if (Build.VERSION.SDK_INT >= 30) {
-                        b = ins.getInsets(android.view.WindowInsets.Type.ime() | android.view.WindowInsets.Type.navigationBars()).bottom;
+                        b = ins.getInsets(flota() ? android.view.WindowInsets.Type.ime() : android.view.WindowInsets.Type.ime() | android.view.WindowInsets.Type.navigationBars()).bottom;
                         topInsetPx = ins.getInsets(android.view.WindowInsets.Type.statusBars()).top;
                     } else { b = ins.getSystemWindowInsetBottom(); topInsetPx = ins.getSystemWindowInsetTop(); }
                     v.setPadding(0, 0, 0, b);
@@ -936,6 +955,18 @@ public class MainActivity extends Activity {
             });
             return true;
         }
+
+        /** La página se abrió desde el widget, transparente sobre la pantalla de inicio. No depende de la página: solo dice cómo dibujarse. */
+        @JavascriptInterface
+        public boolean flotante() { return flota(); }
+
+        /** Cierra la ventana flotante; si se guardó algo, lo dice con un mensaje breve. */
+        @JavascriptInterface
+        public void flotaFin(String mensaje) { if (fromOurPage()) runOnUiThread(() -> MainActivity.this.flotaFin(mensaje)); }
+
+        /** Sigue en la app completa (falta la sesión, actualizar o la página no cargó). */
+        @JavascriptInterface
+        public void flotaApp() { if (fromOurPage()) runOnUiThread(() -> MainActivity.this.flotaApp()); }
 
         /** true: ya terminé de hablar, manda el texto. false: cancelar. */
         @JavascriptInterface
