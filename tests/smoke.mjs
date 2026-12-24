@@ -1424,6 +1424,71 @@ async function checkSesion(browser, origin, key) {
     await uno.waitForFunction(() => /120\.50/.test(document.querySelector('.mi-dia-total')?.textContent));
     await pestana('gastos', 'midia-gastos.png');
     await pestana('notas', 'midia-notas.png');
+    // Una nota lleva imagen, audio y archivo: nada se sube con nombre ni contenido a la vista, y se puede volver a abrir.
+    const adjuntos = await mkdtemp(join(tmpdir(), 'nl-notas-'));
+    await writeFile(join(adjuntos, 'receta.txt'), 'contenido sintético');
+    await writeFile(join(adjuntos, 'pesado.bin'), Buffer.alloc(5 * 1024 * 1024 + 1));
+    await uno.screenshot({ path: join(adjuntos, 'foto.png') });
+    const elegir = async (texto, archivo) => {
+      const [selector] = await Promise.all([uno.waitForFileChooser(), uno.evaluate(t => [...document.querySelectorAll('.mi-dia-adjuntar button')].find(b => b.textContent === t).click(), texto)]);
+      await selector.accept([join(adjuntos, archivo)]);
+    };
+    const gistsAntes = new Set(gists.keys());
+    await uno.click('#minotas .mi-dia-agregar');
+    await uno.type('#miDiaEditor [name=t]', 'Con adjuntos');
+    await elegir('Imagen', 'foto.png');
+    await uno.waitForFunction(() => document.querySelector('.mi-dia-adjuntos img')?.naturalWidth > 0);
+    await elegir('Archivo', 'receta.txt');
+    await uno.waitForSelector('.mi-dia-adjunto-doc');
+    await elegir('Archivo', 'pesado.bin');
+    await uno.waitForFunction(() => /pesa más de 5 MB/.test(document.querySelector('#miDiaEditor [role=status]').textContent));
+    await uno.evaluate(() => {
+      navigator.mediaDevices.getUserMedia = async () => ({ getTracks: () => [{ stop() { window.microfonoSuelto = true; } }] });
+      window.MediaRecorder = class {
+        static isTypeSupported() { return true; }
+        state = 'inactive'; mimeType = 'audio/mp4';
+        start() { this.state = 'recording'; }
+        stop() { this.state = 'inactive'; this.ondataavailable({ data: new Blob(['audio sintético']) }); this.onstop(); }
+      };
+    });
+    const grabadora = () => uno.evaluate(() => document.querySelectorAll('.mi-dia-adjuntar button')[1].click());
+    await grabadora();
+    await uno.waitForFunction(() => /Detener \(0:01/.test(document.querySelector('.mi-dia-adjuntar').textContent));
+    assert.equal(await uno.$eval('#miDiaEditor [type=submit]', b => b.disabled), true);
+    await grabadora();
+    await uno.waitForSelector('.mi-dia-adjuntos audio');
+    assert.equal(await uno.evaluate(() => microfonoSuelto), true);
+    await uno.screenshot({ path: join(output, 'midia-nota-adjuntos.png') });
+    await uno.$eval('#miDiaEditor form', f => f.requestSubmit());
+    const conAdjuntos = () => uno.evaluate(() => PRIVADO.all().find(x => x.t === 'Con adjuntos')?.ad || []);
+    await esperar(async () => { const ad = await conAdjuntos(); return ad.length === 3 && ad.every(a => a.g); });
+    const subidos = (await conAdjuntos()).map(a => a.g);
+    assert.deepEqual([...gists.keys()].filter(id => !gistsAntes.has(id)).sort(), [...subidos].sort());
+    // Con la llave que comparten los dos solo se llega a otro texto cifrado.
+    const paraElOtro = await decrypt(key, gists.get(subidos[1]).get('f.bin'));
+    assert.ok(paraElOtro && !/contenido|receta/.test(paraElOtro));
+    await uno.waitForFunction(() => /1 imagen, 1 audio, 1 archivo/.test(document.querySelector('#minotas .mi-dia-lista').textContent));
+    await uno.screenshot({ path: join(output, 'midia-notas-adjuntos.png') });
+    const abrirNota = () => uno.evaluate(() => [...document.querySelectorAll('.mi-dia-nota')].find(b => /Con adjuntos/.test(b.textContent)).click());
+    // Sin la copia del celular se baja de internet.
+    await uno.evaluate(async () => { for (const a of PRIVADO.all().find(x => x.t === 'Con adjuntos').ad) await fotosSinRed.quitar('n:' + a.id); });
+    await uno.evaluate(() => { AndroidApp.abrirArchivo = (b, n, m) => { window.abierto = [atob(b).length, n, m]; return true; }; });
+    await abrirNota();
+    await uno.waitForFunction(() => document.querySelector('.mi-dia-adjuntos img')?.naturalWidth > 0 && document.querySelector('.mi-dia-adjuntos audio') && document.querySelector('.mi-dia-adjunto-doc'));
+    await uno.click('.mi-dia-adjunto-doc');
+    await uno.waitForFunction(() => window.abierto);
+    assert.deepEqual(await uno.evaluate(() => abierto), [Buffer.byteLength('contenido sintético'), 'receta.txt', 'text/plain']);
+    // Quitar uno lo borra también de internet; borrar la nota, todos.
+    await uno.click('.mi-dia-adjuntos li:nth-child(2) .mi-dia-icono');
+    await uno.$eval('#miDiaEditor form', f => f.requestSubmit());
+    await esperar(async () => !gists.has(subidos[1]) && (await conAdjuntos()).length === 2);
+    await uno.evaluate(() => [...document.querySelectorAll('#minotas .mi-dia-fila')].find(b => /Con adjuntos/.test(b.textContent)).querySelector('.mi-dia-icono').click());
+    await uno.waitForSelector('#menuTarjeta[open]');
+    await uno.evaluate(() => [...document.querySelectorAll('#menuTarjeta button')].find(b => b.textContent.trim() === 'Borrar').click());
+    await uno.waitForSelector('.confirm-action[open]');
+    await uno.$eval('.confirm-action[open] .btn:not(.alt)', b => b.click());
+    await esperar(async () => subidos.every(id => !gists.has(id)));
+    await rm(adjuntos, { recursive: true, force: true });
     // Asistente: la voz llena el formulario y solo se guarda al confirmar.
     const total = () => uno.evaluate(() => PRIVADO.all().length);
     const previos = await total();

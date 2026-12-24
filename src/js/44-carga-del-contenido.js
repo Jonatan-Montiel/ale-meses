@@ -104,11 +104,12 @@ function parseLetra(txt){const out=[];String(txt||'').split(/\r?\n/).forEach(l=>
   out.push({t:null,s:l})});return out}
 const PHOTO_CACHE=lruBlobs();
 const fotosSinRed=(()=>{
-  const nombre='nl-fotos-cifradas-v2', limite=navigator.connection?.saveData?30:600, maxBytes=3*1024*1024;
+  const nombre='nl-fotos-cifradas-v2', limite=navigator.connection?.saveData?30:600, maxBytes=3*1024*1024, maxNota=6*1024*1024;
   let opening, cerrada=false, recientes, indiceListo;
   let perfiles=new Set();
   // «m:» son fotos de recuerdos de los tableros: no están en el índice de la galería y se conservan aparte.
-  const conservarId=id=>id.startsWith('m:')||recientes?.has(id)||perfiles.has(id);
+  // «n:» son los adjuntos de las notas: pueden estar esperando internet y nunca se recortan.
+  const conservarId=id=>/^[mn]:/.test(id)||recientes?.has(id)||perfiles.has(id);
   const primerIndice=new Promise(resolve=>{indiceListo=resolve});
   function borrarBase(id){
     return new Promise((resolve,reject)=>{
@@ -202,13 +203,15 @@ const fotosSinRed=(()=>{
       try{return await (await window.caches?.match(path,{cacheName:cacheAnterior}))?.arrayBuffer()}catch(e){}
     },
     async save(id,bytes){
-      if(PV_MODE||bytes.byteLength>maxBytes)return;
-      await primerIndice;
+      const nota=id.startsWith('n:');
+      if(PV_MODE||bytes.byteLength>(nota?maxNota:maxBytes))return;
+      if(!nota)await primerIndice;
       if(!conservarId(id))return;
       return operar('readwrite',(store,prefijo)=>{
         if(conservarId(id))return store.put({id:prefijo+id,bytes});
       });
     },
+    quitar:id=>operar('readwrite',(store,prefijo)=>store.delete(prefijo+id)),
     async borrar(){
       if(PV_MODE)return;
       cerrada=true;

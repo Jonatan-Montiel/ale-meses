@@ -129,6 +129,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        borrarAbiertos();
         sp = getSharedPreferences("nl", MODE_PRIVATE);
         if (flota()) {
             applyEdge("#000000", false, false);
@@ -734,6 +735,12 @@ public class MainActivity extends Activity {
         } else super.onActivityResult(c, r, d);
     }
 
+    /** Quita las copias sin cifrar de los adjuntos que se abrieron antes. */
+    void borrarAbiertos() {
+        java.io.File[] old = new java.io.File(getCacheDir(), "share").listFiles((d, n) -> n.startsWith("nota_"));
+        if (old != null) for (java.io.File f : old) f.delete();
+    }
+
     /** Si la foto es HEIF/HEIC, la guarda como JPEG en cache/share/ y la entrega por ShareProvider. */
     Uri heifToJpeg(Uri u, int i) throws Exception {
         if (Build.VERSION.SDK_INT < 28 || u == null) return null;
@@ -912,6 +919,22 @@ public class MainActivity extends Activity {
                 i.setClipData(ClipData.newRawUri("", u));
                 final Intent ch = Intent.createChooser(i, "Compartir 💗");
                 runOnUiThread(() -> { try { startActivity(ch); } catch (Exception ignored) { } });
+                return true;
+            } catch (Exception e) { return false; }
+        }
+
+        /** Abre un adjunto de una nota con la app del celular que lo entienda. La copia sin cifrar solo vive en la caché. */
+        @JavascriptInterface
+        public boolean abrirArchivo(String b64, String nombre, String tipo) { if (!fromOurPage()) { return false; }
+            try {
+                byte[] data = Base64.decode(b64, Base64.DEFAULT);
+                java.io.File dir = new java.io.File(getCacheDir(), "share"); dir.mkdirs();
+                borrarAbiertos();
+                String limpio = nombre == null ? "" : nombre.replaceAll("[^A-Za-z0-9._-]+", "_").replaceAll("\\.{2,}", ".");
+                String name = "nota_" + System.currentTimeMillis() + "_" + limpio.substring(Math.max(0, limpio.length() - 80));
+                try (java.io.FileOutputStream os = new java.io.FileOutputStream(new java.io.File(dir, name))) { os.write(data); }
+                Uri u = Uri.parse("content://" + getPackageName() + ".share/" + name);
+                startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(u, tipo).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
                 return true;
             } catch (Exception e) { return false; }
         }

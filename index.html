@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dELB6AMZN+f4hHA5taBxU3vu1s+y8agZ3DtMwBM+0Qc=' 'sha256-V/ZI8nibeJrjDTrOMBKWvoDr4OglhDdkmFmfs74ONPA='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://nuestrolugar.vercel.app/api/aviso https://nuestrolugar.vercel.app/api/mfa; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dELB6AMZN+f4hHA5taBxU3vu1s+y8agZ3DtMwBM+0Qc=' 'sha256-XlpgQ6JCztyqgSaNr6okwJi7AIPR5gHchZleX56v3AY='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://nuestrolugar.vercel.app/api/aviso https://nuestrolugar.vercel.app/api/mfa; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -2490,6 +2490,56 @@
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
   }
+  .mi-dia-nota small {white-space: pre-line}
+  .mi-dia-adjuntar {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--e2);
+  }
+  .mi-dia-adjuntar .btn {
+    min-width: 0;
+    padding-inline: var(--e1);
+    font-size: var(--t-etiqueta);
+    font-variant-numeric: tabular-nums;
+  }
+  .mi-dia-adjuntos {
+    display: grid;
+    gap: var(--e2);
+    list-style: none;
+  }
+  .mi-dia-adjuntos li {
+    display: flex;
+    align-items: center;
+    gap: var(--e2);
+  }
+  .mi-dia-adjuntos:empty, .mi-dia-form > [role="status"]:empty {display: none}
+  .mi-dia-adjunto {flex: 1; min-width: 0}
+  .mi-dia-adjunto audio {display: block; width: 100%}
+  .mi-dia-adjunto button {
+    width: 100%;
+    border: 0;
+    border-radius: var(--radio-control);
+    background: var(--superficie-2);
+    color: var(--texto);
+    font: inherit;
+    text-align: left;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+  .mi-dia-adjunto-img {display: block; padding: 0; overflow: hidden}
+  .mi-dia-adjunto-img img {
+    display: block;
+    width: 100%;
+    max-height: 260px;
+    object-fit: contain;
+  }
+  .mi-dia-adjunto-doc {
+    display: flex;
+    align-items: center;
+    gap: var(--e2);
+    padding: var(--e2) var(--e3);
+  }
+  .mi-dia-adjunto-doc span:first-child {display: grid; flex: none}
   :is(.mi-dia, .mi-dia-editor) :focus-visible {
     outline: 2px solid var(--acento);
     outline-offset: 2px;
@@ -3724,7 +3774,7 @@ const GG=(()=>{
       if(onEncrypted&&i===1&&blob.size<=chunkSize)onEncrypted(encrypted.buffer);
     }
     const r=await fetch('https://api.github.com/gists',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},H()),body:JSON.stringify({description:'♥',public:false,files})});
-    if(!r.ok)throw new Error(r.status); const id=(await r.json()).id; cachePhoto(id,blob); return id;
+    if(!r.ok)throw new Error(r.status); const id=(await r.json()).id; if(blob.type)cachePhoto(id,blob); return id;
   }
   async function photo(id,type,guardarCifrada){
     if(PC.has(id))return PC.get(id);
@@ -3741,8 +3791,7 @@ const GG=(()=>{
   }
   /* Foto de un recuerdo: sale del celular si ya se vio y, si no, se baja y se guarda cifrada. */
   const photoMemo=async id=>await photoLocal(id,'m:'+id)||photo(id,'image/jpeg',bytes=>fotosSinRed.save('m:'+id,bytes));
-  async function media(id,type){
-    if(PC.has(id))return PC.get(id);
+  async function partes(id){
     const r=await fetch(`https://api.github.com/gists/${id}`,{headers:H(),cache:'no-store'});
     if(!r.ok)throw await ERR(r);
     const files=(await r.json()).files||{}, parts=[];
@@ -3750,14 +3799,15 @@ const GG=(()=>{
       const f=files[i===1?'f.bin':'f-'+i+'.bin'];
       if(i>1&&!f)break;
       const t=await text(f);
-      if(!t)throw new Error('Falta una parte del audio');
+      if(!t)throw new Error('Falta una parte del archivo');
       parts.push(await decBuf(unb64(t).buffer));
     }
-    return cachePhoto(id,new Blob(parts,{type}));
+    return parts;
   }
+  const media=async(id,type)=>PC.get(id)||cachePhoto(id,new Blob(await partes(id),{type}));
   const removePhoto=id=>PV_MODE?Promise.resolve():fetch(`https://api.github.com/gists/${id}`,{method:'DELETE',headers:H()});
   const files=async()=>Object.keys((await gist()).files||{});
-  return window.__GG={on,files,firma,edad,enviarYa,pull,push,update,pending,retry,ok,merge,contains,shrink,newPhoto,removePhoto,photo,photoLocal,photoMemo,media,
+  return window.__GG={on,files,firma,edad,enviarYa,pull,push,update,pending,retry,ok,merge,contains,shrink,newPhoto,removePhoto,photo,photoLocal,photoMemo,media,partes,
     cachedPhoto:id=>PC.get(id),attachmentText:url=>attachmentTexts.get(url),videoBlob:id=>videoBlobs.get(id)};
 })();
 /* ---- Ruleta de citas: estado y sincronización ---- */
@@ -11465,7 +11515,7 @@ const ARCHIVOS_INTERNOS=new Set(['uso','versiones','diag','actividad','tokaviso'
   const notice=voiceRecordNotice();
   if(notice){btn.hidden=true;st.textContent=notice;return}
   let rec=null, chunks=[], t0=0, tick=null, blob=null, secs=0, stream=null;
-  const MT=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'].find(t=>{try{return MediaRecorder.isTypeSupported(t)}catch(e){return false}})||'';
+  const MT=tipoAudio();
   function stop(){if(rec&&rec.state!=='inactive')rec.stop()}
   btn.onclick=async()=>{
     if(rec&&rec.state==='recording'){stop();return}
@@ -11495,6 +11545,9 @@ const ARCHIVOS_INTERNOS=new Set(['uso','versiones','diag','actividad','tokaviso'
 })();
 
 
+function tipoAudio(){
+  return ['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'].find(t=>{try{return MediaRecorder.isTypeSupported(t)}catch(e){return false}})||'';
+}
 function voiceRecordNotice(){
   if(!GG.on)return 'Los mensajes de voz necesitan el guardado compartido activado';
   if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)return 'Este celular no deja grabar audio desde aquí';
@@ -12574,6 +12627,73 @@ const ASISTENTE=(()=>{
   }
   return {interpretar};
 })();
+/* ====== Adjuntos de «Mis notas» ======
+   Cada archivo se cifra con su propia llave, que solo viaja dentro de la nota (cifrada con la llave personal).
+   Primero queda en el celular y después se manda, así que se puede guardar sin internet. */
+const ADJUNTOS=(()=>{
+  // Es el tamaño que ya usan los videos de Momentos con el mismo guardado.
+  const MAX=5*1024*1024, PARTE=700*1024, local=id=>'n:'+id;
+  const llave=k=>crypto.subtle.importKey('raw',Uint8Array.from(atob(k),c=>c.charCodeAt(0)),'AES-GCM',false,['encrypt','decrypt']);
+  let enviando=false;
+
+  // Las imágenes se reducen; lo que no se pueda leer como imagen se guarda tal cual.
+  async function preparar(file){
+    let blob=file, n=file.name||'Archivo';
+    if(/^image\/(?!gif|svg)/.test(file.type))try{blob=await jpegFoto(file,1600);n=n.replace(/\.[^.]*$/,'')+'.jpg'}catch(e){}
+    if(!blob.size)throw new Error('«'+n+'» está vacío.');
+    if(blob.size>MAX)throw new Error('«'+n+'» pesa más de 5 MB.');
+    return {blob,n:n.slice(-120)};
+  }
+  async function guardar({blob,n}){
+    const bytes=crypto.getRandomValues(new Uint8Array(32)), iv=crypto.getRandomValues(new Uint8Array(12));
+    const ad={id:UID(),n,m:blob.type||'application/octet-stream',s:blob.size,k:b64(bytes)};
+    const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},await llave(ad.k),await blob.arrayBuffer());
+    const cifrado=await new Blob([iv,ct]).arrayBuffer();
+    await fotosSinRed.save(local(ad.id),cifrado);
+    if(!await fotosSinRed.tiene(local(ad.id)))throw new Error('No hay espacio en este celular para guardar «'+n+'».');
+    return ad;
+  }
+  async function leer(ad){
+    let cifrado=await fotosSinRed.get(local(ad.id));
+    if(!cifrado){
+      if(!ad.g)throw new Error('Todavía no termina de enviarse desde el otro celular.');
+      cifrado=await new Blob(await GG.partes(ad.g)).arrayBuffer();
+      void fotosSinRed.save(local(ad.id),cifrado);
+    }
+    const u=new Uint8Array(cifrado);
+    return new Blob([await crypto.subtle.decrypt({name:'AES-GCM',iv:u.subarray(0,12)},await llave(ad.k),u.subarray(12))],{type:ad.m});
+  }
+  // Si no se alcanza a borrar en internet, lo que queda ya no se puede abrir: su llave se fue con la nota.
+  function borrar(lista){
+    for(const ad of lista||[]){
+      void fotosSinRed.quitar(local(ad.id));
+      if(ad.g)GG.removePhoto(ad.g).catch(()=>{});
+    }
+  }
+  const buscar=id=>PRIVADO.all().find(x=>x.ad?.some(a=>a.id===id));
+  async function enviar(){
+    if(enviando||PV_MODE||!GG.on||!PRIVADO.disponible())return;
+    enviando=true;
+    const vistos=new Set();
+    try{
+      for(let ad;ad=PRIVADO.all().flatMap(x=>x.ad||[]).find(a=>!a.g&&!vistos.has(a.id));){
+        vistos.add(ad.id);
+        const cifrado=await fotosSinRed.get(local(ad.id));
+        if(!cifrado)continue;
+        const g=await GG.newPhoto(new Blob([cifrado]),PARTE), nota=buscar(ad.id);
+        if(nota)PRIVADO.put({...nota,ad:nota.ad.map(a=>a.id===ad.id?{...a,g}:a)});
+        else GG.removePhoto(g).catch(()=>{});
+      }
+      GG.ok('notas:adjuntos');
+    }catch(e){GG.retry('notas:adjuntos',enviar)}
+    finally{enviando=false}
+  }
+  if(!PV_MODE){
+    PRIVADO.on(enviar);
+    window.addEventListener('online',enviar);
+  }
+  return {preparar,guardar,leer,borrar};
+})();
 /* ====== Mi día ====== */
 (function(){
   const tipos={
@@ -12635,6 +12755,7 @@ const ASISTENTE=(()=>{
   function borrar(item,boton){
     confirmar(boton,'Borrar',()=>{
       if(!actual(item.id,item.k))return;
+      ADJUNTOS.borrar(actual(item.id,item.k).ad);
       PRIVADO.del(item.id);
       if(item.k==='hab')for(const marca of PRIVADO.all().filter(x=>x.k==='marca'&&x.h===item.id))PRIVADO.del(marca.id);
     },`¿Quieres borrar «${item.t||tipos[item.k][1]}»?`);
@@ -12782,11 +12903,110 @@ const ASISTENTE=(()=>{
       (x.t||x.c)+': '+pesos(x.n))),'No hay gastos en este mes.')];
   }
 
+  const claseAdjunto=m=>/^image\//.test(m)?'imagen':/^audio\//.test(m)?'audio':'archivo';
+  function resumenAdjuntos(ad=[]){
+    return [['imagen','imágenes'],['audio','audios'],['archivo','archivos']].map(([uno,varios])=>{
+      const n=ad.filter(a=>claseAdjunto(a.m)===uno).length;
+      return n&&n+' '+(n===1?uno:varios);
+    }).filter(Boolean).join(', ');
+  }
+  async function abrirAdjunto(blob,nombre){
+    if(typeof window.AndroidApp?.abrirArchivo!=='function'){appToast('Actualiza la app para abrir archivos.');return}
+    if(AndroidApp.abrirArchivo(b64(new Uint8Array(await blob.arrayBuffer())),nombre,blob.type)!==true)
+      appToast('Este celular no tiene una app para abrir este archivo.');
+  }
+
+  /* Lo que lleva una nota además del texto. Lo nuevo se guarda junto con ella; antes solo está en la ventana. */
+  function editorAdjuntos(form,item,alCambiar){
+    let lista=(item?.ad||[]).map(ad=>({ad,n:ad.n,m:ad.m})), rec=null, urls=[], ocupado=0;
+    const filas=h('ul',{class:'mi-dia-adjuntos'}), estado=h('p',{class:'mi-dia-suave',role:'status'});
+    const elegir=(accept,multiple=true)=>h('input',{type:'file',accept,multiple,hidden:true,onchange:e=>{
+      const files=[...e.target.files];e.target.value='';void agregar(files);
+    }});
+    const imagen=elegir('image/*'), archivo=elegir('');
+    const cambio=()=>alCambiar({hay:lista.length>0,ocupado:Boolean(rec||ocupado)});
+    async function agregar(files){
+      ocupado++;estado.textContent='Preparando…';cambio();
+      const errores=[];
+      for(const f of files)try{
+        const {blob,n}=await ADJUNTOS.preparar(f);
+        if(form.isConnected)poner({blob,n,m:blob.type});
+      }catch(e){errores.push(e.message)}
+      ocupado--;estado.textContent=errores.join(' ');cambio();
+    }
+    function poner(x){lista.push(x);filas.append(filaAdjunto(x));cambio()}
+    function filaAdjunto(x){
+      const clase=claseAdjunto(x.m), cuerpo=h('div',{class:'mi-dia-adjunto'},suave('Cargando…'));
+      const li=h('li',null,cuerpo,icono('trash','Quitar '+x.n,()=>{lista=lista.filter(y=>y!==x);li.remove();cambio()}));
+      (async()=>{
+        try{
+          const blob=x.blob||await ADJUNTOS.leer(x.ad);
+          if(!form.isConnected)return;
+          const url=()=>{const u=URL.createObjectURL(blob);urls.push(u);return u};
+          const abrir=()=>void abrirAdjunto(blob,x.n);
+          cuerpo.replaceChildren(clase==='imagen'?h('button',{type:'button',class:'mi-dia-adjunto-img','aria-label':'Abrir '+x.n,onclick:abrir},h('img',{src:url(),alt:x.n})):
+            clase==='audio'?h('audio',{controls:true,preload:'metadata',src:url(),'aria-label':x.n}):
+            h('button',{type:'button',class:'mi-dia-adjunto-doc',onclick:abrir},h('span',{'aria-hidden':'true',html:icoSVG('clip',20)}),h('span',null,x.n)));
+        }catch(e){
+          cuerpo.replaceChildren(suave(x.n+': '+(/^Todavía/.test(e.message)?e.message:'no se pudo cargar. Revisa tu internet y vuelve a abrir la nota.')));
+        }
+      })();
+      return li;
+    }
+    const grabarBoton=h('button',{type:'button',class:'btn alt',onclick:grabar},'Grabar audio');
+    async function grabar(){
+      if(rec){rec.stop?.();return}
+      const aviso=voiceRecordNotice();
+      if(aviso){estado.textContent=aviso;return}
+      rec={};estado.textContent='';cambio();
+      let stream;
+      try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}
+      catch(e){rec=null;estado.textContent='Necesito permiso para usar el micrófono.';cambio();return}
+      const soltar=()=>stream.getTracks().forEach(t=>t.stop());
+      if(!form.isConnected){soltar();return}
+      const partes=[], tipo=tipoAudio(), inicio=Date.now();
+      const r=new MediaRecorder(stream,{...(tipo?{mimeType:tipo}:{}),audioBitsPerSecond:48000});
+      const reloj=setInterval(pintarTiempo,250);
+      function pintarTiempo(){
+        const s=Math.floor((Date.now()-inicio)/1000);
+        grabarBoton.textContent='Detener ('+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+')';
+        // Mientras se graba nadie toca la pantalla: que no cuente como app sin usar.
+        window.dispatchEvent(new Event('scroll'));
+        if(s>=300||!form.isConnected)rec?.stop?.();
+      }
+      r.ondataavailable=e=>{if(e.data?.size)partes.push(e.data)};
+      r.onstop=()=>{
+        clearInterval(reloj);soltar();rec=null;
+        grabarBoton.textContent='Grabar audio';
+        const m=(r.mimeType||tipo||'audio/webm').split(';')[0];
+        if(form.isConnected&&partes.length)poner({blob:new Blob(partes,{type:m}),n:'Audio.'+(m==='audio/mp4'?'m4a':m.slice(6)),m});
+        else{if(form.isConnected)estado.textContent='No se grabó nada. Intenta otra vez.';cambio()}
+      };
+      rec={stop:()=>{if(r.state!=='inactive')r.stop()}};
+      r.start();pintarTiempo();
+    }
+    form.append(h('div',{class:'mi-dia-adjuntar',role:'group','aria-label':'Agregar a la nota'},
+      h('button',{type:'button',class:'btn alt',onclick:()=>imagen.click()},'Imagen'),grabarBoton,
+      h('button',{type:'button',class:'btn alt',onclick:()=>archivo.click()},'Archivo'),imagen,archivo),estado,filas);
+    return {
+      // Las filas se llenan cuando la ventana ya está a la vista.
+      pintar(){filas.replaceChildren(...lista.map(filaAdjunto));cambio()},
+      cerrar(){rec?.stop?.();urls.forEach(u=>URL.revokeObjectURL(u));urls=[]},
+      async guardar(){
+        const nuevos=[];
+        try{for(const x of lista)if(!x.ad)nuevos.push([x,await ADJUNTOS.guardar(x)])}
+        catch(e){ADJUNTOS.borrar(nuevos.map(([,ad])=>ad));estado.textContent=e.message;throw e}
+        for(const [x,ad] of nuevos)x.ad=ad;
+        return lista.map(x=>x.ad);
+      }
+    };
+  }
+
   function notas(items){
     return lista(items.sort((a,b)=>b.u-a.u).map(item=>h('li',{class:'mi-dia-fila'},
       h('button',{type:'button',class:'mi-dia-nota','data-mi-foco':item.id+':nota',
         onclick:()=>editar('nota',actual(item.id,'nota'),item.id)},
-      datos(item.t,item.b.slice(0,180)+(item.b.length>180?'…':''))),
+      datos(item.t,[resumenAdjuntos(item.ad),item.b.slice(0,180)+(item.b.length>180?'…':'')].filter(Boolean).join('\n'))),
       opciones(item))),'No hay notas.');
   }
 
@@ -12805,7 +13025,7 @@ const ASISTENTE=(()=>{
   }
 
   // En la ventana del widget el mensaje lo muestra Android, porque la página ya se cerró.
-  let guardado='';
+  let guardado='', adjuntos=null;
   const avisarGuardado=t=>{if(FLOTA)guardado=t;else appToast(t)};
   function ventana(){
     if(!dialogo){
@@ -12813,6 +13033,7 @@ const ASISTENTE=(()=>{
         onclick:e=>{if(e.target===dialogo)dialogo.close()},
         onclose:()=>{
           if(dialogo.open)return;
+          adjuntos?.cerrar();adjuntos=null;
           dialogo.replaceChildren();
           if(FLOTA)AndroidApp.flotaFin(guardado);
         }});
@@ -12821,7 +13042,8 @@ const ASISTENTE=(()=>{
     }
     return dialogo;
   }
-  function mostrar(titulo,form,foco){
+  function mostrar(titulo,form,foco,suyos=null){
+    adjuntos?.cerrar();adjuntos=suyos;
     dialogo.replaceChildren(h('div',{class:'carta-hoja carta-form'},h('h2',{id:'miDiaEditorTitulo'},titulo),form),
       icono('x','Cerrar',()=>dialogo.close(),{class:'carta-x'}));
     if(!dialogo.open)dialogo.showModal();
@@ -12843,7 +13065,8 @@ const ASISTENTE=(()=>{
     const comun=compartidos[k];
     ventana();
     const form=h('form',{class:'mi-dia-form',autocomplete:'off'});
-    const campos={};
+    const campos={}, enviar=h('button',{type:'submit',class:'btn'},'Guardar');
+    let adj=null;
     if(dicho){
       form.append(suave('Entendí esto de «'+dicho.texto+'». Revísalo antes de guardar.'));
       campo(form,'Guardar como','k',{onchange:e=>editar(e.target.value,null,null,
@@ -12885,6 +13108,10 @@ const ASISTENTE=(()=>{
     }
     if(k==='nota'){
       agregar('Texto','b',{rows:6});
+      adj=editorAdjuntos(form,item,({hay,ocupado})=>{
+        // Con algo adjunto, el texto puede quedar vacío.
+        campos.b.required=!hay;campos.b.setCustomValidity('');enviar.disabled=ocupado;
+      });
       form.append(suave('Para contraseñas usa mejor un gestor'));
     }
     const porDefecto={f:dicho||k==='pend'?'':hoy(),c:categorias[0],...(k==='venc'?{av:'30',h:'10:00'}:{})};
@@ -12897,11 +13124,11 @@ const ASISTENTE=(()=>{
     }
     // Un error puede depender de otro campo: al cambiar cualquiera se vuelve a revisar.
     form.addEventListener('input',()=>Object.values(campos).forEach(c=>c.setCustomValidity('')));
-    form.append(h('button',{type:'submit',class:'btn'},'Guardar'));
-    form.onsubmit=e=>{
+    form.append(enviar);
+    form.onsubmit=async e=>{
       e.preventDefault();
-      if(!puede(k))return;
-      const vigente=item?actual(item.id,k):null;
+      if(!puede(k)||enviar.disabled)return;
+      let vigente=item?actual(item.id,k):null;
       if(item&&!vigente){dialogo.close();appToast('El registro ya no está disponible.');return}
       const valores=Object.fromEntries(Object.entries(campos).map(([nombre,c])=>[nombre,c.value.trim()]));
       if(k==='gasto')valores.n=centavos(valores.n);
@@ -12925,12 +13152,29 @@ const ASISTENTE=(()=>{
         return;
       }
       if(k==='gasto')mes=valores.f.slice(0,7)+'-01';
+      if(adj){
+        enviar.disabled=true;
+        let ad;
+        try{ad=await adj.guardar()}catch(e){enviar.disabled=false;return}
+        // Mientras se guardaba pudo llegar un cambio, cerrarse la sesión o la ventana.
+        vigente=item?actual(item.id,k):null;
+        if(!form.isConnected||!puede(k)||(item&&!vigente)){
+          const antes=new Set((item?.ad||[]).map(a=>a.id));
+          ADJUNTOS.borrar(ad.filter(a=>!antes.has(a.id)));
+          return;
+        }
+        const quedan=new Set(ad.map(a=>a.id));
+        ADJUNTOS.borrar(vigente?.ad?.filter(a=>!quedan.has(a.id)));
+        // El envío pudo terminar con la ventana abierta: se conserva dónde quedó cada uno.
+        valores.ad=ad.map(a=>vigente?.ad?.find(b=>b.id===a.id)||a);
+      }
       PRIVADO.put({...vigente,k,...(k==='pend'&&!vigente?{ok:0}:{}),...valores});
       dialogo.close();
       if(dicho)avisarGuardado('Guardado en «'+document.getElementById(tipos[k][0]+'Titulo').textContent+'».');
     };
     const falta=dicho&&(Object.values(campos).find(c=>c.required&&!c.value)||form.lastElementChild);
-    mostrar(k==='lista'?'Agregar a nuestra lista':(item?'Editar ':'Agregar ')+(comun?comun[0]:tipos[k][1]),form,falta||Object.values(campos)[0]);
+    mostrar(k==='lista'?'Agregar a nuestra lista':(item?'Editar ':'Agregar ')+(comun?comun[0]:tipos[k][1]),form,falta||Object.values(campos)[0],adj);
+    adj?.pintar();
   }
 
   function guardarComun(k,v){
@@ -15089,11 +15333,12 @@ function parseLetra(txt){const out=[];String(txt||'').split(/\r?\n/).forEach(l=>
   out.push({t:null,s:l})});return out}
 const PHOTO_CACHE=lruBlobs();
 const fotosSinRed=(()=>{
-  const nombre='nl-fotos-cifradas-v2', limite=navigator.connection?.saveData?30:600, maxBytes=3*1024*1024;
+  const nombre='nl-fotos-cifradas-v2', limite=navigator.connection?.saveData?30:600, maxBytes=3*1024*1024, maxNota=6*1024*1024;
   let opening, cerrada=false, recientes, indiceListo;
   let perfiles=new Set();
   // «m:» son fotos de recuerdos de los tableros: no están en el índice de la galería y se conservan aparte.
-  const conservarId=id=>id.startsWith('m:')||recientes?.has(id)||perfiles.has(id);
+  // «n:» son los adjuntos de las notas: pueden estar esperando internet y nunca se recortan.
+  const conservarId=id=>/^[mn]:/.test(id)||recientes?.has(id)||perfiles.has(id);
   const primerIndice=new Promise(resolve=>{indiceListo=resolve});
   function borrarBase(id){
     return new Promise((resolve,reject)=>{
@@ -15187,13 +15432,15 @@ const fotosSinRed=(()=>{
       try{return await (await window.caches?.match(path,{cacheName:cacheAnterior}))?.arrayBuffer()}catch(e){}
     },
     async save(id,bytes){
-      if(PV_MODE||bytes.byteLength>maxBytes)return;
-      await primerIndice;
+      const nota=id.startsWith('n:');
+      if(PV_MODE||bytes.byteLength>(nota?maxNota:maxBytes))return;
+      if(!nota)await primerIndice;
       if(!conservarId(id))return;
       return operar('readwrite',(store,prefijo)=>{
         if(conservarId(id))return store.put({id:prefijo+id,bytes});
       });
     },
+    quitar:id=>operar('readwrite',(store,prefijo)=>store.delete(prefijo+id)),
     async borrar(){
       if(PV_MODE)return;
       cerrada=true;

@@ -104,7 +104,7 @@ const GG=(()=>{
       if(onEncrypted&&i===1&&blob.size<=chunkSize)onEncrypted(encrypted.buffer);
     }
     const r=await fetch('https://api.github.com/gists',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},H()),body:JSON.stringify({description:'♥',public:false,files})});
-    if(!r.ok)throw new Error(r.status); const id=(await r.json()).id; cachePhoto(id,blob); return id;
+    if(!r.ok)throw new Error(r.status); const id=(await r.json()).id; if(blob.type)cachePhoto(id,blob); return id;
   }
   async function photo(id,type,guardarCifrada){
     if(PC.has(id))return PC.get(id);
@@ -121,8 +121,7 @@ const GG=(()=>{
   }
   /* Foto de un recuerdo: sale del celular si ya se vio y, si no, se baja y se guarda cifrada. */
   const photoMemo=async id=>await photoLocal(id,'m:'+id)||photo(id,'image/jpeg',bytes=>fotosSinRed.save('m:'+id,bytes));
-  async function media(id,type){
-    if(PC.has(id))return PC.get(id);
+  async function partes(id){
     const r=await fetch(`https://api.github.com/gists/${id}`,{headers:H(),cache:'no-store'});
     if(!r.ok)throw await ERR(r);
     const files=(await r.json()).files||{}, parts=[];
@@ -130,13 +129,14 @@ const GG=(()=>{
       const f=files[i===1?'f.bin':'f-'+i+'.bin'];
       if(i>1&&!f)break;
       const t=await text(f);
-      if(!t)throw new Error('Falta una parte del audio');
+      if(!t)throw new Error('Falta una parte del archivo');
       parts.push(await decBuf(unb64(t).buffer));
     }
-    return cachePhoto(id,new Blob(parts,{type}));
+    return parts;
   }
+  const media=async(id,type)=>PC.get(id)||cachePhoto(id,new Blob(await partes(id),{type}));
   const removePhoto=id=>PV_MODE?Promise.resolve():fetch(`https://api.github.com/gists/${id}`,{method:'DELETE',headers:H()});
   const files=async()=>Object.keys((await gist()).files||{});
-  return window.__GG={on,files,firma,edad,enviarYa,pull,push,update,pending,retry,ok,merge,contains,shrink,newPhoto,removePhoto,photo,photoLocal,photoMemo,media,
+  return window.__GG={on,files,firma,edad,enviarYa,pull,push,update,pending,retry,ok,merge,contains,shrink,newPhoto,removePhoto,photo,photoLocal,photoMemo,media,partes,
     cachedPhoto:id=>PC.get(id),attachmentText:url=>attachmentTexts.get(url),videoBlob:id=>videoBlobs.get(id)};
 })();

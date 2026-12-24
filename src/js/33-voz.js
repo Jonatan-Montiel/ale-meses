@@ -58,7 +58,7 @@
   const notice=voiceRecordNotice();
   if(notice){btn.hidden=true;st.textContent=notice;return}
   let rec=null, chunks=[], t0=0, tick=null, blob=null, secs=0, stream=null;
-  const MT=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'].find(t=>{try{return MediaRecorder.isTypeSupported(t)}catch(e){return false}})||'';
+  const MT=tipoAudio();
   function stop(){if(rec&&rec.state!=='inactive')rec.stop()}
   btn.onclick=async()=>{
     if(rec&&rec.state==='recording'){stop();return}
@@ -88,6 +88,9 @@
 })();
 
 
+function tipoAudio(){
+  return ['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'].find(t=>{try{return MediaRecorder.isTypeSupported(t)}catch(e){return false}})||'';
+}
 function voiceRecordNotice(){
   if(!GG.on)return 'Los mensajes de voz necesitan el guardado compartido activado';
   if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)return 'Este celular no deja grabar audio desde aquí';

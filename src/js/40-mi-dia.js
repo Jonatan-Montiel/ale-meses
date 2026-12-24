@@ -59,6 +59,7 @@
   function borrar(item,boton){
     confirmar(boton,'Borrar',()=>{
       if(!actual(item.id,item.k))return;
+      ADJUNTOS.borrar(actual(item.id,item.k).ad);
       PRIVADO.del(item.id);
       if(item.k==='hab')for(const marca of PRIVADO.all().filter(x=>x.k==='marca'&&x.h===item.id))PRIVADO.del(marca.id);
     },`¿Quieres borrar «${item.t||tipos[item.k][1]}»?`);
@@ -206,11 +207,110 @@
       (x.t||x.c)+': '+pesos(x.n))),'No hay gastos en este mes.')];
   }
 
+  const claseAdjunto=m=>/^image\//.test(m)?'imagen':/^audio\//.test(m)?'audio':'archivo';
+  function resumenAdjuntos(ad=[]){
+    return [['imagen','imágenes'],['audio','audios'],['archivo','archivos']].map(([uno,varios])=>{
+      const n=ad.filter(a=>claseAdjunto(a.m)===uno).length;
+      return n&&n+' '+(n===1?uno:varios);
+    }).filter(Boolean).join(', ');
+  }
+  async function abrirAdjunto(blob,nombre){
+    if(typeof window.AndroidApp?.abrirArchivo!=='function'){appToast('Actualiza la app para abrir archivos.');return}
+    if(AndroidApp.abrirArchivo(b64(new Uint8Array(await blob.arrayBuffer())),nombre,blob.type)!==true)
+      appToast('Este celular no tiene una app para abrir este archivo.');
+  }
+
+  /* Lo que lleva una nota además del texto. Lo nuevo se guarda junto con ella; antes solo está en la ventana. */
+  function editorAdjuntos(form,item,alCambiar){
+    let lista=(item?.ad||[]).map(ad=>({ad,n:ad.n,m:ad.m})), rec=null, urls=[], ocupado=0;
+    const filas=h('ul',{class:'mi-dia-adjuntos'}), estado=h('p',{class:'mi-dia-suave',role:'status'});
+    const elegir=(accept,multiple=true)=>h('input',{type:'file',accept,multiple,hidden:true,onchange:e=>{
+      const files=[...e.target.files];e.target.value='';void agregar(files);
+    }});
+    const imagen=elegir('image/*'), archivo=elegir('');
+    const cambio=()=>alCambiar({hay:lista.length>0,ocupado:Boolean(rec||ocupado)});
+    async function agregar(files){
+      ocupado++;estado.textContent='Preparando…';cambio();
+      const errores=[];
+      for(const f of files)try{
+        const {blob,n}=await ADJUNTOS.preparar(f);
+        if(form.isConnected)poner({blob,n,m:blob.type});
+      }catch(e){errores.push(e.message)}
+      ocupado--;estado.textContent=errores.join(' ');cambio();
+    }
+    function poner(x){lista.push(x);filas.append(filaAdjunto(x));cambio()}
+    function filaAdjunto(x){
+      const clase=claseAdjunto(x.m), cuerpo=h('div',{class:'mi-dia-adjunto'},suave('Cargando…'));
+      const li=h('li',null,cuerpo,icono('trash','Quitar '+x.n,()=>{lista=lista.filter(y=>y!==x);li.remove();cambio()}));
+      (async()=>{
+        try{
+          const blob=x.blob||await ADJUNTOS.leer(x.ad);
+          if(!form.isConnected)return;
+          const url=()=>{const u=URL.createObjectURL(blob);urls.push(u);return u};
+          const abrir=()=>void abrirAdjunto(blob,x.n);
+          cuerpo.replaceChildren(clase==='imagen'?h('button',{type:'button',class:'mi-dia-adjunto-img','aria-label':'Abrir '+x.n,onclick:abrir},h('img',{src:url(),alt:x.n})):
+            clase==='audio'?h('audio',{controls:true,preload:'metadata',src:url(),'aria-label':x.n}):
+            h('button',{type:'button',class:'mi-dia-adjunto-doc',onclick:abrir},h('span',{'aria-hidden':'true',html:icoSVG('clip',20)}),h('span',null,x.n)));
+        }catch(e){
+          cuerpo.replaceChildren(suave(x.n+': '+(/^Todavía/.test(e.message)?e.message:'no se pudo cargar. Revisa tu internet y vuelve a abrir la nota.')));
+        }
+      })();
+      return li;
+    }
+    const grabarBoton=h('button',{type:'button',class:'btn alt',onclick:grabar},'Grabar audio');
+    async function grabar(){
+      if(rec){rec.stop?.();return}
+      const aviso=voiceRecordNotice();
+      if(aviso){estado.textContent=aviso;return}
+      rec={};estado.textContent='';cambio();
+      let stream;
+      try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}
+      catch(e){rec=null;estado.textContent='Necesito permiso para usar el micrófono.';cambio();return}
+      const soltar=()=>stream.getTracks().forEach(t=>t.stop());
+      if(!form.isConnected){soltar();return}
+      const partes=[], tipo=tipoAudio(), inicio=Date.now();
+      const r=new MediaRecorder(stream,{...(tipo?{mimeType:tipo}:{}),audioBitsPerSecond:48000});
+      const reloj=setInterval(pintarTiempo,250);
+      function pintarTiempo(){
+        const s=Math.floor((Date.now()-inicio)/1000);
+        grabarBoton.textContent='Detener ('+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+')';
+        // Mientras se graba nadie toca la pantalla: que no cuente como app sin usar.
+        window.dispatchEvent(new Event('scroll'));
+        if(s>=300||!form.isConnected)rec?.stop?.();
+      }
+      r.ondataavailable=e=>{if(e.data?.size)partes.push(e.data)};
+      r.onstop=()=>{
+        clearInterval(reloj);soltar();rec=null;
+        grabarBoton.textContent='Grabar audio';
+        const m=(r.mimeType||tipo||'audio/webm').split(';')[0];
+        if(form.isConnected&&partes.length)poner({blob:new Blob(partes,{type:m}),n:'Audio.'+(m==='audio/mp4'?'m4a':m.slice(6)),m});
+        else{if(form.isConnected)estado.textContent='No se grabó nada. Intenta otra vez.';cambio()}
+      };
+      rec={stop:()=>{if(r.state!=='inactive')r.stop()}};
+      r.start();pintarTiempo();
+    }
+    form.append(h('div',{class:'mi-dia-adjuntar',role:'group','aria-label':'Agregar a la nota'},
+      h('button',{type:'button',class:'btn alt',onclick:()=>imagen.click()},'Imagen'),grabarBoton,
+      h('button',{type:'button',class:'btn alt',onclick:()=>archivo.click()},'Archivo'),imagen,archivo),estado,filas);
+    return {
+      // Las filas se llenan cuando la ventana ya está a la vista.
+      pintar(){filas.replaceChildren(...lista.map(filaAdjunto));cambio()},
+      cerrar(){rec?.stop?.();urls.forEach(u=>URL.revokeObjectURL(u));urls=[]},
+      async guardar(){
+        const nuevos=[];
+        try{for(const x of lista)if(!x.ad)nuevos.push([x,await ADJUNTOS.guardar(x)])}
+        catch(e){ADJUNTOS.borrar(nuevos.map(([,ad])=>ad));estado.textContent=e.message;throw e}
+        for(const [x,ad] of nuevos)x.ad=ad;
+        return lista.map(x=>x.ad);
+      }
+    };
+  }
+
   function notas(items){
     return lista(items.sort((a,b)=>b.u-a.u).map(item=>h('li',{class:'mi-dia-fila'},
       h('button',{type:'button',class:'mi-dia-nota','data-mi-foco':item.id+':nota',
         onclick:()=>editar('nota',actual(item.id,'nota'),item.id)},
-      datos(item.t,item.b.slice(0,180)+(item.b.length>180?'…':''))),
+      datos(item.t,[resumenAdjuntos(item.ad),item.b.slice(0,180)+(item.b.length>180?'…':'')].filter(Boolean).join('\n'))),
       opciones(item))),'No hay notas.');
   }
 
@@ -229,7 +329,7 @@
   }
 
   // En la ventana del widget el mensaje lo muestra Android, porque la página ya se cerró.
-  let guardado='';
+  let guardado='', adjuntos=null;
   const avisarGuardado=t=>{if(FLOTA)guardado=t;else appToast(t)};
   function ventana(){
     if(!dialogo){
@@ -237,6 +337,7 @@
         onclick:e=>{if(e.target===dialogo)dialogo.close()},
         onclose:()=>{
           if(dialogo.open)return;
+          adjuntos?.cerrar();adjuntos=null;
           dialogo.replaceChildren();
           if(FLOTA)AndroidApp.flotaFin(guardado);
         }});
@@ -245,7 +346,8 @@
     }
     return dialogo;
   }
-  function mostrar(titulo,form,foco){
+  function mostrar(titulo,form,foco,suyos=null){
+    adjuntos?.cerrar();adjuntos=suyos;
     dialogo.replaceChildren(h('div',{class:'carta-hoja carta-form'},h('h2',{id:'miDiaEditorTitulo'},titulo),form),
       icono('x','Cerrar',()=>dialogo.close(),{class:'carta-x'}));
     if(!dialogo.open)dialogo.showModal();
@@ -267,7 +369,8 @@
     const comun=compartidos[k];
     ventana();
     const form=h('form',{class:'mi-dia-form',autocomplete:'off'});
-    const campos={};
+    const campos={}, enviar=h('button',{type:'submit',class:'btn'},'Guardar');
+    let adj=null;
     if(dicho){
       form.append(suave('Entendí esto de «'+dicho.texto+'». Revísalo antes de guardar.'));
       campo(form,'Guardar como','k',{onchange:e=>editar(e.target.value,null,null,
@@ -309,6 +412,10 @@
     }
     if(k==='nota'){
       agregar('Texto','b',{rows:6});
+      adj=editorAdjuntos(form,item,({hay,ocupado})=>{
+        // Con algo adjunto, el texto puede quedar vacío.
+        campos.b.required=!hay;campos.b.setCustomValidity('');enviar.disabled=ocupado;
+      });
       form.append(suave('Para contraseñas usa mejor un gestor'));
     }
     const porDefecto={f:dicho||k==='pend'?'':hoy(),c:categorias[0],...(k==='venc'?{av:'30',h:'10:00'}:{})};
@@ -321,11 +428,11 @@
     }
     // Un error puede depender de otro campo: al cambiar cualquiera se vuelve a revisar.
     form.addEventListener('input',()=>Object.values(campos).forEach(c=>c.setCustomValidity('')));
-    form.append(h('button',{type:'submit',class:'btn'},'Guardar'));
-    form.onsubmit=e=>{
+    form.append(enviar);
+    form.onsubmit=async e=>{
       e.preventDefault();
-      if(!puede(k))return;
-      const vigente=item?actual(item.id,k):null;
+      if(!puede(k)||enviar.disabled)return;
+      let vigente=item?actual(item.id,k):null;
       if(item&&!vigente){dialogo.close();appToast('El registro ya no está disponible.');return}
       const valores=Object.fromEntries(Object.entries(campos).map(([nombre,c])=>[nombre,c.value.trim()]));
       if(k==='gasto')valores.n=centavos(valores.n);
@@ -349,12 +456,29 @@
         return;
       }
       if(k==='gasto')mes=valores.f.slice(0,7)+'-01';
+      if(adj){
+        enviar.disabled=true;
+        let ad;
+        try{ad=await adj.guardar()}catch(e){enviar.disabled=false;return}
+        // Mientras se guardaba pudo llegar un cambio, cerrarse la sesión o la ventana.
+        vigente=item?actual(item.id,k):null;
+        if(!form.isConnected||!puede(k)||(item&&!vigente)){
+          const antes=new Set((item?.ad||[]).map(a=>a.id));
+          ADJUNTOS.borrar(ad.filter(a=>!antes.has(a.id)));
+          return;
+        }
+        const quedan=new Set(ad.map(a=>a.id));
+        ADJUNTOS.borrar(vigente?.ad?.filter(a=>!quedan.has(a.id)));
+        // El envío pudo terminar con la ventana abierta: se conserva dónde quedó cada uno.
+        valores.ad=ad.map(a=>vigente?.ad?.find(b=>b.id===a.id)||a);
+      }
       PRIVADO.put({...vigente,k,...(k==='pend'&&!vigente?{ok:0}:{}),...valores});
       dialogo.close();
       if(dicho)avisarGuardado('Guardado en «'+document.getElementById(tipos[k][0]+'Titulo').textContent+'».');
     };
     const falta=dicho&&(Object.values(campos).find(c=>c.required&&!c.value)||form.lastElementChild);
-    mostrar(k==='lista'?'Agregar a nuestra lista':(item?'Editar ':'Agregar ')+(comun?comun[0]:tipos[k][1]),form,falta||Object.values(campos)[0]);
+    mostrar(k==='lista'?'Agregar a nuestra lista':(item?'Editar ':'Agregar ')+(comun?comun[0]:tipos[k][1]),form,falta||Object.values(campos)[0],adj);
+    adj?.pintar();
   }
 
   function guardarComun(k,v){
