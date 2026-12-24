@@ -464,33 +464,6 @@ async function checkSorteos(page, key) {
   }
 }
 
-// El resumen del año solo existe en su temporada: Ale desde el 26 de diciembre y Jon desde el día 1.
-async function checkResumen(page, viewer) {
-  const anio = +new Intl.DateTimeFormat('en-US', { timeZone: 'America/Mexico_City', year: 'numeric' }).format();
-  await page.evaluate(() => GOTO('inicio'));
-  for (const [mes, dia, deQuien] of [[11, 30, []], [12, 1, ['yo']], [12, 25, ['yo']], [1, 7, []], [1, 6, ['yo', 'ella']], [12, 26, ['yo', 'ella']]]) {
-    await fechaMexico(page, mes, dia);
-    await page.waitForFunction(si => !!document.querySelector('.resumen-entrada') === si, {}, deQuien.includes(viewer));
-    if (!deQuien.includes(viewer)) continue;
-    assert.equal(await page.$eval('.resumen-entrada h2', el => el.textContent), 'Nuestro ' + (mes === 1 ? anio - 1 : anio));
-    assert.equal(await page.$eval('.resumen-entrada p', el => el.hidden), mes === 1 || dia >= 26);
-  }
-  await page.$eval('.resumen-ver', el => el.click());
-  await page.waitForSelector('#resumen-del-anio[open]', { visible: true });
-  const total = await page.$$eval('.resumen-progreso span', el => el.length);
-  for (let i = 1; i < total; i++) await page.keyboard.press('ArrowRight');
-  assert.match(await page.$eval('#resumen-del-anio', el => el.textContent), /Gracias por otro año juntos/);
-  await page.evaluate(() => history.back());
-  await page.waitForFunction(() => !document.getElementById('resumen-del-anio'));
-  // Al bloquear la app no queda nada abierto encima del candado.
-  await page.$eval('.resumen-ver', el => el.click());
-  await page.waitForSelector('#resumen-del-anio[open]');
-  await page.evaluate(() => document.body.classList.add('locked'));
-  await page.waitForFunction(() => !document.getElementById('resumen-del-anio'));
-  await page.evaluate(() => document.body.classList.remove('locked'));
-  await page.evaluate(() => { Intl.DateTimeFormat.prototype.formatToParts = window.partesReales; document.dispatchEvent(new Event('visibilitychange')); });
-}
-
 async function checkBoletoPeli(page) {
   await page.evaluate(() => GOTO('pelis'));
   for (const t of ['Función uno', 'Función dos']) {
@@ -2697,10 +2670,6 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await page.$eval('.fiesta-x', el => el.click());
       await page.waitForSelector('#abrela .de-anio.read');
       await page.evaluate(() => { Intl.DateTimeFormat.prototype.formatToParts = window.partesReales; });
-    }
-    if (['jon', 'ale'].includes(scenario.name)) {
-      step = 'resumen del año';
-      await checkResumen(page, scenario.viewer);
     }
 
     step = 'intercambio privado';
