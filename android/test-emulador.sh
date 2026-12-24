@@ -70,13 +70,18 @@ viva $APP1 || falla "$APP1 murio al abrir desde el widget"
 adb exec-out screencap -p > $OUT/4-app-jon.png
 # Aviso de «Mi día»: normal si el celular se está usando y a pantalla completa si está bloqueado
 adb root > /dev/null 2>&1; sleep 3; adb wait-for-device
-# El widget abre el asistente flotante, que no está exportado (por eso va después de adb root). Con la llave falsa de la prueba, pasa solo a la app.
+# El widget abre el asistente flotante, que no está exportado (por eso va después de adb root). La llave falsa desvinculó la app: aquí se simula que está vinculada.
 adb shell input keyevent 3; sleep 2
+adb shell am force-stop $APP1
+adb shell "cd /data/data/$APP1/shared_prefs && sed 's/name=\"linked\" value=\"false\"/name=\"linked\" value=\"true\"/' nl.xml > /data/local/tmp/nl.xml && cat /data/local/tmp/nl.xml > nl.xml && rm /data/local/tmp/nl.xml && grep -q 'linked. value=.true' nl.xml" || falla "no se pudo simular la app vinculada"
 adb shell pm grant $APP1 android.permission.RECORD_AUDIO
 adb shell am start -n $APP1/com.jon.nuestrolugar.AsistenteActivity > $OUT/flotante.txt 2>&1
 grep -qE "Error|Exception" $OUT/flotante.txt && falla "no abrio el asistente flotante"
-sleep 3
+sleep 5
 adb exec-out screencap -p > $OUT/5-flotante.png
+# Solo informa: la accesibilidad del WebView no siempre responde en el emulador
+adb shell uiautomator dump /sdcard/u5.xml >/dev/null 2>&1; adb pull /sdcard/u5.xml $OUT/u5.xml >/dev/null 2>&1
+echo "VOZ EN PANTALLA: $(grep -cE 'Cancelar|Te escucho' $OUT/u5.xml)"
 adb logcat -d | grep -qE "Displayed $APP1/(com.jon.nuestrolugar)?.AsistenteActivity" || falla "no se dibujo el asistente flotante"
 viva $APP1 || falla "$APP1 murio con el asistente flotante"
 # Sin sesión personal la app no guarda avisos retrasados: aquí se simula que ya está abierta (cat conserva el dueño del archivo)

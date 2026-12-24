@@ -365,6 +365,7 @@ public class MainActivity extends Activity {
     }
 
     void showLinkScreen() {
+        if (flota()) { flotaApp(); return; }
         wv = null;
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);
