@@ -107,8 +107,8 @@ let openedDuoLetters=()=>[];
     observer.observe(node);
     return sc;
   }
-  function fold(f,btnTxt,k=box.dataset.k||'x'){
-    const w=document.createElement('div');w.className='pj-fw'+(OPEN[k]?' open':'');
+  function fold(f,btnTxt){
+    const k=box.dataset.k||'x', w=document.createElement('div');w.className='pj-fw'+(OPEN[k]?' open':'');
     const o=document.createElement('button');o.type='button';o.className='pj-open';o.textContent=String(btnTxt).replace(/^[^\p{L}\p{N}]+/u,'');
     const x=document.createElement('button');x.type='button';x.className='pj-x';x.textContent='Cerrar';
     o.onclick=()=>{OPEN[k]=true;w.classList.add('open');const i=f.querySelector('input:not([type=hidden]),textarea,select');if(i)try{i.focus()}catch(e){}};
@@ -162,8 +162,9 @@ let openedDuoLetters=()=>[];
     carta:{f:[['w','Ábrela cuando…','in',80],['t','La carta','ta',2000],['f','Fecha para abrirla (opcional)','date']],req:['w','t'],txt:['w','t'],reset:{o:0},st:x=>x.o,nt:'Ya la abrió; si la cambias le aparece como nueva',av:x=>`✏️ ${C.ella} cambió una carta «Ábrela cuando ${x.w}»`},
     vale:{f:[['t','Vale por…','in',80],['d','Detalle (opcional)','in',120],['e','Emoji (opcional)','in',4]],req:['t'],txt:['t','d'],reset:{c:0},st:x=>x.c,nt:'Ya lo canjeó; si lo cambias le aparece como nuevo',av:x=>`✏️ ${C.ella} cambió un vale: ${x.t}`,def:{e:'🎟️'}}
   };
-  function editRow(x,sp){
-    const r=el('<div class="ds-i open pj-edrow"></div>'),f=document.createElement('form');f.className='pj-ed';f.autocomplete='off';
+  // fin() quita el formulario: cierra la ventana (cartas) o vuelve a pintar la lista (vales).
+  function formEditar(x,sp,fin){
+    const f=document.createElement('form');f.className='pj-ed';f.autocomplete='off';
     if(sp.st&&sp.st(x))f.append(el(`<div class="pj-note">${esc(sp.nt)}</div>`));
     sp.f.forEach(([k,ph,type,max])=>{const i=document.createElement(type==='ta'?'textarea':'input');i.className='pq-in';i.name=k;i.placeholder=''+ph;i.maxLength=max||200;
       if(type==='ta')i.rows=k==='t'&&max>1000?7:4;
@@ -181,7 +182,7 @@ let openedDuoLetters=()=>[];
     const ok=document.createElement('button');ok.className='btn small';ok.textContent='Guardar cambios';
     const no=document.createElement('button');no.type='button';no.className='ds-b pj-ed-c';no.textContent='Cancelar';
     bs.append(ok,no);f.append(bs);
-    no.onclick=()=>{editing=null;render()};
+    no.onclick=fin;
     f.onsubmit=e=>{e.preventDefault();if(PV_MODE)return;const v={};sp.f.forEach(([k])=>v[k]=nz(f.elements[k].value));
       const miss=sp.req.find(k=>!v[k]);if(miss)return f.elements[miss].focus();
       if(sp.def)Object.keys(sp.def).forEach(k=>{if(!v[k])v[k]=sp.def[k]});
@@ -189,14 +190,17 @@ let openedDuoLetters=()=>[];
       const versiones=f.elements.v&&separarVersiones(f.elements.v.value);
       const cambioVersiones=versiones&&versiones.join('\n---\n')!==textoVersiones(x);
       const esp=especial&&especial.leer(), cambioEsp=especial&&JSON.stringify(esp)!==JSON.stringify(x.esp||null);
-      editing=null;
-      if(!any&&!cambioVersiones&&!cambioEsp){render();return}
+      fin();
+      if(!any&&!cambioVersiones&&!cambioEsp)return;
+      // Pudo sincronizarse mientras se editaba: se guarda sobre lo que hay ahora.
+      const actual=live(x.k,P(x)).find(y=>y.id===x.id);
+      if(!actual)return appToast('Eso ya se borró.');
       if(cambioVersiones)v.v=versiones;
       if(cambioEsp)v.esp=esp;
-      upd(x,txtCh&&sp.reset?Object.assign(v,sp.reset):v);
-      if(txtCh&&sp.av)avisar(sp.av(x),'parajon');
+      upd(actual,txtCh&&sp.reset?Object.assign(v,sp.reset):v);
+      if(txtCh&&sp.av)avisar(sp.av(actual),'parajon');
       burst(10);render()};
-    r.append(f);return r;
+    return f;
   }
   function listAle(items,fmt,sp){
     const l=document.createElement('div');l.className='pj-l';
@@ -205,9 +209,9 @@ let openedDuoLetters=()=>[];
     wr.append(el(`<div class="pj-lh">Lo que le dejaste a ${esc(OTN())} (${items.length})</div>`));
     const sc=scrollBox(l);
     items.slice().reverse().forEach(x=>{
-      if(sp&&!PV_MODE&&editing===x.id){l.append(editRow(x,sp));return}
+      if(sp&&!PV_MODE&&editing===x.id){l.append(h('div',{class:'ds-i open pj-edrow'},formEditar(x,sp,()=>{editing=null;render()})));return}
       const r=el(`<div class="ds-i"><div class="ds-t">${fmt(x)}</div><div class="ds-f"><span>${fmtDia(x.a)}</span></div></div>`);
-      if(sp&&!PV_MODE){const g=document.createElement('button');g.type='button';g.className='ds-b ed';g.textContent='Editar';g.setAttribute('aria-label','Editar');g.onclick=()=>{editing=x.id;render()};r.querySelector('.ds-f').append(g)}
+      if(sp&&!PV_MODE){const g=document.createElement('button');g.type='button';g.className='ds-b ed';g.textContent='Editar';g.setAttribute('aria-label','Editar');g.onclick=()=>{if(x.k==='carta')return editarCarta(x);editing=x.id;render()};r.querySelector('.ds-f').append(g)}
       const d=document.createElement('button');d.className='ds-b';buttonIcon(d,'trash','Borrar');del(d,x);r.querySelector('.ds-f').append(d);
       r.onclick=e=>{if(e.target.closest('.ds-b'))return;r.classList.toggle('open');scUpd(sc)};l.append(r)});
     wr.append(sc);return wr;
@@ -345,9 +349,9 @@ let openedDuoLetters=()=>[];
     if(sobran>0)throw new Error(`El lote rebasa el límite de ${MAX_DUO} registros compartidos de DUO. ${sobran===1?'Sobra 1 registro nuevo':`Sobran ${sobran} registros nuevos`}.`);
     return {nuevas,cambios,resumen,aviso,soloCartas:!vales.length};
   }
-  let formularioImportacion;
-  function importadorCartas(){
-    if(formularioImportacion)return formularioImportacion;
+  let ventanaImportar;
+  function importarCartas(){
+    if(ventanaImportar){ventanaImportar.showModal();return}
     const entrada=h('textarea',{class:'pq-in',rows:7,placeholder:'Pega aquí el contenido','aria-label':'Texto para importar cartas y listas'});
     const revisar=h('button',{type:'submit',class:'btn small'},'Revisar');
     const estado=h('div',{class:'kb-st',role:'status'});
@@ -375,6 +379,7 @@ let openedDuoLetters=()=>[];
             const now=Date.now();
             for(const [actual,datos] of lote.cambios)Object.assign(actual,datos,{u:now});
             entrada.value='';
+            ventanaImportar.close();
             if(lote.nuevas.length)add(...lote.nuevas);
             else S.save();
             if(lote.aviso)avisar(`💌 ${C.yo} te dejó ${lote.soloCartas?'cartas nuevas':'vales nuevos'}`,'parajon','ella');
@@ -384,8 +389,9 @@ let openedDuoLetters=()=>[];
       }catch(error){estado.textContent=error.message}
       finally{revisar.disabled=false}
     };
-    formularioImportacion=fold(f,'Importar cartas','importarCartas');
-    return formularioImportacion;
+    ventanaImportar=crearVentana('cartasImportar');
+    ponerFormulario(ventanaImportar,'Importar cartas',f);
+    ventanaImportar.showModal();
   }
   const extrasBiblioteca=x=>(cartaBiblioteca(x.w)?.textos||[]).filter(t=>nz(t)!==nz(x.t));
   function loteCartas(accion){
@@ -418,10 +424,11 @@ let openedDuoLetters=()=>[];
     }
     if(acciones.childElementCount)box.append(acciones);
   }
+  const botonVentana=(texto,abrir)=>h('div',{class:'pj-fw'},h('button',{type:'button',class:'pj-open',onclick:abrir},texto));
   const ALE={
     carta(){box.append(el(`<div class="pj-note">Cartas para que ${esc(OTN())} las abra cuando las necesite</div>`));
-      if(soyJon()&&!PV_MODE){botonesBiblioteca();box.append(importadorCartas())}
-      box.append(h('div',{class:'pj-fw'},h('button',{type:'button',class:'pj-open',onclick:escribirCarta},'Escribir una carta')),
+      if(soyJon()&&!PV_MODE){botonesBiblioteca();box.append(botonVentana('Importar cartas',importarCartas))}
+      box.append(botonVentana('Escribir una carta',escribirCarta),
       listAle(live('carta',RC()),x=>'Ábrela cuando '+esc(x.w)+(fechaValida(x.f)&&!x.o?` <small class="gift-unopened">Se abre el ${fechaCarta(x.f)}</small>`:'')+(x.o?` <b style="color:var(--exito-texto)">la abrió el ${fmtDia(x.o)}</b>`:unopened),EDS.carta))},
     vale(){box.append(el(`<div class="pj-note">Vales que ${esc(OTN())} puede canjear cuando quiera</div>`),
       form([['t','Vale por… (ej. un masaje)','in',80],['d','Detalle (opcional)','in',120],['e','Emoji (opcional)','in',4]],'🎟️ Regalar vale',v=>{add({k:'vale',t:v.t,d:v.d,e:v.e||'🎟️'});avisar(`🎟️ ${C.ella} te regaló un vale: ${v.t}`,'parajon')}),
@@ -452,6 +459,20 @@ let openedDuoLetters=()=>[];
     ventanaCarta.showModal();
     hoja.focus({preventScroll:true});hoja.scrollTop=0;
   }
+  function ponerFormulario(d,titulo,f){
+    d.replaceChildren(h('div',{class:'carta-hoja carta-form'},h('h2',{id:d.id+'Titulo'},titulo),f),botonCerrar(d));
+  }
+  // Si se cierra sin guardar ni cancelar, los cambios siguen ahí al volver a tocar Editar.
+  let ventanaEditar, editada='';
+  function editarCarta(x){
+    ventanaEditar??=crearVentana('cartaEditar');
+    if(ventanaEditar.open)return;
+    if(editada!==x.id+':'+x.u){
+      editada=x.id+':'+x.u;
+      ponerFormulario(ventanaEditar,'Editar la carta',formEditar(x,EDS.carta,()=>{editada='';ventanaEditar.close()}));
+    }
+    ventanaEditar.showModal();
+  }
   // La ventana se conserva: si se cierra sin guardar, lo escrito sigue ahí al volver a abrirla.
   let ventanaNueva;
   function escribirCarta(){
@@ -465,7 +486,7 @@ let openedDuoLetters=()=>[];
       f.elements.w.required=f.elements.t.required=true;
       f.elements.t.rows=6;
       ventanaNueva=crearVentana('cartaNueva');
-      ventanaNueva.append(h('div',{class:'carta-hoja'},h('h2',{id:'cartaNuevaTitulo'},'Escribir una carta'),f),botonCerrar(ventanaNueva));
+      ponerFormulario(ventanaNueva,'Escribir una carta',f);
     }
     if(!ventanaNueva.open)ventanaNueva.showModal();
     ventanaNueva.querySelector('[name=w]').focus();

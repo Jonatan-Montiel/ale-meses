@@ -90,9 +90,9 @@
   .carta-hoja{flex:1;min-width:0;overflow:auto;overscroll-behavior:contain;outline:0}
   .carta-hoja .paper{margin:0;background:none;border-radius:0;overflow-wrap:anywhere}
   .carta-hoja h2{margin:0 0 var(--e4);padding-right:44px;text-align:left;color:inherit;font:700 var(--t-hoja)/1.25 var(--f-body)}
-  #cartaNueva .carta-hoja{padding:var(--e5)}
-  #cartaNueva h2{min-height:32px}
-  #cartaNueva .pj-f{margin:0;padding:0;background:none}
+  .carta-form{padding:var(--e5)}
+  .carta-form h2{min-height:32px}
+  .carta-form .pj-f{margin:0;padding:0;background:none}
   .carta-x{position:absolute;top:var(--e3);right:var(--e3);display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;
     background:var(--superficie-2);color:var(--texto);cursor:pointer}
   @media (prefers-reduced-motion:no-preference){.carta-ventana[open]{animation:ventana-entra var(--suave) var(--curva)}}

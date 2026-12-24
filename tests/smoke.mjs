@@ -510,8 +510,24 @@ async function checkCartaEspecial(page) {
   await ventana(false);
   assert.deepEqual((await guardada()).esp, { c: 'verde', a: 'corazones' });
   await page.evaluate(zona => [...document.querySelectorAll(zona + ' .pj-l .ds-i')].find(r => /especial de prueba/.test(r.textContent)).querySelector('.ed').click(), zona);
-  const ed = zona + ' form.pj-ed';
+  const ed = '#cartaEditar[open] form.pj-ed';
   await page.waitForSelector(ed);
+  assert.equal(await page.$(zona + ' form'), null, 'Nada se edita dentro de la página');
+  await new Promise(resolve => setTimeout(resolve, 400));
+  await page.screenshot({ path: join(output, 'carta-editar-ventana.png') });
+  await page.$eval(ed, form => { form.elements.t.value = 'Texto sin guardar.'; });
+  const editar = () => page.evaluate(zona => [...document.querySelectorAll(zona + ' .pj-l .ds-i')].find(r => /especial de prueba/.test(r.textContent)).querySelector('.ed').click(), zona);
+  const editando = si => page.waitForFunction(si => document.getElementById('cartaEditar').open === si && (history.state?.nuestroLugar?.route.overlay === 'cartaEditar') === si, {}, si);
+  await page.evaluate(() => history.back());
+  await editando(false);
+  await editar();
+  await editando(true);
+  assert.equal(await page.$eval(ed + ' [name=t]', el => el.value), 'Texto sin guardar.');
+  await page.$eval(ed + ' .pj-ed-c', el => el.click());
+  await editando(false);
+  await editar();
+  await editando(true);
+  assert.equal(await page.$eval(ed + ' [name=t]', el => el.value), 'Texto sintético especial.', 'Cancelar descarta');
   assert.equal(await page.$eval(ed + ' [name=color]', el => el.value), 'verde');
   await page.select(ed + ' [name=color]', 'morado');
   await page.select(ed + ' [name=anim]', 'fuegos');
@@ -523,6 +539,7 @@ async function checkCartaEspecial(page) {
   await abierta(false);
   await page.$eval(ed, form => form.requestSubmit());
   await page.waitForFunction(() => JSON.parse(localStorage.getItem('parajon-cache')).find(x => x.w === 'sea especial de prueba').esp?.a === 'fuegos');
+  await editando(false);
   assert.equal((await guardada()).esp.c, 'morado');
 }
 
@@ -1129,8 +1146,11 @@ async function checkLetterImport(page, key, gist, initial) {
     });
     const outgoing = '#configDuo [data-duo-editor="abrela"]';
     await page.$eval(`${outgoing} button::-p-text(Importar cartas)`, button => button.click());
-    const input = `${outgoing} .pj-import textarea`;
-    const review = `${outgoing} .pj-import button[type="submit"]`;
+    await page.waitForSelector('#cartasImportar[open]');
+    await new Promise(resolve => setTimeout(resolve, 400));
+    await page.screenshot({ path: join(output, 'cartas-importar-ventana.png') });
+    const input = '#cartasImportar .pj-import textarea';
+    const review = '#cartasImportar .pj-import button[type="submit"]';
     const confirm = 'dialog.confirm-action[aria-label="Importar"][open]';
     const paste = value => page.$eval(input, (textarea, text) => { textarea.value = text; }, value);
 
@@ -1161,6 +1181,7 @@ async function checkLetterImport(page, key, gist, initial) {
     await page.$eval(review, button => button.click());
     const again = await page.waitForSelector(confirm, { visible: true });
     await again.$eval('button.btn:not(.alt)', button => button.click());
+    await page.waitForFunction(() => !document.getElementById('cartasImportar').open);
     await page.waitForNetworkIdle({ idleTime: 300, timeout: 8000 });
     const letterWrites = (await Promise.all(writes))
       .filter(body => Object.hasOwn(JSON.parse(body).files, 'parajon.bin'));
