@@ -2688,6 +2688,29 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await page.$eval('.fiesta-x', el => el.click());
       assert.equal(await abierta('carta-anio'), true);
       await page.evaluate(() => { Intl.DateTimeFormat.prototype.formatToParts = window.partesReales; });
+      step = 'recordatorio de la carta a las 3 de la tarde';
+      const letras = gists.get('gmain');
+      const manana = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(Date.now() + 864e5);
+      const guardar = async cambios => {
+        const { p } = JSON.parse(await decrypt(key, letras.get('parajon.bin')));
+        const u = Date.now() + 1000;
+        letras.set('parajon.bin', await encryptFixture(key, { p: [...p.filter(x => x.id !== 'carta-manana'),
+          { id: 'carta-manana', k: 'carta', para: 'ella', a: u, u, w: 'sea mañana', t: 'Texto sintético de mañana.', f: manana, ...cambios }] }));
+        const espera = page.waitForRequest(r => r.url() === envioAvisos && r.method() === 'POST'
+          && JSON.parse(r.postData()).sequence_id === 'carta-carta-manana', { timeout: 45000 });
+        await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+        const aviso = JSON.parse((await espera).postData());
+        assert.equal(aviso.topic, 'aviso-sintetico');
+        assert.equal(+aviso.delay, Date.parse(manana + 'T15:00:00-06:00') / 1000);
+        return JSON.parse(await decrypt(key, aviso.message.slice(4)));
+      };
+      const recordatorio = await guardar({});
+      assert.match(recordatorio.m, /Ábrela cuando sea mañana/);
+      assert.equal(recordatorio.ir, 'parajon');
+      await page.waitForFunction(f => JSON.parse(localStorage.getItem('cartas-recordadas') || '{}')['carta-manana'] === f, {}, manana);
+      // Ya abierta: el recordatorio se reemplaza por uno que la app no muestra.
+      assert.equal((await guardar({ o: Date.now() })).ir, 'chat');
+      await page.waitForFunction(() => !('carta-manana' in JSON.parse(localStorage.getItem('cartas-recordadas') || '{}')));
     }
 
     step = 'intercambio privado';

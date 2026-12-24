@@ -13,6 +13,8 @@ function limpiar(b) {
   if (Number.isInteger(b.priority) && b.priority >= 1 && b.priority <= 5) r.priority = b.priority;
   if (Array.isArray(b.tags) && b.tags.length <= 5 && b.tags.every(t => texto(t, 40))) r.tags = b.tags;
   if (texto(String(b.delay ?? ''), 20) && b.delay) r.delay = String(b.delay);
+  // Otro aviso programado con la misma clave reemplaza al anterior.
+  if (/^[A-Za-z0-9_-]{1,64}$/.test(b.sequence_id ?? '')) r.sequence_id = b.sequence_id;
   // Un aviso solo puede abrir nuestras páginas.
   try { if (b.click && PAGINAS.has(new URL(b.click).origin)) r.click = b.click; } catch {}
   return r;

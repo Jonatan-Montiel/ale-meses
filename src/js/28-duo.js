@@ -491,6 +491,45 @@ let openedDuoLetters=()=>[];
   });
   window.addEventListener('viewerchange',render);
   render();
+  /* ---- Cartas con fecha: aviso a las 3 de la tarde (hora de México) a quien le toca abrirla ----
+     ntfy guarda avisos hasta 3 días, así que lo programa cualquiera de los dos celulares al abrir la app en esos días.
+     La misma clave por carta evita avisos dobles. ntfy no deja cancelar: si ya la abrió, se borró o cambió de fecha,
+     se reemplaza por uno de tipo «chat», que la app descarta sin mostrar. */
+  const RECORDADAS='cartas-recordadas', horaCarta=f=>Date.parse(f+'T15:00:00-06:00');
+  const recordadas=()=>{try{return JSON.parse(LS.get(RECORDADAS))||{}}catch(e){return {}}};
+  function cambiosRecordatorio(lista){
+    const hechas=recordadas(), ahora=Date.now()+60e3, out=[];
+    for(const x of lista){
+      if(x.k!=='carta')continue;
+      const w=P(x), antes=hechas[x.id], at=fechaValida(x.f)?horaCarta(x.f):0;
+      const topic=String((w==='ella'?AV.ntfyElla:AV.ntfy)||'').trim();
+      const permitido=topic&&AV_VE('abrela',w)&&(w==='ella'?ELLA_PREF.ok('parajon')&&MUTE_E.get()<at:avOn('parajon'));
+      if(!x.x&&!x.o&&NEWER(x,'rpj')&&permitido&&at>ahora&&at-ahora<71*3600e3){
+        if(antes!==x.f)out.push({x,topic,at,f:x.f});
+      }else if(antes&&topic&&horaCarta(antes)>ahora&&NTFY_ENC(w))out.push({x,topic,at:horaCarta(antes),f:''});
+    }
+    return out;
+  }
+  async function programarCartas(){
+    if(PV_MODE||document.body.classList.contains('locked')||!cambiosRecordatorio(S.all()).length)return;
+    // Con lo último del otro celular: quizá ya la abrió.
+    const remoto=GG.on?(await GG.pull('parajon.bin'))?.p:[];
+    for(const {x,topic,at,f} of cambiosRecordatorio(GG.merge(S.all(),remoto))){
+      const r=await NTFY({topic,title:'Hoy se abre tu carta',message:f?`💌 Ya puedes abrir «Ábrela cuando ${x.w}». ¡Que no se te olvide!`:'-',priority:4,
+        delay:String(at/1000),sequence_id:'carta-'+String(x.id).replace(/[^\w-]/g,'').slice(0,58),
+        click:location.origin+location.pathname+'?ir='+(f?'parajon':'chat')});
+      if(!r?.ok)continue;
+      const hechas=recordadas();
+      if(f)hechas[x.id]=f;else delete hechas[x.id];
+      LS.set(RECORDADAS,JSON.stringify(hechas));
+    }
+  }
+  let colaCartas=desbloqueoListo;
+  const revisarCartas=()=>{colaCartas=colaCartas.then(programarCartas).catch(()=>{})};
+  revisarCartas();
+  window.addEventListener('cartas-abiertas',revisarCartas);
+  window.addEventListener('unlocked',revisarCartas);
+  pollVisible(revisarCartas,3600e3);
   /* ---- Migración única (solo en el cel de Jon, modo editar): lo que Jon le dejaba a Ale en el editor pasa a la app ---- */
   async function migrar(){
     if(PV_MODE||!(soyJon()&&EDIT)||!GG.on)return;

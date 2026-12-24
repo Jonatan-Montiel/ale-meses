@@ -87,7 +87,7 @@ function NTFY(o,{pruebaPropia=false,signal,programar}={}){if(PV_MODE)return Prom
     if(programar){const delay=programar();if(delay)b.delay=delay}
     return fetch(AVISO_ENVIO,{method:'POST',body:JSON.stringify(b),signal});
   };
-  const gen=()=>{const g={topic:o.topic,title:'💗 Nuestro lugar',message:'Tienes algo nuevo en Nuestro lugar 💌',priority:o.priority||4};if(o.delay)g.delay=o.delay;try{g.click=location.origin+location.pathname}catch(e){}return go(g)};
+  const gen=()=>{const g={topic:o.topic,title:'💗 Nuestro lugar',message:'Tienes algo nuevo en Nuestro lugar 💌',priority:o.priority||4};if(o.delay)g.delay=o.delay;if(o.sequence_id)g.sequence_id=o.sequence_id;try{g.click=location.origin+location.pathname}catch(e){}return go(g)};
   let av={};try{av=AV||{}}catch(e){}
   const who=o.topic===String(av.ntfy||'').trim()?'yo':o.topic===String(av.ntfyElla||'').trim()?'ella':null;
   /* si la app que recibe no sabe descifrar (< v26 o se desconoce) NO viaja el texto: solo un aviso genérico.
@@ -100,7 +100,7 @@ function NTFY(o,{pruebaPropia=false,signal,programar}={}){if(PV_MODE)return Prom
   const contenido={t:o.title||'',m:o.message||'',ir};
   if(pruebaPropia)contenido.prueba=true;
   return encBuf(new TextEncoder().encode(JSON.stringify(contenido))).then(b=>{let x='';b.forEach(c=>x+=String.fromCharCode(c));
-    const e={topic:o.topic,title:'Nuestro lugar',message:'nl1:'+btoa(x),priority:o.priority||4};if(o.delay)e.delay=o.delay;return go(e)},err=>{if(pruebaPropia)throw err;if(o.claro){delete o.claro;return go(o)}return gen()})}
+    const e={topic:o.topic,title:'Nuestro lugar',message:'nl1:'+btoa(x),priority:o.priority||4};if(o.delay)e.delay=o.delay;if(o.sequence_id)e.sequence_id=o.sequence_id;return go(e)},err=>{if(pruebaPropia)throw err;if(o.claro){delete o.claro;return go(o)}return gen()})}
 window.NTFY=NTFY;
 /* Jon puede pausar los avisos que le llegan a Ale (solo en su dispositivo) */
 const MUTE_E={get(){
