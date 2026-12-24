@@ -9,7 +9,12 @@ const ASISTENTE=(()=>{
     seiscientos:600,setecientos:700,ochocientos:800,novecientos:900,mil:1000};
   for(const p of ['un','una','uno','primero'])delete CANTIDAD[p];
   const dia=`(?:${DIAS.join('|')})`, mes=`(?:${MESES.join('|')}|setiembre)`, num=`(?:\\d{1,3}|${Object.keys(NUM).join('|')})`;
-  const agrega='(?:(?:agrega|anade|pon|crea|anota|apunta|registra|guarda|haz|programa)(?:r|me)?|nuev[oa]|quiero|necesito)';
+  const verbo='(?:(?:(?:agreg|anot|apunt|registr|guard|program|agend|cre)(?:ar?|u?es?)|anad(?:e|ir|as?)|pon(?:er|gas?)?|haz)(?:me|nos)?|(?:hacer(?:me|nos)?|hagas?)(?= una? ))';
+  const agrega=`(?:${verbo}|nuev[oa]|quiero|necesito)`;
+  const recordar='(?:recuerdame|recordar(?:me)?|avisar?me|acuerdame|acordarme|hazme acordar|me (?:recuerd|avis|acuerd)es?|(?:que )?no (?:se me (?:vaya a )?olvid(?:e|ar)|(?:me dejes|quiero|vaya a) olvidar(?:me)?))';
+  // Lo que presenta el título: «que sea…», «que se llame…», «con el nombre de…».
+  const intro='(?:que (?:sean?|diga|se (?:llam|titul)[ae]|(?:me )?(?:recuerde|avise))|(?:llamad|titulad)[oa](?! (?:a|al|con|de)\\b)|con (?:el )?(?:titulo|nombre|texto)(?: de)?)(?=[ ,:]|$)';
+  const enlace='(?: (?:de que|del?|para(?! las? (?:\\d|una\\b|dos\\b|tres\\b|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce))|que))?';
   const TIPOS=[
     ['rec','recordatorio|alarma|aviso'],['gasto','gasto'],['nota','nota'],['hab','habito'],
     ['pend','pendiente|tarea'],['venc','vencimiento'],['ev','evento'],['plan','plan'],
@@ -49,43 +54,50 @@ const ASISTENTE=(()=>{
       return m;
     };
     saca('[.!?]+$');
-    saca('^(?:(?:oye|hola|por favor|porfa)[, ]+)+');
-    saca('[, ]+(?:por favor|porfa)$');
+    saca('(?:^|,? )(?:por favor|porfa(?:vor)?)(?:,? |$)');
+    saca('^(?:(?:oye|hola|eh+|ey|bueno|ok|okey|asistente)[, ]+)+');
+    // «¿Me puedes recordar…?», «quiero que me pongas…»: queda solo la orden.
+    saca(`^¿?(?:me )?(?:puedes|podrias|quiero|quisiera|queremos|necesito|me gustaria|ayudame a)(?: que)?(?= (?:(?:me )?${verbo}|${recordar}) )`);
+    saca('^ +');
     if(!plano.trim())return null;
     if(!forzado&&/^¿|^(?:cuantos?|cuantas?|cuando|cual|borra|elimina|quita|edita|cambia|busca|abre|muestra|marca)(?:me)? /.test(plano))return null;
 
     /* ---- Qué es ---- */
-    let k=null, sub='';
-    if(!/^(?:recuerda|recordar|avisa|acuerda|gaste|pague|anota que|apunta que)/.test(plano)){
+    let k=null, sub='', nombrado=false;
+    if(!new RegExp(`^(?:${recordar}|recuerda|gaste|pague|anota que|apunta que)`).test(plano)){
       for(const [tipo,re] of LUGARES){
         const m=saca('\\b'+re+'(?= |,|:|$)');
         if(m){k=tipo;sub=m[1]||'';saca('^[ ,:]+');saca(`^${agrega}(?= |$)`);saca('^[ ,:]+');break}
       }
-      const m=!k&&saca('^(?:nueva )?lista (?:del?|de la|para el|para la) (super|supermercado|compras|mandado|casa|viaje)(?= |,|:|$)');
-      if(m){k='lista';sub=m[1]}
+      const m=!k&&saca(`^(?:${agrega} )?(?:una |la )?(?:nueva )?lista `+'(?:del?|de la|para el|para la) (super|supermercado|compras|mandado|casa|viaje)(?= |,|:|$)');
+      if(m){k='lista';sub=m[1];nombrado=true}
       if(!k&&/^(?:(?:queremos|quiero que|vamos a|hay que|tenemos que|agregar?) )?aprend(?:er|amos)(?: |$)/.test(plano)&&
         /^(?:queremos|quiero que|vamos)|\bjuntos\b/.test(plano)){
         k='apr';saca('^(?:queremos|quiero que|vamos a|hay que|tenemos que|agregar?)(?= )');saca('\\bjuntos(?= |,|$)');
       }
       if(!k&&saca('^(?:quiero|queremos|hay que|tenemos que|vamos a) ver (?:(?:la|una) )?(?:peli|pelicula|serie)(?= )(?: de(?= ))?'))k='peli';
     }
-    if(k)saca(`^(?:(?:un|una|el|la) )?(?:nuev[oa] )?(?:${TIPOS.find(([t])=>t===k)?.[1]||'cosa'})(?= |:|$)[:,]?(?: (?:de|para)(?= ))?`);
+    if(k){if(saca(`^(?:(?:un|una|el|la) )?(?:nuev[oa] )?(?:${TIPOS.find(([t])=>t===k)?.[1]||'cosa'})(?= |:|$)[:,]?(?: (?:de|para)(?= ))?`))nombrado=true}
     else for(const [tipo,nombres] of TIPOS){
-      if(saca(`^(?:${agrega} )?(?:(?:un|una|el|la|mi|como) )?(?:nuev[oa] )?(?:${nombres})(?=$|[ ,:])[,:]?(?: (?:que diga|que se llama|llamada|de que|de|del|para|que))?(?= |$)`)){k=tipo;break}
+      if(saca(`^(?:(?:me )?${agrega} )?(?:(?:un|una|otr[oa]|el|la|mi|como) )?(?:nuev[oa] )?(?:${nombres})(?=$|[ ,:])[,:]?(?: ${intro})?${enlace}(?=[ ,:]|$)`)){k=tipo;nombrado=true;break}
     }
     if(!k){
-      if(saca('(?:^|\\b)(?:recuerda(?:me|rme)|^recuerda|recordar(?:me)?|avisame|acuerdame|hazme acordar)(?: (?:de que|de|que|para))?(?= |$)'))k='rec';
+      if(saca(`(?:\\b${recordar}|^recuerda)${enlace}(?= |$)`))k='rec';
+      // «Mañana a las 5 ponme un recordatorio para…»
+      else if(saca(`\\b${verbo} (?:un |una )?(?:${TIPOS[0][1]})(?: ${intro})?${enlace}(?= |$)`)){k='rec';nombrado=true}
       else if(/\b(?:vencen?|caducan?|expiran?)\b/.test(plano))k='venc';
       else if(saca('^(?:me )?(?:gaste|pague|compre|costo)(?= |$)'))k='gasto';
-      else if(saca('^(?:anota|apunta|escribe)(?:me)?(?: que)?(?= |$)'))k='nota';
+      else if(saca('^(?:(?:anota|apunta|escribe)(?:me)?|toma(?:r)? nota(?: de)?)(?: que)?(?= |$)'))k='nota';
       else if(saca('^(?:queremos|vamos a|hagamos|algun dia|tenemos ganas de)(?= |$)'))k='plan?';
       else if(saca('^tenemos(?= )(?! que )'))k='ev';
-      else if(saca('^(?:tengo que|tenemos que|hay que|debo|necesito|me falta|agrega(?:r|me)?|pon(?:me)?|anade)(?= |$)'))k='pend?';
+      else if(saca('^(?:tengo que|tenemos que|hay que|debo|necesito|me falta|agrega(?:r|me)?|pon(?:me)?|anade|agend(?:a|ar)(?:me)?(?: una?)?)(?= |$)'))k='pend?';
       else k=/\$ ?\d|\d ?pesos\b/.test(plano)?'gasto':'pend?';
     }
     if(forzado)k=forzado;
     const v={k:k==='pend?'?'pend':k==='plan?'?'plan':k,t:''};
     const limpio=()=>{
+      if(nombrado)while(saca(`^[ ,:]*(?:(?:para|y|de) +)*${intro}`));
+      if(/^(?:rec|pend\??|ev)$/.test(k))saca('^[ ,:]*(?:(?:que|y) +)?(?:tengo que|tenemos que|hay que|debo|debemos)(?= )');
       let t=texto.replace(/\s+/g,' ').replace(/ ([,.])/g,'$1').trim(), antes;
       do{antes=t;t=t.replace(/^(?:que|de que|de|del|para|y)\s+|^[\s,.:;-]+|[\s,:;-]+$|\s+(?:que|de|del|para|por|en|el|la|a|y|con|cada)$/gi,'')}while(t!==antes);
       return mayuscula(t);
@@ -97,6 +109,7 @@ const ASISTENTE=(()=>{
     }
     if(k==='lista'){
       // Una cosa por renglón: «leche, huevos y pan».
+      saca(`^[ ,:]*(?:${intro}|con)(?= )`);saca('^ +');
       saca('^(?:falta(?:n|r)?|comprar)(?= )');
       v.t=limpio().split(/\s*,\s*(?:[ye]\s+)?|\s+[ye]\s+/i).filter(Boolean).map(mayuscula).join('\n');
       v.c=/^(casa|viaje|otro)/.exec(sub)?.[1]||'super';
@@ -235,9 +248,9 @@ const ASISTENTE=(()=>{
     const parte='(?: ?(a\\.? ?m\\.?|p\\.? ?m\\.?)(?![a-z])| (?:de|en|por) la (manana|tarde|noche|madrugada)(?= |,|$))';
     const minutos='(?::(\\d{2})| y (media|cuarto|\\d{1,2})(?= |,|$)| (menos cuarto))?';
     let relativa=null;
-    const rel=saca('\\b(?:en|dentro de) (?:(media hora)|(\\d{1,3}|una?|dos|tres|cuatro|cinco|seis|diez|quince|veinte|treinta) (minutos?|horas?)( y media)?)(?= |,|$)');
+    const rel=saca('\\b(?:en|dentro de) (?:(media hora|un cuarto de hora)|(\\d{1,3}|una?|dos|tres|cuatro|cinco|seis|diez|quince|veinte|treinta) (minutos?|horas?)( y media)?)(?= |,|$)');
     if(rel){
-      const mins=rel[1]?30:numero(rel[2])*(/^h/.test(rel[3])?60:1)+(rel[4]?30:0);
+      const mins=rel[1]?(rel[1][0]==='m'?30:15):numero(rel[2])*(/^h/.test(rel[3])?60:1)+(rel[4]?30:0);
       relativa=new Date(ahora.getTime()+mins*6e4);
     }
     let m=saca(`\\b(?:a|para|desde|como a) las? (\\d{1,2}|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce)(?!\\d)${minutos}(?: ?(?:horas|hrs?|en punto)(?= |,|$))?${parte}?`)
@@ -256,6 +269,8 @@ const ASISTENTE=(()=>{
     if(suelta&&!cuando)cuando=suelta[1];
     sacaFecha();
     if(suelta&&!fecha&&!rep&&/^esta/.test(suelta[0]))fecha=hoy;
+    // Sin hora exacta: es hoy, y la hora la elige la persona.
+    if(saca('\\b(?:al rato|en un rato|mas tarde|mas al rato)(?= |,|$)')&&!fecha&&!rep)fecha=hoy;
     let otroDia=false;
     if(h===null&&cuando&&!relativa)h={manana:9,tarde:16,noche:20,madrugada:5}[cuando];
     else if(h!==null&&h<=12){
