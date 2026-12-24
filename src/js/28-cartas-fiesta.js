@@ -1,0 +1,127 @@
+/* ====== Cartas de Navidad y Año Nuevo: se abren a pantalla completa ======
+   Navidad: nieva y hay un regalo; al tocarlo se suelta el moño y sale la carta.
+   Año Nuevo: cuenta regresiva, el año en grande y fuegos artificiales. */
+const fiestaCarta=x=>!fechaValida(x?.f)?'':x.f.endsWith('-12-25')?'navidad':x.f.endsWith('-01-01')?'anio':'';
+const CARTA_FIESTA=(()=>{
+  const REGALO=`<svg viewBox="0 0 200 210" width="200" height="210" aria-hidden="true">
+    <g class="rg-caja"><rect x="26" y="96" width="148" height="104" rx="8"/><rect class="rg-cinta" x="88" y="96" width="24" height="104"/></g>
+    <g class="rg-tapa"><rect x="16" y="70" width="168" height="34" rx="7"/><rect class="rg-cinta" x="88" y="70" width="24" height="34"/></g>
+    <g class="rg-mono"><path d="M98 70C62 74 38 58 46 38C54 20 88 34 98 70Z"/><path d="M102 70C138 74 162 58 154 38C146 20 112 34 102 70Z"/><path d="M94 68L70 104L84 101L90 114L102 72ZM106 68L130 104L116 101L110 114L98 72Z"/><rect x="89" y="58" width="22" height="20" rx="7"/></g>
+  </svg>`;
+  const d=h('dialog',{id:'cartaFiesta',class:'fiesta','aria-labelledby':'fiestaTitulo'});
+  const lienzo=h('canvas',{'aria-hidden':'true'}), escena=h('div',{class:'fiesta-escena'});
+  const cerrar=h('button',{type:'button',class:'fiesta-x','aria-label':'Cerrar',html:icoSVG('x',20),onclick:()=>d.close()});
+  d.append(lienzo,escena,cerrar);
+  document.body.append(d);
+  NAV_HISTORY.watchDialog(d);
+  const quieto=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let turno=0, cielo=null;
+
+  /* Nieve, chispas y cohetes en un solo lienzo. Se detiene al cerrar. */
+  function iniciarCielo(tipo){
+    const ctx=lienzo.getContext('2d'), r=Math.min(2,devicePixelRatio||1), poco=window.LITE;
+    const color=n=>getComputedStyle(d).getPropertyValue(n).trim();
+    const blanco=color('--blanco'), luces=['--fiesta-oro','--aro-rosa','--aro-claro','--fiesta-azul'].map(color);
+    const an=lienzo.clientWidth, al=lienzo.clientHeight, azar=(a,b)=>a+Math.random()*(b-a);
+    lienzo.width=an*r;lienzo.height=al*r;ctx.setTransform(r,0,0,r,0,0);
+    const copos=tipo==='navidad'?Array.from({length:poco?45:110},()=>({x:azar(0,an),y:azar(0,al),t:azar(1,3.4),f:azar(0,6.3)})):[];
+    let chispas=[], cohetes=[], id=0, antes=performance.now(), sigue=0, fuegos=false;
+    function estallar(x,y,n,fuerza,tonos=luces){
+      const tono=tonos[Math.floor(azar(0,tonos.length))];
+      for(let i=0;i<(poco?n/2:n);i++){
+        const a=azar(0,6.283), v=fuerza*Math.sqrt(Math.random());
+        chispas.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vida:1,gasto:azar(.45,.9),c:Math.random()<.2?blanco:tono,t:azar(1.2,2.6)});
+      }
+    }
+    function pintar(ahora){
+      const s=Math.min(.05,(ahora-antes)/1000);antes=ahora;
+      ctx.clearRect(0,0,an,al);
+      ctx.fillStyle=blanco;
+      for(const c of copos){
+        c.y+=c.t*17*s;c.x+=Math.sin(ahora/1400+c.f)*c.t*5*s;
+        if(c.y>al+4){c.y=-4;c.x=azar(0,an)}
+        ctx.globalAlpha=.25+c.t*.18;ctx.beginPath();ctx.arc(c.x,c.y,c.t,0,6.283);ctx.fill();
+      }
+      if(fuegos&&ahora>sigue){
+        sigue=ahora+azar(poco?900:450,poco?1700:1100);
+        cohetes.push({x:azar(an*.12,an*.88),y:al,meta:azar(al*.1,al*.42),c:luces[Math.floor(azar(0,4))]});
+      }
+      cohetes=cohetes.filter(c=>{
+        c.y-=al*.95*s;
+        ctx.globalAlpha=.9;ctx.fillStyle=c.c;ctx.fillRect(c.x-1,c.y,2,16);
+        if(c.y>c.meta)return true;
+        estallar(c.x,c.y,80,azar(130,210),[c.c]);
+      });
+      chispas=chispas.filter(p=>{
+        p.vida-=p.gasto*s;if(p.vida<=0)return false;
+        p.vx*=1-1.3*s;p.vy=p.vy*(1-1.3*s)+70*s;p.x+=p.vx*s;p.y+=p.vy*s;
+        ctx.globalAlpha=p.vida;ctx.strokeStyle=p.c;ctx.lineWidth=p.t;ctx.lineCap='round';
+        ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-p.vx*.05,p.y-p.vy*.05);ctx.stroke();
+        return true;
+      });
+      ctx.globalAlpha=1;
+      if(!quieto())id=requestAnimationFrame(pintar);
+    }
+    pintar(antes);
+    return {estallar,fuegos(){fuegos=true},parar(){cancelAnimationFrame(id);ctx.clearRect(0,0,an,al)}};
+  }
+
+  // «close» llega después de cerrar: si ya se abrió otra vez, no debe borrar la escena nueva.
+  d.addEventListener('close',()=>{if(d.open)return;turno++;cielo?.parar();cielo=null;escena.replaceChildren()});
+
+  /* alMostrar() marca la carta como abierta y devuelve su papel; solo corre si la apertura llega al final. */
+  function abrir(tipo,anio,alMostrar){
+    if(d.open)return;
+    const yo=++turno, vigente=()=>yo===turno&&d.open;
+    const espera=ms=>new Promise(r=>setTimeout(r,quieto()?0:ms));
+    const vibra=p=>{try{navigator.vibrate?.(p)}catch(e){}};
+    d.dataset.tipo=tipo;delete d.dataset.paso;
+    const navidad=tipo==='navidad';
+    const titulo=h('h2',{id:'fiestaTitulo'},navidad?'Feliz Navidad':'Feliz '+anio);
+    const boton=h('button',{type:'button',class:'fiesta-abrir',html:navidad?REGALO:'<span class="fiesta-num" aria-hidden="true">11:59</span>'},
+      h('span',null,navidad?'Toca el regalo para abrirlo':'Toca para empezar la cuenta regresiva'));
+    escena.replaceChildren(...(navidad?[titulo,boton]:[boton]));
+    if(!navidad)d.setAttribute('aria-label','Carta de Año Nuevo');else d.removeAttribute('aria-label');
+    d.showModal();
+    cielo?.parar();
+    cielo=iniciarCielo(tipo);
+    boton.focus({preventScroll:true});
+    function mostrar(){
+      const papel=alMostrar();
+      const carta=h('div',{class:'fiesta-carta',tabindex:-1});
+      carta.innerHTML=papel;
+      d.dataset.paso='carta';
+      escena.replaceChildren(titulo,carta);
+      carta.focus({preventScroll:true});
+    }
+    boton.onclick=async()=>{
+      boton.onclick=null;boton.classList.add('abriendo');
+      if(navidad){
+        vibra(20);
+        await espera(620);if(!vigente())return;
+        const c=boton.getBoundingClientRect();
+        if(!quieto())for(const n of [90,300,190,340])cielo.estallar(c.left+c.width/2,c.top+c.height*.42,60,n);
+        vibra([30,40,30]);
+        await espera(1000);
+      }else{
+        for(const n of [3,2,1]){
+          if(!vigente())return;
+          escena.replaceChildren(h('p',{class:'fiesta-num fiesta-cuenta',role:'status'},String(n)));
+          vibra(25);
+          await espera(950);
+        }
+        if(!vigente())return;
+        escena.replaceChildren(h('p',{class:'fiesta-num fiesta-anio',role:'status'},String(anio)));
+        vibra([40,50,40,50,120]);
+        if(!quieto()){
+          const w=lienzo.clientWidth, a=lienzo.clientHeight;
+          cielo.estallar(w*.5,a*.42,170,340);cielo.estallar(w*.2,a*.25,90,220);cielo.estallar(w*.82,a*.28,90,220);
+          cielo.fuegos();
+        }
+        await espera(2300);
+      }
+      if(vigente())mostrar();
+    };
+  }
+  return {abrir};
+})();

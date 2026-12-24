@@ -1,0 +1,52 @@
+  /* Cartas de Navidad y Año Nuevo */
+  .when.de-fiesta{color:var(--aro-claro);border-color:transparent;overflow:hidden}
+  .when.de-navidad{background:linear-gradient(90deg,transparent calc(50% - 7px),var(--fiesta-cinta) 0 calc(50% + 7px),transparent 0) top/100% 16px no-repeat,var(--fiesta-rojo)}
+  .when.de-anio{background:radial-gradient(circle at 18% 22%,var(--fiesta-oro) 0 1.5px,transparent 2px),radial-gradient(circle at 82% 16%,var(--aro-rosa) 0 1.5px,transparent 2px),
+    radial-gradient(circle at 74% 80%,var(--fiesta-oro) 0 1px,transparent 1.6px),radial-gradient(circle at 12% 74%,var(--aro-claro) 0 1px,transparent 1.6px),var(--fiesta-medianoche)}
+  .when.de-fiesta :is(small,.faltan,.gift-unopened){color:inherit;opacity:.85}
+  .when.de-fiesta.read::after{color:inherit}
+  .when.de-fiesta .sello{background:var(--fiesta-oro);color:var(--fiesta-medianoche)}
+
+  .fiesta{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;color:var(--blanco);
+    background:linear-gradient(var(--fiesta-noche),var(--fiesta-medianoche) 78%)}
+  .fiesta[data-tipo=navidad]{background:radial-gradient(130% 26% at 28% 104%,var(--fiesta-nieve) 0 99%,transparent),radial-gradient(120% 20% at 86% 103%,var(--fiesta-nieve-2) 0 99%,transparent),
+    linear-gradient(var(--fiesta-medianoche),var(--fiesta-noche))}
+  .fiesta canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .fiesta-escena{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--e6);
+    padding:calc(var(--sat,0px) + 64px) var(--e5) var(--e8);text-align:center}
+  .fiesta h2{font:700 60px/1 var(--f-hand);margin:0}
+  .fiesta-x{position:absolute;top:calc(var(--sat,0px) + var(--e3));right:var(--e3);width:44px;height:44px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;
+    background:var(--vidrio);box-shadow:var(--vidrio-luz);color:var(--blanco);cursor:pointer}
+  .fiesta-abrir{display:flex;flex-direction:column;align-items:center;gap:var(--e5);padding:var(--e3);border:0;background:none;color:inherit;font:600 16px var(--f-body);cursor:pointer}
+  .fiesta-abrir:active{transform:none;opacity:1}
+  .fiesta :focus-visible{outline:2px solid var(--fiesta-oro);outline-offset:4px;border-radius:var(--radio-control)}
+  .fiesta-carta:focus-visible{outline:0}
+  .fiesta-num{font:700 104px/1 var(--f-body);font-variant-numeric:tabular-nums;letter-spacing:-.04em;color:var(--fiesta-oro)}
+  .fiesta-cuenta{font-size:220px;margin:0}
+  .fiesta-anio{font-size:min(38vw,190px);margin:0}
+  .rg-caja,.rg-tapa{fill:var(--fiesta-rojo)}
+  .rg-tapa{fill:color-mix(in srgb,var(--fiesta-rojo) 86%,var(--blanco))}
+  .rg-cinta,.rg-mono{fill:var(--fiesta-cinta)}
+  .rg-mono rect{fill:color-mix(in srgb,var(--fiesta-cinta) 82%,var(--fiesta-rojo))}
+  .fiesta-abrir svg{overflow:visible}
+  .rg-mono,.rg-tapa,.rg-caja{transform-box:fill-box;transform-origin:50% 100%}
+  .fiesta-carta{width:100%;max-width:460px;min-height:0;overflow-y:auto;text-align:left;border-radius:var(--radio-papel)}
+  .fiesta-carta .paper{margin:0}
+  .fiesta[data-paso=carta] .fiesta-escena{justify-content:safe center}
+  @media (prefers-reduced-motion:no-preference){
+    .fiesta[open]{animation:fadeIn .5s}
+    .fiesta-abrir svg{animation:regalo-llama 3.2s ease-in-out 1s infinite}
+    .abriendo svg{animation:none}
+    .abriendo>span:last-child{opacity:0;transition:opacity .2s}
+    .abriendo .rg-mono{transform:translateY(46px) scale(1.25,.25);opacity:0;transition:transform .5s cubic-bezier(.5,0,.8,.4),opacity .2s .35s}
+    .abriendo .rg-tapa{transform:translate(46px,-210px) rotate(38deg);opacity:0;transition:transform .9s cubic-bezier(.2,.7,.3,1) .55s,opacity .35s 1s}
+    .abriendo .rg-caja{transform:scale(1.04,.94);transition:transform .16s ease-in .45s}
+    .fiesta-cuenta{animation:cuenta-late .95s cubic-bezier(.2,.8,.2,1) both}
+    .fiesta-anio{animation:anio-llega .7s cubic-bezier(.2,.9,.2,1) both}
+    .fiesta-carta{animation:carta-sale .9s cubic-bezier(.2,.8,.2,1) both}
+    .fiesta[data-tipo=anio][data-paso=carta] h2{animation:fadeIn .6s both}
+  }
+  @keyframes regalo-llama{0%,82%,100%{transform:none}86%{transform:rotate(-3deg)}90%{transform:rotate(3deg)}94%{transform:rotate(-2deg)}}
+  @keyframes cuenta-late{0%{transform:scale(1.7);opacity:0}25%{transform:none;opacity:1}75%{opacity:1}100%{transform:scale(.8);opacity:0}}
+  @keyframes anio-llega{0%{transform:scale(.4);opacity:0}100%{transform:none;opacity:1}}
+  @keyframes carta-sale{0%{transform:translateY(45vh) scale(.6);opacity:0}100%{transform:none;opacity:1}}

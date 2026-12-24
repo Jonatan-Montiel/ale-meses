@@ -297,16 +297,17 @@ const envioAvisos = 'https://ale-meses.vercel.app/api/aviso';
 const enDiciembre = () => new Intl.DateTimeFormat('en-US', { timeZone: 'America/Mexico_City', month: 'numeric' }).format() === '12';
 
 // Cambia solo la fecha que usa la página para sus temporadas; los relojes siguen normales.
-async function fechaMexico(page, mes, dia) {
-  await page.evaluate((mes, dia) => {
+async function fechaMexico(page, mes, dia, masAnios = 0) {
+  await page.evaluate((mes, dia, masAnios) => {
     const proto = Intl.DateTimeFormat.prototype;
     window.partesReales ||= proto.formatToParts;
     proto.formatToParts = function (...args) {
       return window.partesReales.apply(this, args).map(p => p.type === 'month' ? { ...p, value: String(mes) }
-        : p.type === 'day' ? { ...p, value: String(dia) } : p);
+        : p.type === 'day' ? { ...p, value: String(dia) }
+        : p.type === 'year' ? { ...p, value: String(+p.value + masAnios) } : p);
     };
     document.dispatchEvent(new Event('visibilitychange'));
-  }, mes, dia);
+  }, mes, dia, masAnios);
 }
 
 async function checkSorteos(page, key) {
@@ -1381,6 +1382,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       const a = Date.now(), anio = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Mexico_City', year: 'numeric' }).format();
       gists.get('gmain').set('parajon.bin', await encryptFixture(key, { p: [
         { id: 'carta-navidad', k: 'carta', para: 'ella', a, u: a, w: 'sea Navidad', t: 'Texto sintético de Navidad.', f: anio + '-12-25' },
+        { id: 'carta-anio', k: 'carta', para: 'ella', a: a + 1, u: a, w: 'empiece el año nuevo', t: 'Texto sintético de Año Nuevo.', f: (+anio + 1) + '-01-01' },
       ] }));
     }
     if (scenario.name === 'ale' && sharedPrefs.ciphertext) {
@@ -2675,9 +2677,25 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await sellada.evaluate(el => el.click());
       assert.doesNotMatch(await page.$eval('#abrela', el => el.textContent), /Texto sintético de Navidad/);
       await fechaMexico(page, 12, 25);
-      const abierta = await page.waitForSelector('#abrela .when:not(.sellada)');
-      await abierta.evaluate(el => el.click());
-      await page.waitForFunction(() => /Texto sintético de Navidad/.test(document.getElementById('abrela').textContent));
+      await page.waitForSelector('#abrela .de-navidad:not(.sellada)');
+      await page.$eval('#abrela .de-navidad', el => el.click());
+      await page.waitForSelector('#cartaFiesta[open] .fiesta-abrir');
+      // Cerrar sin tocar el regalo no la da por abierta.
+      await page.$eval('.fiesta-x', el => el.click());
+      assert.equal(await page.$('#abrela .de-navidad.read'), null);
+      await page.waitForFunction(() => history.state?.nuestroLugar?.route.overlay !== 'cartaFiesta');
+      await page.$eval('#abrela .de-navidad', el => el.click());
+      await page.$eval('.fiesta-abrir', el => el.click());
+      await page.waitForFunction(() => /Texto sintético de Navidad/.test(document.querySelector('.fiesta-carta')?.textContent));
+      await page.$eval('.fiesta-x', el => el.click());
+      await page.waitForSelector('#abrela .de-navidad.read');
+      await fechaMexico(page, 1, 1, 1);
+      await page.waitForSelector('#abrela .de-anio:not(.sellada)');
+      await page.$eval('#abrela .de-anio', el => el.click());
+      await page.$eval('.fiesta-abrir', el => el.click());
+      await page.waitForFunction(() => /Texto sintético de Año Nuevo/.test(document.querySelector('.fiesta-carta')?.textContent));
+      await page.$eval('.fiesta-x', el => el.click());
+      await page.waitForSelector('#abrela .de-anio.read');
       await page.evaluate(() => { Intl.DateTimeFormat.prototype.formatToParts = window.partesReales; });
     }
     if (['jon', 'ale'].includes(scenario.name)) {

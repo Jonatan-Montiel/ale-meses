@@ -417,21 +417,32 @@ let openedDuoLetters=()=>[];
       const hoy=DK(MXD());
       L.forEach(x=>{
         // Una carta con fecha queda sellada hasta ese día (hora de México). Quien la escribió sí puede verla en la vista previa.
+        const fiesta=fiestaCarta(x), claseFiesta=fiesta?' de-fiesta de-'+fiesta:'';
         if(!pv&&cartaSellada(x,hoy)){
           const dias=Math.round((Date.parse(x.f)-Date.parse(hoy))/864e5);
-          const b=el(`<button type="button" class="when sellada" aria-disabled="true"><span class="sello">${icoSVG('candado',18)}</span><div class="when-t">Ábrela cuando ${esc(x.w)}</div><small>Se abre el ${fechaCarta(x.f)}</small><small class="faltan">${dias===1?'Falta 1 día':'Faltan '+dias+' días'}</small></button>`);
+          const b=el(`<button type="button" class="when sellada${claseFiesta}" aria-disabled="true"><span class="sello">${icoSVG('candado',18)}</span><div class="when-t">Ábrela cuando ${esc(x.w)}</div><small>Se abre el ${fechaCarta(x.f)}</small><small class="faltan">${dias===1?'Falta 1 día':'Faltan '+dias+' días'}</small></button>`);
           b.onclick=()=>appToast('Todavía no se puede abrir: espera al '+fechaCarta(x.f)+' 💌');
           g.append(b);return;
         }
-        const b=el(`<button class="when${x.o&&!pv?' read':''}"><div class="when-t">Ábrela cuando ${esc(x.w)}</div>${!x.o&&!pv?unopened:''}</button>`);
+        const b=el(`<button class="when${x.o&&!pv?' read':''}${claseFiesta}"><div class="when-t">Ábrela cuando ${esc(x.w)}</div>${!x.o&&!pv?unopened:''}</button>`);
         b.onclick=()=>{
           if(s.carta?.id===x.id){s.carta=null;render();return}
           const extras=Array.isArray(x.v)?x.v:P(x)==='ella'?extrasBiblioteca(x):[];
           const versiones=[...new Set([x.t,...extras.filter(t=>typeof t==='string'&&nz(t))])];
           s.girosCartas??=new Map();
-          s.carta={id:x.id,t:girarCarta(x.id,lector,versiones,s.girosCartas,{pv,primera:!x.o})};
           const titulo=`Ábrela cuando ${x.w}`;
-          abrirCartaDuo(cx,x,titulo,nombre=>`📬 ${nombre} abrió tu carta «${titulo}»`);
+          const leer=actual=>{
+            const t=girarCarta(x.id,lector,versiones,s.girosCartas,{pv,primera:!actual.o});
+            s.carta=fiesta?null:{id:x.id,t};
+            abrirCartaDuo(cx,actual,titulo,nombre=>`📬 ${nombre} abrió tu carta «${titulo}»`);
+            return t;
+          };
+          if(!fiesta){leer(x);return}
+          CARTA_FIESTA.abrir(fiesta,x.f.slice(0,4),()=>{
+            const t=leer(live('carta',lector).find(y=>y.id===x.id)||x), antes=RV;
+            RV=lector; // la firma es de quien la escribió
+            try{return paper(t)}finally{RV=antes}
+          });
         };g.append(b)});
       box.append(scr(g,L.length)); if(L.some(x=>x.id===s.carta?.id&&(pv||!cartaSellada(x))))box.append(el(paper(s.carta.t)))},
     vale(){const {pv}=CX();const L=live('vale',RV).sort((a,b)=>!!(a.c&&!pv)-!!(b.c&&!pv)); if(!L.length){box.append(empty('cuando '+esc(SN())+' te regale vales aparecerán aquí'));return}
