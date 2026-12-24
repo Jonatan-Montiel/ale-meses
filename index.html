@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-91AaPXqDktDmb4b5ElSoT2pVR4IwDjPr+oCBeGik6/8=' 'sha256-eHMRLf61cBzgehGdQxvGcILSMpqhALaH2nRQaM6oSUg='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://nuestrolugar.vercel.app/api/aviso https://nuestrolugar.vercel.app/api/mfa; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-91AaPXqDktDmb4b5ElSoT2pVR4IwDjPr+oCBeGik6/8=' 'sha256-RPQ8MYraEojPN+3cjjaluUx5XpUBzhRuPT4Uxh9tIY8='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://nuestrolugar.vercel.app/api/aviso https://nuestrolugar.vercel.app/api/mfa; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -12363,6 +12363,15 @@ const ASISTENTE=(()=>{
     ['apr','(?:a|en) (?:la lista de |las |nuestras )?cosas (?:que|por|para) aprender'],
     ['lista','(?:a|en) (?:la|nuestra) lista(?: compartida)?(?: (?:del?|de la|para el|para la) (super|supermercado|compras|mandado|casa|viaje|otro|otros))?']
   ];
+  // Nombres para bebé: «nuevo bebé Diego», «propón el nombre Sofía para niña», «agrega Mateo a los nombres de bebé».
+  const propone=`(?:${crea}|propon(?:er|go|gas?|me)?|sugier[oe]|me gusta)`;
+  const nene='(?:del |(?:de|para) (?:(?:el|la|un|una|nuestr[oa]) )?)(?:bebes?(?: (nin[oa]))?|(nin[oa])s?)';
+  const BEBE=[
+    `^(?:(?:me )?${propone} )?(?:(?:un|otro|el) )?(?:nuevo )?nombre ${nene}(?=$|[ ,:])(?: es(?= ))?`,
+    `^(?:(?:me )?(?:${agrega}|${propone}) )?(?:(?:una?|otr[oa]|el|la) )?(?:nuevo|(nueva)) bebe(?: (nin[oa]))?(?=$|[ ,:])`,
+    `^(?:me )?${propone} (?:(?:una?|otr[oa]) )?bebe(?: (nin[oa]))?(?=$|[ ,:])`,
+    `,? (?:como|a|en) (?:la lista de )?(?:(?:los|nuestros|un) )?nombres? ${nene}$`
+  ];
   const CATEGORIAS=[
     ['Comida','super|supermercado|comida|comer|restaurante|tacos?|cafes?|cena|desayuno|almuerzo|pizza|despensa|mercado|oxxo|tortas?|pan|tortillas|botanas?|helados?|sushi|hamburguesas?'],
     ['Transporte','gasolina|uber|didi|taxi|camion|metro|estacionamiento|casetas?|pasajes?|boletos? de (?:avion|autobus)|verificacion'],
@@ -12397,9 +12406,18 @@ const ASISTENTE=(()=>{
     if(!forzado&&/^¿|^(?:cuantos?|cuantas?|cuando|cual|borra|elimina|quita|edita|cambia|busca|abre|muestra|marca)(?:me)? /.test(plano))return null;
 
     /* ---- Qué es ---- */
-    let k=null, sub='', nombrado=false;
+    let k=null, sub='', nombrado=false, genero='ambos';
     if(!new RegExp(`^(?:${recordar}|recuerda|(?:gaste|pague|anota que|apunta que)\\b)`).test(plano)){
-      for(const [tipo,re] of LUGARES){
+      let nombre=null;
+      for(const re of BEBE)if(nombre=saca(re))break;
+      if(!nombre&&new RegExp(`^(?:${propone} )?(?:el )?nombre `).test(plano))nombre=saca(` ${nene}$`);
+      if(nombre){
+        k='bebe';nombrado=true;
+        const g=nombre.slice(1).find(Boolean);
+        if(g)genero=/^n(?:ina|ueva)/.test(g)?'nina':'nino';
+        saca(`^[ ,:]*(?:${propone}(?= ))?[ ,:]*`);saca('^(?:(?:el )?nombre(?: de)?|a)(?= )');
+      }
+      if(!k)for(const [tipo,re] of LUGARES){
         const m=saca('\\b'+re+'(?= |,|:|$)');
         if(m){k=tipo;sub=m[1]||'';saca('^[ ,:]+');saca(`^${agrega}(?= |$)`);saca('^[ ,:]+');break}
       }
@@ -12411,7 +12429,8 @@ const ASISTENTE=(()=>{
       }
       if(!k&&saca('^(?:quiero|queremos|hay que|tenemos que|vamos a) ver (?:(?:la|una) )?(?:peli|pelicula|serie)(?= )(?: de(?= ))?'))k='peli';
     }
-    if(k){if(saca(`^(?:(?:un|una|el|la) )?(?:nuev[oa] )?(?:${TIPOS.find(([t])=>t===k)?.[1]||'cosa'})(?= |:|$)[:,]?(?: (?:de|para)(?= ))?`))nombrado=true}
+    if(k==='bebe'){}
+    else if(k){if(saca(`^(?:(?:un|una|el|la) )?(?:nuev[oa] )?(?:${TIPOS.find(([t])=>t===k)?.[1]||'cosa'})(?= |:|$)[:,]?(?: (?:de|para)(?= ))?`))nombrado=true}
     else for(const [tipo,nombres] of TIPOS){
       if(saca(`^(?:(?:me )?(?:${crea}|${agrega}) )?(?:(?:una?|1|otr[oa]|el|la|mi|como) )?(?:nuev[oa] )?(?:${nombres})(?=$|[ ,:])[,:]?(?: ${intro})?${enlace}(?=[ ,:]|$)`)){k=tipo;nombrado=true;break}
     }
@@ -12450,6 +12469,11 @@ const ASISTENTE=(()=>{
       saca('^(?:falta(?:n|r)?|comprar)(?= )');
       v.t=limpio().split(/\s*,\s*(?:[ye]\s+)?|\s+[ye]\s+/i).filter(Boolean).map(mayuscula).join('\n');
       v.c=/^(casa|viaje|otro)/.exec(sub)?.[1]||'super';
+      return v;
+    }
+    if(k==='bebe'){
+      v.t=limpio().split(' ').map(p=>/^(?:de|del|la)$/.test(p)?p:mayuscula(p)).join(' ');
+      v.g=genero;
       return v;
     }
     if(['hab','pend','plan','peli','apr'].includes(k)){
@@ -12714,7 +12738,8 @@ const ADJUNTOS=(()=>{
   // Lo que el asistente guarda en secciones de los dos: nombre, sección y etiqueta del texto.
   const compartidos={
     ev:['evento del calendario','calendario','Título'],lista:['nuestra lista','lista','Qué falta (uno por renglón)'],
-    plan:['plan','planes','Plan'],peli:['peli o serie','pelis','Título'],apr:['algo por aprender','aprender','Qué queremos aprender']
+    plan:['plan','planes','Plan'],peli:['peli o serie','pelis','Título'],apr:['algo por aprender','aprender','Qué queremos aprender'],
+    bebe:['nombre para bebé','bebes','Nombre']
   };
   const repeticionesEvento=[['','No'],['semana','Cada semana'],['mes','Cada mes'],['anio','Cada año']];
   const categorias=['Comida','Transporte','Casa','Salud','Gustos','Otro'];
@@ -13124,7 +13149,7 @@ const ADJUNTOS=(()=>{
     }else if(k==='lista'){
       agregar('Lista','c',{},LISTAS);
       agregar(comun[2],'t',{rows:4,maxlength:800});
-    }else if(comun)agregar(comun[2],'t',{maxlength:k==='ev'?80:160});
+    }else if(comun)agregar(comun[2],'t',{maxlength:k==='bebe'?40:k==='ev'?80:160});
     else agregar(k==='hab'?'Nombre':k==='pend'?'Pendiente':'Título','t');
     if(['rec','venc','gasto'].includes(k))agregar('Fecha','f',{type:'date'});
     if(k==='rec'){
@@ -13147,6 +13172,7 @@ const ADJUNTOS=(()=>{
       agregar('Termina (opcional)','ff',{type:'date',required:false});
       agregar('Repetir','rep',{required:false},repeticionesEvento);
     }
+    if(k==='bebe')agregar('Para','g',{},[['ambos','Cualquiera'],['nina','Niña'],['nino','Niño']]);
     if(k==='nota'){
       agregar('Texto','b',{rows:6});
       adj=editorAdjuntos(form,item,({hay,ocupado})=>{
@@ -13192,7 +13218,7 @@ const ADJUNTOS=(()=>{
       }
       if(comun){
         const error=guardarComun(k,valores);
-        if(error){campos.ff.setCustomValidity(error);campos.ff.reportValidity();return}
+        if(error){const c=campos.ff||campos.t;c.setCustomValidity(error);c.reportValidity();return}
         cerrar();
         avisarGuardado('Guardado en «'+document.getElementById(comun[1]).querySelector('h2').textContent.trim()+'».');
         return;
@@ -13255,6 +13281,7 @@ const ADJUNTOS=(()=>{
       if(error)return error;
       EVS.save({t:v.t.slice(0,80),f:v.f,h:v.h,ff:v.ff,hf:'',n:'',r,c:'rosa'});
     }else if(k==='lista')AGREGAR.lista(v.t.split('\n').map(t=>t.trim().slice(0,80)).filter(Boolean),v.c);
+    else if(k==='bebe')return AGREGAR.bebes(v.t,v.g);
     else AGREGAR[compartidos[k][1]](v.t);
   }
 
@@ -14886,6 +14913,18 @@ function ventanaGenerador(disponible,usar,copiar){
   const editable=()=>romance.editable('bebes')&&sectionActive(sec);
   const hasName=(items,nm,id)=>items.some(x=>!x.x&&x.id!==id&&normalizarPlan(x.nm)===normalizarPlan(nm));
   let editing='';
+  function proponer(nm,g){
+    const de=VIEWER();
+    S.add(romance.registro({de,nm,g,l:{}}),remote=>{
+      if(!hasName(remote,nm))avisoPlanCompartido('bebes',de,'👶 '+romance.nombre(de)+' propuso un nombre: '+nm,2*60e3);
+    });
+  }
+  // Lo usa el asistente; devuelve el motivo si no se pudo guardar.
+  AGREGAR.bebes=(nm,g)=>{
+    if(!romance.editable('bebes'))return 'Activa el guardado compartido para proponer nombres.';
+    if(hasName(rows(),nm))return 'Ese nombre ya está en la lista.';
+    proponer(nm,g);
+  };
   const bebe=ventanaPlan('bebe-dialogo','Proponer nombre',reiniciarForm);
   const previa=h('div',{class:'bebe-previa','aria-live':'polite',hidden:true});
   function actualizarPrevia(){
@@ -14912,9 +14951,7 @@ function ventanaGenerador(disponible,usar,copiar){
       const t=Math.max(Date.now(),item.u+1);
       Object.assign(item,{nm,g,u:t,e:t});
       S.save();
-    }else S.add(romance.registro({de,nm,g,l:{}}),remote=>{
-      if(!hasName(remote,nm))avisoPlanCompartido('bebes',de,'👶 '+romance.nombre(de)+' propuso un nombre: '+nm,2*60e3);
-    });
+    }else proponer(nm,g);
   }},h('div',null,name.label,name.input,previa),
   h('div',null,h('label',{for:gender.id},'Para'),gender),
   status,h('div',{class:'romance-actions planes-centro'},h('button',{type:'submit',class:'btn small'},'Guardar'),romance.boton('Cancelar',bebe.cerrar,true)));

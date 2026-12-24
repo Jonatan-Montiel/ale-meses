@@ -32,6 +32,15 @@ const ASISTENTE=(()=>{
     ['apr','(?:a|en) (?:la lista de |las |nuestras )?cosas (?:que|por|para) aprender'],
     ['lista','(?:a|en) (?:la|nuestra) lista(?: compartida)?(?: (?:del?|de la|para el|para la) (super|supermercado|compras|mandado|casa|viaje|otro|otros))?']
   ];
+  // Nombres para bebé: «nuevo bebé Diego», «propón el nombre Sofía para niña», «agrega Mateo a los nombres de bebé».
+  const propone=`(?:${crea}|propon(?:er|go|gas?|me)?|sugier[oe]|me gusta)`;
+  const nene='(?:del |(?:de|para) (?:(?:el|la|un|una|nuestr[oa]) )?)(?:bebes?(?: (nin[oa]))?|(nin[oa])s?)';
+  const BEBE=[
+    `^(?:(?:me )?${propone} )?(?:(?:un|otro|el) )?(?:nuevo )?nombre ${nene}(?=$|[ ,:])(?: es(?= ))?`,
+    `^(?:(?:me )?(?:${agrega}|${propone}) )?(?:(?:una?|otr[oa]|el|la) )?(?:nuevo|(nueva)) bebe(?: (nin[oa]))?(?=$|[ ,:])`,
+    `^(?:me )?${propone} (?:(?:una?|otr[oa]) )?bebe(?: (nin[oa]))?(?=$|[ ,:])`,
+    `,? (?:como|a|en) (?:la lista de )?(?:(?:los|nuestros|un) )?nombres? ${nene}$`
+  ];
   const CATEGORIAS=[
     ['Comida','super|supermercado|comida|comer|restaurante|tacos?|cafes?|cena|desayuno|almuerzo|pizza|despensa|mercado|oxxo|tortas?|pan|tortillas|botanas?|helados?|sushi|hamburguesas?'],
     ['Transporte','gasolina|uber|didi|taxi|camion|metro|estacionamiento|casetas?|pasajes?|boletos? de (?:avion|autobus)|verificacion'],
@@ -66,9 +75,18 @@ const ASISTENTE=(()=>{
     if(!forzado&&/^¿|^(?:cuantos?|cuantas?|cuando|cual|borra|elimina|quita|edita|cambia|busca|abre|muestra|marca)(?:me)? /.test(plano))return null;
 
     /* ---- Qué es ---- */
-    let k=null, sub='', nombrado=false;
+    let k=null, sub='', nombrado=false, genero='ambos';
     if(!new RegExp(`^(?:${recordar}|recuerda|(?:gaste|pague|anota que|apunta que)\\b)`).test(plano)){
-      for(const [tipo,re] of LUGARES){
+      let nombre=null;
+      for(const re of BEBE)if(nombre=saca(re))break;
+      if(!nombre&&new RegExp(`^(?:${propone} )?(?:el )?nombre `).test(plano))nombre=saca(` ${nene}$`);
+      if(nombre){
+        k='bebe';nombrado=true;
+        const g=nombre.slice(1).find(Boolean);
+        if(g)genero=/^n(?:ina|ueva)/.test(g)?'nina':'nino';
+        saca(`^[ ,:]*(?:${propone}(?= ))?[ ,:]*`);saca('^(?:(?:el )?nombre(?: de)?|a)(?= )');
+      }
+      if(!k)for(const [tipo,re] of LUGARES){
         const m=saca('\\b'+re+'(?= |,|:|$)');
         if(m){k=tipo;sub=m[1]||'';saca('^[ ,:]+');saca(`^${agrega}(?= |$)`);saca('^[ ,:]+');break}
       }
@@ -80,7 +98,8 @@ const ASISTENTE=(()=>{
       }
       if(!k&&saca('^(?:quiero|queremos|hay que|tenemos que|vamos a) ver (?:(?:la|una) )?(?:peli|pelicula|serie)(?= )(?: de(?= ))?'))k='peli';
     }
-    if(k){if(saca(`^(?:(?:un|una|el|la) )?(?:nuev[oa] )?(?:${TIPOS.find(([t])=>t===k)?.[1]||'cosa'})(?= |:|$)[:,]?(?: (?:de|para)(?= ))?`))nombrado=true}
+    if(k==='bebe'){}
+    else if(k){if(saca(`^(?:(?:un|una|el|la) )?(?:nuev[oa] )?(?:${TIPOS.find(([t])=>t===k)?.[1]||'cosa'})(?= |:|$)[:,]?(?: (?:de|para)(?= ))?`))nombrado=true}
     else for(const [tipo,nombres] of TIPOS){
       if(saca(`^(?:(?:me )?(?:${crea}|${agrega}) )?(?:(?:una?|1|otr[oa]|el|la|mi|como) )?(?:nuev[oa] )?(?:${nombres})(?=$|[ ,:])[,:]?(?: ${intro})?${enlace}(?=[ ,:]|$)`)){k=tipo;nombrado=true;break}
     }
@@ -119,6 +138,11 @@ const ASISTENTE=(()=>{
       saca('^(?:falta(?:n|r)?|comprar)(?= )');
       v.t=limpio().split(/\s*,\s*(?:[ye]\s+)?|\s+[ye]\s+/i).filter(Boolean).map(mayuscula).join('\n');
       v.c=/^(casa|viaje|otro)/.exec(sub)?.[1]||'super';
+      return v;
+    }
+    if(k==='bebe'){
+      v.t=limpio().split(' ').map(p=>/^(?:de|del|la)$/.test(p)?p:mayuscula(p)).join(' ');
+      v.g=genero;
       return v;
     }
     if(['hab','pend','plan','peli','apr'].includes(k)){

@@ -825,6 +825,18 @@ function ventanaGenerador(disponible,usar,copiar){
   const editable=()=>romance.editable('bebes')&&sectionActive(sec);
   const hasName=(items,nm,id)=>items.some(x=>!x.x&&x.id!==id&&normalizarPlan(x.nm)===normalizarPlan(nm));
   let editing='';
+  function proponer(nm,g){
+    const de=VIEWER();
+    S.add(romance.registro({de,nm,g,l:{}}),remote=>{
+      if(!hasName(remote,nm))avisoPlanCompartido('bebes',de,'👶 '+romance.nombre(de)+' propuso un nombre: '+nm,2*60e3);
+    });
+  }
+  // Lo usa el asistente; devuelve el motivo si no se pudo guardar.
+  AGREGAR.bebes=(nm,g)=>{
+    if(!romance.editable('bebes'))return 'Activa el guardado compartido para proponer nombres.';
+    if(hasName(rows(),nm))return 'Ese nombre ya está en la lista.';
+    proponer(nm,g);
+  };
   const bebe=ventanaPlan('bebe-dialogo','Proponer nombre',reiniciarForm);
   const previa=h('div',{class:'bebe-previa','aria-live':'polite',hidden:true});
   function actualizarPrevia(){
@@ -851,9 +863,7 @@ function ventanaGenerador(disponible,usar,copiar){
       const t=Math.max(Date.now(),item.u+1);
       Object.assign(item,{nm,g,u:t,e:t});
       S.save();
-    }else S.add(romance.registro({de,nm,g,l:{}}),remote=>{
-      if(!hasName(remote,nm))avisoPlanCompartido('bebes',de,'👶 '+romance.nombre(de)+' propuso un nombre: '+nm,2*60e3);
-    });
+    }else proponer(nm,g);
   }},h('div',null,name.label,name.input,previa),
   h('div',null,h('label',{for:gender.id},'Para'),gender),
   status,h('div',{class:'romance-actions planes-centro'},h('button',{type:'submit',class:'btn small'},'Guardar'),romance.boton('Cancelar',bebe.cerrar,true)));

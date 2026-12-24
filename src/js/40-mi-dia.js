@@ -7,7 +7,8 @@
   // Lo que el asistente guarda en secciones de los dos: nombre, sección y etiqueta del texto.
   const compartidos={
     ev:['evento del calendario','calendario','Título'],lista:['nuestra lista','lista','Qué falta (uno por renglón)'],
-    plan:['plan','planes','Plan'],peli:['peli o serie','pelis','Título'],apr:['algo por aprender','aprender','Qué queremos aprender']
+    plan:['plan','planes','Plan'],peli:['peli o serie','pelis','Título'],apr:['algo por aprender','aprender','Qué queremos aprender'],
+    bebe:['nombre para bebé','bebes','Nombre']
   };
   const repeticionesEvento=[['','No'],['semana','Cada semana'],['mes','Cada mes'],['anio','Cada año']];
   const categorias=['Comida','Transporte','Casa','Salud','Gustos','Otro'];
@@ -417,7 +418,7 @@
     }else if(k==='lista'){
       agregar('Lista','c',{},LISTAS);
       agregar(comun[2],'t',{rows:4,maxlength:800});
-    }else if(comun)agregar(comun[2],'t',{maxlength:k==='ev'?80:160});
+    }else if(comun)agregar(comun[2],'t',{maxlength:k==='bebe'?40:k==='ev'?80:160});
     else agregar(k==='hab'?'Nombre':k==='pend'?'Pendiente':'Título','t');
     if(['rec','venc','gasto'].includes(k))agregar('Fecha','f',{type:'date'});
     if(k==='rec'){
@@ -440,6 +441,7 @@
       agregar('Termina (opcional)','ff',{type:'date',required:false});
       agregar('Repetir','rep',{required:false},repeticionesEvento);
     }
+    if(k==='bebe')agregar('Para','g',{},[['ambos','Cualquiera'],['nina','Niña'],['nino','Niño']]);
     if(k==='nota'){
       agregar('Texto','b',{rows:6});
       adj=editorAdjuntos(form,item,({hay,ocupado})=>{
@@ -485,7 +487,7 @@
       }
       if(comun){
         const error=guardarComun(k,valores);
-        if(error){campos.ff.setCustomValidity(error);campos.ff.reportValidity();return}
+        if(error){const c=campos.ff||campos.t;c.setCustomValidity(error);c.reportValidity();return}
         cerrar();
         avisarGuardado('Guardado en «'+document.getElementById(comun[1]).querySelector('h2').textContent.trim()+'».');
         return;
@@ -548,6 +550,7 @@
       if(error)return error;
       EVS.save({t:v.t.slice(0,80),f:v.f,h:v.h,ff:v.ff,hf:'',n:'',r,c:'rosa'});
     }else if(k==='lista')AGREGAR.lista(v.t.split('\n').map(t=>t.trim().slice(0,80)).filter(Boolean),v.c);
+    else if(k==='bebe')return AGREGAR.bebes(v.t,v.g);
     else AGREGAR[compartidos[k][1]](v.t);
   }
 

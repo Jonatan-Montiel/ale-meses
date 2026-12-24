@@ -1627,6 +1627,15 @@ async function checkSesion(browser, origin, key) {
     await guardar();
     await decir('Queremos aprender a hacer pan', 'apr');
     await guardar();
+    await decir('nuevo bebé Diego', 'bebe', 'asistente-bebe.png');
+    await uno.select('#miDiaEditor [name=g]', 'nino');
+    await guardar();
+    assert.deepEqual(await uno.evaluate(() => JSON.parse(localStorage.getItem('bebes-cache')).filter(x => x.nm === 'Diego').map(x => x.g)), ['nino']);
+    await decir('nuevo bebé diego', 'bebe');
+    await uno.$eval('#miDiaEditor form', f => f.requestSubmit());
+    assert.match(await uno.$eval('#miDiaEditor[open] [name=t]', c => c.validationMessage), /ya está en la lista/);
+    await uno.evaluate(() => { document.querySelector('#miDiaEditor .carta-x').click(); });
+    await new Promise(r => setTimeout(r, 300));
     for (const [cache, t] of [['planes-cache', 'Ir a Tlaxcala'], ['pelis-cache', 'Interestelar'], ['aprender-cache', 'Aprender a hacer pan']])
       assert.ok(await uno.evaluate((c, x) => JSON.parse(localStorage.getItem(c)).some(y => y.t === x), cache, t), cache);
     await decir('Agrega al calendario viaje a Oaxaca del 10 al 14 de enero', 'ev', 'asistente-evento.png');
