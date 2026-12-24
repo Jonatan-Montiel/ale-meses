@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-tUXdLJ4hHla0zPej4QtN9ucHRYKwVeBwHnZIdJJDk48='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://ale-meses.vercel.app/api/aviso; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-Oxy/gRKN7TThjtJ8fV0IKcFQ5RLw/rndyaMQYPBcXX0='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://ale-meses.vercel.app/api/aviso; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -105,6 +105,11 @@
     --fiesta-medianoche: #0b1030;
     --fiesta-noche: #243a78;
     --fiesta-rojo: #a3213a;
+    --fiesta-rosa: #a8326a;
+    --fiesta-morado: #5b3a94;
+    --fiesta-verde: #1c5c46;
+    --fiesta-dorado: #855510;
+    --fiesta-noche-caja: #4a66b8;
     --fiesta-cinta: #f7e6d4;
     --fiesta-oro: #f4c768;
     --fiesta-azul: #9db8ff;
@@ -167,11 +172,10 @@
 
   /* Letter */
   .tap{text-align:center;margin-top:14px;font-size:14px;opacity:.7}
-  .paper{margin-top:22px;background:var(--papel);color:var(--papel-tinta);border-radius:var(--radio-tarjeta);padding:26px 22px;
-    font-family:var(--f-body);font-size:16px;line-height:1.55;box-shadow:none;
-    background-image:repeating-linear-gradient(transparent 0 31px, var(--papel-tinte) 31px 32px)}
+  .paper{margin-top:22px;background:var(--superficie-2);color:var(--texto);border-radius:var(--radio-tarjeta);padding:26px 22px;
+    font-family:var(--f-body);font-size:16px;line-height:1.55;box-shadow:none}
   .paper p{margin-bottom:14px}
-  .paper .sign{text-align:right;color:var(--papel-rosa);font-weight:700;font-size:28px}
+  .paper .sign{text-align:right;color:var(--aro-rosa);font-weight:700;font-size:28px}
 
   /* Candado */
   #lock{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:safe center;text-align:center;padding:calc(24px + var(--sat,0px)) 24px 24px;overflow-y:auto;
@@ -221,32 +225,31 @@
   body.locked{overflow:hidden}
   /* Ábrela cuando */
   .whens{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  .when{background:var(--papel);color:var(--papel-tinta);border:0;border-radius:12px;padding:18px 10px 14px;cursor:pointer;
-    box-shadow:0 2px 4px var(--sombra);position:relative;font:700 14px var(--f-body);text-align:center;transition:transform .2s}
-  .when:nth-child(odd){transform:rotate(-1.5deg)}.when:nth-child(even){transform:rotate(1.5deg)}
+  .when{background:var(--superficie-2);color:var(--texto);border:0;border-radius:var(--radio-tarjeta);padding:18px 12px;min-height:84px;cursor:pointer;
+    position:relative;font:700 14px var(--f-body);text-align:center;transition:transform .2s}
   .when:active{transform:scale(.96)}
   .when .we{font-size:30px;display:block;margin-bottom:6px}
-  .when small{display:block;font-weight:400;opacity:.65;font-size:12px}
+  .when small{display:block;margin-top:4px;font-weight:400;color:var(--texto-suave);font-size:12px}
   .when:last-child:nth-child(odd){grid-column:1/-1}
   .cartas-archivo{margin-top:var(--e4)}
   /* La carta abierta */
   .carta-ventana{width:min(460px,calc(100% - 2*var(--e4)));max-width:none;max-height:calc(100dvh - 2*var(--e8));margin:auto;padding:0;border:0;overflow:hidden;
-    background:var(--papel);color:var(--papel-tinta);border-radius:var(--radio-hoja);box-shadow:var(--elevacion)}
+    background:var(--superficie);color:var(--texto);border-radius:var(--radio-hoja);box-shadow:var(--elevacion)}
   .carta-ventana[open]{display:flex}
   .carta-ventana::backdrop{background:var(--velo-dialogo);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
   .carta-hoja{flex:1;min-width:0;overflow:auto;overscroll-behavior:contain;outline:0}
-  .carta-hoja .paper{margin:0;border:0;border-radius:0;overflow-wrap:anywhere}
+  .carta-hoja .paper{margin:0;background:none;border-radius:0;overflow-wrap:anywhere}
   .carta-hoja h2{margin:0 0 var(--e4);padding-right:44px;text-align:left;color:inherit;font:700 var(--t-hoja)/1.25 var(--f-body)}
   .carta-x{position:absolute;top:var(--e3);right:var(--e3);display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;
-    background:var(--papel-tinte);color:var(--papel-tinta);cursor:pointer}
+    background:var(--superficie-2);color:var(--texto);cursor:pointer}
   @media (prefers-reduced-motion:no-preference){.carta-ventana[open]{animation:ventana-entra var(--suave) var(--curva)}}
   .cartas-archivo .whens{margin-top:var(--e4)}
   /* Carta con fecha: sellada hasta su día */
-  .when.sellada{cursor:default;background:linear-gradient(160deg,var(--papel),color-mix(in srgb,var(--papel-rosa) 22%,var(--papel)))}
+  .when.sellada{cursor:default}
   .when.sellada:active{transform:none}
   .when .sello{display:grid;place-items:center;width:36px;height:36px;margin:0 auto 8px;border-radius:50%;
-    background:var(--papel-rosa);color:var(--papel);box-shadow:0 2px 6px var(--sombra)}
-  .when .faltan{margin-top:4px;opacity:1;font-weight:700;color:var(--papel-rosa)}
+    background:var(--vidrio);color:var(--texto)}
+  .when .faltan{margin-top:4px;font-weight:700;color:var(--acento)}
   .modal{position:fixed;inset:0;z-index:30;background:var(--velo-dialogo);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:20px}
   .modal.open{display:flex;animation:fadeIn .35s}
   .ventana{position:relative;box-sizing:border-box;width:100%;max-width:420px;max-height:100%;overflow:auto;padding:var(--e5);
@@ -1519,11 +1522,11 @@
     background:var(--acento-fondo);border:1px solid var(--fondo)
   }
   .song{border-radius:var(--radio-tarjeta)}
-  .paper,.note{background:var(--papel);border:1px solid var(--papel-borde);border-radius:var(--radio-papel)}
+  .note{background:var(--papel);border:1px solid var(--papel-borde);border-radius:var(--radio-papel)}
   .pq-a,.vz-m{background:var(--papel);color:var(--papel-tinta);border-color:var(--papel-borde)}
   .vz-m .vz-bar{background:var(--papel-borde)}
   .vz-m .vz-bar i{background:var(--papel-tinta)}
-  .coupon,.when{border:1px solid var(--papel-borde)}
+  .coupon{border:1px solid var(--papel-borde)}
   .lb-bar button{color:var(--texto)}
   .ma-r i::after{background:var(--texto)}
   .paper{padding:24px;box-shadow:none}
@@ -2226,18 +2229,26 @@
   html[data-letra-grande] #inicio.hero{
     min-height:calc(100svh / var(--escala-letra) - 110px - var(--sat,0px))
   }
-  /* Cartas de Navidad y Año Nuevo */
-  .when.de-fiesta{color:var(--aro-claro);border-color:transparent;overflow:hidden}
-  .when.de-navidad{background:linear-gradient(90deg,transparent calc(50% - 7px),var(--fiesta-cinta) 0 calc(50% + 7px),transparent 0) top/100% 16px no-repeat,var(--fiesta-rojo)}
-  .when.de-anio{background:radial-gradient(circle at 18% 22%,var(--fiesta-oro) 0 1.5px,transparent 2px),radial-gradient(circle at 82% 16%,var(--aro-rosa) 0 1.5px,transparent 2px),
-    radial-gradient(circle at 74% 80%,var(--fiesta-oro) 0 1px,transparent 1.6px),radial-gradient(circle at 12% 74%,var(--aro-claro) 0 1px,transparent 1.6px),var(--fiesta-medianoche)}
+  /* Cartas especiales: --fc es el color elegido */
+  .fc-rojo{--fc:var(--fiesta-rojo)}
+  .fc-rosa{--fc:var(--fiesta-rosa)}
+  .fc-morado{--fc:var(--fiesta-morado)}
+  .fc-noche{--fc:var(--fiesta-medianoche)}
+  .fc-verde{--fc:var(--fiesta-verde)}
+  .fc-dorado{--fc:var(--fiesta-dorado)}
+  .when.de-fiesta{color:var(--blanco);background:linear-gradient(150deg,var(--fc),color-mix(in srgb,var(--fc) 45%,var(--superficie)))}
+  .when.con-luces{background:radial-gradient(circle at 12% 20%,var(--fiesta-oro) 0 1.5px,transparent 2px),radial-gradient(circle at 88% 16%,var(--aro-rosa) 0 1.5px,transparent 2px),
+    radial-gradient(circle at 92% 84%,var(--fiesta-oro) 0 1px,transparent 1.6px),radial-gradient(circle at 7% 80%,var(--aro-claro) 0 1px,transparent 1.6px),
+    linear-gradient(150deg,var(--fc),color-mix(in srgb,var(--fc) 45%,var(--superficie)))}
   .when.de-fiesta :is(small,.faltan){color:inherit;opacity:.85}
-  .when.de-fiesta .sello{background:var(--fiesta-oro);color:var(--fiesta-medianoche)}
+  .when.de-fiesta .sello{background:var(--vidrio);color:inherit}
 
   .fiesta{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;color:var(--blanco);
-    background:linear-gradient(var(--fiesta-noche),var(--fiesta-medianoche) 78%)}
-  .fiesta[data-tipo=navidad]{background:radial-gradient(130% 26% at 28% 104%,var(--fiesta-nieve) 0 99%,transparent),radial-gradient(120% 20% at 86% 103%,var(--fiesta-nieve-2) 0 99%,transparent),
-    linear-gradient(var(--fiesta-medianoche),var(--fiesta-noche))}
+    --caja:var(--fc);--cielo:color-mix(in srgb,var(--fc) 72%,var(--fondo));background:linear-gradient(var(--cielo),var(--fondo) 78%)}
+  .fiesta:is(.fc-noche,.sola){--cielo:var(--fiesta-noche)}
+  .fiesta.fc-noche{--caja:var(--fiesta-noche-caja)}
+  .fiesta[data-anim=nieve]{background:radial-gradient(130% 26% at 28% 104%,var(--fiesta-nieve) 0 99%,transparent),radial-gradient(120% 20% at 86% 103%,var(--fiesta-nieve-2) 0 99%,transparent),
+    linear-gradient(var(--fondo),var(--cielo))}
   .fiesta canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
   .fiesta-escena{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--e6);
     padding:calc(var(--sat,0px) + 64px) var(--e5) var(--e8);text-align:center}
@@ -2251,14 +2262,15 @@
   .fiesta-num{font:700 104px/1 var(--f-body);font-variant-numeric:tabular-nums;letter-spacing:-.04em;color:var(--fiesta-oro)}
   .fiesta-cuenta{font-size:220px;margin:0}
   .fiesta-anio{font-size:min(38vw,190px);margin:0}
-  .rg-caja,.rg-tapa{fill:var(--fiesta-rojo)}
-  .rg-tapa{fill:color-mix(in srgb,var(--fiesta-rojo) 86%,var(--blanco))}
+  .fiesta-nombre{font:700 min(22vw,104px)/.95 var(--f-hand);color:var(--fiesta-oro)}
+  .rg-caja,.rg-tapa{fill:var(--caja)}
+  .rg-tapa{fill:color-mix(in srgb,var(--caja) 80%,var(--blanco))}
   .rg-cinta,.rg-mono{fill:var(--fiesta-cinta)}
-  .rg-mono rect{fill:color-mix(in srgb,var(--fiesta-cinta) 82%,var(--fiesta-rojo))}
+  .rg-mono rect{fill:color-mix(in srgb,var(--fiesta-cinta) 82%,var(--caja))}
   .fiesta-abrir svg{overflow:visible}
   .rg-mono,.rg-tapa,.rg-caja{transform-box:fill-box;transform-origin:50% 100%}
-  .fiesta-carta{width:100%;max-width:460px;min-height:0;overflow-y:auto;text-align:left;border-radius:var(--radio-papel)}
-  .fiesta-carta .paper{margin:0}
+  .fiesta-carta{width:100%;max-width:460px;min-height:0;overflow-y:auto;text-align:left;border-radius:var(--radio-hoja)}
+  .fiesta-carta .paper{margin:0;background:var(--superficie);border-radius:0}
   .fiesta[data-paso=carta] .fiesta-escena{justify-content:safe center}
   @media (prefers-reduced-motion:no-preference){
     .fiesta[open]{animation:fadeIn .5s}
@@ -2271,12 +2283,17 @@
     .fiesta-cuenta{animation:cuenta-late .95s cubic-bezier(.2,.8,.2,1) both}
     .fiesta-anio{animation:anio-llega .7s cubic-bezier(.2,.9,.2,1) both}
     .fiesta-carta{animation:carta-sale .9s cubic-bezier(.2,.8,.2,1) both}
-    .fiesta[data-tipo=anio][data-paso=carta] h2{animation:fadeIn .6s both}
+    .fiesta[data-anim=fuegos][data-paso=carta] h2{animation:fadeIn .6s both}
   }
   @keyframes regalo-llama{0%,82%,100%{transform:none}86%{transform:rotate(-3deg)}90%{transform:rotate(3deg)}94%{transform:rotate(-2deg)}}
   @keyframes cuenta-late{0%{transform:scale(1.7);opacity:0}25%{transform:none;opacity:1}75%{opacity:1}100%{transform:scale(.8);opacity:0}}
   @keyframes anio-llega{0%{transform:scale(.4);opacity:0}100%{transform:none;opacity:1}}
   @keyframes carta-sale{0%{transform:translateY(45vh) scale(.6);opacity:0}100%{transform:none;opacity:1}}
+  /* Elegirla al escribir la carta */
+  .carta-esp{display:grid;gap:var(--e2);margin:0;padding:0;border:0;min-width:0}
+  .carta-esp [hidden]{display:none}
+  .carta-esp select{width:100%}
+  .carta-esp .when{width:100%;min-height:var(--alto-fila);padding:var(--e3)}
 </style>
 </head>
 <body class="locked">
@@ -6646,12 +6663,22 @@ let indexExtrano=()=>[];
   try{if(!PV_MODE&&window.AndroidApp&&AndroidApp.takeExtrano){const n=AndroidApp.takeExtrano();for(let i=0;i<n;i++)S.add({id:UID(),w:me(),a:Date.now()-i,u:Date.now()-i})}}catch(e){}
   render(); everyVis(render,60000);
 })();
-/* ====== Cartas de Navidad y Año Nuevo: se abren a pantalla completa ======
+/* ====== Cartas especiales: tienen color y se abren a pantalla completa ======
+   Quien la escribe elige color y animación («esp»:{c,a}). Las de Navidad y Año Nuevo lo son solas:
    Navidad: nieva y hay un regalo; al tocarlo se suelta el moño y sale la carta.
    Año Nuevo: cuenta regresiva, el año en grande y fuegos artificiales. */
-// La reconoce por su fecha o, si no tiene, por su título («sea Navidad», «empiece el año nuevo»).
-const fiestaCarta=x=>({'12-25':'navidad','01-01':'anio'})[fechaValida(x.f)?x.f.slice(5):'']
+const FIESTA_COLORES={rojo:'Rojo',rosa:'Rosa',morado:'Morado',noche:'Azul noche',verde:'Verde',dorado:'Dorado'};
+const FIESTA_ANIMACIONES={corazones:'Regalo con corazones',nieve:'Regalo con nieve',fuegos:'Cuenta regresiva y fuegos artificiales'};
+// Las reconoce por su fecha o, si no tienen, por su título («sea Navidad», «empiece el año nuevo»).
+const temaCarta=x=>({'12-25':'navidad','01-01':'anio'})[fechaValida(x.f)?x.f.slice(5):'']
   ||({'12-25':'navidad','01-01':'anio'})[cartaBiblioteca(x.w)?.abre]||'';
+function estiloCarta(x){
+  const tema=temaCarta(x), {c,a}=x.esp||{}, elegida=Object.hasOwn(FIESTA_COLORES,c||'');
+  if(!tema&&!elegida)return null;
+  return {tema,sola:!elegida,color:elegida?c:tema==='anio'?'noche':'rojo',
+    anim:elegida&&Object.hasOwn(FIESTA_ANIMACIONES,a||'')?a:tema==='anio'?'fuegos':tema==='navidad'?'nieve':'corazones'};
+}
+const claseFiesta=e=>e?` de-fiesta fc-${e.color} ${e.anim==='fuegos'?'con-luces':''}${e.tema?' de-'+e.tema:''}`:'';
 const anioCarta=(x,hoy=MXD())=>fechaValida(x.f)&&x.f.endsWith('-01-01')?+x.f.slice(0,4):hoy.getFullYear()+(hoy.getMonth()===11?1:0);
 const CARTA_FIESTA=(()=>{
   const REGALO=`<svg viewBox="0 0 200 210" width="200" height="210" aria-hidden="true">
@@ -6675,7 +6702,7 @@ const CARTA_FIESTA=(()=>{
     const blanco=color('--blanco'), luces=['--fiesta-oro','--aro-rosa','--aro-claro','--fiesta-azul'].map(color);
     const an=lienzo.clientWidth, al=lienzo.clientHeight, azar=(a,b)=>a+Math.random()*(b-a);
     lienzo.width=an*r;lienzo.height=al*r;ctx.setTransform(r,0,0,r,0,0);
-    const copos=tipo==='navidad'?Array.from({length:poco?45:110},()=>({x:azar(0,an),y:azar(0,al),t:azar(1,3.4),f:azar(0,6.3)})):[];
+    const corazones=tipo==='corazones', copos=tipo==='nieve'||corazones?Array.from({length:(poco?45:110)/(corazones?3:1)},()=>({x:azar(0,an),y:azar(0,al),t:azar(1,3.4),f:azar(0,6.3)})):[];
     let chispas=[], cohetes=[], id=0, antes=performance.now(), sigue=0, fuegos=false;
     function estallar(x,y,n,fuerza,tonos=luces){
       const tono=tonos[Math.floor(azar(0,tonos.length))];
@@ -6689,9 +6716,16 @@ const CARTA_FIESTA=(()=>{
       ctx.clearRect(0,0,an,al);
       ctx.fillStyle=blanco;
       for(const c of copos){
-        c.y+=c.t*17*s;c.x+=Math.sin(ahora/1400+c.f)*c.t*5*s;
+        c.y+=c.t*17*s*(corazones?-1:1);c.x+=Math.sin(ahora/1400+c.f)*c.t*5*s;
         if(c.y>al+4){c.y=-4;c.x=azar(0,an)}
-        ctx.globalAlpha=.25+c.t*.18;ctx.beginPath();ctx.arc(c.x,c.y,c.t,0,6.283);ctx.fill();
+        if(c.y<-20){c.y=al+20;c.x=azar(0,an)}
+        ctx.globalAlpha=.25+c.t*.18;ctx.beginPath();
+        if(corazones){
+          const m=c.t*3.6;ctx.fillStyle=luces[c.f>3?1:2];
+          ctx.moveTo(c.x,c.y+m);ctx.bezierCurveTo(c.x-m*1.9,c.y-m*.3,c.x-m*.8,c.y-m*1.5,c.x,c.y-m*.5);
+          ctx.bezierCurveTo(c.x+m*.8,c.y-m*1.5,c.x+m*1.9,c.y-m*.3,c.x,c.y+m);
+        }else ctx.arc(c.x,c.y,c.t,0,6.283);
+        ctx.fill();
       }
       if(fuegos&&ahora>sigue){
         sigue=ahora+azar(poco?900:450,poco?1700:1100);
@@ -6721,21 +6755,22 @@ const CARTA_FIESTA=(()=>{
   d.addEventListener('close',()=>{if(d.open)return;turno++;cielo?.parar();cielo=null;escena.replaceChildren()});
 
   /* alMostrar() marca la carta como abierta y devuelve su papel; solo corre si la apertura llega al final. */
-  function abrir(tipo,anio,alMostrar){
+  function abrir({tema,sola,color,anim},anio,alMostrar){
     if(d.open)return;
     const yo=++turno, vigente=()=>yo===turno&&d.open;
     const espera=ms=>new Promise(r=>setTimeout(r,quieto()?0:ms));
     const vibra=p=>{try{navigator.vibrate?.(p)}catch(e){}};
-    d.dataset.tipo=tipo;delete d.dataset.paso;
-    const navidad=tipo==='navidad';
-    const titulo=h('h2',{id:'fiestaTitulo'},navidad?'Feliz Navidad':'Feliz '+anio);
-    const boton=h('button',{type:'button',class:'fiesta-abrir',html:navidad?REGALO:'<span class="fiesta-num" aria-hidden="true">11:59</span>'},
-      h('span',null,navidad?'Toca el regalo para abrirlo':'Toca para empezar la cuenta regresiva'));
-    escena.replaceChildren(...(navidad?[titulo,boton]:[boton]));
-    if(!navidad)d.setAttribute('aria-label','Carta de Año Nuevo');else d.removeAttribute('aria-label');
+    d.className='fiesta fc-'+color+(sola?' sola':'');d.dataset.anim=anim;delete d.dataset.paso;
+    const regalo=anim!=='fuegos', nuevo=tema==='anio';
+    const nombre=tema==='navidad'?'Feliz Navidad':nuevo?'Feliz '+anio:'Una carta para ti';
+    const titulo=h('h2',{id:'fiestaTitulo'},nombre);
+    const boton=h('button',{type:'button',class:'fiesta-abrir',html:regalo?REGALO:`<span class="fiesta-num" aria-hidden="true">${nuevo?'11:59':'3, 2, 1'}</span>`},
+      h('span',null,regalo?'Toca el regalo para abrirlo':'Toca para empezar la cuenta regresiva'));
+    escena.replaceChildren(...(regalo?[titulo,boton]:[boton]));
+    if(!regalo)d.setAttribute('aria-label',nombre);else d.removeAttribute('aria-label');
     d.showModal();
     cielo?.parar();
-    cielo=iniciarCielo(tipo);
+    cielo=iniciarCielo(anim);
     boton.focus({preventScroll:true});
     function mostrar(){
       const papel=alMostrar();
@@ -6747,7 +6782,7 @@ const CARTA_FIESTA=(()=>{
     }
     boton.onclick=async()=>{
       boton.onclick=null;boton.classList.add('abriendo');
-      if(navidad){
+      if(regalo){
         vibra(20);
         await espera(620);if(!vigente())return;
         const c=boton.getBoundingClientRect();
@@ -6762,7 +6797,7 @@ const CARTA_FIESTA=(()=>{
           await espera(950);
         }
         if(!vigente())return;
-        escena.replaceChildren(h('p',{class:'fiesta-num fiesta-anio',role:'status'},String(anio)));
+        escena.replaceChildren(nuevo?h('p',{class:'fiesta-num fiesta-anio',role:'status'},String(anio)):h('p',{class:'fiesta-nombre fiesta-anio',role:'status'},nombre));
         vibra([40,50,40,50,120]);
         if(!quieto()){
           const w=lienzo.clientWidth, a=lienzo.clientHeight;
@@ -6893,11 +6928,40 @@ let openedDuoLetters=()=>[];
     x.onclick=()=>{OPEN[k]=false;w.classList.remove('open')};
     f.append(x);w.append(o,f);return w;
   }
-  function form(fields,btnTxt,onSave,always){
+  /* Hacerla especial: color, animación y una muestra que se puede tocar para ver cómo se abre. */
+  function camposEspecial(x,clave){
+    const sel=(name,txt,ops,valor)=>{
+      const s=h('select',{class:'pq-in',name,id:'esp-'+name+'-'+clave},Object.entries(ops).map(([v,t])=>h('option',{value:v},t)));
+      s.value=valor;s.dataset.k=s.id;
+      return [h('label',{class:'pj-dl',for:s.id},txt),s];
+    };
+    const tema=temaCarta(x);
+    const color=sel('color','Hacerla especial (color)',{'':tema?`Automática (${tema==='navidad'?'Navidad':'Año Nuevo'})`:'No, carta normal',...FIESTA_COLORES},x.esp?.c||'');
+    const anim=sel('anim','Al abrirla',FIESTA_ANIMACIONES,x.esp?.a||'corazones');
+    const muestra=h('button',{type:'button',onclick:()=>{
+      const carta=actual(), estilo=estiloCarta(carta);
+      if(estilo)CARTA_FIESTA.abrir(estilo,anioCarta(carta),()=>{
+        const antes=RV;RV=RC(); // firma quien la escribe
+        try{return paper(carta.t||'Aquí irá tu carta.')}finally{RV=antes}
+      });
+    }});
+    const nodo=h('fieldset',{class:'carta-esp',onchange:()=>pinta()},color,anim,muestra);
+    const leer=()=>color[1].value?{c:color[1].value,a:anim[1].value}:null;
+    const actual=()=>{const de=k=>nodo.form?.elements[k]?.value.trim()||'';return {w:de('w'),t:de('t'),f:de('f'),esp:leer()}};
+    function pinta(){
+      const estilo=estiloCarta(actual());
+      anim.forEach(e=>{e.hidden=!color[1].value});
+      muestra.hidden=!estilo;
+      muestra.className='when'+claseFiesta(estilo);
+      muestra.replaceChildren(h('div',{class:'when-t'},'Ver cómo se abre'));
+    }
+    return {nodo,leer,pinta};
+  }
+  function form(fields,btnTxt,onSave,always,especial){
     const f=document.createElement('form'); f.className='di-add card pj-f'; f.autocomplete='off';
     fields.forEach(([k,ph,type,max])=>{const i=document.createElement(type==='ta'?'textarea':'input');i.className='pq-in';i.name=k;i.placeholder=ph;i.maxLength=max||200;if(type==='ta')i.rows=3;if(type==='date'){i.type='date';i.title=ph;const l=document.createElement('label');l.className='pj-dl';l.textContent=ph;f.append(l)}f.append(i)});
-    const b=document.createElement('button');b.className='btn small';b.textContent=btnTxt.replace(/^[^\p{L}\p{N}]+/u,'');f.append(b);
-    f.onsubmit=e=>{e.preventDefault();if(PV_MODE)return;const v={};fields.forEach(([k])=>v[k]=f.elements[k].value.trim());if(!v[fields[0][0]])return f.elements[fields[0][0]].focus();f.reset();f.querySelectorAll('input,textarea').forEach(i=>{i.dataset.fresh=1});onSave(v);burst(10)};
+    const b=document.createElement('button');b.className='btn small';b.textContent=btnTxt.replace(/^[^\p{L}\p{N}]+/u,'');if(especial){f.append(especial.nodo);f.addEventListener('input',especial.pinta);especial.pinta()}f.append(b);
+    f.onsubmit=e=>{e.preventDefault();if(PV_MODE)return;const v={};fields.forEach(([k])=>v[k]=f.elements[k].value.trim());if(!v[fields[0][0]])return f.elements[fields[0][0]].focus();if(especial)v.esp=especial.leer();f.reset();especial?.pinta();f.querySelectorAll('input,textarea,select').forEach(i=>{i.dataset.fresh=1});onSave(v);burst(10)};
     return always?f:fold(f,btnTxt);
   }
   /* ---- Editar lo que le dejaste al otro (solo quien lo creó; no aparece en la vista previa) ----
@@ -6918,7 +6982,9 @@ let openedDuoLetters=()=>[];
       if(type==='ta')i.rows=k==='t'&&max>1000?7:4;
       if(type==='date'){i.type='date';i.title=ph;const l=document.createElement('label');l.className='pj-dl';l.textContent=ph;f.append(l)}
       i.value=x[k]||'';f.append(i)});
+    const especial=x.k==='carta'?camposEspecial(x,x.id):null;
     if(x.k==='carta'){
+      f.append(especial.nodo);f.addEventListener('input',especial.pinta);especial.pinta();
       const campo=h('textarea',{class:'pq-in',name:'v',rows:'5',id:'pj-versiones-'+x.id});
       campo.placeholder=tituloVersiones;
       campo.value=textoVersiones(x);
@@ -6935,9 +7001,11 @@ let openedDuoLetters=()=>[];
       const txtCh=sp.txt.some(k=>nz(x[k])!==v[k]),any=sp.f.some(([k])=>nz(x[k])!==nz(v[k]));
       const versiones=f.elements.v&&separarVersiones(f.elements.v.value);
       const cambioVersiones=versiones&&versiones.join('\n---\n')!==textoVersiones(x);
+      const esp=especial&&especial.leer(), cambioEsp=especial&&JSON.stringify(esp)!==JSON.stringify(x.esp||null);
       editing=null;
-      if(!any&&!cambioVersiones){render();return}
+      if(!any&&!cambioVersiones&&!cambioEsp){render();return}
       if(cambioVersiones)v.v=versiones;
+      if(cambioEsp)v.esp=esp;
       upd(x,txtCh&&sp.reset?Object.assign(v,sp.reset):v);
       if(txtCh&&sp.av)avisar(sp.av(x),'parajon');
       burst(10);render()};
@@ -6957,8 +7025,8 @@ let openedDuoLetters=()=>[];
       r.onclick=e=>{if(e.target.closest('.ds-b'))return;r.classList.toggle('open');scUpd(sc)};l.append(r)});
     wr.append(sc);return wr;
   }
-  function keepVals(){const m={};[...SLOTS(),cb].forEach(r=>r.querySelectorAll('input,textarea').forEach(i=>{if(i.value)m[i.placeholder]=i.value}));return m}
-  function putVals(m){[...SLOTS(),cb].forEach(r=>r.querySelectorAll('input,textarea').forEach(i=>{if(m[i.placeholder]!=null&&!i.dataset.fresh)i.value=m[i.placeholder]}))}
+  function keepVals(){const m={};[...SLOTS(),cb].forEach(r=>r.querySelectorAll('input,textarea,select').forEach(i=>{if(i.value)m[i.dataset.k||i.placeholder]=i.value}));return m}
+  function putVals(m){[...SLOTS(),cb].forEach(r=>r.querySelectorAll('input,textarea,select').forEach(i=>{const k=i.dataset.k||i.placeholder;if(m[k]==null||i.dataset.fresh)return;i.value=m[k];if(i.dataset.k)i.dispatchEvent(new Event('change',{bubbles:true}))}))}
   function modeBar(k){const d=el(`<div class="pj-mode"><button class="${pvm[k]?'':'cur'}">Editar</button><button class="${pvm[k]?'cur':''}">Ver como lo ve ${esc(OTN())}</button></div>`),b=d.querySelectorAll('button');
     b[0].onclick=()=>{pvm[k]=false;render()};b[1].onclick=()=>{pvm[k]=true;render()};return d}
   const mountedSlots=new WeakSet();
@@ -7166,7 +7234,7 @@ let openedDuoLetters=()=>[];
   const ALE={
     carta(){box.append(el(`<div class="pj-note">Cartas para que ${esc(OTN())} las abra cuando las necesite</div>`));
       if(soyJon()&&!PV_MODE){botonesBiblioteca();box.append(importadorCartas())}
-      box.append(form([['w','Ábrela cuando… (ej. estés triste)','in',80],['t','Escribe la carta','ta',2000],['f','Se abre el (opcional)','date']],'📬 Guardar carta',v=>{if(!v.t)return;add({k:'carta',w:v.w,t:v.t,...(fechaValida(v.f)?{f:v.f}:{})});avisar(`📬 ${C.ella} te dejó una carta: «Ábrela cuando ${v.w}»`,'parajon')}),
+      box.append(form([['w','Ábrela cuando… (ej. estés triste)','in',80],['t','Escribe la carta','ta',2000],['f','Se abre el (opcional)','date']],'📬 Guardar carta',v=>{if(!v.t)return;add({k:'carta',w:v.w,t:v.t,...(fechaValida(v.f)?{f:v.f}:{}),...(v.esp?{esp:v.esp}:{})});avisar(`📬 ${C.ella} te dejó una carta: «Ábrela cuando ${v.w}»`,'parajon')},false,camposEspecial({},'nueva')),
       listAle(live('carta',RC()),x=>'Ábrela cuando '+esc(x.w)+(fechaValida(x.f)&&!x.o?` <small class="gift-unopened">Se abre el ${fechaCarta(x.f)}</small>`:'')+(x.o?` <b style="color:var(--exito-texto)">la abrió el ${fmtDia(x.o)}</b>`:unopened),EDS.carta))},
     vale(){box.append(el(`<div class="pj-note">Vales que ${esc(OTN())} puede canjear cuando quiera</div>`),
       form([['t','Vale por… (ej. un masaje)','in',80],['d','Detalle (opcional)','in',120],['e','Emoji (opcional)','in',4]],'🎟️ Regalar vale',v=>{add({k:'vale',t:v.t,d:v.d,e:v.e||'🎟️'});avisar(`🎟️ ${C.ella} te regaló un vale: ${v.t}`,'parajon')}),
@@ -7208,15 +7276,15 @@ let openedDuoLetters=()=>[];
       const hoy=DK(MXD());
       L.forEach(x=>{
         // Una carta con fecha queda sellada hasta ese día (hora de México). Quien la escribió sí puede verla en la vista previa.
-        const fiesta=fiestaCarta(x), claseFiesta=fiesta?' de-fiesta de-'+fiesta:'';
+        const fiesta=estiloCarta(x);
         if(!pv&&cartaSellada(x,hoy)){
           const dias=Math.round((Date.parse(x.f)-Date.parse(hoy))/864e5);
-          const b=el(`<button type="button" class="when sellada${claseFiesta}" aria-disabled="true"><span class="sello">${icoSVG('candado',18)}</span><div class="when-t">Ábrela cuando ${esc(x.w)}</div><small>Se abre el ${fechaCarta(x.f)}</small><small class="faltan">${dias===1?'Falta 1 día':'Faltan '+dias+' días'}</small></button>`);
+          const b=el(`<button type="button" class="when sellada${claseFiesta(fiesta)}" aria-disabled="true"><span class="sello">${icoSVG('candado',18)}</span><div class="when-t">Ábrela cuando ${esc(x.w)}</div><small>Se abre el ${fechaCarta(x.f)}</small><small class="faltan">${dias===1?'Falta 1 día':'Faltan '+dias+' días'}</small></button>`);
           b.onclick=()=>appToast('Todavía no se puede abrir: espera al '+fechaCarta(x.f)+' 💌');
           g.append(b);return;
         }
         // Se releen seguido: no se marcan como abiertas. La fecha «o» y el aviso al otro se conservan.
-        const b=el(`<button class="when${claseFiesta}"><div class="when-t">Ábrela cuando ${esc(x.w)}</div>${cartaArchivada(x)?`<small>Se abrió el ${fdate(DK(MXD(x.o)))}</small>`:''}</button>`);
+        const b=el(`<button class="when${claseFiesta(fiesta)}"><div class="when-t">Ábrela cuando ${esc(x.w)}</div>${cartaArchivada(x)?`<small>Se abrió el ${fdate(DK(MXD(x.o)))}</small>`:''}</button>`);
         b.onclick=()=>{
           const extras=Array.isArray(x.v)?x.v:P(x)==='ella'?extrasBiblioteca(x):[];
           const versiones=[...new Set([x.t,...extras.filter(t=>typeof t==='string'&&nz(t))])];

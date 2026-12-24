@@ -10,11 +10,11 @@
     background:var(--acento-fondo);border:1px solid var(--fondo)
   }
   .song{border-radius:var(--radio-tarjeta)}
-  .paper,.note{background:var(--papel);border:1px solid var(--papel-borde);border-radius:var(--radio-papel)}
+  .note{background:var(--papel);border:1px solid var(--papel-borde);border-radius:var(--radio-papel)}
   .pq-a,.vz-m{background:var(--papel);color:var(--papel-tinta);border-color:var(--papel-borde)}
   .vz-m .vz-bar{background:var(--papel-borde)}
   .vz-m .vz-bar i{background:var(--papel-tinta)}
-  .coupon,.when{border:1px solid var(--papel-borde)}
+  .coupon{border:1px solid var(--papel-borde)}
   .lb-bar button{color:var(--texto)}
   .ma-r i::after{background:var(--texto)}
   .paper{padding:24px;box-shadow:none}

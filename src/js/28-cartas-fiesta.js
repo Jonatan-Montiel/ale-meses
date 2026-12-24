@@ -1,9 +1,19 @@
-/* ====== Cartas de Navidad y Año Nuevo: se abren a pantalla completa ======
+/* ====== Cartas especiales: tienen color y se abren a pantalla completa ======
+   Quien la escribe elige color y animación («esp»:{c,a}). Las de Navidad y Año Nuevo lo son solas:
    Navidad: nieva y hay un regalo; al tocarlo se suelta el moño y sale la carta.
    Año Nuevo: cuenta regresiva, el año en grande y fuegos artificiales. */
-// La reconoce por su fecha o, si no tiene, por su título («sea Navidad», «empiece el año nuevo»).
-const fiestaCarta=x=>({'12-25':'navidad','01-01':'anio'})[fechaValida(x.f)?x.f.slice(5):'']
+const FIESTA_COLORES={rojo:'Rojo',rosa:'Rosa',morado:'Morado',noche:'Azul noche',verde:'Verde',dorado:'Dorado'};
+const FIESTA_ANIMACIONES={corazones:'Regalo con corazones',nieve:'Regalo con nieve',fuegos:'Cuenta regresiva y fuegos artificiales'};
+// Las reconoce por su fecha o, si no tienen, por su título («sea Navidad», «empiece el año nuevo»).
+const temaCarta=x=>({'12-25':'navidad','01-01':'anio'})[fechaValida(x.f)?x.f.slice(5):'']
   ||({'12-25':'navidad','01-01':'anio'})[cartaBiblioteca(x.w)?.abre]||'';
+function estiloCarta(x){
+  const tema=temaCarta(x), {c,a}=x.esp||{}, elegida=Object.hasOwn(FIESTA_COLORES,c||'');
+  if(!tema&&!elegida)return null;
+  return {tema,sola:!elegida,color:elegida?c:tema==='anio'?'noche':'rojo',
+    anim:elegida&&Object.hasOwn(FIESTA_ANIMACIONES,a||'')?a:tema==='anio'?'fuegos':tema==='navidad'?'nieve':'corazones'};
+}
+const claseFiesta=e=>e?` de-fiesta fc-${e.color} ${e.anim==='fuegos'?'con-luces':''}${e.tema?' de-'+e.tema:''}`:'';
 const anioCarta=(x,hoy=MXD())=>fechaValida(x.f)&&x.f.endsWith('-01-01')?+x.f.slice(0,4):hoy.getFullYear()+(hoy.getMonth()===11?1:0);
 const CARTA_FIESTA=(()=>{
   const REGALO=`<svg viewBox="0 0 200 210" width="200" height="210" aria-hidden="true">
@@ -27,7 +37,7 @@ const CARTA_FIESTA=(()=>{
     const blanco=color('--blanco'), luces=['--fiesta-oro','--aro-rosa','--aro-claro','--fiesta-azul'].map(color);
     const an=lienzo.clientWidth, al=lienzo.clientHeight, azar=(a,b)=>a+Math.random()*(b-a);
     lienzo.width=an*r;lienzo.height=al*r;ctx.setTransform(r,0,0,r,0,0);
-    const copos=tipo==='navidad'?Array.from({length:poco?45:110},()=>({x:azar(0,an),y:azar(0,al),t:azar(1,3.4),f:azar(0,6.3)})):[];
+    const corazones=tipo==='corazones', copos=tipo==='nieve'||corazones?Array.from({length:(poco?45:110)/(corazones?3:1)},()=>({x:azar(0,an),y:azar(0,al),t:azar(1,3.4),f:azar(0,6.3)})):[];
     let chispas=[], cohetes=[], id=0, antes=performance.now(), sigue=0, fuegos=false;
     function estallar(x,y,n,fuerza,tonos=luces){
       const tono=tonos[Math.floor(azar(0,tonos.length))];
@@ -41,9 +51,16 @@ const CARTA_FIESTA=(()=>{
       ctx.clearRect(0,0,an,al);
       ctx.fillStyle=blanco;
       for(const c of copos){
-        c.y+=c.t*17*s;c.x+=Math.sin(ahora/1400+c.f)*c.t*5*s;
+        c.y+=c.t*17*s*(corazones?-1:1);c.x+=Math.sin(ahora/1400+c.f)*c.t*5*s;
         if(c.y>al+4){c.y=-4;c.x=azar(0,an)}
-        ctx.globalAlpha=.25+c.t*.18;ctx.beginPath();ctx.arc(c.x,c.y,c.t,0,6.283);ctx.fill();
+        if(c.y<-20){c.y=al+20;c.x=azar(0,an)}
+        ctx.globalAlpha=.25+c.t*.18;ctx.beginPath();
+        if(corazones){
+          const m=c.t*3.6;ctx.fillStyle=luces[c.f>3?1:2];
+          ctx.moveTo(c.x,c.y+m);ctx.bezierCurveTo(c.x-m*1.9,c.y-m*.3,c.x-m*.8,c.y-m*1.5,c.x,c.y-m*.5);
+          ctx.bezierCurveTo(c.x+m*.8,c.y-m*1.5,c.x+m*1.9,c.y-m*.3,c.x,c.y+m);
+        }else ctx.arc(c.x,c.y,c.t,0,6.283);
+        ctx.fill();
       }
       if(fuegos&&ahora>sigue){
         sigue=ahora+azar(poco?900:450,poco?1700:1100);
@@ -73,21 +90,22 @@ const CARTA_FIESTA=(()=>{
   d.addEventListener('close',()=>{if(d.open)return;turno++;cielo?.parar();cielo=null;escena.replaceChildren()});
 
   /* alMostrar() marca la carta como abierta y devuelve su papel; solo corre si la apertura llega al final. */
-  function abrir(tipo,anio,alMostrar){
+  function abrir({tema,sola,color,anim},anio,alMostrar){
     if(d.open)return;
     const yo=++turno, vigente=()=>yo===turno&&d.open;
     const espera=ms=>new Promise(r=>setTimeout(r,quieto()?0:ms));
     const vibra=p=>{try{navigator.vibrate?.(p)}catch(e){}};
-    d.dataset.tipo=tipo;delete d.dataset.paso;
-    const navidad=tipo==='navidad';
-    const titulo=h('h2',{id:'fiestaTitulo'},navidad?'Feliz Navidad':'Feliz '+anio);
-    const boton=h('button',{type:'button',class:'fiesta-abrir',html:navidad?REGALO:'<span class="fiesta-num" aria-hidden="true">11:59</span>'},
-      h('span',null,navidad?'Toca el regalo para abrirlo':'Toca para empezar la cuenta regresiva'));
-    escena.replaceChildren(...(navidad?[titulo,boton]:[boton]));
-    if(!navidad)d.setAttribute('aria-label','Carta de Año Nuevo');else d.removeAttribute('aria-label');
+    d.className='fiesta fc-'+color+(sola?' sola':'');d.dataset.anim=anim;delete d.dataset.paso;
+    const regalo=anim!=='fuegos', nuevo=tema==='anio';
+    const nombre=tema==='navidad'?'Feliz Navidad':nuevo?'Feliz '+anio:'Una carta para ti';
+    const titulo=h('h2',{id:'fiestaTitulo'},nombre);
+    const boton=h('button',{type:'button',class:'fiesta-abrir',html:regalo?REGALO:`<span class="fiesta-num" aria-hidden="true">${nuevo?'11:59':'3, 2, 1'}</span>`},
+      h('span',null,regalo?'Toca el regalo para abrirlo':'Toca para empezar la cuenta regresiva'));
+    escena.replaceChildren(...(regalo?[titulo,boton]:[boton]));
+    if(!regalo)d.setAttribute('aria-label',nombre);else d.removeAttribute('aria-label');
     d.showModal();
     cielo?.parar();
-    cielo=iniciarCielo(tipo);
+    cielo=iniciarCielo(anim);
     boton.focus({preventScroll:true});
     function mostrar(){
       const papel=alMostrar();
@@ -99,7 +117,7 @@ const CARTA_FIESTA=(()=>{
     }
     boton.onclick=async()=>{
       boton.onclick=null;boton.classList.add('abriendo');
-      if(navidad){
+      if(regalo){
         vibra(20);
         await espera(620);if(!vigente())return;
         const c=boton.getBoundingClientRect();
@@ -114,7 +132,7 @@ const CARTA_FIESTA=(()=>{
           await espera(950);
         }
         if(!vigente())return;
-        escena.replaceChildren(h('p',{class:'fiesta-num fiesta-anio',role:'status'},String(anio)));
+        escena.replaceChildren(nuevo?h('p',{class:'fiesta-num fiesta-anio',role:'status'},String(anio)):h('p',{class:'fiesta-nombre fiesta-anio',role:'status'},nombre));
         vibra([40,50,40,50,120]);
         if(!quieto()){
           const w=lienzo.clientWidth, a=lienzo.clientHeight;

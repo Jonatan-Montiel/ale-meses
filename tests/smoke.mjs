@@ -465,6 +465,54 @@ async function checkSorteos(page, key) {
   }
 }
 
+// Una carta cualquiera puede ser especial: se elige color y animación al escribirla o al editarla.
+async function checkCartaEspecial(page) {
+  const zona = '#configDuo [data-duo-editor="abrela"]';
+  const guardada = () => page.evaluate(() => JSON.parse(localStorage.getItem('parajon-cache')).find(x => x.w === 'sea especial de prueba'));
+  const abierta = si => page.waitForFunction(si => document.getElementById('cartaFiesta').open === si, {}, si);
+  await page.evaluate(() => DUO_GO('abrela', 'b'));
+  const pliegue = zona + ' .pj-fw:has(.carta-esp)', nueva = pliegue + ' form.pj-f';
+  await page.waitForSelector(pliegue);
+  await page.$eval(pliegue + ' .pj-open', el => el.click());
+  assert.equal(await page.$eval(nueva + ' [name=anim]', el => el.hidden), true);
+  await page.$eval(nueva, form => { form.elements.w.value = 'sea especial de prueba'; form.elements.t.value = 'Texto sintético especial.'; });
+  await page.select(nueva + ' [name=color]', 'verde');
+  await page.select(nueva + ' [name=anim]', 'corazones');
+  await new Promise(resolve => setTimeout(resolve, 300));
+  await page.$eval(nueva + ' .carta-esp', el => el.scrollIntoView({ block: 'center' }));
+  await page.screenshot({ path: join(output, 'carta-especial-formulario.png') });
+  await page.$eval(nueva + ' .when.fc-verde', el => el.click());
+  await abierta(true);
+  await new Promise(resolve => setTimeout(resolve, 900));
+  await page.screenshot({ path: join(output, 'carta-especial-corazones.png') });
+  await page.$eval('.fiesta-abrir', el => el.click());
+  await page.waitForFunction(() => /Texto sintético especial/.test(document.querySelector('.fiesta-carta')?.textContent));
+  assert.match(await page.$eval('.fiesta-carta .sign', el => el.textContent), /Jon/);
+  await page.$eval('.fiesta-x', el => el.click());
+  await abierta(false);
+  await new Promise(resolve => setTimeout(resolve, 300));
+  assert.equal(await guardada(), undefined, 'La muestra no guarda nada');
+  assert.equal(await page.$eval(nueva + ' [name=w]', el => el.value), 'sea especial de prueba');
+  await page.$eval(nueva, form => form.requestSubmit());
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('parajon-cache')).some(x => x.w === 'sea especial de prueba'));
+  assert.deepEqual((await guardada()).esp, { c: 'verde', a: 'corazones' });
+  await page.evaluate(zona => [...document.querySelectorAll(zona + ' .pj-l .ds-i')].find(r => /especial de prueba/.test(r.textContent)).querySelector('.ed').click(), zona);
+  const ed = zona + ' form.pj-ed';
+  await page.waitForSelector(ed);
+  assert.equal(await page.$eval(ed + ' [name=color]', el => el.value), 'verde');
+  await page.select(ed + ' [name=color]', 'morado');
+  await page.select(ed + ' [name=anim]', 'fuegos');
+  await page.$eval(ed + ' .when.fc-morado.con-luces', el => el.click());
+  await page.$eval('.fiesta-abrir', el => el.click());
+  await new Promise(resolve => setTimeout(resolve, 3700));
+  await page.screenshot({ path: join(output, 'carta-especial-fuegos.png') });
+  await page.$eval('.fiesta-x', el => el.click());
+  await abierta(false);
+  await page.$eval(ed, form => form.requestSubmit());
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('parajon-cache')).find(x => x.w === 'sea especial de prueba').esp?.a === 'fuegos');
+  assert.equal((await guardada()).esp.c, 'morado');
+}
+
 async function checkBoletoPeli(page) {
   await page.evaluate(() => GOTO('pelis'));
   for (const t of ['Función uno', 'Función dos']) {
@@ -1359,6 +1407,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
         { id: 'carta-anio', k: 'carta', para: 'ella', a: a + 1, u: a, w: 'empiece el año nuevo', t: 'Texto sintético de Año Nuevo.', f: (+anio + 1) + '-01-01' },
         { id: 'carta-sin-fecha', k: 'carta', para: 'ella', a: a + 2, u: a, w: 'Sea navidad 🎄', t: 'Texto sintético sin fecha.' },
         { id: 'carta-normal', k: 'carta', para: 'ella', a: a + 3, u: a, w: 'llueva mucho', t: 'Texto sintético en ventana. ' + 'Una línea más de prueba. '.repeat(12) },
+        { id: 'carta-especial', k: 'carta', para: 'ella', a: a + 4, u: a, w: 'quieras un abrazo', t: 'Texto sintético con color.', esp: { c: 'rosa', a: 'corazones' } },
       ] }));
     }
     if (scenario.name === 'ale' && sharedPrefs.ciphertext) {
@@ -2641,6 +2690,8 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
     if (scenario.name === 'jon') {
       step = '¿qué vemos hoy?';
       await checkBoletoPeli(page);
+      step = 'carta especial';
+      await checkCartaEspecial(page);
     }
     if (scenario.name === 'ale') {
       step = 'carta con fecha';
@@ -2719,6 +2770,15 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await page.waitForSelector('#cartaVentana[open]');
       await page.$eval('.carta-x', el => el.click());
       await cerrada();
+      await page.$eval('#abrela .when.fc-rosa', el => el.click());
+      await page.waitForSelector('#cartaFiesta[open].fc-rosa .fiesta-abrir');
+      await page.$eval('.fiesta-abrir', el => el.click());
+      await page.waitForFunction(() => /Texto sintético con color/.test(document.querySelector('.fiesta-carta')?.textContent));
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      await page.screenshot({ path: join(output, 'carta-especial-abierta.png') });
+      await page.$eval('.fiesta-x', el => el.click());
+      await page.waitForFunction(() => history.state?.nuestroLugar?.route.overlay !== 'cartaFiesta');
+      await page.screenshot({ path: join(output, 'cartas-lista.png') });
       step = 'recordatorio de la carta a las 3 de la tarde';
       const letras = gists.get('gmain');
       const manana = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(Date.now() + 864e5);

@@ -115,11 +115,40 @@ let openedDuoLetters=()=>[];
     x.onclick=()=>{OPEN[k]=false;w.classList.remove('open')};
     f.append(x);w.append(o,f);return w;
   }
-  function form(fields,btnTxt,onSave,always){
+  /* Hacerla especial: color, animación y una muestra que se puede tocar para ver cómo se abre. */
+  function camposEspecial(x,clave){
+    const sel=(name,txt,ops,valor)=>{
+      const s=h('select',{class:'pq-in',name,id:'esp-'+name+'-'+clave},Object.entries(ops).map(([v,t])=>h('option',{value:v},t)));
+      s.value=valor;s.dataset.k=s.id;
+      return [h('label',{class:'pj-dl',for:s.id},txt),s];
+    };
+    const tema=temaCarta(x);
+    const color=sel('color','Hacerla especial (color)',{'':tema?`Automática (${tema==='navidad'?'Navidad':'Año Nuevo'})`:'No, carta normal',...FIESTA_COLORES},x.esp?.c||'');
+    const anim=sel('anim','Al abrirla',FIESTA_ANIMACIONES,x.esp?.a||'corazones');
+    const muestra=h('button',{type:'button',onclick:()=>{
+      const carta=actual(), estilo=estiloCarta(carta);
+      if(estilo)CARTA_FIESTA.abrir(estilo,anioCarta(carta),()=>{
+        const antes=RV;RV=RC(); // firma quien la escribe
+        try{return paper(carta.t||'Aquí irá tu carta.')}finally{RV=antes}
+      });
+    }});
+    const nodo=h('fieldset',{class:'carta-esp',onchange:()=>pinta()},color,anim,muestra);
+    const leer=()=>color[1].value?{c:color[1].value,a:anim[1].value}:null;
+    const actual=()=>{const de=k=>nodo.form?.elements[k]?.value.trim()||'';return {w:de('w'),t:de('t'),f:de('f'),esp:leer()}};
+    function pinta(){
+      const estilo=estiloCarta(actual());
+      anim.forEach(e=>{e.hidden=!color[1].value});
+      muestra.hidden=!estilo;
+      muestra.className='when'+claseFiesta(estilo);
+      muestra.replaceChildren(h('div',{class:'when-t'},'Ver cómo se abre'));
+    }
+    return {nodo,leer,pinta};
+  }
+  function form(fields,btnTxt,onSave,always,especial){
     const f=document.createElement('form'); f.className='di-add card pj-f'; f.autocomplete='off';
     fields.forEach(([k,ph,type,max])=>{const i=document.createElement(type==='ta'?'textarea':'input');i.className='pq-in';i.name=k;i.placeholder=ph;i.maxLength=max||200;if(type==='ta')i.rows=3;if(type==='date'){i.type='date';i.title=ph;const l=document.createElement('label');l.className='pj-dl';l.textContent=ph;f.append(l)}f.append(i)});
-    const b=document.createElement('button');b.className='btn small';b.textContent=btnTxt.replace(/^[^\p{L}\p{N}]+/u,'');f.append(b);
-    f.onsubmit=e=>{e.preventDefault();if(PV_MODE)return;const v={};fields.forEach(([k])=>v[k]=f.elements[k].value.trim());if(!v[fields[0][0]])return f.elements[fields[0][0]].focus();f.reset();f.querySelectorAll('input,textarea').forEach(i=>{i.dataset.fresh=1});onSave(v);burst(10)};
+    const b=document.createElement('button');b.className='btn small';b.textContent=btnTxt.replace(/^[^\p{L}\p{N}]+/u,'');if(especial){f.append(especial.nodo);f.addEventListener('input',especial.pinta);especial.pinta()}f.append(b);
+    f.onsubmit=e=>{e.preventDefault();if(PV_MODE)return;const v={};fields.forEach(([k])=>v[k]=f.elements[k].value.trim());if(!v[fields[0][0]])return f.elements[fields[0][0]].focus();if(especial)v.esp=especial.leer();f.reset();especial?.pinta();f.querySelectorAll('input,textarea,select').forEach(i=>{i.dataset.fresh=1});onSave(v);burst(10)};
     return always?f:fold(f,btnTxt);
   }
   /* ---- Editar lo que le dejaste al otro (solo quien lo creó; no aparece en la vista previa) ----
@@ -140,7 +169,9 @@ let openedDuoLetters=()=>[];
       if(type==='ta')i.rows=k==='t'&&max>1000?7:4;
       if(type==='date'){i.type='date';i.title=ph;const l=document.createElement('label');l.className='pj-dl';l.textContent=ph;f.append(l)}
       i.value=x[k]||'';f.append(i)});
+    const especial=x.k==='carta'?camposEspecial(x,x.id):null;
     if(x.k==='carta'){
+      f.append(especial.nodo);f.addEventListener('input',especial.pinta);especial.pinta();
       const campo=h('textarea',{class:'pq-in',name:'v',rows:'5',id:'pj-versiones-'+x.id});
       campo.placeholder=tituloVersiones;
       campo.value=textoVersiones(x);
@@ -157,9 +188,11 @@ let openedDuoLetters=()=>[];
       const txtCh=sp.txt.some(k=>nz(x[k])!==v[k]),any=sp.f.some(([k])=>nz(x[k])!==nz(v[k]));
       const versiones=f.elements.v&&separarVersiones(f.elements.v.value);
       const cambioVersiones=versiones&&versiones.join('\n---\n')!==textoVersiones(x);
+      const esp=especial&&especial.leer(), cambioEsp=especial&&JSON.stringify(esp)!==JSON.stringify(x.esp||null);
       editing=null;
-      if(!any&&!cambioVersiones){render();return}
+      if(!any&&!cambioVersiones&&!cambioEsp){render();return}
       if(cambioVersiones)v.v=versiones;
+      if(cambioEsp)v.esp=esp;
       upd(x,txtCh&&sp.reset?Object.assign(v,sp.reset):v);
       if(txtCh&&sp.av)avisar(sp.av(x),'parajon');
       burst(10);render()};
@@ -179,8 +212,8 @@ let openedDuoLetters=()=>[];
       r.onclick=e=>{if(e.target.closest('.ds-b'))return;r.classList.toggle('open');scUpd(sc)};l.append(r)});
     wr.append(sc);return wr;
   }
-  function keepVals(){const m={};[...SLOTS(),cb].forEach(r=>r.querySelectorAll('input,textarea').forEach(i=>{if(i.value)m[i.placeholder]=i.value}));return m}
-  function putVals(m){[...SLOTS(),cb].forEach(r=>r.querySelectorAll('input,textarea').forEach(i=>{if(m[i.placeholder]!=null&&!i.dataset.fresh)i.value=m[i.placeholder]}))}
+  function keepVals(){const m={};[...SLOTS(),cb].forEach(r=>r.querySelectorAll('input,textarea,select').forEach(i=>{if(i.value)m[i.dataset.k||i.placeholder]=i.value}));return m}
+  function putVals(m){[...SLOTS(),cb].forEach(r=>r.querySelectorAll('input,textarea,select').forEach(i=>{const k=i.dataset.k||i.placeholder;if(m[k]==null||i.dataset.fresh)return;i.value=m[k];if(i.dataset.k)i.dispatchEvent(new Event('change',{bubbles:true}))}))}
   function modeBar(k){const d=el(`<div class="pj-mode"><button class="${pvm[k]?'':'cur'}">Editar</button><button class="${pvm[k]?'cur':''}">Ver como lo ve ${esc(OTN())}</button></div>`),b=d.querySelectorAll('button');
     b[0].onclick=()=>{pvm[k]=false;render()};b[1].onclick=()=>{pvm[k]=true;render()};return d}
   const mountedSlots=new WeakSet();
@@ -388,7 +421,7 @@ let openedDuoLetters=()=>[];
   const ALE={
     carta(){box.append(el(`<div class="pj-note">Cartas para que ${esc(OTN())} las abra cuando las necesite</div>`));
       if(soyJon()&&!PV_MODE){botonesBiblioteca();box.append(importadorCartas())}
-      box.append(form([['w','Ábrela cuando… (ej. estés triste)','in',80],['t','Escribe la carta','ta',2000],['f','Se abre el (opcional)','date']],'📬 Guardar carta',v=>{if(!v.t)return;add({k:'carta',w:v.w,t:v.t,...(fechaValida(v.f)?{f:v.f}:{})});avisar(`📬 ${C.ella} te dejó una carta: «Ábrela cuando ${v.w}»`,'parajon')}),
+      box.append(form([['w','Ábrela cuando… (ej. estés triste)','in',80],['t','Escribe la carta','ta',2000],['f','Se abre el (opcional)','date']],'📬 Guardar carta',v=>{if(!v.t)return;add({k:'carta',w:v.w,t:v.t,...(fechaValida(v.f)?{f:v.f}:{}),...(v.esp?{esp:v.esp}:{})});avisar(`📬 ${C.ella} te dejó una carta: «Ábrela cuando ${v.w}»`,'parajon')},false,camposEspecial({},'nueva')),
       listAle(live('carta',RC()),x=>'Ábrela cuando '+esc(x.w)+(fechaValida(x.f)&&!x.o?` <small class="gift-unopened">Se abre el ${fechaCarta(x.f)}</small>`:'')+(x.o?` <b style="color:var(--exito-texto)">la abrió el ${fmtDia(x.o)}</b>`:unopened),EDS.carta))},
     vale(){box.append(el(`<div class="pj-note">Vales que ${esc(OTN())} puede canjear cuando quiera</div>`),
       form([['t','Vale por… (ej. un masaje)','in',80],['d','Detalle (opcional)','in',120],['e','Emoji (opcional)','in',4]],'🎟️ Regalar vale',v=>{add({k:'vale',t:v.t,d:v.d,e:v.e||'🎟️'});avisar(`🎟️ ${C.ella} te regaló un vale: ${v.t}`,'parajon')}),
@@ -430,15 +463,15 @@ let openedDuoLetters=()=>[];
       const hoy=DK(MXD());
       L.forEach(x=>{
         // Una carta con fecha queda sellada hasta ese día (hora de México). Quien la escribió sí puede verla en la vista previa.
-        const fiesta=fiestaCarta(x), claseFiesta=fiesta?' de-fiesta de-'+fiesta:'';
+        const fiesta=estiloCarta(x);
         if(!pv&&cartaSellada(x,hoy)){
           const dias=Math.round((Date.parse(x.f)-Date.parse(hoy))/864e5);
-          const b=el(`<button type="button" class="when sellada${claseFiesta}" aria-disabled="true"><span class="sello">${icoSVG('candado',18)}</span><div class="when-t">Ábrela cuando ${esc(x.w)}</div><small>Se abre el ${fechaCarta(x.f)}</small><small class="faltan">${dias===1?'Falta 1 día':'Faltan '+dias+' días'}</small></button>`);
+          const b=el(`<button type="button" class="when sellada${claseFiesta(fiesta)}" aria-disabled="true"><span class="sello">${icoSVG('candado',18)}</span><div class="when-t">Ábrela cuando ${esc(x.w)}</div><small>Se abre el ${fechaCarta(x.f)}</small><small class="faltan">${dias===1?'Falta 1 día':'Faltan '+dias+' días'}</small></button>`);
           b.onclick=()=>appToast('Todavía no se puede abrir: espera al '+fechaCarta(x.f)+' 💌');
           g.append(b);return;
         }
         // Se releen seguido: no se marcan como abiertas. La fecha «o» y el aviso al otro se conservan.
-        const b=el(`<button class="when${claseFiesta}"><div class="when-t">Ábrela cuando ${esc(x.w)}</div>${cartaArchivada(x)?`<small>Se abrió el ${fdate(DK(MXD(x.o)))}</small>`:''}</button>`);
+        const b=el(`<button class="when${claseFiesta(fiesta)}"><div class="when-t">Ábrela cuando ${esc(x.w)}</div>${cartaArchivada(x)?`<small>Se abrió el ${fdate(DK(MXD(x.o)))}</small>`:''}</button>`);
         b.onclick=()=>{
           const extras=Array.isArray(x.v)?x.v:P(x)==='ella'?extrasBiblioteca(x):[];
           const versiones=[...new Set([x.t,...extras.filter(t=>typeof t==='string'&&nz(t))])];

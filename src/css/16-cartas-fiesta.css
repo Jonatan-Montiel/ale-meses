@@ -1,15 +1,23 @@
-  /* Cartas de Navidad y Año Nuevo */
-  .when.de-fiesta{color:var(--aro-claro);border-color:transparent;overflow:hidden}
-  .when.de-navidad{background:linear-gradient(90deg,transparent calc(50% - 7px),var(--fiesta-cinta) 0 calc(50% + 7px),transparent 0) top/100% 16px no-repeat,var(--fiesta-rojo)}
-  .when.de-anio{background:radial-gradient(circle at 18% 22%,var(--fiesta-oro) 0 1.5px,transparent 2px),radial-gradient(circle at 82% 16%,var(--aro-rosa) 0 1.5px,transparent 2px),
-    radial-gradient(circle at 74% 80%,var(--fiesta-oro) 0 1px,transparent 1.6px),radial-gradient(circle at 12% 74%,var(--aro-claro) 0 1px,transparent 1.6px),var(--fiesta-medianoche)}
+  /* Cartas especiales: --fc es el color elegido */
+  .fc-rojo{--fc:var(--fiesta-rojo)}
+  .fc-rosa{--fc:var(--fiesta-rosa)}
+  .fc-morado{--fc:var(--fiesta-morado)}
+  .fc-noche{--fc:var(--fiesta-medianoche)}
+  .fc-verde{--fc:var(--fiesta-verde)}
+  .fc-dorado{--fc:var(--fiesta-dorado)}
+  .when.de-fiesta{color:var(--blanco);background:linear-gradient(150deg,var(--fc),color-mix(in srgb,var(--fc) 45%,var(--superficie)))}
+  .when.con-luces{background:radial-gradient(circle at 12% 20%,var(--fiesta-oro) 0 1.5px,transparent 2px),radial-gradient(circle at 88% 16%,var(--aro-rosa) 0 1.5px,transparent 2px),
+    radial-gradient(circle at 92% 84%,var(--fiesta-oro) 0 1px,transparent 1.6px),radial-gradient(circle at 7% 80%,var(--aro-claro) 0 1px,transparent 1.6px),
+    linear-gradient(150deg,var(--fc),color-mix(in srgb,var(--fc) 45%,var(--superficie)))}
   .when.de-fiesta :is(small,.faltan){color:inherit;opacity:.85}
-  .when.de-fiesta .sello{background:var(--fiesta-oro);color:var(--fiesta-medianoche)}
+  .when.de-fiesta .sello{background:var(--vidrio);color:inherit}
 
   .fiesta{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;color:var(--blanco);
-    background:linear-gradient(var(--fiesta-noche),var(--fiesta-medianoche) 78%)}
-  .fiesta[data-tipo=navidad]{background:radial-gradient(130% 26% at 28% 104%,var(--fiesta-nieve) 0 99%,transparent),radial-gradient(120% 20% at 86% 103%,var(--fiesta-nieve-2) 0 99%,transparent),
-    linear-gradient(var(--fiesta-medianoche),var(--fiesta-noche))}
+    --caja:var(--fc);--cielo:color-mix(in srgb,var(--fc) 72%,var(--fondo));background:linear-gradient(var(--cielo),var(--fondo) 78%)}
+  .fiesta:is(.fc-noche,.sola){--cielo:var(--fiesta-noche)}
+  .fiesta.fc-noche{--caja:var(--fiesta-noche-caja)}
+  .fiesta[data-anim=nieve]{background:radial-gradient(130% 26% at 28% 104%,var(--fiesta-nieve) 0 99%,transparent),radial-gradient(120% 20% at 86% 103%,var(--fiesta-nieve-2) 0 99%,transparent),
+    linear-gradient(var(--fondo),var(--cielo))}
   .fiesta canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
   .fiesta-escena{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--e6);
     padding:calc(var(--sat,0px) + 64px) var(--e5) var(--e8);text-align:center}
@@ -23,14 +31,15 @@
   .fiesta-num{font:700 104px/1 var(--f-body);font-variant-numeric:tabular-nums;letter-spacing:-.04em;color:var(--fiesta-oro)}
   .fiesta-cuenta{font-size:220px;margin:0}
   .fiesta-anio{font-size:min(38vw,190px);margin:0}
-  .rg-caja,.rg-tapa{fill:var(--fiesta-rojo)}
-  .rg-tapa{fill:color-mix(in srgb,var(--fiesta-rojo) 86%,var(--blanco))}
+  .fiesta-nombre{font:700 min(22vw,104px)/.95 var(--f-hand);color:var(--fiesta-oro)}
+  .rg-caja,.rg-tapa{fill:var(--caja)}
+  .rg-tapa{fill:color-mix(in srgb,var(--caja) 80%,var(--blanco))}
   .rg-cinta,.rg-mono{fill:var(--fiesta-cinta)}
-  .rg-mono rect{fill:color-mix(in srgb,var(--fiesta-cinta) 82%,var(--fiesta-rojo))}
+  .rg-mono rect{fill:color-mix(in srgb,var(--fiesta-cinta) 82%,var(--caja))}
   .fiesta-abrir svg{overflow:visible}
   .rg-mono,.rg-tapa,.rg-caja{transform-box:fill-box;transform-origin:50% 100%}
-  .fiesta-carta{width:100%;max-width:460px;min-height:0;overflow-y:auto;text-align:left;border-radius:var(--radio-papel)}
-  .fiesta-carta .paper{margin:0}
+  .fiesta-carta{width:100%;max-width:460px;min-height:0;overflow-y:auto;text-align:left;border-radius:var(--radio-hoja)}
+  .fiesta-carta .paper{margin:0;background:var(--superficie);border-radius:0}
   .fiesta[data-paso=carta] .fiesta-escena{justify-content:safe center}
   @media (prefers-reduced-motion:no-preference){
     .fiesta[open]{animation:fadeIn .5s}
@@ -43,9 +52,14 @@
     .fiesta-cuenta{animation:cuenta-late .95s cubic-bezier(.2,.8,.2,1) both}
     .fiesta-anio{animation:anio-llega .7s cubic-bezier(.2,.9,.2,1) both}
     .fiesta-carta{animation:carta-sale .9s cubic-bezier(.2,.8,.2,1) both}
-    .fiesta[data-tipo=anio][data-paso=carta] h2{animation:fadeIn .6s both}
+    .fiesta[data-anim=fuegos][data-paso=carta] h2{animation:fadeIn .6s both}
   }
   @keyframes regalo-llama{0%,82%,100%{transform:none}86%{transform:rotate(-3deg)}90%{transform:rotate(3deg)}94%{transform:rotate(-2deg)}}
   @keyframes cuenta-late{0%{transform:scale(1.7);opacity:0}25%{transform:none;opacity:1}75%{opacity:1}100%{transform:scale(.8);opacity:0}}
   @keyframes anio-llega{0%{transform:scale(.4);opacity:0}100%{transform:none;opacity:1}}
   @keyframes carta-sale{0%{transform:translateY(45vh) scale(.6);opacity:0}100%{transform:none;opacity:1}}
+  /* Elegirla al escribir la carta */
+  .carta-esp{display:grid;gap:var(--e2);margin:0;padding:0;border:0;min-width:0}
+  .carta-esp [hidden]{display:none}
+  .carta-esp select{width:100%}
+  .carta-esp .when{width:100%;min-height:var(--alto-fila);padding:var(--e3)}
