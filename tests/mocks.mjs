@@ -26,7 +26,7 @@ export async function installMocks(page, origin, preview, errors, gists = new Ma
     const method = request.method();
     const isGist = url.hostname === 'api.github.com' && /^\/gists(?:\/|$)/.test(url.pathname);
     const isRawGist = url.hostname === 'gist.githubusercontent.com';
-    const isEnvio = url.href === 'https://ale-meses.vercel.app/api/aviso';
+    const isEnvio = url.href === 'https://nuestrolugar.vercel.app/api/aviso';
     const isNtfy = url.hostname === 'ntfy.sh' || isEnvio;
     // Como el servicio real: ntfy rechaza lo que publica una página.
     if (url.hostname === 'ntfy.sh' && method === 'POST') {
@@ -40,7 +40,7 @@ export async function installMocks(page, origin, preview, errors, gists = new Ma
     const isEditor = url.hostname === 'api.github.com' && url.pathname === '/repos/mock/humo/contents/data.bin'
       && (method === 'OPTIONS' || repo.raw || !request.headers().accept?.includes('raw+json'));
     // El segundo factor corre con la función real y un secreto de prueba.
-    if (url.href === 'https://ale-meses.vercel.app/api/mfa' && method === 'POST') {
+    if (url.href === 'https://nuestrolugar.vercel.app/api/mfa' && method === 'POST') {
       const res = { setHeader() {}, status(s) { this.s = s; return this; }, end() {},
         json(j) { return request.respond({ status: this.s, headers: cors, contentType: 'application/json', body: JSON.stringify(j) }); } };
       return mfa({ headers: { origin: 'https://ale-meses.vercel.app' }, method, body: await request.fetchPostData() }, res);

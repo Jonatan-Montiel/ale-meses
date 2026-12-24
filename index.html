@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-Pu7S/xHBExM47pSNe+uEtY+Ex0YLSWHVBdJ05wP9JVA='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://ale-meses.vercel.app/api/aviso https://ale-meses.vercel.app/api/mfa; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-tBboyZHcL40viw3t8lVzZB1makMWS47N3Fioa7ZIXBc='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://nuestrolugar.vercel.app/api/aviso https://nuestrolugar.vercel.app/api/mfa; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -3073,7 +3073,7 @@ const sinEmoji=t=>t.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu,'').trim
 const UPD_BLOQUEADA=err=>/VERIFICATION_FAILURE/.test(err||'');
 const UPD_BLOQUEO='Android no dejó instalar la actualización. Puede ser Play Protect o el Bloqueador automático del celular.';
 // ntfy ya no acepta avisos publicados desde una página: salen por api/aviso.js (leerlos sigue directo).
-const AVISO_ENVIO='https://ale-meses.vercel.app/api/aviso';
+const AVISO_ENVIO='https://nuestrolugar.vercel.app/api/aviso';
 const ICO={candado:'<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',nube:'<path d="M7 18.5a4.5 4.5 0 0 1-.6-8.96 5.8 5.8 0 0 1 11.2 1.3A3.9 3.9 0 0 1 17 18.5"/><path d="M12 20v-7M9.2 15.4 12 12.6l2.8 2.8"/>',mas:'<path d="M5 12h.01M12 12h.01M19 12h.01"/>',inicio:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/>',nosotros:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/>',cartas:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6 8.5 7 8.5-7"/>',juegos:'<rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M7.5 10.5v4M5.5 12.5h4"/><path d="M15.5 12h.01M18 14h.01"/>',planes:'<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/>',avisos:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',editar:'<path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/>',buscar:'<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>',ajustes:'<path d="m10 3-.6 2.6-1.6.9-2.5-.8-2 3.5 1.9 1.8v2l-1.9 1.8 2 3.5 2.5-.8 1.6.9.6 2.6h4l.6-2.6 1.6-.9 2.5.8 2-3.5-1.9-1.8v-2l1.9-1.8-2-3.5-2.5.8-1.6-.9L14 3Z"/><circle cx="12" cy="12" r="3"/>',vamos:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>'};
 
 Object.assign(ICO,{
@@ -3663,7 +3663,7 @@ function ACT_LOG(t,k,w){if(avisoRetirado(k,t))return;try{window.ACT_PUT?ACT_PUT(
 /* link para bajar la app: dentro de la app de Android tiene que ser de otro sitio (GitHub) para que se abra en el navegador y se descargue;
    un link de la misma página se quedaba cargando dentro de la app y no pasaba nada */
 function APK_URL(w){const f=w==='yo'?'nuestro-lugar-jon.apk':'nuestro-lugar.apk';
-  return window.AndroidApp?'https://github.com/Jonatan-Montiel/ale-meses/releases/download/apk/'+f:location.origin+location.pathname.replace(/[^/]*$/,'')+'dl/'+f}
+  return window.AndroidApp?'https://github.com/Jonatan-Montiel/nuestro-lugar/releases/download/apk/'+f:location.origin+location.pathname.replace(/[^/]*$/,'')+'dl/'+f}
 function NTFY_ENC(w){try{const L=JSON.parse(localStorage.getItem('versiones-cache')||'[]');const x=L.find(y=>y.id===w&&!y.x);return !!x&&(+String(x.v).replace(/\D/g,'')||0)>=26}catch(e){return false}}
 const NTFY_SERVER='https://ntfy.sh/';
 function NTFY(o,{pruebaPropia=false,signal,programar}={}){if(PV_MODE)return Promise.resolve({ok:false});o=Object.assign({},o);o.topic=String(o.topic||'').trim();if(!o.topic)return Promise.resolve({ok:false});
@@ -4019,7 +4019,7 @@ const fmtHora=t=>new Date(t).toLocaleTimeString('es-MX',{hour:'numeric',minute:'
    el permiso que da el otro para configurar de nuevo va aparte, en «permiso-yo.bin» y «permiso-ella.bin».
    «priv-yo.bin» y «priv-ella.bin» van cifrados con la llave privada, así que el otro no puede leerlos. */
 const SESION=window.SESION=(()=>{
-  const MFA_URL='https://ale-meses.vercel.app/api/mfa', VUELTAS=600000, PERMISO=24*3600e3;
+  const MFA_URL='https://nuestrolugar.vercel.app/api/mfa', VUELTAS=600000, PERMISO=24*3600e3;
   const A=window.AndroidApp, yo=VIEWER(), otro=yo==='yo'?'ella':'yo';
   const ARCHIVO='sesion-'+yo+'.bin', PRIV='priv-'+yo+'.bin', PERM=w=>'permiso-'+w+'.bin';
   const nombre=w=>w==='yo'?C.yo:C.ella;
@@ -5605,7 +5605,7 @@ const overlaysCandado='.lb.open,.modal.open';
   async function revisar(){
     if(!conPuerta)return;
     let vr=0;
-    for(const u of ['dl/version.json','https://raw.githubusercontent.com/Jonatan-Montiel/ale-meses/main/dl/version.json']){
+    for(const u of ['dl/version.json','https://raw.githubusercontent.com/Jonatan-Montiel/nuestro-lugar/main/dl/version.json']){
       const ac=new AbortController(),t=setTimeout(()=>ac.abort(),5000);
       try{const r=await fetch(u+'?t='+Date.now(),{cache:'no-store',signal:ac.signal});
         if(r.ok){vr=vcOk((await r.json()).vc);if(vr)break}}catch(e){}finally{clearTimeout(t)}
@@ -7181,7 +7181,7 @@ const COUPONS=C.vales.map(o=>[o.emoji,FILL(o.titulo),FILL(o.detalle)]);
   if(/[?&]ir=actualizar\b/.test(location.search))setTimeout(verGo,1200);
   // botón «Buscar actualización»: pregunta la versión más nueva en ese momento y, si hay, la descarga
   async function chk(manual=false){if(PV_MODE)return;const b=box.querySelector('.ver-chk'),m=box.querySelector('.ver-msg');if(!b)return;b.disabled=true;b.textContent='Buscando…';m.textContent='';
-    let v=0,n='';for(const u of ['dl/version.json','https://raw.githubusercontent.com/Jonatan-Montiel/ale-meses/main/dl/version.json']){try{const r=await fetch(u+'?t='+Date.now(),{cache:'no-store'});if(r.ok){const j=await r.json();v=+j.vc||0;if(v){n=j.vn||'';break}}}catch(e){}}
+    let v=0,n='';for(const u of ['dl/version.json','https://raw.githubusercontent.com/Jonatan-Montiel/nuestro-lugar/main/dl/version.json']){try{const r=await fetch(u+'?t='+Date.now(),{cache:'no-store'});if(r.ok){const j=await r.json();v=+j.vc||0;if(v){n=j.vn||'';break}}}catch(e){}}
     const cur=+String(mine()).replace(/\D/g,'')||0;
     if(!v){m.textContent='No pude revisar ahorita. Revisa tu internet e intenta otra vez.';b.disabled=false;b.textContent='Buscar actualización';return}
     saveLatest(v,n);
@@ -11441,7 +11441,7 @@ LAZY('sorteos',()=>{
     if(!e||btn.disabled)return;
     const {p,o,r}=e, s=x.s;
     const carga=b64(encoder.encode(JSON.stringify({v:1,i,s,p,o,r}))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-    const url='https://ale-meses.vercel.app/sorteo.html#'+carga;
+    const url='https://nuestrolugar.vercel.app/sorteo.html#'+carga;
     const text='Hola, '+p+'. Gira la ruleta para saber a quién le regalas en '+s+'. Este enlace es solo para ti: '+url;
     btn.disabled=true;
     try{
@@ -14265,14 +14265,14 @@ const DEFAULTS = {"inactivaDesinstalar": false, "ella": "", "yo": "", "apellidos
 const EDIT = !PV_MODE && (/[?&]editar\b/.test(location.search) || location.hash==='#editar');
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}}};
 function ghRepo(){
-  try{const o=JSON.parse(LS.get('gh-repo')||'null'); if(o&&o.owner&&o.repo) return o}catch(e){}
+  try{const o=JSON.parse(LS.get('gh-repo')||'null'); if(o&&o.owner&&o.repo){if(o.repo==='ale-meses')o.repo='nuestro-lugar';return o}}catch(e){}
   const h=location.hostname;
   if(h.endsWith('.github.io')){
     const owner=h.split('.')[0], seg=location.pathname.split('/').filter(Boolean)[0];
     return {owner, repo:(seg&&!/\.html?$/.test(seg))?seg:h, branch:'main'};
   }
   // copia en Vercel (por si la compañía de celular no llega a GitHub): el repositorio es el mismo
-  if(/(^|\.)vercel\.app$/.test(h))return {owner:'Jonatan-Montiel',repo:'ale-meses',branch:'main'};
+  if(/(^|\.)vercel\.app$/.test(h))return {owner:'Jonatan-Montiel',repo:'nuestro-lugar',branch:'main'};
   return null;
 }
 const ghToken=()=>LS.get('gh-token')||'';

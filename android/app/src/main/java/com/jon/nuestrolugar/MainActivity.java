@@ -63,24 +63,26 @@ import android.widget.ScrollView;
 import android.view.inputmethod.EditorInfo;
 
 public class MainActivity extends Activity {
-    static final String BASE = "https://jonatan-montiel.github.io/ale-meses/";
+    static final String BASE = "https://jonatan-montiel.github.io/nuestro-lugar/";
     static final boolean IS_JON = "yo".equals(BuildConfig.WHO);
     /** Jon abre la página con el editor; Ale la abre normal. */
     // Copia de la página en otro servidor por si la compañía de celular no llega a GitHub
     static final String MIRROR = "https://ale-meses.vercel.app/";
+    /** La misma página con su nombre. MIRROR se queda porque ahí están los datos locales de quien ya la usó. */
+    static final String NUEVA = "https://nuestrolugar.vercel.app/";
     long vc() { try { android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0); return Build.VERSION.SDK_INT >= 28 ? pi.getLongVersionCode() : pi.versionCode; } catch (Exception e) { return 0; } }
     String base() { String h = sp == null ? BASE : sp.getString("host", BASE); return MIRROR.equals(h) ? MIRROR : BASE; }
     String other() { return BASE.equals(base()) ? MIRROR : BASE; }
     String home() { return home(base()); }
     String home(String b) { String k = sp == null ? "" : SecureKey.get(this); return (IS_JON ? b + "?editar" : b) + (k.isEmpty() ? "" : "#k=" + k); }
     static boolean ours(String u) {
-        if (u == null || !(u.startsWith(BASE) || u.startsWith(MIRROR))) return false;
+        if (u == null || !(u.startsWith(BASE) || u.startsWith(MIRROR) || u.startsWith(NUEVA))) return false;
         try {
             Uri p = Uri.parse(u); String h = p.getHost();
             if (!"https".equals(p.getScheme()) || h == null || p.getUserInfo() != null) return false;
-            if (h.equals("ale-meses.vercel.app")) return true;
+            if (h.equals("ale-meses.vercel.app") || h.equals("nuestrolugar.vercel.app")) return true;
             String path = p.getPath() == null ? "" : p.getPath();
-            return h.equals("jonatan-montiel.github.io") && (path.equals("/ale-meses") || path.startsWith("/ale-meses/"));
+            return h.equals("jonatan-montiel.github.io") && (path.equals("/nuestro-lugar") || path.startsWith("/nuestro-lugar/"));
         } catch (Exception e) { return false; }
     }
     /** URL actual de la WebView principal (la actualiza onPageStarted/onPageFinished); el puente solo responde si es nuestra. */
@@ -96,6 +98,22 @@ public class MainActivity extends Activity {
         a.runOnUiThread(() -> {
             if (cur != a || a.isFinishing() || a.isDestroyed() || a.wv == null || !a.fromOurPage()) return;
             a.wv.evaluateJavascript("window.__updDisponible&&window.__updDisponible(" + vc + ")", null);
+        });
+    }
+    /** Agrega la cuenta en la app autenticadora; si no hay ninguna, abre la tienda en Google Authenticator. */
+    void abrirAutenticador(Uri u) {
+        try { startActivity(new Intent(Intent.ACTION_VIEW, u)); }
+        catch (android.content.ActivityNotFoundException e) {
+            Toast.makeText(this, "Instala Google Authenticator, regresa y toca el botón otra vez", Toast.LENGTH_LONG).show();
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2")));
+        }
+    }
+    static void sesionCerrada() {
+        MainActivity a = cur;
+        if (a == null) return;
+        a.runOnUiThread(() -> {
+            if (cur != a || a.isFinishing() || a.isDestroyed() || a.wv == null || !a.fromOurPage()) return;
+            a.wv.evaluateJavascript("window.__sesionCerrada&&window.__sesionCerrada()", null);
         });
     }
     ValueCallback<Uri[]> fileCb;
@@ -374,7 +392,8 @@ public class MainActivity extends Activity {
             int i = s.indexOf("#k=");
             if (i < 0) { err.setText("Ese no es el link correcto. Pídele a Jon el link especial 💗"); return; }
             String k = s.substring(i + 3).replaceAll("[^A-Za-z0-9_-].*$", "");
-            sp.edit().putBoolean("linked", true).apply();
+            // Un celular recién vinculado necesita el código personal antes de mostrar nada.
+            sp.edit().putBoolean("linked", true).putBoolean(Priv.FALTA, true).apply();
             SecureKey.put(this, k);
             showWeb(home());
             loadedAt = System.currentTimeMillis();
@@ -407,10 +426,11 @@ public class MainActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
                 if (ours(u.toString())) return false;
-                // Navegación a otro origen: se abre fuera de la app (solo http/https/mailto/tel), nunca en la WebView.
+                // Navegación a otro origen: se abre fuera de la app (solo http/https/mailto/tel y la app autenticadora), nunca en la WebView.
                 try {
                     String sc = u.getScheme();
-                    if ("https".equals(sc) || "http".equals(sc) || "mailto".equals(sc) || "tel".equals(sc)) startActivity(new Intent(Intent.ACTION_VIEW, u));
+                    if ("https".equals(sc) || "http".equals(sc) || "mailto".equals(sc) || "tel".equals(sc) ) startActivity(new Intent(Intent.ACTION_VIEW, u));
+                    else if ("otpauth".equals(sc)) abrirAutenticador(u);
                 } catch (Exception ignored) { }
                 return true;
             }
@@ -421,7 +441,11 @@ public class MainActivity extends Activity {
             @Override
             public void onReceivedHttpError(WebView v, WebResourceRequest r, WebResourceResponse e) {
                 dl("HTTP " + (e != null ? e.getStatusCode() : 0) + " en " + (r != null ? shortU(r.getUrl()) : "?") + (r != null && r.isForMainFrame() ? " (página)" : ""));
-                if (r != null && r.isForMainFrame()) showDiag();
+                if (r != null && r.isForMainFrame()) {
+                    showDiag();
+                    // La página no está en este servidor: se abre la copia.
+                    if (e != null && e.getStatusCode() == 404 && !fromCache && !triedOther) fallback();
+                }
             }
 
             @Override
@@ -469,7 +493,7 @@ public class MainActivity extends Activity {
             @Override
             public void onPermissionRequest(final PermissionRequest req) {
                 runOnUiThread(() -> {
-                    String o = req.getOrigin().toString().replaceAll("/+$", ""); if (!o.equals("https://jonatan-montiel.github.io") && !o.equals("https://ale-meses.vercel.app")) { req.deny(); return; }
+                    String o = req.getOrigin().toString().replaceAll("/+$", ""); if (!o.equals("https://jonatan-montiel.github.io") && !o.equals("https://ale-meses.vercel.app") && !o.equals("https://nuestrolugar.vercel.app")) { req.deny(); return; }
                     if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) req.grant(req.getResources());
                     else { pendingPerm = req; requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 2); }
                 });
@@ -803,6 +827,20 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void saveKey(String k) { if (!fromOurPage()) { return; } if (k != null && k.matches("[A-Za-z0-9_-]{40,}") && !k.equals(SecureKey.get(MainActivity.this))) SecureKey.put(MainActivity.this, k); }
 
+        /** Sesión personal: {sid, m, …} cifrado con Keystore, igual para los dos servidores. «falta» indica que este celular debe pedir el código. */
+        @JavascriptInterface
+        public String privGet() { return fromOurPage() ? Priv.leer(MainActivity.this) : "{}"; }
+
+        @JavascriptInterface
+        public boolean privSet(String json) { return fromOurPage() && Priv.guardar(MainActivity.this, json); }
+
+        @JavascriptInterface
+        public void privClear() { if (fromOurPage()) Priv.cerrar(MainActivity.this); }
+
+        /** Lista ordenada [{t: ms, x: texto}] de los próximos recordatorios privados. */
+        @JavascriptInterface
+        public boolean setRecordatorios(String json) { return fromOurPage() && Reminder.guardar(MainActivity.this, json); }
+
         @JavascriptInterface
         public void diag(String m) { if (!fromOurPage()) { return; } dl("página: " + m); }
 
@@ -830,6 +868,7 @@ public class MainActivity extends Activity {
                         .setMessage("Se borrará el link especial guardado en este celular y tendrás que pegarlo otra vez.")
                         .setNegativeButton("Cancelar", null)
                         .setPositiveButton("Desvincular", (d, w) -> {
+                            Priv.cerrar(MainActivity.this);
                             SecureKey.wipe(MainActivity.this);
                             sp.edit().clear().apply();
                             Notif.clearPequenos(MainActivity.this);

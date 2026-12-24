@@ -192,6 +192,7 @@ class Notif {
         if (!id.isEmpty() && ("," + seen + ",").contains("," + id + ",")) return;
         String msg = o.optString("message", ""), title = o.optString("title", ""), tp = null;
         boolean prueba = false;
+        JSONObject sesion = null;
         try { String ck = o.optString("click", ""); if (!ck.isEmpty()) tp = Uri.parse(ck).getQueryParameter("ir"); } catch (Exception ignored) { }
         // aviso cifrado con la llave de la página (nl1:…): ntfy.sh no ve el texto
         if (msg.startsWith("nl1:")) {
@@ -201,6 +202,7 @@ class Notif {
                 msg = p.optString("m", "");
                 String r = p.optString("ir", "");
                 tp = r.isEmpty() ? null : r;
+                sesion = p.optJSONObject("sesion");
                 prueba = MainActivity.IS_JON && Boolean.TRUE.equals(p.opt("prueba"));
             }
             catch (Exception e) { title = ""; msg = "Tienes algo nuevo 💗"; tp = null; }
@@ -221,6 +223,16 @@ class Notif {
         cursor.putString("seen", nseen.length() > 600 ? nseen.substring(0, 600) : nseen).apply();
         // Avanza el cursor también para los avisos de secciones retiradas que manden apps viejas.
         if ("chat".equals(tp) || "zumbido".equals(tp)) return;
+        // Cierre de sesión: solo cuenta en el celular anterior; el que acaba de entrar lo ignora.
+        if ("sesion".equals(tp)) {
+            if (sesion != null && Priv.cerrarSiHayOtra(c, sesion.optString("s", ""), sesion.optLong("t", 0))) {
+                show(c, SESION_ID, title, msg);
+                MainActivity.sesionCerrada();
+            }
+            return;
+        }
+        // Sin la sesión de su dueño, este celular no muestra avisos.
+        if (Priv.falta(c)) return;
 
         JSONObject importantes = MainActivity.IS_JON && tp != null ? importantesJon(sp) : null;
         boolean pequeno = importantes != null && !importantes.has(tp);
@@ -296,6 +308,7 @@ class Notif {
     }
 
     /** «Te extraño» seguidos: una sola notificación que suma las veces y solo suena la primera. */
+    static final int SESION_ID = 0x53657369;
     static final int EXTRANO_ID = 0x45787472;
     private static boolean onlyAlertOnce = false;
 

@@ -24,6 +24,7 @@ class Beat {
     /** Correr fuera del hilo principal. */
     static synchronized void send(Context c) {
         try {
+            if (Priv.falta(c)) return;
             byte[] k = Loc.key(c); if (k == null) return;
             SharedPreferences sp = Loc.sp(c);
             long now = System.currentTimeMillis();

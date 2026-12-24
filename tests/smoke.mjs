@@ -294,7 +294,7 @@ async function encryptFixture(key, data) {
   return Buffer.concat([iv, Buffer.from(encrypted)]).toString('base64');
 }
 
-const envioAvisos = 'https://ale-meses.vercel.app/api/aviso';
+const envioAvisos = 'https://nuestrolugar.vercel.app/api/aviso';
 
 const enDiciembre = () => new Intl.DateTimeFormat('en-US', { timeZone: 'America/Mexico_City', month: 'numeric' }).format() === '12';
 
@@ -366,7 +366,7 @@ async function checkSorteos(page, key) {
     const resultados = mensajes.map((mensaje, i) => {
       assert.ok(mensaje.startsWith('Hola, ' + nombres[i] + '. Gira la ruleta para saber a quién le regalas en ' + titulo + '.'));
       const url = new URL(mensaje.split(' ').at(-1));
-      assert.equal(url.origin + url.pathname + url.search, 'https://ale-meses.vercel.app/sorteo.html');
+      assert.equal(url.origin + url.pathname + url.search, 'https://nuestrolugar.vercel.app/sorteo.html');
       const x = JSON.parse(Buffer.from(url.hash.slice(1), 'base64url').toString());
       assert.deepEqual(Object.keys(x), ['v', 'i', 's', 'p', 'o', 'r']);
       assert.equal(x.v, 1); assert.equal(x.s, titulo); assert.equal(x.p, nombres[i]);

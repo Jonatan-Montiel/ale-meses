@@ -117,7 +117,7 @@ public class Action extends BroadcastReceiver {
         String message = "nl1:" + Loc.enc(key, payload.toString());
         JSONObject body = new JSONObject().put("topic", topic).put("title", "Nuestro lugar")
                 .put("message", message).put("priority", 4);
-        if (extrano) body.put("click", "https://ale-meses.vercel.app/?ir=extrano");
+        if (extrano) body.put("click", "https://nuestrolugar.vercel.app/?ir=extrano");
 
         HttpURLConnection h = (HttpURLConnection) new URL("https://ntfy.sh/").openConnection();
         try {

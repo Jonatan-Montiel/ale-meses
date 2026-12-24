@@ -209,7 +209,7 @@ const overlaysCandado='.lb.open,.modal.open';
   async function revisar(){
     if(!conPuerta)return;
     let vr=0;
-    for(const u of ['dl/version.json','https://raw.githubusercontent.com/Jonatan-Montiel/ale-meses/main/dl/version.json']){
+    for(const u of ['dl/version.json','https://raw.githubusercontent.com/Jonatan-Montiel/nuestro-lugar/main/dl/version.json']){
       const ac=new AbortController(),t=setTimeout(()=>ac.abort(),5000);
       try{const r=await fetch(u+'?t='+Date.now(),{cache:'no-store',signal:ac.signal});
         if(r.ok){vr=vcOk((await r.json()).vc);if(vr)break}}catch(e){}finally{clearTimeout(t)}

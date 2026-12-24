@@ -6,7 +6,7 @@
    el permiso que da el otro para configurar de nuevo va aparte, en «permiso-yo.bin» y «permiso-ella.bin».
    «priv-yo.bin» y «priv-ella.bin» van cifrados con la llave privada, así que el otro no puede leerlos. */
 const SESION=window.SESION=(()=>{
-  const MFA_URL='https://ale-meses.vercel.app/api/mfa', VUELTAS=600000, PERMISO=24*3600e3;
+  const MFA_URL='https://nuestrolugar.vercel.app/api/mfa', VUELTAS=600000, PERMISO=24*3600e3;
   const A=window.AndroidApp, yo=VIEWER(), otro=yo==='yo'?'ella':'yo';
   const ARCHIVO='sesion-'+yo+'.bin', PRIV='priv-'+yo+'.bin', PERM=w=>'permiso-'+w+'.bin';
   const nombre=w=>w==='yo'?C.yo:C.ella;

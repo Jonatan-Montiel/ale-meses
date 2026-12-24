@@ -9,6 +9,7 @@ public class Boot extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent i) {
         Reminder.cancelLegacyAlarm(c);
+        Reminder.programar(c);
         PollJob.schedule(c);
         StreamService.start(c);
         if (Intent.ACTION_MY_PACKAGE_REPLACED.equals(i.getAction())) {

@@ -68,12 +68,12 @@ import java.util.regex.Pattern;
 class Updater {
     static final String T = "NLUpd";
     static final String[] SRC = {MainActivity.MIRROR + "dl/version.json", MainActivity.BASE + "dl/version.json"};
-    static final String API = "https://api.github.com/repos/Jonatan-Montiel/ale-meses/releases/tags/apk";
+    static final String API = "https://api.github.com/repos/Jonatan-Montiel/nuestro-lugar/releases/tags/apk";
     static final String ACT = "com.jon.nuestrolugar.UPD_RESULT";
     static final String CH = "actualizacion";
     static final long BG_EVERY = 6 * 60 * 60 * 1000L;
     static final long MAX_APK = 80L * 1024 * 1024;
-    static final String RELEASE = "https://github.com/Jonatan-Montiel/ale-meses/releases/download/apk/";
+    static final String RELEASE = "https://github.com/Jonatan-Montiel/nuestro-lugar/releases/download/apk/";
     static final AtomicBoolean busy = new AtomicBoolean(false);
     private static final AtomicInteger awaiting = new AtomicInteger(-1);
     private static final long PHASE_TIMEOUT = 2 * 60 * 1000L;

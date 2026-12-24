@@ -2,7 +2,7 @@
    publica directamente un sitio web y pide hacerlo desde un servidor propio:
    https://blog.ntfy.sh/2026/12/16/abuse-cross-site-publishing/
    Solo atiende a nuestras dos páginas (Origin frena a otros sitios, no a un programa: aquí no pongas tokens). No guarda ni registra nada; los textos llegan cifrados (nl1:…). */
-const PAGINAS = new Set(['https://jonatan-montiel.github.io', 'https://ale-meses.vercel.app']);
+const PAGINAS = new Set(['https://jonatan-montiel.github.io', 'https://ale-meses.vercel.app', 'https://nuestrolugar.vercel.app']);
 const MAX = 4096;
 
 const texto = (v, max) => typeof v === 'string' && v.length <= max;

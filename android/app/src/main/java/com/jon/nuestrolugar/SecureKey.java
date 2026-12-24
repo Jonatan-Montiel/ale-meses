@@ -42,7 +42,7 @@ class SecureKey {
         return g.generateKey();
     }
 
-    private static String encrypt(String plain) throws Exception {
+    static String encrypt(String plain) throws Exception {
         Cipher ci = Cipher.getInstance("AES/GCM/NoPadding");
         ci.init(Cipher.ENCRYPT_MODE, ksKey());
         byte[] iv = ci.getIV();
@@ -53,7 +53,7 @@ class SecureKey {
         return Base64.encodeToString(o, Base64.NO_WRAP);
     }
 
-    private static String decrypt(String b64) throws Exception {
+    static String decrypt(String b64) throws Exception {
         byte[] o = Base64.decode(b64, Base64.NO_WRAP);
         if (o.length < 13) throw new IllegalArgumentException("corto");
         Cipher ci = Cipher.getInstance("AES/GCM/NoPadding");

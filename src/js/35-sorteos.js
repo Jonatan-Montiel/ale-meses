@@ -160,7 +160,7 @@ LAZY('sorteos',()=>{
     if(!e||btn.disabled)return;
     const {p,o,r}=e, s=x.s;
     const carga=b64(encoder.encode(JSON.stringify({v:1,i,s,p,o,r}))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-    const url='https://ale-meses.vercel.app/sorteo.html#'+carga;
+    const url='https://nuestrolugar.vercel.app/sorteo.html#'+carga;
     const text='Hola, '+p+'. Gira la ruleta para saber a quién le regalas en '+s+'. Este enlace es solo para ti: '+url;
     btn.disabled=true;
     try{

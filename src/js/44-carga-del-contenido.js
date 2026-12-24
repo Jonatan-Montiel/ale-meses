@@ -1,14 +1,14 @@
 const EDIT = !PV_MODE && (/[?&]editar\b/.test(location.search) || location.hash==='#editar');
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}}};
 function ghRepo(){
-  try{const o=JSON.parse(LS.get('gh-repo')||'null'); if(o&&o.owner&&o.repo) return o}catch(e){}
+  try{const o=JSON.parse(LS.get('gh-repo')||'null'); if(o&&o.owner&&o.repo){if(o.repo==='ale-meses')o.repo='nuestro-lugar';return o}}catch(e){}
   const h=location.hostname;
   if(h.endsWith('.github.io')){
     const owner=h.split('.')[0], seg=location.pathname.split('/').filter(Boolean)[0];
     return {owner, repo:(seg&&!/\.html?$/.test(seg))?seg:h, branch:'main'};
   }
   // copia en Vercel (por si la compañía de celular no llega a GitHub): el repositorio es el mismo
-  if(/(^|\.)vercel\.app$/.test(h))return {owner:'Jonatan-Montiel',repo:'ale-meses',branch:'main'};
+  if(/(^|\.)vercel\.app$/.test(h))return {owner:'Jonatan-Montiel',repo:'nuestro-lugar',branch:'main'};
   return null;
 }
 const ghToken=()=>LS.get('gh-token')||'';

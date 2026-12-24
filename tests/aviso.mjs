@@ -19,7 +19,7 @@ async function pedir({ origin = 'https://ale-meses.vercel.app', method = 'POST',
 }
 const bueno = { topic: 'prueba-1', title: 'Nuestro lugar', message: 'nl1:AAAA', priority: 4 };
 
-for (const origin of ['https://jonatan-montiel.github.io', 'https://ale-meses.vercel.app']) {
+for (const origin of ['https://jonatan-montiel.github.io', 'https://ale-meses.vercel.app', 'https://nuestrolugar.vercel.app']) {
   const r = await pedir({ origin, body: JSON.stringify(bueno) });
   assert.deepEqual([r.status, r.json, r.headers['Access-Control-Allow-Origin']], [200, { id: 'abc', time: 1 }, origin]);
   assert.deepEqual(enviados.pop(), { url: 'https://ntfy.sh/', body: bueno });

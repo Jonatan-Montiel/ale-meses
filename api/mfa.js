@@ -6,7 +6,7 @@
    Si MFA_SECRETO cambia, nadie podrá entrar en un celular nuevo con lo que ya tenía. */
 const crypto = require('node:crypto');
 
-const PAGINAS = new Set(['https://jonatan-montiel.github.io', 'https://ale-meses.vercel.app']);
+const PAGINAS = new Set(['https://jonatan-montiel.github.io', 'https://ale-meses.vercel.app', 'https://nuestrolugar.vercel.app']);
 const ALFABETO = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 const MAX = 5, ESPERA = 5 * 60e3;
 const intentos = new Map();

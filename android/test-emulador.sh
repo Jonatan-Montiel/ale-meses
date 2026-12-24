@@ -30,7 +30,7 @@ sin_dialogos_actualizador "$OUT/u.xml"
 sleep 1
 tap_res 'class="android.widget.EditText"'
 sleep 1
-adb shell input text "https://jonatan-montiel.github.io/ale-meses/#k=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+adb shell input text "https://jonatan-montiel.github.io/nuestro-lugar/#k=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
 sleep 1
 adb shell input keyevent 66
 sleep 15

@@ -121,7 +121,7 @@
   if(/[?&]ir=actualizar\b/.test(location.search))setTimeout(verGo,1200);
   // botón «Buscar actualización»: pregunta la versión más nueva en ese momento y, si hay, la descarga
   async function chk(manual=false){if(PV_MODE)return;const b=box.querySelector('.ver-chk'),m=box.querySelector('.ver-msg');if(!b)return;b.disabled=true;b.textContent='Buscando…';m.textContent='';
-    let v=0,n='';for(const u of ['dl/version.json','https://raw.githubusercontent.com/Jonatan-Montiel/ale-meses/main/dl/version.json']){try{const r=await fetch(u+'?t='+Date.now(),{cache:'no-store'});if(r.ok){const j=await r.json();v=+j.vc||0;if(v){n=j.vn||'';break}}}catch(e){}}
+    let v=0,n='';for(const u of ['dl/version.json','https://raw.githubusercontent.com/Jonatan-Montiel/nuestro-lugar/main/dl/version.json']){try{const r=await fetch(u+'?t='+Date.now(),{cache:'no-store'});if(r.ok){const j=await r.json();v=+j.vc||0;if(v){n=j.vn||'';break}}}catch(e){}}
     const cur=+String(mine()).replace(/\D/g,'')||0;
     if(!v){m.textContent='No pude revisar ahorita. Revisa tu internet e intenta otra vez.';b.disabled=false;b.textContent='Buscar actualización';return}
     saveLatest(v,n);
