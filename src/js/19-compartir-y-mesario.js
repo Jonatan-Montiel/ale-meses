@@ -2,28 +2,15 @@
 (function(){
   const W=1080,H=1350;
   function wrap(x,t,maxW){const words=String(t).split(' '),L=[];let cur='';words.forEach(w=>{const tt=cur?cur+' '+w:w;if(x.measureText(tt).width>maxW&&cur){L.push(cur);cur=w}else cur=tt});if(cur)L.push(cur);return L}
-  function bg(x){const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#7a1d40');g.addColorStop(.55,'#3b0d1c');g.addColorStop(1,'#1e0610');x.fillStyle=g;x.fillRect(0,0,W,H);
-    x.globalAlpha=.08;x.fillStyle='#fff';x.font='120px serif';[[90,180],[930,300],[160,1150],[900,1210],[520,90]].forEach(([a,b])=>x.fillText('♥',a,b));x.globalAlpha=1}
-  function foot(x){x.textAlign='center';x.fillStyle='rgba(255,247,240,.75)';x.font='600 34px Nunito, sans-serif';x.fillText((C.ella||'')+' & '+(C.yo||'')+' en nuestro lugar ♥',W/2,H-60)}
   const done=cv=>new Promise(ok=>cv.toBlob(ok,'image/jpeg',.9));
   const loadImg=src=>new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=src});
-  function cover(x,img,dx,dy,dw,dh){const r=Math.max(dw/img.width,dh/img.height),w=img.width*r,h=img.height*r;x.save();x.beginPath();x.rect(dx,dy,dw,dh);x.clip();x.drawImage(img,dx+(dw-w)/2,dy+(dh-h)/2,w,h);x.restore()}
-  async function photos(srcs,title){
-    const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');bg(x);
-    const imgs=await Promise.all(srcs.map(loadImg));
-    if(title){x.textAlign='center';x.fillStyle='#fff7f0';x.font='italic 600 64px Fraunces, Georgia, serif';wrap(x,title,960).slice(0,2).forEach((l,i)=>x.fillText(l,W/2,140+i*74))}
-    const top=title?260:110;
-    if(imgs.length===1){x.fillStyle='#fff7f0';x.fillRect(90,top,900,1000);cover(x,imgs[0],120,top+30,840,840)}
-    else imgs.slice(0,2).forEach((im,i)=>{const px=60+i*500;x.save();x.translate(px+230,top+300);x.rotate(i?.04:-.04);x.fillStyle='#fff7f0';x.fillRect(-230,-280,460,600);cover(x,im,-205,-255,410,450);x.restore()});
-    foot(x); return done(cv);
-  }
   /* Imagen con el estilo de la app: fondo oscuro, letra del sistema y los aros del ícono. */
   const cuerpo='system-ui, Roboto, sans-serif', mano='Caveat, cursive';
-  async function lienzo(){
-    const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+  async function lienzo(alto=H){
+    const cv=document.createElement('canvas');cv.width=W;cv.height=alto;const x=cv.getContext('2d');
     const tinta=getComputedStyle(document.documentElement), claro=tinta.getPropertyValue('--aro-claro').trim(), rosa=tinta.getPropertyValue('--aro-rosa').trim();
     try{await document.fonts.load('700 64px Caveat')}catch(e){}
-    x.fillStyle='#0c1014';x.fillRect(0,0,W,H);
+    x.fillStyle='#0c1014';x.fillRect(0,0,W,alto);
     // Escribe en una línea y achica la letra si no cabe.
     const pon=(t,px,py,{peso=400,tam,color=claro,lado='center',max=920,letra=cuerpo})=>{
       x.font=`${peso} ${tam}px ${letra}`;
@@ -83,6 +70,17 @@
     pon('Nuestro lugar',540,1285,{peso:700,tam:64,letra:mano});
     return done(cv);
   }
+  /* Una foto completa, sin recortarla, con su fecha abajo. */
+  async function foto(it){
+    const img=await loadImg(it.src), r=Math.min(984/img.naturalWidth,1500/img.naturalHeight);
+    const w=img.naturalWidth*r, a=img.naturalHeight*r, dia=diaFotoGaleria(it);
+    const {cv,x,pon}=await lienzo(Math.round(a)+198);
+    x.save();x.beginPath();x[x.roundRect?'roundRect':'rect']((W-w)/2,48,w,a,40);x.clip();x.drawImage(img,(W-w)/2,48,w,a);x.restore();
+    const y=a+142;
+    if(dia)pon(new Date(dia+'T12:00:00').toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'}),60,y,{tam:40,lado:'left',max:520});
+    pon(C.ella+' y '+C.yo,1020,y,{peso:700,tam:68,lado:'right',max:400,letra:mano});
+    return done(cv);
+  }
   const b64=blob=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(String(r.result));r.readAsDataURL(blob)});
   async function shareBlob(blob,text){
     try{if(window.AndroidApp&&AndroidApp.shareImage){AndroidApp.shareImage(await b64(blob),text||'');return}}catch(e){}
@@ -92,7 +90,7 @@
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='nuestro-lugar.jpg';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
   }
   const run=async(btn,fn)=>{const face=Array.from(btn.childNodes);btn.disabled=true;btn.textContent='Compartiendo…';try{await fn()}catch(e){console.error(e)}btn.disabled=false;btn.replaceChildren(...face)};
-  window.SHARE={probable,photos,blob:shareBlob,btn:(label,fn)=>{const b=document.createElement('button');b.className='sh-btn';if(label==='📤')buttonIcon(b,'share','Compartir');else b.textContent=label?label.replace(/^📤\s+/u,''):'Compartir';b.onclick=e=>{e.stopPropagation();run(b,fn)};return b}};
+  window.SHARE={probable,foto,blob:shareBlob,btn:(label,fn)=>{const b=document.createElement('button');b.className='sh-btn';if(label==='📤')buttonIcon(b,'share','Compartir');else b.textContent=label?label.replace(/^📤\s+/u,''):'Compartir';b.onclick=e=>{e.stopPropagation();run(b,fn)};return b}};
 
   /* contador */
   {const s=document.getElementById('contador');if(s){
@@ -104,7 +102,7 @@
       const share=SHARE.btn('📤 Compartir foto',async()=>{
         const it=GAL.items[carIdx];
         if(!it?.src||esVideoMomento(it))return;
-        SHARE.blob(await photos([it.src]));
+        SHARE.blob(await foto(it));
       });
       a.append(share);
       window.addEventListener('carmove',()=>{const it=GAL.items[carIdx];share.hidden=Boolean(it&&esVideoMomento(it))});

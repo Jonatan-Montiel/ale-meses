@@ -180,7 +180,7 @@ function makeBoard(B){
     vistas.forEach(b=>{const on=b.dataset.c===actual;b.classList.toggle('cur',on);b.setAttribute('aria-pressed',String(on))});
     P.innerHTML=''; Dn.innerHTML='';
     if(elegirPeli)elegirPeli.hidden=actual!=='p'||pend.length<2;
-    if(!pend.length)P.append(contentEmpty(B.emptyP,{icon:B.icon,label:'Agregar',onAdd:()=>$('In').focus()}));
+    if(!pend.length)P.append(contentEmpty(B.emptyP,{icon:B.icon}));
     if(!done.length)Dn.append(contentEmpty(B.emptyD,{icon:B.iconD}));
     pend.forEach(x=>P.append(card(x))); done.forEach(x=>Dn.append(card(x)));
   }

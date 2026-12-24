@@ -167,7 +167,7 @@
   function recordatorios(items){
     const orden=items.map(item=>[item,PRIVADO.proximo(item)])
       .sort(([,a],[,b])=>(a??Infinity)-(b??Infinity));
-    return [avisoLocal(),ejemplo(),lista(orden.map(([item,at])=>fila(item,cuando(item,at))),'No hay recordatorios.')];
+    return [avisoLocal(),lista(orden.map(([item,at])=>fila(item,cuando(item,at))),'No hay recordatorios.'),ejemplo()];
   }
 
   function vencimientos(items){
@@ -197,11 +197,11 @@
       icono('atras','Mes siguiente',()=>mover(1),{'data-mi-foco':'mes-sig',class:'mi-dia-icono mi-dia-siguiente'}));
     const resumen=h('div',{class:'mi-dia-bloque'},
       h('div',{class:'mi-dia-total','aria-live':'polite'},suave('Total del mes'),h('strong',null,pesos(total))),
-      h('ul',{class:'mi-dia-barras','aria-label':'Gastos por categoría'},categorias.map(c=>{
+      total?h('ul',{class:'mi-dia-barras','aria-label':'Gastos por categoría'},categorias.filter(c=>sumas.get(c)).map(c=>{
         const n=sumas.get(c);
         return h('li',null,h('span',null,c),h('span',null,pesos(n)),
           h('div',{class:'mi-dia-barra','aria-hidden':'true'},h('span',{style:'width:'+(total?100*n/total:0)+'%'})));
-      })));
+      })):null);
     return [mesBarra,resumen,lista(delMes.map(x=>fila(x,
       (x.t?x.c+' ('+fechaCorta.format(CAL.date(x.f))+')':fechaCorta.format(CAL.date(x.f))),
       (x.t||x.c)+': '+pesos(x.n))),'No hay gastos en este mes.')];
@@ -329,9 +329,16 @@
   }
 
   // En la ventana del widget el mensaje lo muestra Android, porque la página ya se cerró.
-  let guardado='', adjuntos=null;
+  let guardado='', adjuntos=null, sucio=false;
   const avisarGuardado=t=>{if(FLOTA)guardado=t;else appToast(t)};
-  function vaciar(){adjuntos?.cerrar();adjuntos=null;dialogo.replaceChildren()}
+  const cerrar=()=>{sucio=false;dialogo.close()};
+  // Solo pregunta si ya se escribió o se adjuntó algo.
+  function salir(){
+    if(!sucio||FLOTA){cerrar();return}
+    if(confirmacion?.open)return;
+    confirmacion=confirmAction(dialogo.querySelector('.carta-x'),'Descartar',cerrar,'¿Quieres descartar lo que escribiste?');
+  }
+  function vaciar(){sucio=false;adjuntos?.cerrar();adjuntos=null;dialogo.replaceChildren()}
   window.addEventListener('sesion-cerrada',()=>{if(dialogo&&!dialogo.open)vaciar()});
   // Al volver a entrar sigue lo que se estaba escribiendo; si la app se cerró, solo queda el texto.
   window.addEventListener('unlocked',async()=>{
@@ -346,12 +353,19 @@
   function ventana(){
     if(!dialogo){
       dialogo=h('dialog',{id:'miDiaEditor',class:'carta-ventana mi-dia-editor','aria-labelledby':'miDiaEditorTitulo',
-        onclick:e=>{if(e.target===dialogo)dialogo.close()},
+        onclick:e=>{if(e.target===dialogo)salir()},
+        oncancel:e=>{if(sucio&&!FLOTA){e.preventDefault();salir()}},
         onclose:()=>{
           if(dialogo.open)return;
           const bloqueo=document.body.classList.contains('locked');
           // Si la cerró el candado, lo escrito y lo adjunto esperan a que vuelva a entrar.
           if(bloqueo&&disponible()&&!FLOTA){adjuntos?.detener();return}
+          // El botón de atrás de Android ya la cerró: se vuelve a abrir para preguntar.
+          if(sucio&&!bloqueo&&!FLOTA){
+            dialogo.showModal();
+            if(confirmacion?.open)confirmacion.close();else salir();
+            return;
+          }
           if(!bloqueo&&!FLOTA)PRIVADO.borrador(null);
           vaciar();
           if(FLOTA)AndroidApp.flotaFin(guardado);
@@ -364,7 +378,8 @@
   function mostrar(titulo,form,foco,suyos=null){
     adjuntos?.cerrar();adjuntos=suyos;
     dialogo.replaceChildren(h('div',{class:'carta-hoja carta-form'},h('h2',{id:'miDiaEditorTitulo'},titulo),form),
-      icono('x','Cerrar',()=>dialogo.close(),{class:'carta-x'}));
+      icono('x','Cerrar',salir,{class:'carta-x'}));
+    sucio=false;
     if(!dialogo.open)dialogo.showModal();
     foco.focus({preventScroll:true});
   }
@@ -428,6 +443,7 @@
     if(k==='nota'){
       agregar('Texto','b',{rows:6});
       adj=editorAdjuntos(form,item,({hay,ocupado})=>{
+        sucio=true;
         // Con algo adjunto, el texto puede quedar vacío.
         campos.b.required=!hay;campos.b.setCustomValidity('');enviar.disabled=ocupado;
       });
@@ -444,6 +460,7 @@
     // Un error puede depender de otro campo: al cambiar cualquiera se vuelve a revisar.
     form.addEventListener('input',()=>{
       Object.values(campos).forEach(c=>c.setCustomValidity(''));
+      sucio=true;
       if(!comun&&!FLOTA)PRIVADO.borrador({k,id:item?.id,v:Object.fromEntries(Object.entries(campos).map(([nombre,c])=>[nombre,c.value]))});
     });
     form.append(enviar);
@@ -451,7 +468,7 @@
       e.preventDefault();
       if(!puede(k)||enviar.disabled)return;
       let vigente=item?actual(item.id,k):null;
-      if(item&&!vigente){dialogo.close();appToast('El registro ya no está disponible.');return}
+      if(item&&!vigente){cerrar();appToast('El registro ya no está disponible.');return}
       const valores=Object.fromEntries(Object.entries(campos).map(([nombre,c])=>[nombre,c.value.trim()]));
       if(k==='gasto')valores.n=centavos(valores.n);
       if(k==='pend'&&valores.f&&!valores.h)valores.h='10:00';
@@ -469,7 +486,7 @@
       if(comun){
         const error=guardarComun(k,valores);
         if(error){campos.ff.setCustomValidity(error);campos.ff.reportValidity();return}
-        dialogo.close();
+        cerrar();
         avisarGuardado('Guardado en «'+document.getElementById(comun[1]).querySelector('h2').textContent.trim()+'».');
         return;
       }
@@ -491,12 +508,38 @@
         valores.ad=ad.map(a=>vigente?.ad?.find(b=>b.id===a.id)||a);
       }
       PRIVADO.put({...vigente,k,...(k==='pend'&&!vigente?{ok:0}:{}),...valores});
-      dialogo.close();
+      cerrar();
       if(dicho)avisarGuardado('Guardado en «'+document.getElementById(tipos[k][0]+'Titulo').textContent+'».');
     };
     const falta=dicho&&(Object.values(campos).find(c=>c.required&&!c.value)||form.lastElementChild);
     mostrar(k==='lista'?'Agregar a nuestra lista':(item?'Editar ':'Agregar ')+(comun?comun[0]:tipos[k][1]),form,falta||Object.values(campos)[0],adj);
     adj?.pintar();
+    sucio=Boolean(borrador);
+  }
+
+  /* ---- Buscar en lo propio: se queda en el celular y no se guarda lo que se busca ---- */
+  const plano=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  function buscar(){
+    if(!activo())return;
+    ventana();
+    const form=h('form',{class:'mi-dia-form',autocomplete:'off',onsubmit:e=>e.preventDefault()});
+    const input=h('input',{type:'search',placeholder:'Una nota, un gasto, un pendiente…','aria-label':'Buscar en Mi día'});
+    const estado=h('p',{class:'mi-dia-suave',role:'status'}), filas=h('ul',{class:'mi-dia-lista'});
+    form.append(input,estado,filas);
+    input.oninput=()=>{
+      const palabras=plano(input.value).split(/\s+/).filter(Boolean);
+      const hallados=!palabras.length?[]:PRIVADO.all().filter(x=>{
+        if(!tipos[x.k])return false;
+        const texto=plano([x.t,x.b,x.c,x.k==='gasto'?(x.n/100).toFixed(2):'',tipos[x.k][1],...(x.ad||[]).map(a=>a.n)].join(' '));
+        return palabras.every(p=>texto.includes(p));
+      }).sort((a,b)=>b.u-a.u);
+      estado.textContent=!palabras.length?'':!hallados.length?'No encontré nada con eso.':hallados.length>40?'Hay más de 40. Escribe algo más para acercarte.':'';
+      filas.replaceChildren(...hallados.slice(0,40).map(x=>h('li',{class:'mi-dia-fila'},
+        h('button',{type:'button',class:'mi-dia-nota',onclick:()=>editar(x.k,actual(x.id,x.k),x.id)},
+          datos(x.k==='gasto'?(x.t||x.c)+': '+pesos(x.n):x.t,
+            [mayuscula(tipos[x.k][1]),x.f&&fechaCorta.format(CAL.date(x.f)),x.k==='pend'&&x.ok&&'Hecho'].filter(Boolean).join(', ')+(x.b?'\n'+x.b.slice(0,120):''))))));
+    };
+    mostrar('Buscar en Mi día',form,input);
   }
 
   function guardarComun(k,v){
@@ -578,6 +621,8 @@
     const sec=document.getElementById(id);
     LAZY(id,()=>{
       paneles.set(k,sec.querySelector('.mi-dia-contenido'));
+      // Una lupa por pestaña: va en su primera sección.
+      if(!['hab','venc'].includes(k))sec.append(icono('buscar','Buscar en Mi día',buscar,{class:'mi-dia-icono mi-dia-buscar'}));
       if(k==='pend'){
         const form=sec.querySelector('form'), input=form.elements.t;
         input.addEventListener('input',()=>input.setCustomValidity(''));
@@ -612,7 +657,7 @@
     pintarTodo();
   }
   function formReset(){
-    if(dialogo?.open)dialogo.close();
+    if(dialogo?.open)cerrar();
     if(confirmacion?.open)confirmacion.close();
     if(menu?.open)menu.close();
     for(const panel of paneles.values())panel.replaceChildren();

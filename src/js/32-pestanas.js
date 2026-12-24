@@ -28,7 +28,7 @@ const ARCHIVOS_INTERNOS=new Set(['uso','versiones','diag','actividad','tokaviso'
     midia:[
       ['hoy','Hoy',['mipend','mihab'],'listas'],
       ['avisos','Avisos',['mirec','mivenc'],'avisos'],
-      ['gastos','Gastos',['migastos'],'cuentas'],
+      ['gastos','Gastos',['migastos'],'dinero'],
       ['notas','Notas',['minotas'],'editar']
     ]
   };
@@ -147,7 +147,7 @@ const ARCHIVOS_INTERNOS=new Set(['uso','versiones','diag','actividad','tokaviso'
     ['Hábito','mihab','.mi-dia-agregar',null,null,'listas'],
     ['Recordatorio','mirec','.mi-dia-agregar',null,null,'avisos'],
     ['Vencimiento','mivenc','.mi-dia-agregar',null,null,'planes'],
-    ['Gasto','migastos','.mi-dia-agregar',null,null,'cuentas'],
+    ['Gasto','migastos','.mi-dia-agregar',null,null,'dinero'],
     ['Nota','minotas','.mi-dia-agregar',null,null,'editar']
   ];
   function controlAgregar(id,selector){

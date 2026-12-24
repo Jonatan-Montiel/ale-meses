@@ -1519,9 +1519,33 @@ async function checkSesion(browser, origin, key) {
     await uno.waitForSelector('#miDiaEditor[open] [name=b]');
     assert.deepEqual(await uno.$$eval('#miDiaEditor :is([name=t],[name=b])', c => c.map(x => x.value)), ['A medias', 'texto sin guardar']);
     await uno.screenshot({ path: join(output, 'midia-nota-recuperada.png') });
+    // Con algo escrito, ni la X, ni tocar fuera, ni el botón de atrás lo descartan sin preguntar.
+    const pregunta = '.confirm-action[open]', responder = async n => {
+      await uno.waitForSelector(pregunta, { visible: true });
+      await uno.$$eval(pregunta + ' button', (b, i) => b[i].click(), n);
+      await uno.waitForSelector(pregunta, { hidden: true });
+    };
+    for (const salir of [() => uno.click('#miDiaEditor .carta-x'), () => uno.mouse.click(5, 40), () => uno.evaluate(() => history.back())]) {
+      await salir();
+      await responder(1);
+      assert.equal(await uno.$eval('#miDiaEditor[open] [name=b]', c => c.value), 'texto sin guardar');
+    }
     await uno.click('#miDiaEditor .carta-x');
+    await uno.waitForSelector(pregunta, { visible: true });
+    await uno.screenshot({ path: join(output, 'midia-descartar.png') });
+    await responder(0);
+    await uno.waitForFunction(() => !document.querySelector('#miDiaEditor[open]'));
     await esperar(async () => !await guardadoBorrador());
     await uno.evaluate(() => GOTO('minotas'));
+    // El buscador encuentra sin acentos, abre el registro y no pregunta al cerrar si no se cambió nada.
+    await uno.click('#minotas .mi-dia-buscar');
+    await uno.type('#miDiaEditor [type=search]', 'super');
+    await uno.waitForFunction(() => /Súper: \$120\.50/.test(document.querySelector('#miDiaEditor .mi-dia-lista')?.textContent));
+    await uno.screenshot({ path: join(output, 'midia-buscar.png') });
+    await uno.$eval('#miDiaEditor .mi-dia-nota', b => b.click());
+    await uno.waitForFunction(() => document.querySelector('#miDiaEditor [name=n]')?.value === '120.50');
+    await uno.click('#miDiaEditor .carta-x');
+    await uno.waitForFunction(() => !document.querySelector('#miDiaEditor[open]') && !document.querySelector('.confirm-action[open]'));
     // Solo queda a la vista el mensaje más reciente.
     assert.deepEqual(await uno.evaluate(() => { appToast('uno'); appToast('dos'); return [...document.querySelectorAll('.zb-toast')].map(n => n.textContent); }), ['dos']);
     // Asistente: la voz llena el formulario y solo se guarda al confirmar.
@@ -2728,6 +2752,15 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
         await page.waitForFunction(() => !document.querySelector('#contador .sh-btn').disabled);
       }
       assert.notEqual(tiempo[0], tiempo[1]);
+      for (const [archivo, ancho, alto] of [['foto-horizontal', 1600, 1000], ['foto-vertical', 900, 1600]]) {
+        const datos = await page.evaluate(async (ancho, alto) => {
+          const cv = document.createElement('canvas'), x = cv.getContext('2d'); cv.width = ancho; cv.height = alto;
+          const g = x.createLinearGradient(0, 0, 0, alto); g.addColorStop(0, '#5b7f9b'); g.addColorStop(1, '#e2a27c'); x.fillStyle = g; x.fillRect(0, 0, ancho, alto);
+          const f = new FileReader(), blob = await SHARE.foto({ src: cv.toDataURL('image/jpeg'), fecha: '2026-02-14' });
+          return new Promise(ok => { f.onload = () => ok(f.result); f.readAsDataURL(blob); });
+        }, ancho, alto);
+        await writeFile(join(output, archivo + '.jpg'), Buffer.from(datos.split(',')[1], 'base64'));
+      }
       for (const [archivo, r] of [['probable-igual', { q: 'se quede dormido viendo una película', ella: 'Jon', yo: 'Jon' }],
         ['probable-distinto', { q: 'olvide las llaves de la casa y tenga que regresar corriendo por ellas antes de salir de viaje', ella: 'Ale', yo: 'Jon' }]]) {
         const datos = await page.evaluate(async r => {

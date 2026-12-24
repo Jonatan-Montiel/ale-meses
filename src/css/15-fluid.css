@@ -356,6 +356,9 @@
     background: var(--seleccion-fluid);
     box-shadow: inset 0 0 0 1px var(--aro-seleccion);
   }
+  .perfil-pestanas button { border-radius: var(--radio-chip) }
+  .perfil-pestanas { margin-bottom: var(--e2) }
+  main > section > .sub::first-letter, .content-empty p::first-letter { text-transform: uppercase }
 
   .content-empty {
     grid-column: 1 / -1;

@@ -7,14 +7,16 @@
     font-weight: 750;
     letter-spacing: -.02em;
   }
+  .mi-dia {position: relative}
+  .mi-dia .btn {margin: 0}
   .mi-dia-agregar {width: 100%}
+  .mi-dia-buscar {position: absolute; top: var(--e3); right: 0; background: none}
   .mi-dia-rapido {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     gap: var(--e2);
     align-items: end;
   }
-  .mi-dia-rapido label {grid-column: 1 / -1}
   :is(.mi-dia-rapido, .mi-dia-form) :is(input, textarea, select) {
     width: 100%;
     min-width: 0;

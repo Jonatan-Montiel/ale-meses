@@ -640,7 +640,7 @@ function ventanaGenerador(disponible,usar,copiar){
       mostradas.length?h('div',{class:'card cuenta-lista'},mostradas.map(x=>card(x,porId.get(x.id)))):
         romance.vacio(texto?'No encontramos cuentas con esa búsqueda.':grupo==='sub'?
           'Aquí quedarán sus suscripciones.':'Aquí quedarán sus cuentas compartidas.',{
-            icon:'cuentas',label:'Agregar cuenta',onAdd:!texto&&romance.editable('cuentas')?()=>nuevaCuenta.click():null
+            icon:'cuentas'
           }));
   }
 
