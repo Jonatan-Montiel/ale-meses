@@ -252,6 +252,8 @@ function proximaApertura(mesDia,hoy=DK(MXD())){
 }
 const fechaValida=f=>/^\d{4}-\d\d-\d\d$/.test(f||'');
 const fechaCarta=f=>+f.slice(8)+' de '+MESN[+f.slice(5,7)-1];
+// Una carta con fecha que ya se abrió se guarda en «Cartas archivadas»; las que no tienen fecha siguen a la vista.
+const cartaArchivada=x=>fechaValida(x?.f)&&!!x.o;
 const cartaSellada=(x,hoy=DK(MXD()))=>fechaValida(x?.f)&&hoy<x.f;
 
 function normalizarCuando(texto){

@@ -234,7 +234,8 @@ async function elegirPortada(page) {
 
 async function openConfig(page) {
   await page.evaluate(() => window.GOTO('perfil'));
-  await page.click('#perfilConfig');
+  const boton = await page.waitForSelector('#perfilConfig', { visible: true });
+  await boton.evaluate(el => el.click());
   await page.waitForSelector('#configBuscar', { visible: true });
 }
 
@@ -2674,12 +2675,24 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
         Object.keys(localStorage).filter(k => k.startsWith('carta-aviso:')).forEach(k => localStorage.removeItem(k));
       });
       await page.waitForFunction(() => history.state?.nuestroLugar?.route.overlay !== 'cartaFiesta');
-      await page.$eval('#abrela .de-navidad', el => el.click());
+      await page.$eval('.cartas-archivo .de-navidad', el => el.click());
       await page.$eval('.fiesta-abrir', el => el.click());
       await page.waitForFunction(() => window.avisosCarta === 1);
       await page.$eval('.fiesta-x', el => el.click());
       // Sin fecha, el título basta para la apertura especial.
       assert.equal(await page.$$eval('#abrela .de-navidad', els => els.length), 2);
+      // La de Navidad ya se abrió: queda archivada y se puede releer. La que no tiene fecha no se archiva.
+      await page.waitForFunction(() => document.querySelectorAll('.cartas-archivo .de-navidad').length === 1);
+      assert.equal(await page.$$eval('#abrela .de-navidad', els => els.length), 2);
+      await page.$eval('.cartas-archivo summary', el => el.click());
+      await page.waitForFunction(() => document.querySelector('.cartas-archivo').open);
+      await new Promise(resolve => setTimeout(resolve, 300));
+      await page.screenshot({ path: join(output, 'ale-cartas-archivadas.png') });
+      await page.$eval('.cartas-archivo .de-navidad', el => el.click());
+      await page.$eval('.fiesta-abrir', el => el.click());
+      await page.waitForSelector('.fiesta-carta .paper');
+      await page.$eval('.fiesta-x', el => el.click());
+      await page.waitForFunction(() => document.querySelector('.cartas-archivo').open && history.state?.nuestroLugar?.route.overlay !== 'cartaFiesta');
       await fechaMexico(page, 1, 1, 1);
       await page.waitForSelector('#abrela .de-anio:not(.sellada)');
       await page.$eval('#abrela .de-anio', el => el.click());

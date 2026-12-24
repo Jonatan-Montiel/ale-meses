@@ -83,6 +83,8 @@
   .when .we{font-size:30px;display:block;margin-bottom:6px}
   .when small{display:block;font-weight:400;opacity:.65;font-size:12px}
   .when:last-child:nth-child(odd){grid-column:1/-1}
+  .cartas-archivo{margin-top:var(--e4)}
+  .cartas-archivo .whens{margin-top:var(--e4)}
   /* Carta con fecha: sellada hasta su día */
   .when.sellada{cursor:default;background:linear-gradient(160deg,var(--papel),color-mix(in srgb,var(--papel-rosa) 22%,var(--papel)))}
   .when.sellada:active{transform:none}

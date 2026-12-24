@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-/SFpRtb6jmvjcAnvPa6jW6HbxT9RQC7LE5v70yJlHz4='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://ale-meses.vercel.app/api/aviso; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-nvCZFikRdFqPCTTplap8lIPcBnQvsPHDNgdzX86x8Wo='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://ale-meses.vercel.app/api/aviso; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -228,6 +228,8 @@
   .when .we{font-size:30px;display:block;margin-bottom:6px}
   .when small{display:block;font-weight:400;opacity:.65;font-size:12px}
   .when:last-child:nth-child(odd){grid-column:1/-1}
+  .cartas-archivo{margin-top:var(--e4)}
+  .cartas-archivo .whens{margin-top:var(--e4)}
   /* Carta con fecha: sellada hasta su día */
   .when.sellada{cursor:default;background:linear-gradient(160deg,var(--papel),color-mix(in srgb,var(--papel-rosa) 22%,var(--papel)))}
   .when.sellada:active{transform:none}
@@ -5239,6 +5241,8 @@ function proximaApertura(mesDia,hoy=DK(MXD())){
 }
 const fechaValida=f=>/^\d{4}-\d\d-\d\d$/.test(f||'');
 const fechaCarta=f=>+f.slice(8)+' de '+MESN[+f.slice(5,7)-1];
+// Una carta con fecha que ya se abrió se guarda en «Cartas archivadas»; las que no tienen fecha siguen a la vista.
+const cartaArchivada=x=>fechaValida(x?.f)&&!!x.o;
 const cartaSellada=(x,hoy=DK(MXD()))=>fechaValida(x?.f)&&hoy<x.f;
 
 function normalizarCuando(texto){
@@ -7177,6 +7181,7 @@ let openedDuoLetters=()=>[];
   const JON={
     carta(){const cx=CX(), {pv,s}=cx, lector=RV;const L=live('carta',lector); if(!L.length){box.append(empty('aquí aparecerán las cartas que te deje '+esc(SN())));return}
       const g=document.createElement('div');g.className='whens';
+      const archivo=h('div',{class:'whens'});
       const hoy=DK(MXD());
       L.forEach(x=>{
         // Una carta con fecha queda sellada hasta ese día (hora de México). Quien la escribió sí puede verla en la vista previa.
@@ -7207,8 +7212,12 @@ let openedDuoLetters=()=>[];
             RV=lector; // la firma es de quien la escribió
             try{return paper(t)}finally{RV=antes}
           });
-        };g.append(b)});
-      box.append(scr(g,L.length)); if(L.some(x=>x.id===s.carta?.id&&(pv||!cartaSellada(x))))box.append(el(paper(s.carta.t)))},
+        };(cartaArchivada(x)?archivo:g).append(b)});
+      const n=g.childElementCount, guardadas=archivo.childElementCount;
+      if(n)box.append(scr(g,n));
+      if(guardadas)box.append(h('details',{class:'card romance-entry cartas-archivo',open:!!s.archivo,ontoggle:e=>{s.archivo=e.target.open}},
+        h('summary',null,`Cartas archivadas (${guardadas})`),archivo));
+      if(L.some(x=>x.id===s.carta?.id&&(pv||!cartaSellada(x))))box.append(el(paper(s.carta.t)))},
     vale(){const {pv}=CX();const L=live('vale',RV).sort((a,b)=>!!(a.c&&!pv)-!!(b.c&&!pv)); if(!L.length){box.append(empty('cuando '+esc(SN())+' te regale vales aparecerán aquí'));return}
       const g=document.createElement('div');g.className='coupons';
       L.forEach(x=>{const c=el(`<div class="coupon${x.c&&!pv?' used':''}"><div class="c-emoji">${esc(x.e||'🎟️')}</div><div class="c-txt"><b>Vale por: ${esc(String(FILL(x.t)).replace(/^\s*vale\s+por:?\s*/i,''))}</b><small>${esc(FILL(x.d||''))}</small>${x.c&&!pv?`<div class="c-when">Canjeado el ${fmtDia(x.c)} ✓</div>`:!x.c&&!pv?unused:''}</div></div>`);

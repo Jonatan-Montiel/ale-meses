@@ -414,6 +414,7 @@ let openedDuoLetters=()=>[];
   const JON={
     carta(){const cx=CX(), {pv,s}=cx, lector=RV;const L=live('carta',lector); if(!L.length){box.append(empty('aquí aparecerán las cartas que te deje '+esc(SN())));return}
       const g=document.createElement('div');g.className='whens';
+      const archivo=h('div',{class:'whens'});
       const hoy=DK(MXD());
       L.forEach(x=>{
         // Una carta con fecha queda sellada hasta ese día (hora de México). Quien la escribió sí puede verla en la vista previa.
@@ -444,8 +445,12 @@ let openedDuoLetters=()=>[];
             RV=lector; // la firma es de quien la escribió
             try{return paper(t)}finally{RV=antes}
           });
-        };g.append(b)});
-      box.append(scr(g,L.length)); if(L.some(x=>x.id===s.carta?.id&&(pv||!cartaSellada(x))))box.append(el(paper(s.carta.t)))},
+        };(cartaArchivada(x)?archivo:g).append(b)});
+      const n=g.childElementCount, guardadas=archivo.childElementCount;
+      if(n)box.append(scr(g,n));
+      if(guardadas)box.append(h('details',{class:'card romance-entry cartas-archivo',open:!!s.archivo,ontoggle:e=>{s.archivo=e.target.open}},
+        h('summary',null,`Cartas archivadas (${guardadas})`),archivo));
+      if(L.some(x=>x.id===s.carta?.id&&(pv||!cartaSellada(x))))box.append(el(paper(s.carta.t)))},
     vale(){const {pv}=CX();const L=live('vale',RV).sort((a,b)=>!!(a.c&&!pv)-!!(b.c&&!pv)); if(!L.length){box.append(empty('cuando '+esc(SN())+' te regale vales aparecerán aquí'));return}
       const g=document.createElement('div');g.className='coupons';
       L.forEach(x=>{const c=el(`<div class="coupon${x.c&&!pv?' used':''}"><div class="c-emoji">${esc(x.e||'🎟️')}</div><div class="c-txt"><b>Vale por: ${esc(String(FILL(x.t)).replace(/^\s*vale\s+por:?\s*/i,''))}</b><small>${esc(FILL(x.d||''))}</small>${x.c&&!pv?`<div class="c-when">Canjeado el ${fmtDia(x.c)} ✓</div>`:!x.c&&!pv?unused:''}</div></div>`);
