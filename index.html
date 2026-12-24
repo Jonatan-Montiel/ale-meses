@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-wz0rv6ADeg3kKt7pC7ORhzHoS1ozyv6Fs2S2OSqltWU='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://nuestrolugar.vercel.app/api/aviso https://nuestrolugar.vercel.app/api/mfa; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YMSvDGmtOfnU0PfLD9tJMbZ2JR3H+A+VanQpY5WaAmc=' 'sha256-UlkgGCBikWVkUBJGMaW8BE///nP5f7LJqwhIuybtcmw='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://nuestrolugar.vercel.app/api/aviso https://nuestrolugar.vercel.app/api/mfa; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -3467,6 +3467,7 @@ document.getElementById('songArtist').textContent=C.cancion.artista;
 document.getElementById('playSong').href=C.cancion.link||'#';
 const photoURL=p=>/^(https?:|data:|blob:)/.test(p)?p:p;
 const PENDIENTE_SIN_RED='Pendiente, se manda al volver internet';
+const SIN_ESPACIO='No hay espacio en este celular: no cierres la app hasta que vuelva internet';
 
 async function jpegFoto(source,max,quality=.82){
   let bitmap, url;
@@ -3501,7 +3502,7 @@ async function jpegFoto(source,max,quality=.82){
 function datosLocales(key){
   try{
     const items=leerCacheLocal(key);
-    return Array.isArray(items)?items:[];
+    return Array.isArray(items)?items.filter(x=>x&&typeof x==='object'):[];
   }catch(e){return []}
 }
 
@@ -3793,7 +3794,9 @@ function NTFY(o,{pruebaPropia=false,signal,programar}={}){if(PV_MODE)return Prom
     if(o.claro){delete o.claro;return go(o)}
     return gen()}
   let ir='';try{ir=new URL(o.click||'').searchParams.get('ir')||''}catch(e){}
-  const contenido={t:o.title||'',m:o.message||'',ir};
+  // El servicio rechaza avisos largos: el texto completo está en la app.
+  const corto=(t,n)=>{const l=[...String(t||'')];return l.length>n?l.slice(0,n).join('')+'…':l.join('')};
+  const contenido={t:corto(o.title,100),m:corto(o.message,500),ir};
   if(pruebaPropia)contenido.prueba=true;
   if(o.sesion)contenido.sesion=o.sesion;
   return encBuf(new TextEncoder().encode(JSON.stringify(contenido))).then(b=>{let x='';b.forEach(c=>x+=String.fromCharCode(c));
@@ -4458,8 +4461,9 @@ const PRIVADO=window.PRIVADO=(()=>{
     const k=SESION.llave();
     try{
       await GG.update(ARCHIVO,async r=>{
-        const antes=JSON.stringify(L);
-        L=GG.merge(L,await remoto(r,k));
+        // Primero se lee lo remoto: lo que se guarde mientras tanto ya está en L al combinar.
+        const lista=await remoto(r,k), antes=JSON.stringify(L);
+        L=GG.merge(L,lista);
         const datos=await cifrar(L,k);
         if(SESION.llave()!==k)throw new Error('La sesión cambió');
         if(JSON.stringify(L)!==antes){guardar();avisa()}
@@ -4493,7 +4497,7 @@ const PRIVADO=window.PRIVADO=(()=>{
     const k=SESION.llave();
     if(!SESION.activa()||!k){L=[];listo=false;subs.forEach(f=>f());return}
     const t=LS.get(LK), antes=SESION.anterior();
-    if(t)try{L=GG.merge(L,await descifrar(t,k).catch(e=>{if(antes)return descifrar(t,antes.llave);throw e}));listo=true}catch(e){}
+    if(t)try{const lista=await descifrar(t,k).catch(e=>{if(antes)return descifrar(t,antes.llave);throw e});L=GG.merge(L,lista);listo=true}catch(e){}
     avisa();
     await traer();
     if(LS.get(PEND)==='1')enviar();
@@ -4537,15 +4541,18 @@ const PRIVADO=window.PRIVADO=(()=>{
   function programar(){
     // Sin haber leído la lista no se tocan las alarmas: vacía las borraría todas.
     if(!listo||!SESION.activa()||!avisosListos())return;
-    const ahora=Date.now(), hasta=ahora+90*DIA, lista=[], marcas=new Set(L.filter(x=>!x.x&&x.k==='marca'&&x.on).map(x=>x.id));
+    const ahora=Date.now(), hasta=ahora+90*DIA, lista=[], primeros=[], marcas=new Set(L.filter(x=>!x.x&&x.k==='marca'&&x.on).map(x=>x.id));
     for(const x of L){
       if(x.x)continue;
-      const poner=(t,antes='')=>{if(t>=ahora&&t<=hasta)lista.push({t,x:antes+x.t,k:x.k})};
-      if(x.k==='rec')for(const t of veces(x,ahora,hasta)){
+      const desde=lista.length;
+      const poner=(t,antes='')=>{if(t>=ahora)lista.push({t,x:antes+x.t,k:x.k})};
+      // Lo que toca después de 90 días también se programa: puede que no se vuelva a abrir la app antes.
+      const cuando=()=>{const v=veces(x,ahora,hasta), t=v.length?null:proximo(x);return t?[t]:v};
+      if(x.k==='rec')for(const t of cuando()){
         poner(t);
         if(ANTES[x.av])poner(t-x.av*6e4,ANTES[x.av]);
       }
-      if(x.k==='pend'&&x.f&&!x.ok)veces(x,ahora,hasta).forEach(t=>poner(t));
+      if(x.k==='pend'&&x.f&&!x.ok)cuando().forEach(t=>poner(t));
       // Un hábito no avisa el día que ya se marcó.
       if(x.k==='hab'&&x.h)for(const t of veces({f:DK(new Date()),h:x.h,rep:'dia'},ahora,hasta))
         if(!marcas.has(x.id+':'+DK(new Date(t))))poner(t);
@@ -4553,11 +4560,14 @@ const PRIVADO=window.PRIVADO=(()=>{
         const p=partes(x);
         for(const n of [30,7,1,0].filter(n=>n<=(x.av??30))){
           const t=new Date(p.y,p.m,p.d-n,p.hh,p.mm).getTime();
-          if(t>=ahora&&t<=hasta)lista.push({t,k:x.k,x:x.t+(n?n===1?' vence mañana':' vence en '+n+' días':' vence hoy')});
+          if(t>=ahora)lista.push({t,k:x.k,x:x.t+(n?n===1?' vence mañana':' vence en '+n+' días':' vence hoy')});
         }
       }
+      // El primer aviso de cada registro siempre cabe, aunque otros se repitan a diario.
+      if(lista.length>desde)primeros.push(...lista.splice(desde,1));
     }
-    const json=JSON.stringify(lista.sort((a,b)=>a.t-b.t).slice(0,500));
+    const orden=(a,b)=>a.t-b.t;
+    const json=JSON.stringify([...primeros,...lista.sort(orden)].slice(0,500).sort(orden));
     if(json===programado)return;
     try{if(A.setRecordatorios(json)===true)programado=json}catch(e){}
   }
@@ -5108,14 +5118,22 @@ LAZY('momentos',()=>{galMounted=true;galRender()});
     guardarIndice();apply();
     return true;
   });
+  const POR_BORRAR='fotos-por-borrar';
+  async function limpiarAdjuntos(...nuevos){
+    let ids=nuevos;
+    try{ids=[...new Set([...JSON.parse(LS.get(POR_BORRAR)||'[]'),...nuevos])]}catch(e){}
+    LS.set(POR_BORRAR,JSON.stringify(ids));
+    for(const id of ids)try{
+      const r=await GG.removePhoto(id);
+      if(r.ok||r.status===404)ids=ids.filter(x=>x!==id);
+    }catch(e){}
+    LS.set(POR_BORRAR,JSON.stringify(ids));
+  }
+  if(GG.on&&!PV_MODE&&(LS.get(POR_BORRAR)||'[]')!=='[]')setTimeout(limpiarAdjuntos,5000);
   GAL.remove=id=>serializeIndex(async()=>{
     if(PV_MODE||cacheCerrada)return false;
     const isRepo=String(id).startsWith('r:');
     try{
-      if(!isRepo){
-        const removed=await GG.removePhoto(id);
-        if(!removed.ok&&removed.status!==404)throw new Error('No se pudo borrar el archivo');
-      }
       let tombstone;
       const written=await GG.update('fotos.bin',r=>{
         const fotos=merge(guardados?idx.filter(x=>x.id===id):idx,r?.fotos||[]), previous=fotos.find(item=>item.id===id), now=Date.now();
@@ -5125,6 +5143,8 @@ LAZY('momentos',()=>{galMounted=true;galRender()});
       if(cacheCerrada)return false;
       idx=merge(idx,written.fotos);
       guardarIndice();apply();
+      // El archivo se borra al final: si algo falla antes, la foto sigue completa.
+      if(!isRepo)await limpiarAdjuntos(id);
       st.textContent=esVideoMomento(tombstone)?'Video quitado':'Foto quitada';
       return true;
     }catch(e){
@@ -6330,7 +6350,8 @@ const AGREGAR={}; // Cómo agrega cada sección compartida; lo usa el asistente.
 function makeBoard(B){
   const CFG=C.kanban||{}, CACHE=B.cache, FILE=B.file, $=id=>document.getElementById(B.p+id);
   const nowT=()=>Date.now(), uid=()=>nowT().toString(36)+Math.random().toString(36).slice(2,7);
-  let cards=[]; try{cards=JSON.parse(localStorage.getItem(CACHE)||'null')||[]}catch(e){}
+  // Una copia dañada en el celular no debe impedir que abra la app: lo sano se queda y lo demás vuelve al sincronizar.
+  let cards=[]; try{const c=JSON.parse(localStorage.getItem(CACHE));if(Array.isArray(c))cards=c.filter(x=>x?.id&&x.c)}catch(e){}
   if(!cards.length&&!CFG.gist){cards=(B.seed||[]).map(t=>({id:uid(),t:FILL(t),c:'p',a:nowT(),u:0}))}
   const P=$('P'), Dn=$('D'), st=$('St'), sec=document.getElementById(B.sec), vistas=[...sec.querySelectorAll('.kb-ver button')];
   const pendientes=()=>cards.filter(x=>!x.x&&NEWER(x,B.cut)&&x.c==='p');
@@ -6345,7 +6366,7 @@ function makeBoard(B){
   const fmtD=t=>{const d=new Date(t);return d.toLocaleDateString('es-MX',d.getFullYear()===new Date().getFullYear()?{day:'numeric',month:'short'}:{day:'numeric',month:'short',year:'2-digit'})};
   const remote=!!(CFG.gist&&CFG.token);
   const say=t=>st.textContent=t;
-  const keep=()=>{if(PV_MODE)return;try{localStorage.setItem(CACHE,JSON.stringify(cards));if(CACHE==='planes-cache')window.dispatchEvent(new Event('cache-recuerdos'))}catch(e){}};
+  const keep=()=>{if(PV_MODE)return true;try{localStorage.setItem(CACHE,JSON.stringify(cards));if(CACHE==='planes-cache')window.dispatchEvent(new Event('cache-recuerdos'));return true}catch(e){return false}};
   const pendingMemos=new Map();
   function merge(a,b){
     const byId=new Map(a.map(x=>[x.id,x]));
@@ -6486,10 +6507,10 @@ function makeBoard(B){
   const marcar=()=>{if(!PV_MODE)try{localStorage.setItem('gg-pend:'+FILE,'1')}catch(e){}};
   const editando=()=>!!sec.querySelector('.kb-t[contenteditable="true"]');
   if(remote)GG.pending(FILE,sync,1800);
-  function changed(){keep();render(); if(remote){
+  function changed(){const guardado=keep();render(); if(remote){
     // Se marca desde ya: si cierran la app antes de enviarlo, se manda al volver a abrirla.
     marcar();
-    if(navigator.onLine===false)say(PENDIENTE_SIN_RED);clearTimeout(timer);timer=setTimeout(()=>{timer=null;sync()},700)} else say('Guardado en este celular')}
+    if(navigator.onLine===false)say(guardado?PENDIENTE_SIN_RED:SIN_ESPACIO);clearTimeout(timer);timer=setTimeout(()=>{timer=null;sync()},700)} else say(guardado?'Guardado en este celular':'No hay espacio en este celular para guardarlo')}
   // Mientras falte guardar algo, el estado que importa es ese.
   const porGuardar=()=>{try{return busy||localStorage.getItem('gg-pend:'+FILE)==='1'}catch(e){return busy}};
   async function refresh(){
@@ -6974,7 +6995,7 @@ const COUPONS=C.vales.map(o=>[o.emoji,FILL(o.titulo),FILL(o.detalle)]);
   const $=id=>document.getElementById(id), me=VIEWER(), oth=me==='yo'?'ella':'yo', nm=w=>w==='yo'?C.yo:C.ella;
   const Q=(C.probable||[]).filter(Boolean); const sec=$('probable'); if(!Q.length){sec.hidden=true;return}
   const S=SHARED('probable.bin','v','probable-cache',800,render);
-  const dayN=d=>Math.floor((new Date(d+'T12:00:00')-new Date('2026-01-01T12:00:00'))/864e5);
+  const dayN=d=>Math.floor((new Date(d+'T12:00:00Z')-new Date('2026-01-01T12:00:00Z'))/864e5);
   const qOf=d=>FILL(Q[((dayN(d)%Q.length)+Q.length)%Q.length]);
   const vote=(d,w)=>S.all().find(x=>x.id===d+':'+w&&!x.x);
   const said=(v,from)=>v===me?'tú':v===from&&from!==me?(from==='yo'?'él mismo':'ella misma'):nm(v);
@@ -8937,13 +8958,16 @@ function avisosUnoPorUno(){
       .concat(st.map(([,n,l,x])=>`<div class="an-n">${n.toLocaleString('es-MX')}</div><p>${esc(l)}</p>${x?`<small>${esc(x)}</small>`:''}`));
     if(C.cancion&&C.cancion.titulo)slides.push(`<p>La canción de nuestro año</p><div class="an-n" style="font-size:30px">${esc(C.cancion.titulo)}</div><small>${esc(C.cancion.artista||'')}</small>`);
     slides.push(`<h2>Por muchos años más</h2><p>${J?'te amo, '+esc(C.ella):'te amo, mi amor'}</p>`);
-    const ov=document.createElement('div');ov.className='an-ov';ov.setAttribute('role','dialog');ov.setAttribute('aria-label','Nuestro aniversario');let i=0;
+    if(document.getElementById('anResumen'))return;
+    const ov=document.createElement('div');ov.id='anResumen';ov.className='an-ov';ov.setAttribute('role','dialog');ov.setAttribute('aria-label','Nuestro aniversario');let i=0;
+    const cerrar=()=>{ov.remove();NAV_HISTORY.close(ov.id)};
     const paint=()=>{ov.innerHTML=`<div class="an-bar">${slides.map((_,k)=>`<i class="${k<=i?'on':''}"></i>`).join('')}</div><button class="an-x" aria-label="Cerrar">×</button><div class="an-s">${slides[i]}</div><div class="an-h">${i<slides.length-1?'toca para seguir →':'toca para cerrar'}</div>`;
       keyboardClick(ov.querySelector('.an-h'),i<slides.length-1?'Ver siguiente diapositiva':'Cerrar resumen');
-      ov.querySelector('.an-x').onclick=e=>{e.stopPropagation();ov.remove()}};
+      ov.querySelector('.an-x').onclick=e=>{e.stopPropagation();cerrar()}};
     ov.onclick=()=>{if(i<slides.length-1){const focused=document.activeElement===ov.querySelector('.an-h');i++;paint();
-      if(focused)ov.querySelector('.an-h').focus();burst(6)}else ov.remove()};
-    paint();document.body.append(ov);if(window.confetti)confetti(80);
+      if(focused)ov.querySelector('.an-h').focus();burst(6)}else cerrar()};
+    NAV_HISTORY.overlay(ov.id,()=>{},()=>ov.remove());
+    paint();document.body.append(ov);NAV_HISTORY.open(ov.id);if(window.confetti)confetti(80);
   }
   function renderA(){
     const prev=EDIT&&MONTHS<12;
@@ -10286,6 +10310,7 @@ const ARCHIVOS_INTERNOS=new Set(['uso','versiones','diag','actividad','tokaviso'
     if(src){viewerImage.src=src;viewerImage.hidden=false}
   }
   function stepViewer(step){
+    if(!view)return; // el visor se está cerrando
     const focused=document.activeElement;
     const index=view.index+step;
     if(index<0||index>=view.photos.length)return;
@@ -11345,9 +11370,9 @@ const ARCHIVOS_INTERNOS=new Set(['uso','versiones','diag','actividad','tokaviso'
   {const w=$('vzWhen'),at=$('vzAt');w.onchange=()=>{at.hidden=w.value!=='f';if(w.value==='f'){const d=new Date(Date.now()+864e5);d.setMinutes(0);at.value=new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,16)}}}
   function whenTs(){const v=$('vzWhen').value,d=new Date();
     if(v==='m8'){d.setDate(d.getDate()+1);d.setHours(8,0,0,0);return +d}
-    if(v==='n'){d.setHours(22,0,0,0);return +d>Date.now()?+d:0}
-    if(v==='f'){const t=new Date($('vzAt').value).getTime();return t>Date.now()?t:0}
-    return 0}
+    if(v==='n'){d.setHours(22,0,0,0);return +d>Date.now()?+d:null}
+    if(v==='f'){const t=new Date($('vzAt').value).getTime();return t>Date.now()?t:null}
+    return 0} // null: la fecha elegida ya pasó o falta
   if(PV_MODE){btn.hidden=true;return}
   const notice=voiceRecordNotice();
   if(notice){btn.hidden=true;st.textContent=notice;return}
@@ -11368,8 +11393,10 @@ const ARCHIVOS_INTERNOS=new Set(['uso','versiones','diag','actividad','tokaviso'
   };
   $('vzDel').onclick=()=>{blob=null;prev.hidden=true;aud.removeAttribute('src');btn.textContent='Grabar mensaje'};
   $('vzSend').onclick=async()=>{
-    if(!blob)return; const sb=$('vzSend'); sb.disabled=true; st.textContent='Enviando…';
-    try{const g=await GG.newPhoto(blob), at=whenTs();
+    if(!blob)return; const at=whenTs();
+    if(at===null){st.textContent='Esa hora ya pasó. Elige otra para enviarlo.';return}
+    const sb=$('vzSend'); sb.disabled=true; st.textContent='Enviando…';
+    try{const g=await GG.newPhoto(blob);
       S.add(Object.assign({id:UID(),w:VIEWER(),g,mt:blob.type,d:Math.round(secs),a:Date.now(),u:Date.now()},at?{at}:{}));
       if(at)avisar(`🎙️ ${C.ella} te dejó un mensaje de voz que se abre el ${fmtDia(at)} a las ${fmtHora(at)} ⏰`,'voz');else avisar(`🎙️ ${C.ella} te mandó un mensaje de voz`,'voz');
       $('vzWhen').value='';$('vzAt').hidden=true;
@@ -11652,9 +11679,9 @@ LAZY('sorteos',()=>{
 const EVS=window.EVS=(()=>{
   const file='eventos.bin', cache='eventos-cache', listeners=new Set(), status=document.getElementById('evSt');
   let events=[], timer, saving=false, dirty=false;
-  try{const saved=JSON.parse(localStorage.getItem(cache));if(Array.isArray(saved))events=saved}catch(e){}
+  try{const saved=JSON.parse(localStorage.getItem(cache));if(Array.isArray(saved))events=saved.filter(e=>e?.id)}catch(e){}
   function publish(){
-    if(!PV_MODE)try{localStorage.setItem(cache,JSON.stringify(events))}catch(e){}
+    if(!PV_MODE)try{localStorage.setItem(cache,JSON.stringify(events))}catch(e){if(dirty&&navigator.onLine===false)status.textContent=SIN_ESPACIO}
     listeners.forEach(fn=>fn());
   }
   async function sync(){
@@ -11694,6 +11721,8 @@ const EVS=window.EVS=(()=>{
     try{
       const remote=await GG.pull(file), next=GG.merge(events,remote&&remote.e);
       if(JSON.stringify(next)!==JSON.stringify(events)){events=next;publish()}
+      // Si los dos guardaron al mismo tiempo, uno pudo encimarse: lo que falte se vuelve a mandar.
+      if(!PV_MODE&&!saving&&!timer&&!GG.contains(events.filter(e=>!e.x&&e.u&&NEWER(e,'rev')),remote?.e))schedule();
     }catch(e){return false}
   }
   const preview='En la vista previa no se guarda nada';
@@ -12018,7 +12047,7 @@ const CAL=(()=>{
   EVS.on(render);render();
 })();
 const fmt = n => n.toLocaleString('es-MX');
-function addMonths(d,n){const x=new Date(d);x.setMonth(x.getMonth()+n);return x}
+function addMonths(d,n){const x=new Date(d), dia=x.getDate();x.setDate(1);x.setMonth(x.getMonth()+n);x.setDate(Math.min(dia,new Date(x.getFullYear(),x.getMonth()+1,0).getDate()));return x}
 function tick(){
   const now = new Date();
   const ms = Math.max(0, now - START);
@@ -12124,13 +12153,16 @@ const LISTAS=[['super','Súper'],['casa','Casa'],['viaje','Viaje'],['otro','Otro
     }
     AGREGAR.lista=(ts,c)=>{agregar(ts,c);render()};
     function render(focus){
+      // Lo que se está escribiendo sigue ahí cuando llega algo del otro celular.
+      const previo=box.querySelector('.li-add input'), borrador=previo?.value||'', escribiendo=!!previo&&document.activeElement===previo, cursor=previo?.selectionStart;
       box.innerHTML='';
       const ch=mk('div','cm-chips'); CAT.forEach(([k,l])=>{const n=S.all().filter(x=>!x.x&&!x.ok&&x.c===k).length;const b=mk('button',k===cat?'cur':'',l+(n?' ('+n+')':''));b.type='button';b.onclick=()=>{cat=k;if(!PV_MODE)try{localStorage.setItem('li-cat',k)}catch(_){}render()};ch.append(b)});
       box.append(ch);
       const lab=CAT.find(c=>c[0]===cat), f=mk('form','kb-add li-add'), i=mk('input'), b=mk('button','btn small');buttonIcon(b,'plus','Agregar');
-      i.placeholder='Agregar a '+lab[1].toLowerCase()+'…'; i.maxLength=80; i.disabled=b.disabled=PV_MODE; f.append(i,b);
-      f.onsubmit=e=>{e.preventDefault();if(PV_MODE)return;const t=i.value.trim();if(!t)return;agregar([t],cat);render(true)};
+      i.placeholder='Agregar a '+lab[1].toLowerCase()+'…'; i.maxLength=80; i.disabled=b.disabled=PV_MODE; i.value=borrador; f.append(i,b);
+      f.onsubmit=e=>{e.preventDefault();if(PV_MODE)return;const t=i.value.trim();if(!t)return;i.value='';agregar([t],cat);render(true)};
       box.append(f,syncStatus);
+      if(escribiendo){i.focus({preventScroll:true});i.setSelectionRange(cursor,cursor)}
       queueMicrotask(showPending);
       const L=S.all().filter(x=>!x.x&&x.c===cat).sort((a,b)=>(a.ok?1:0)-(b.ok?1:0)||a.a-b.a), ul=mk('div','li-l');
       if(!L.length)ul.append(mk('div','nb-empty','Nada por aquí todavía'));
@@ -12209,7 +12241,7 @@ const ASISTENTE=(()=>{
 
     /* ---- Qué es ---- */
     let k=null, sub='', nombrado=false;
-    if(!new RegExp(`^(?:${recordar}|recuerda|gaste|pague|anota que|apunta que)`).test(plano)){
+    if(!new RegExp(`^(?:${recordar}|recuerda|(?:gaste|pague|anota que|apunta que)\\b)`).test(plano)){
       for(const [tipo,re] of LUGARES){
         const m=saca('\\b'+re+'(?= |,|:|$)');
         if(m){k=tipo;sub=m[1]||'';saca('^[ ,:]+');saca(`^${agrega}(?= |$)`);saca('^[ ,:]+');break}
@@ -12390,7 +12422,7 @@ const ASISTENTE=(()=>{
     }
 
     /* ---- Hora ---- */
-    const parte='(?: ?(a\\.? ?m\\.?|p\\.? ?m\\.?)(?![a-z])| (?:de|en|por) la (manana|tarde|noche|madrugada)(?= |,|$))';
+    const parte='(?: ?(a\\.? ?m\\.?|p\\.? ?m\\.?)(?![a-z])| (?:de|en|por) la (manana|tarde|noche|madrugada)(?= |,|$)| del dia(?= |,|$)(?! \\d))';
     const minutos='(?::(\\d{2})| y (media|cuarto|\\d{1,2})(?= |,|$)| (menos cuarto))?';
     let relativa=null;
     const rel=saca('\\b(?:en|dentro de) (?:(media hora|un cuarto de hora)|(\\d{1,3}|una?|dos|tres|cuatro|cinco|seis|diez|quince|veinte|treinta) (minutos?|horas?)( y media)?)(?= |,|$)');
@@ -13856,7 +13888,11 @@ function ventanaGenerador(disponible,usar,copiar){
   const borradoGana=(local,remote=[])=>{
     const todos=[...local,...(remote||[])];
     const borrados=new Set(todos.filter(x=>x?.x).map(x=>x.id));
+    // La contraseña más reciente gana aunque el otro celular haya editado después otro dato sin haberla recibido.
+    const claves={};for(const y of todos)if(y?.pu>(claves[y.id]?.pu||0))claves[y.id]=y;
     return GG.merge(local,remote).map(x=>{
+      const clave=claves[x?.id];
+      if(clave&&!borrados.has(x.id)&&clave.pu>(x.pu||0))x={...x,pw:clave.pw,pu:clave.pu};
       if(borrados.has(x.id))return limpiarSuscripcion({...x,x:1,s:'',us:'',pw:'',n:''});
       if(x.k==='cta'&&!sinCamposSub(x))return {...limpiarSuscripcion({...x}),k:'cta'};
       // una versión anterior de la página no conoce «k»: si la gana, conserva la suscripción de la otra copia.
@@ -14096,7 +14132,9 @@ function ventanaGenerador(disponible,usar,copiar){
         if(item[k]===undefined)delete final[k];else final[k]=item[k];
       }
       if(final.k!=='sub')for(const k of camposSub)if(k!=='k')delete final[k];
-      Object.assign(limpiarSuscripcion(item),final,{u:Math.max(Date.now(),item.u+1)});
+      const u=Math.max(Date.now(),item.u+1);
+      if(pw!==item.pw)final.pu=u;
+      Object.assign(limpiarSuscripcion(item),final,{u});
       S.save();
     }else S.add(romance.registro(record));
     notice(de);
@@ -15387,7 +15425,7 @@ function backupAttachments(name,data,ids){
   }
   if(name==='perfil.bin'||name==='perfil-yo.bin')add(data?.yo?.f);
   if(name==='perfil.bin'||name==='perfil-ella.bin')add(data?.ella?.f);
-  JSON.stringify(data,(k,v)=>{if(k==='ph'||k==='g')add(v);return v});
+  JSON.stringify(data,(k,v)=>{if(k==='ph'||k==='phy'||k==='g')add(v);return v});
   if(name==='fotos.bin'&&Array.isArray(data?.fotos))
     for(const foto of data.fotos)if(foto&&!foto.x)add(foto.id);
 }
@@ -15444,7 +15482,7 @@ async function makeBackup(K,onProgress,canContinue){
   }
   const fecha=new Date().toISOString();
   const out=JSON.stringify({tipo:'respaldo-nuestro-lugar',v:2,fecha,nota:'Todo va cifrado: sin el link especial no se puede leer.',dataBin,gist:files,media});
-  return {name:'respaldo-nuestro-lugar-'+fecha.slice(0,10)+'.json',out,files,media,missing:ids.size-Object.keys(media).length};
+  return {sinContenido:!dataBin,name:'respaldo-nuestro-lugar-'+fecha.slice(0,10)+'.json',out,files,media,missing:ids.size-Object.keys(media).length};
 }
 
 function scheduleAutoBackup(){
@@ -15841,13 +15879,15 @@ function initEditor(){
   window.NAV_HISTORY.overlay('editor',()=>openPanel(true),()=>openPanel(false));
   function openPV(id,title){
     document.querySelectorAll('.ale-pv').forEach(e=>e.remove());
-    const close=()=>{ov.remove();document.body.classList.remove('ale-pv-open');document.removeEventListener('keydown',esc2)};
+    const quitar=()=>{ov.remove();document.body.classList.remove('ale-pv-open');document.removeEventListener('keydown',esc2)};
+    const close=()=>{quitar();NAV_HISTORY.close('vista-ale')};
     const esc2=ev=>{if(ev.key==='Escape')close()};
     const fr=h('iframe',{class:'ale-pv-f',title:'Vista previa',src:location.pathname+'?ver=ella&pv=1'+(id?'&ir='+encodeURIComponent(id):'')+location.hash});
     const ov=h('div',{class:'ale-pv',role:'dialog','aria-label':'Vista previa de la página'},
       h('div',{class:'ale-pv-h'},h('div',{class:'ale-pv-t'},'Así lo ve '+(CUR.ella||'Ale')+': '+title),h('button',{class:'ale-pv-x',type:'button','aria-label':'Cerrar',onclick:close,html:icoSVG('x',20)})),
       dirty?h('div',{class:'ale-pv-n'},'Esta vista muestra lo último publicado. Tienes cambios pendientes de publicar.'):null,fr);
     document.body.append(ov);document.body.classList.add('ale-pv-open');document.addEventListener('keydown',esc2);
+    NAV_HISTORY.overlay('vista-ale',()=>{},quitar);NAV_HISTORY.open('vista-ale');
   }
   function previewButton(sec){
     if(!sec.sec)return null;
@@ -16247,7 +16287,8 @@ function initEditor(){
           backupBusy=download.disabled=true;
           msg.textContent='Armando el respaldo… (puede tardar un poco por las fotos y audios)';msg.className='ed-note';
           try{
-            const {name,out,files,media,missing}=await makeBackup(K,t=>{msg.textContent=t});
+            const {name,out,files,media,missing,sinContenido}=await makeBackup(K,t=>{msg.textContent=t});
+            if(sinContenido)throw new Error('no se pudo leer el contenido principal. Intenta otra vez en un momento');
             const missingNote=missing===1?' No se pudo bajar 1 adjunto.':` No se pudieron bajar ${missing} adjuntos.`;
             if(window.AndroidApp){if(AndroidApp.saveFile){const where=AndroidApp.saveFile(name,out);if(where){rememberManualBackup(D);markDirty()}msg.textContent=where?`Listo: se guardó en ${where} (${Math.round(out.length/1024)} KB).${missing?missingNote:''} Súbelo a tu Drive.`:'No se pudo guardar el archivo.';msg.className='ed-note '+(where?'ok':'bad');return}msg.innerHTML='Actualiza la app para respaldar desde aquí, o abre el editor en el navegador.';msg.className='ed-note bad';return}
             const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out],{type:'application/json'}));a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);

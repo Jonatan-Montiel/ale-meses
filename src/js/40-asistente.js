@@ -64,7 +64,7 @@ const ASISTENTE=(()=>{
 
     /* ---- Qué es ---- */
     let k=null, sub='', nombrado=false;
-    if(!new RegExp(`^(?:${recordar}|recuerda|gaste|pague|anota que|apunta que)`).test(plano)){
+    if(!new RegExp(`^(?:${recordar}|recuerda|(?:gaste|pague|anota que|apunta que)\\b)`).test(plano)){
       for(const [tipo,re] of LUGARES){
         const m=saca('\\b'+re+'(?= |,|:|$)');
         if(m){k=tipo;sub=m[1]||'';saca('^[ ,:]+');saca(`^${agrega}(?= |$)`);saca('^[ ,:]+');break}
@@ -245,7 +245,7 @@ const ASISTENTE=(()=>{
     }
 
     /* ---- Hora ---- */
-    const parte='(?: ?(a\\.? ?m\\.?|p\\.? ?m\\.?)(?![a-z])| (?:de|en|por) la (manana|tarde|noche|madrugada)(?= |,|$))';
+    const parte='(?: ?(a\\.? ?m\\.?|p\\.? ?m\\.?)(?![a-z])| (?:de|en|por) la (manana|tarde|noche|madrugada)(?= |,|$)| del dia(?= |,|$)(?! \\d))';
     const minutos='(?::(\\d{2})| y (media|cuarto|\\d{1,2})(?= |,|$)| (menos cuarto))?';
     let relativa=null;
     const rel=saca('\\b(?:en|dentro de) (?:(media hora|un cuarto de hora)|(\\d{1,3}|una?|dos|tres|cuatro|cinco|seis|diez|quince|veinte|treinta) (minutos?|horas?)( y media)?)(?= |,|$)');

@@ -74,13 +74,15 @@ function initEditor(){
   window.NAV_HISTORY.overlay('editor',()=>openPanel(true),()=>openPanel(false));
   function openPV(id,title){
     document.querySelectorAll('.ale-pv').forEach(e=>e.remove());
-    const close=()=>{ov.remove();document.body.classList.remove('ale-pv-open');document.removeEventListener('keydown',esc2)};
+    const quitar=()=>{ov.remove();document.body.classList.remove('ale-pv-open');document.removeEventListener('keydown',esc2)};
+    const close=()=>{quitar();NAV_HISTORY.close('vista-ale')};
     const esc2=ev=>{if(ev.key==='Escape')close()};
     const fr=h('iframe',{class:'ale-pv-f',title:'Vista previa',src:location.pathname+'?ver=ella&pv=1'+(id?'&ir='+encodeURIComponent(id):'')+location.hash});
     const ov=h('div',{class:'ale-pv',role:'dialog','aria-label':'Vista previa de la página'},
       h('div',{class:'ale-pv-h'},h('div',{class:'ale-pv-t'},'Así lo ve '+(CUR.ella||'Ale')+': '+title),h('button',{class:'ale-pv-x',type:'button','aria-label':'Cerrar',onclick:close,html:icoSVG('x',20)})),
       dirty?h('div',{class:'ale-pv-n'},'Esta vista muestra lo último publicado. Tienes cambios pendientes de publicar.'):null,fr);
     document.body.append(ov);document.body.classList.add('ale-pv-open');document.addEventListener('keydown',esc2);
+    NAV_HISTORY.overlay('vista-ale',()=>{},quitar);NAV_HISTORY.open('vista-ale');
   }
   function previewButton(sec){
     if(!sec.sec)return null;
@@ -480,7 +482,8 @@ function initEditor(){
           backupBusy=download.disabled=true;
           msg.textContent='Armando el respaldo… (puede tardar un poco por las fotos y audios)';msg.className='ed-note';
           try{
-            const {name,out,files,media,missing}=await makeBackup(K,t=>{msg.textContent=t});
+            const {name,out,files,media,missing,sinContenido}=await makeBackup(K,t=>{msg.textContent=t});
+            if(sinContenido)throw new Error('no se pudo leer el contenido principal. Intenta otra vez en un momento');
             const missingNote=missing===1?' No se pudo bajar 1 adjunto.':` No se pudieron bajar ${missing} adjuntos.`;
             if(window.AndroidApp){if(AndroidApp.saveFile){const where=AndroidApp.saveFile(name,out);if(where){rememberManualBackup(D);markDirty()}msg.textContent=where?`Listo: se guardó en ${where} (${Math.round(out.length/1024)} KB).${missing?missingNote:''} Súbelo a tu Drive.`:'No se pudo guardar el archivo.';msg.className='ed-note '+(where?'ok':'bad');return}msg.innerHTML='Actualiza la app para respaldar desde aquí, o abre el editor en el navegador.';msg.className='ed-note bad';return}
             const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out],{type:'application/json'}));a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);

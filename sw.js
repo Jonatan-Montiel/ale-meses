@@ -38,7 +38,9 @@ async function networkFirst(e, req, preview) {
   const net = fetch(req).then(r => { if (c && r && r.ok && r.type === 'basic') c.put(INDEX, r.clone()); return r; });
   e.waitUntil(net.catch(() => {}));
   try {
-    return await Promise.race([net, new Promise((_, ko) => setTimeout(() => ko(new Error('lento')), 5000))]);
+    const r = await Promise.race([net, new Promise((_, ko) => setTimeout(() => ko(new Error('lento')), 5000))]);
+    if (r.status >= 500) throw new Error('servidor'); // con el servidor caído sirve la copia
+    return r;
   } catch (err) {
     const hit = await (preview ? caches.match(INDEX, { cacheName: V }) : c.match(INDEX));
     return hit || net;

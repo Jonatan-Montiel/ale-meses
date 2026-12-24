@@ -80,6 +80,8 @@ const casos = [
   ['recuérdame llamar a Ale al rato', { k: 'rec', t: 'Llamar a Ale', f: '2026-12-24', h: '', rep: '' }],
   ['recuérdame ver qué sea mejor para la casa', { k: 'rec', t: 'Ver qué sea mejor para la casa', f: '', h: '', rep: '' }],
   ['quiero agregar un pendiente que sea comprar focos', { k: 'pend', t: 'Comprar focos' }],
+  ['recuérdame mañana a las 12 del día ir al banco', { k: 'rec', t: 'Ir al banco', f: '2026-12-25', h: '12:00', rep: '' }],
+  ['anota queso crema y pan en la lista del súper', { k: 'lista', t: 'Queso crema\nPan', c: 'super' }],
   ['necesito hacer la tarea', { k: 'pend', t: 'Hacer la tarea' }],
   ['agrega un hábito que sea tomar agua', { k: 'hab', t: 'Tomar agua' }],
   ['crea un plan que se llame ir a la playa', { k: 'plan', t: 'Ir a la playa' }],

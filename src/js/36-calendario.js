@@ -2,9 +2,9 @@
 const EVS=window.EVS=(()=>{
   const file='eventos.bin', cache='eventos-cache', listeners=new Set(), status=document.getElementById('evSt');
   let events=[], timer, saving=false, dirty=false;
-  try{const saved=JSON.parse(localStorage.getItem(cache));if(Array.isArray(saved))events=saved}catch(e){}
+  try{const saved=JSON.parse(localStorage.getItem(cache));if(Array.isArray(saved))events=saved.filter(e=>e?.id)}catch(e){}
   function publish(){
-    if(!PV_MODE)try{localStorage.setItem(cache,JSON.stringify(events))}catch(e){}
+    if(!PV_MODE)try{localStorage.setItem(cache,JSON.stringify(events))}catch(e){if(dirty&&navigator.onLine===false)status.textContent=SIN_ESPACIO}
     listeners.forEach(fn=>fn());
   }
   async function sync(){
@@ -44,6 +44,8 @@ const EVS=window.EVS=(()=>{
     try{
       const remote=await GG.pull(file), next=GG.merge(events,remote&&remote.e);
       if(JSON.stringify(next)!==JSON.stringify(events)){events=next;publish()}
+      // Si los dos guardaron al mismo tiempo, uno pudo encimarse: lo que falte se vuelve a mandar.
+      if(!PV_MODE&&!saving&&!timer&&!GG.contains(events.filter(e=>!e.x&&e.u&&NEWER(e,'rev')),remote?.e))schedule();
     }catch(e){return false}
   }
   const preview='En la vista previa no se guarda nada';

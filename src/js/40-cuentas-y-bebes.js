@@ -203,7 +203,11 @@ function ventanaGenerador(disponible,usar,copiar){
   const borradoGana=(local,remote=[])=>{
     const todos=[...local,...(remote||[])];
     const borrados=new Set(todos.filter(x=>x?.x).map(x=>x.id));
+    // La contraseña más reciente gana aunque el otro celular haya editado después otro dato sin haberla recibido.
+    const claves={};for(const y of todos)if(y?.pu>(claves[y.id]?.pu||0))claves[y.id]=y;
     return GG.merge(local,remote).map(x=>{
+      const clave=claves[x?.id];
+      if(clave&&!borrados.has(x.id)&&clave.pu>(x.pu||0))x={...x,pw:clave.pw,pu:clave.pu};
       if(borrados.has(x.id))return limpiarSuscripcion({...x,x:1,s:'',us:'',pw:'',n:''});
       if(x.k==='cta'&&!sinCamposSub(x))return {...limpiarSuscripcion({...x}),k:'cta'};
       // una versión anterior de la página no conoce «k»: si la gana, conserva la suscripción de la otra copia.
@@ -443,7 +447,9 @@ function ventanaGenerador(disponible,usar,copiar){
         if(item[k]===undefined)delete final[k];else final[k]=item[k];
       }
       if(final.k!=='sub')for(const k of camposSub)if(k!=='k')delete final[k];
-      Object.assign(limpiarSuscripcion(item),final,{u:Math.max(Date.now(),item.u+1)});
+      const u=Math.max(Date.now(),item.u+1);
+      if(pw!==item.pw)final.pu=u;
+      Object.assign(limpiarSuscripcion(item),final,{u});
       S.save();
     }else S.add(romance.registro(record));
     notice(de);

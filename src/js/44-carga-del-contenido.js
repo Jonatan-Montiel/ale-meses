@@ -498,7 +498,7 @@ function backupAttachments(name,data,ids){
   }
   if(name==='perfil.bin'||name==='perfil-yo.bin')add(data?.yo?.f);
   if(name==='perfil.bin'||name==='perfil-ella.bin')add(data?.ella?.f);
-  JSON.stringify(data,(k,v)=>{if(k==='ph'||k==='g')add(v);return v});
+  JSON.stringify(data,(k,v)=>{if(k==='ph'||k==='phy'||k==='g')add(v);return v});
   if(name==='fotos.bin'&&Array.isArray(data?.fotos))
     for(const foto of data.fotos)if(foto&&!foto.x)add(foto.id);
 }
@@ -555,7 +555,7 @@ async function makeBackup(K,onProgress,canContinue){
   }
   const fecha=new Date().toISOString();
   const out=JSON.stringify({tipo:'respaldo-nuestro-lugar',v:2,fecha,nota:'Todo va cifrado: sin el link especial no se puede leer.',dataBin,gist:files,media});
-  return {name:'respaldo-nuestro-lugar-'+fecha.slice(0,10)+'.json',out,files,media,missing:ids.size-Object.keys(media).length};
+  return {sinContenido:!dataBin,name:'respaldo-nuestro-lugar-'+fecha.slice(0,10)+'.json',out,files,media,missing:ids.size-Object.keys(media).length};
 }
 
 function scheduleAutoBackup(){

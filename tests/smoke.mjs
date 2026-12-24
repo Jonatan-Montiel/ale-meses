@@ -1341,6 +1341,27 @@ async function checkSesion(browser, origin, key) {
       PRIVADO.put({ k: 'rec', t: 'Recordatorio sintético', f: f.toLocaleDateString('sv-SE'), h: '08:00', rep: 'dia' });
     }, privado);
     await esperar(async () => files.has('priv-ella.bin') && !(await uno.evaluate(() => PRIVADO.pendiente())));
+    // Lo que se guarda mientras se está combinando con lo remoto no se pierde.
+    const enMedio = await uno.evaluate(async () => {
+      const update = __GG.update;
+      let hecho;
+      const listo = new Promise(r => { hecho = r; });
+      __GG.update = (file, fn, ...mas) => update(file, async r => {
+        const p = fn(r);
+        __GG.update = update;
+        PRIVADO.put({ k: 'nota', t: 'En medio', b: 'x' });
+        const v = await p; hecho(); return v;
+      }, ...mas);
+      const a = PRIVADO.put({ k: 'nota', t: 'Primera', b: 'x' }), lejos = new Date(); lejos.setDate(lejos.getDate() + 200);
+      const b = PRIVADO.put({ k: 'rec', t: 'Lejano', f: lejos.toLocaleDateString('sv-SE'), h: '08:00', rep: '' });
+      await listo;
+      const quedan = PRIVADO.all().filter(x => x.t === 'En medio' || x.t === 'Primera').map(x => x.t).sort();
+      const avisos = window.recordatorios.filter(x => x.x === 'Lejano').length;
+      for (const x of PRIVADO.all()) if (['En medio', 'Primera', 'Lejano'].includes(x.t)) PRIVADO.del(x.id);
+      return [quedan, avisos];
+    });
+    assert.deepEqual(enMedio, [['En medio', 'Primera'], 1]);
+    await esperar(async () => !(await uno.evaluate(() => PRIVADO.pendiente())));
     // Con la llave de los dos solo se ve un bloque cifrado; ni el PIN ni la llave privada quedan a la vista.
     assert.deepEqual(Object.keys(await compartido('priv-ella.bin')).sort(), ['d', 'kt', 'lid']);
     const guardado = JSON.stringify([await compartido('priv-ella.bin'), await compartido('sesion-ella.bin')]);
@@ -1673,6 +1694,24 @@ async function checkLegacyRoutes(browser, origin, key) {
     assert.equal(await page.evaluate(() => TABNAV.cur()), 'recuerdos');
     assert.deepEqual(await page.evaluate(() => [window.__pendingShare, window.__goAfterUnlock]), [null, null]);
     await compartir.$eval('.no', boton => boton.click());
+
+    // Una copia local dañada no impide abrir la app ni sus secciones.
+    for (const roto of ['{"a":', 'null', '{}', '[null,5,"x",{"id":1},{}]']) {
+      await page.evaluate(v => {
+        for (const k of ['eventos-cache', 'planes-cache', 'pelis-cache', 'aprender-cache', 'lista-cache', 'voz-cache', 'probable-cache']) localStorage.setItem(k, v);
+      }, roto);
+      await page.goto(origin + '/index.html', { waitUntil: 'domcontentloaded' });
+      await unlock(page, false);
+      await page.evaluate(() => { for (const id of ['calendario', 'planes', 'pelis', 'lista', 'voz', 'probable']) GOTO(id); });
+    }
+    // Lo que se está escribiendo en la lista sigue ahí cuando llega algo del otro celular.
+    assert.equal(await page.evaluate(() => {
+      GOTO('lista');
+      const input = document.querySelector('.li-add input');
+      input.value = 'A medio escribir'; input.focus();
+      document.querySelector('#liBox .cm-chips .cur').onclick(); // vuelve a pintar la lista
+      return document.activeElement.matches('.li-add input') && document.activeElement.value;
+    }), 'A medio escribir');
     assert.deepEqual([...errors], []);
   } finally {
     await context.close();

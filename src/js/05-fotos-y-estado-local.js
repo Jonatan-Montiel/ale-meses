@@ -1,4 +1,5 @@
 const PENDIENTE_SIN_RED='Pendiente, se manda al volver internet';
+const SIN_ESPACIO='No hay espacio en este celular: no cierres la app hasta que vuelva internet';
 
 async function jpegFoto(source,max,quality=.82){
   let bitmap, url;
@@ -33,7 +34,7 @@ async function jpegFoto(source,max,quality=.82){
 function datosLocales(key){
   try{
     const items=leerCacheLocal(key);
-    return Array.isArray(items)?items:[];
+    return Array.isArray(items)?items.filter(x=>x&&typeof x==='object'):[];
   }catch(e){return []}
 }
 

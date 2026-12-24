@@ -1,5 +1,5 @@
 const fmt = n => n.toLocaleString('es-MX');
-function addMonths(d,n){const x=new Date(d);x.setMonth(x.getMonth()+n);return x}
+function addMonths(d,n){const x=new Date(d), dia=x.getDate();x.setDate(1);x.setMonth(x.getMonth()+n);x.setDate(Math.min(dia,new Date(x.getFullYear(),x.getMonth()+1,0).getDate()));return x}
 function tick(){
   const now = new Date();
   const ms = Math.max(0, now - START);

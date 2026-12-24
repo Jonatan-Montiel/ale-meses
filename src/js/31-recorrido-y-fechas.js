@@ -92,13 +92,16 @@
       .concat(st.map(([,n,l,x])=>`<div class="an-n">${n.toLocaleString('es-MX')}</div><p>${esc(l)}</p>${x?`<small>${esc(x)}</small>`:''}`));
     if(C.cancion&&C.cancion.titulo)slides.push(`<p>La canción de nuestro año</p><div class="an-n" style="font-size:30px">${esc(C.cancion.titulo)}</div><small>${esc(C.cancion.artista||'')}</small>`);
     slides.push(`<h2>Por muchos años más</h2><p>${J?'te amo, '+esc(C.ella):'te amo, mi amor'}</p>`);
-    const ov=document.createElement('div');ov.className='an-ov';ov.setAttribute('role','dialog');ov.setAttribute('aria-label','Nuestro aniversario');let i=0;
+    if(document.getElementById('anResumen'))return;
+    const ov=document.createElement('div');ov.id='anResumen';ov.className='an-ov';ov.setAttribute('role','dialog');ov.setAttribute('aria-label','Nuestro aniversario');let i=0;
+    const cerrar=()=>{ov.remove();NAV_HISTORY.close(ov.id)};
     const paint=()=>{ov.innerHTML=`<div class="an-bar">${slides.map((_,k)=>`<i class="${k<=i?'on':''}"></i>`).join('')}</div><button class="an-x" aria-label="Cerrar">×</button><div class="an-s">${slides[i]}</div><div class="an-h">${i<slides.length-1?'toca para seguir →':'toca para cerrar'}</div>`;
       keyboardClick(ov.querySelector('.an-h'),i<slides.length-1?'Ver siguiente diapositiva':'Cerrar resumen');
-      ov.querySelector('.an-x').onclick=e=>{e.stopPropagation();ov.remove()}};
+      ov.querySelector('.an-x').onclick=e=>{e.stopPropagation();cerrar()}};
     ov.onclick=()=>{if(i<slides.length-1){const focused=document.activeElement===ov.querySelector('.an-h');i++;paint();
-      if(focused)ov.querySelector('.an-h').focus();burst(6)}else ov.remove()};
-    paint();document.body.append(ov);if(window.confetti)confetti(80);
+      if(focused)ov.querySelector('.an-h').focus();burst(6)}else cerrar()};
+    NAV_HISTORY.overlay(ov.id,()=>{},()=>ov.remove());
+    paint();document.body.append(ov);NAV_HISTORY.open(ov.id);if(window.confetti)confetti(80);
   }
   function renderA(){
     const prev=EDIT&&MONTHS<12;

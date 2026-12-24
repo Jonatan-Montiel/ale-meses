@@ -52,13 +52,16 @@ const LISTAS=[['super','Súper'],['casa','Casa'],['viaje','Viaje'],['otro','Otro
     }
     AGREGAR.lista=(ts,c)=>{agregar(ts,c);render()};
     function render(focus){
+      // Lo que se está escribiendo sigue ahí cuando llega algo del otro celular.
+      const previo=box.querySelector('.li-add input'), borrador=previo?.value||'', escribiendo=!!previo&&document.activeElement===previo, cursor=previo?.selectionStart;
       box.innerHTML='';
       const ch=mk('div','cm-chips'); CAT.forEach(([k,l])=>{const n=S.all().filter(x=>!x.x&&!x.ok&&x.c===k).length;const b=mk('button',k===cat?'cur':'',l+(n?' ('+n+')':''));b.type='button';b.onclick=()=>{cat=k;if(!PV_MODE)try{localStorage.setItem('li-cat',k)}catch(_){}render()};ch.append(b)});
       box.append(ch);
       const lab=CAT.find(c=>c[0]===cat), f=mk('form','kb-add li-add'), i=mk('input'), b=mk('button','btn small');buttonIcon(b,'plus','Agregar');
-      i.placeholder='Agregar a '+lab[1].toLowerCase()+'…'; i.maxLength=80; i.disabled=b.disabled=PV_MODE; f.append(i,b);
-      f.onsubmit=e=>{e.preventDefault();if(PV_MODE)return;const t=i.value.trim();if(!t)return;agregar([t],cat);render(true)};
+      i.placeholder='Agregar a '+lab[1].toLowerCase()+'…'; i.maxLength=80; i.disabled=b.disabled=PV_MODE; i.value=borrador; f.append(i,b);
+      f.onsubmit=e=>{e.preventDefault();if(PV_MODE)return;const t=i.value.trim();if(!t)return;i.value='';agregar([t],cat);render(true)};
       box.append(f,syncStatus);
+      if(escribiendo){i.focus({preventScroll:true});i.setSelectionRange(cursor,cursor)}
       queueMicrotask(showPending);
       const L=S.all().filter(x=>!x.x&&x.c===cat).sort((a,b)=>(a.ok?1:0)-(b.ok?1:0)||a.a-b.a), ul=mk('div','li-l');
       if(!L.length)ul.append(mk('div','nb-empty','Nada por aquí todavía'));

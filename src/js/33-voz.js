@@ -51,9 +51,9 @@
   {const w=$('vzWhen'),at=$('vzAt');w.onchange=()=>{at.hidden=w.value!=='f';if(w.value==='f'){const d=new Date(Date.now()+864e5);d.setMinutes(0);at.value=new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,16)}}}
   function whenTs(){const v=$('vzWhen').value,d=new Date();
     if(v==='m8'){d.setDate(d.getDate()+1);d.setHours(8,0,0,0);return +d}
-    if(v==='n'){d.setHours(22,0,0,0);return +d>Date.now()?+d:0}
-    if(v==='f'){const t=new Date($('vzAt').value).getTime();return t>Date.now()?t:0}
-    return 0}
+    if(v==='n'){d.setHours(22,0,0,0);return +d>Date.now()?+d:null}
+    if(v==='f'){const t=new Date($('vzAt').value).getTime();return t>Date.now()?t:null}
+    return 0} // null: la fecha elegida ya pasó o falta
   if(PV_MODE){btn.hidden=true;return}
   const notice=voiceRecordNotice();
   if(notice){btn.hidden=true;st.textContent=notice;return}
@@ -74,8 +74,10 @@
   };
   $('vzDel').onclick=()=>{blob=null;prev.hidden=true;aud.removeAttribute('src');btn.textContent='Grabar mensaje'};
   $('vzSend').onclick=async()=>{
-    if(!blob)return; const sb=$('vzSend'); sb.disabled=true; st.textContent='Enviando…';
-    try{const g=await GG.newPhoto(blob), at=whenTs();
+    if(!blob)return; const at=whenTs();
+    if(at===null){st.textContent='Esa hora ya pasó. Elige otra para enviarlo.';return}
+    const sb=$('vzSend'); sb.disabled=true; st.textContent='Enviando…';
+    try{const g=await GG.newPhoto(blob);
       S.add(Object.assign({id:UID(),w:VIEWER(),g,mt:blob.type,d:Math.round(secs),a:Date.now(),u:Date.now()},at?{at}:{}));
       if(at)avisar(`🎙️ ${C.ella} te dejó un mensaje de voz que se abre el ${fmtDia(at)} a las ${fmtHora(at)} ⏰`,'voz');else avisar(`🎙️ ${C.ella} te mandó un mensaje de voz`,'voz');
       $('vzWhen').value='';$('vzAt').hidden=true;

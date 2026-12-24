@@ -98,7 +98,9 @@ function NTFY(o,{pruebaPropia=false,signal,programar}={}){if(PV_MODE)return Prom
     if(o.claro){delete o.claro;return go(o)}
     return gen()}
   let ir='';try{ir=new URL(o.click||'').searchParams.get('ir')||''}catch(e){}
-  const contenido={t:o.title||'',m:o.message||'',ir};
+  // El servicio rechaza avisos largos: el texto completo está en la app.
+  const corto=(t,n)=>{const l=[...String(t||'')];return l.length>n?l.slice(0,n).join('')+'…':l.join('')};
+  const contenido={t:corto(o.title,100),m:corto(o.message,500),ir};
   if(pruebaPropia)contenido.prueba=true;
   if(o.sesion)contenido.sesion=o.sesion;
   return encBuf(new TextEncoder().encode(JSON.stringify(contenido))).then(b=>{let x='';b.forEach(c=>x+=String.fromCharCode(c));

@@ -3,7 +3,7 @@
   const $=id=>document.getElementById(id), me=VIEWER(), oth=me==='yo'?'ella':'yo', nm=w=>w==='yo'?C.yo:C.ella;
   const Q=(C.probable||[]).filter(Boolean); const sec=$('probable'); if(!Q.length){sec.hidden=true;return}
   const S=SHARED('probable.bin','v','probable-cache',800,render);
-  const dayN=d=>Math.floor((new Date(d+'T12:00:00')-new Date('2026-01-01T12:00:00'))/864e5);
+  const dayN=d=>Math.floor((new Date(d+'T12:00:00Z')-new Date('2026-01-01T12:00:00Z'))/864e5);
   const qOf=d=>FILL(Q[((dayN(d)%Q.length)+Q.length)%Q.length]);
   const vote=(d,w)=>S.all().find(x=>x.id===d+':'+w&&!x.x);
   const said=(v,from)=>v===me?'tú':v===from&&from!==me?(from==='yo'?'él mismo':'ella misma'):nm(v);

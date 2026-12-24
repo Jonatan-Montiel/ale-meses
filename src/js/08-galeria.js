@@ -409,14 +409,22 @@ LAZY('momentos',()=>{galMounted=true;galRender()});
     guardarIndice();apply();
     return true;
   });
+  const POR_BORRAR='fotos-por-borrar';
+  async function limpiarAdjuntos(...nuevos){
+    let ids=nuevos;
+    try{ids=[...new Set([...JSON.parse(LS.get(POR_BORRAR)||'[]'),...nuevos])]}catch(e){}
+    LS.set(POR_BORRAR,JSON.stringify(ids));
+    for(const id of ids)try{
+      const r=await GG.removePhoto(id);
+      if(r.ok||r.status===404)ids=ids.filter(x=>x!==id);
+    }catch(e){}
+    LS.set(POR_BORRAR,JSON.stringify(ids));
+  }
+  if(GG.on&&!PV_MODE&&(LS.get(POR_BORRAR)||'[]')!=='[]')setTimeout(limpiarAdjuntos,5000);
   GAL.remove=id=>serializeIndex(async()=>{
     if(PV_MODE||cacheCerrada)return false;
     const isRepo=String(id).startsWith('r:');
     try{
-      if(!isRepo){
-        const removed=await GG.removePhoto(id);
-        if(!removed.ok&&removed.status!==404)throw new Error('No se pudo borrar el archivo');
-      }
       let tombstone;
       const written=await GG.update('fotos.bin',r=>{
         const fotos=merge(guardados?idx.filter(x=>x.id===id):idx,r?.fotos||[]), previous=fotos.find(item=>item.id===id), now=Date.now();
@@ -426,6 +434,8 @@ LAZY('momentos',()=>{galMounted=true;galRender()});
       if(cacheCerrada)return false;
       idx=merge(idx,written.fotos);
       guardarIndice();apply();
+      // El archivo se borra al final: si algo falla antes, la foto sigue completa.
+      if(!isRepo)await limpiarAdjuntos(id);
       st.textContent=esVideoMomento(tombstone)?'Video quitado':'Foto quitada';
       return true;
     }catch(e){

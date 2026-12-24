@@ -333,8 +333,9 @@ const PRIVADO=window.PRIVADO=(()=>{
     const k=SESION.llave();
     try{
       await GG.update(ARCHIVO,async r=>{
-        const antes=JSON.stringify(L);
-        L=GG.merge(L,await remoto(r,k));
+        // Primero se lee lo remoto: lo que se guarde mientras tanto ya está en L al combinar.
+        const lista=await remoto(r,k), antes=JSON.stringify(L);
+        L=GG.merge(L,lista);
         const datos=await cifrar(L,k);
         if(SESION.llave()!==k)throw new Error('La sesión cambió');
         if(JSON.stringify(L)!==antes){guardar();avisa()}
@@ -368,7 +369,7 @@ const PRIVADO=window.PRIVADO=(()=>{
     const k=SESION.llave();
     if(!SESION.activa()||!k){L=[];listo=false;subs.forEach(f=>f());return}
     const t=LS.get(LK), antes=SESION.anterior();
-    if(t)try{L=GG.merge(L,await descifrar(t,k).catch(e=>{if(antes)return descifrar(t,antes.llave);throw e}));listo=true}catch(e){}
+    if(t)try{const lista=await descifrar(t,k).catch(e=>{if(antes)return descifrar(t,antes.llave);throw e});L=GG.merge(L,lista);listo=true}catch(e){}
     avisa();
     await traer();
     if(LS.get(PEND)==='1')enviar();
@@ -412,15 +413,18 @@ const PRIVADO=window.PRIVADO=(()=>{
   function programar(){
     // Sin haber leído la lista no se tocan las alarmas: vacía las borraría todas.
     if(!listo||!SESION.activa()||!avisosListos())return;
-    const ahora=Date.now(), hasta=ahora+90*DIA, lista=[], marcas=new Set(L.filter(x=>!x.x&&x.k==='marca'&&x.on).map(x=>x.id));
+    const ahora=Date.now(), hasta=ahora+90*DIA, lista=[], primeros=[], marcas=new Set(L.filter(x=>!x.x&&x.k==='marca'&&x.on).map(x=>x.id));
     for(const x of L){
       if(x.x)continue;
-      const poner=(t,antes='')=>{if(t>=ahora&&t<=hasta)lista.push({t,x:antes+x.t,k:x.k})};
-      if(x.k==='rec')for(const t of veces(x,ahora,hasta)){
+      const desde=lista.length;
+      const poner=(t,antes='')=>{if(t>=ahora)lista.push({t,x:antes+x.t,k:x.k})};
+      // Lo que toca después de 90 días también se programa: puede que no se vuelva a abrir la app antes.
+      const cuando=()=>{const v=veces(x,ahora,hasta), t=v.length?null:proximo(x);return t?[t]:v};
+      if(x.k==='rec')for(const t of cuando()){
         poner(t);
         if(ANTES[x.av])poner(t-x.av*6e4,ANTES[x.av]);
       }
-      if(x.k==='pend'&&x.f&&!x.ok)veces(x,ahora,hasta).forEach(t=>poner(t));
+      if(x.k==='pend'&&x.f&&!x.ok)cuando().forEach(t=>poner(t));
       // Un hábito no avisa el día que ya se marcó.
       if(x.k==='hab'&&x.h)for(const t of veces({f:DK(new Date()),h:x.h,rep:'dia'},ahora,hasta))
         if(!marcas.has(x.id+':'+DK(new Date(t))))poner(t);
@@ -428,11 +432,14 @@ const PRIVADO=window.PRIVADO=(()=>{
         const p=partes(x);
         for(const n of [30,7,1,0].filter(n=>n<=(x.av??30))){
           const t=new Date(p.y,p.m,p.d-n,p.hh,p.mm).getTime();
-          if(t>=ahora&&t<=hasta)lista.push({t,k:x.k,x:x.t+(n?n===1?' vence mañana':' vence en '+n+' días':' vence hoy')});
+          if(t>=ahora)lista.push({t,k:x.k,x:x.t+(n?n===1?' vence mañana':' vence en '+n+' días':' vence hoy')});
         }
       }
+      // El primer aviso de cada registro siempre cabe, aunque otros se repitan a diario.
+      if(lista.length>desde)primeros.push(...lista.splice(desde,1));
     }
-    const json=JSON.stringify(lista.sort((a,b)=>a.t-b.t).slice(0,500));
+    const orden=(a,b)=>a.t-b.t;
+    const json=JSON.stringify([...primeros,...lista.sort(orden)].slice(0,500).sort(orden));
     if(json===programado)return;
     try{if(A.setRecordatorios(json)===true)programado=json}catch(e){}
   }

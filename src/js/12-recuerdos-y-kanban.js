@@ -133,7 +133,8 @@ const AGREGAR={}; // Cómo agrega cada sección compartida; lo usa el asistente.
 function makeBoard(B){
   const CFG=C.kanban||{}, CACHE=B.cache, FILE=B.file, $=id=>document.getElementById(B.p+id);
   const nowT=()=>Date.now(), uid=()=>nowT().toString(36)+Math.random().toString(36).slice(2,7);
-  let cards=[]; try{cards=JSON.parse(localStorage.getItem(CACHE)||'null')||[]}catch(e){}
+  // Una copia dañada en el celular no debe impedir que abra la app: lo sano se queda y lo demás vuelve al sincronizar.
+  let cards=[]; try{const c=JSON.parse(localStorage.getItem(CACHE));if(Array.isArray(c))cards=c.filter(x=>x?.id&&x.c)}catch(e){}
   if(!cards.length&&!CFG.gist){cards=(B.seed||[]).map(t=>({id:uid(),t:FILL(t),c:'p',a:nowT(),u:0}))}
   const P=$('P'), Dn=$('D'), st=$('St'), sec=document.getElementById(B.sec), vistas=[...sec.querySelectorAll('.kb-ver button')];
   const pendientes=()=>cards.filter(x=>!x.x&&NEWER(x,B.cut)&&x.c==='p');
@@ -148,7 +149,7 @@ function makeBoard(B){
   const fmtD=t=>{const d=new Date(t);return d.toLocaleDateString('es-MX',d.getFullYear()===new Date().getFullYear()?{day:'numeric',month:'short'}:{day:'numeric',month:'short',year:'2-digit'})};
   const remote=!!(CFG.gist&&CFG.token);
   const say=t=>st.textContent=t;
-  const keep=()=>{if(PV_MODE)return;try{localStorage.setItem(CACHE,JSON.stringify(cards));if(CACHE==='planes-cache')window.dispatchEvent(new Event('cache-recuerdos'))}catch(e){}};
+  const keep=()=>{if(PV_MODE)return true;try{localStorage.setItem(CACHE,JSON.stringify(cards));if(CACHE==='planes-cache')window.dispatchEvent(new Event('cache-recuerdos'));return true}catch(e){return false}};
   const pendingMemos=new Map();
   function merge(a,b){
     const byId=new Map(a.map(x=>[x.id,x]));
@@ -289,10 +290,10 @@ function makeBoard(B){
   const marcar=()=>{if(!PV_MODE)try{localStorage.setItem('gg-pend:'+FILE,'1')}catch(e){}};
   const editando=()=>!!sec.querySelector('.kb-t[contenteditable="true"]');
   if(remote)GG.pending(FILE,sync,1800);
-  function changed(){keep();render(); if(remote){
+  function changed(){const guardado=keep();render(); if(remote){
     // Se marca desde ya: si cierran la app antes de enviarlo, se manda al volver a abrirla.
     marcar();
-    if(navigator.onLine===false)say(PENDIENTE_SIN_RED);clearTimeout(timer);timer=setTimeout(()=>{timer=null;sync()},700)} else say('Guardado en este celular')}
+    if(navigator.onLine===false)say(guardado?PENDIENTE_SIN_RED:SIN_ESPACIO);clearTimeout(timer);timer=setTimeout(()=>{timer=null;sync()},700)} else say(guardado?'Guardado en este celular':'No hay espacio en este celular para guardarlo')}
   // Mientras falte guardar algo, el estado que importa es ese.
   const porGuardar=()=>{try{return busy||localStorage.getItem('gg-pend:'+FILE)==='1'}catch(e){return busy}};
   async function refresh(){

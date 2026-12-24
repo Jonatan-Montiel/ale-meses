@@ -655,6 +655,7 @@
     if(src){viewerImage.src=src;viewerImage.hidden=false}
   }
   function stepViewer(step){
+    if(!view)return; // el visor se está cerrando
     const focused=document.activeElement;
     const index=view.index+step;
     if(index<0||index>=view.photos.length)return;
