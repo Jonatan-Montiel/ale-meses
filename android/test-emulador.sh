@@ -60,7 +60,9 @@ if ! adb shell dumpsys appwidget > "$OUT/widgets.txt"; then
   falla "no se pudo consultar appwidget"
 else
   for a in $APP1 $APP2; do
-    grep -Fq "$a/com.jon.nuestrolugar.AsistenteWidget" "$OUT/widgets.txt" || grep -Fq "$a/.AsistenteWidget" "$OUT/widgets.txt" || falla "falta el widget del asistente en $a"
+    for w in AsistenteWidget AsistenteBarra; do
+      grep -Fq "$a/com.jon.nuestrolugar.$w" "$OUT/widgets.txt" || grep -Fq "$a/.$w" "$OUT/widgets.txt" || falla "falta el widget $w en $a"
+    done
   done
 fi
 # Abrir como lo hace el widget no debe cerrar la app
