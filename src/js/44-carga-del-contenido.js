@@ -104,12 +104,13 @@ function parseLetra(txt){const out=[];String(txt||'').split(/\r?\n/).forEach(l=>
   out.push({t:null,s:l})});return out}
 const PHOTO_CACHE=lruBlobs();
 const fotosSinRed=(()=>{
-  const nombre='nl-fotos-cifradas-v2', limite=navigator.connection?.saveData?30:600, maxBytes=3*1024*1024, maxNota=6*1024*1024;
+  const nombre='nl-fotos-cifradas-v2', limite=navigator.connection?.saveData?30:600, maxBytes=3*1024*1024, maxNota=6*1024*1024, maxCancion=16*1024*1024;
   let opening, cerrada=false, recientes, indiceListo;
-  let perfiles=new Set();
+  let perfiles=new Set(), canciones;
   // «m:» son fotos de recuerdos de los tableros: no están en el índice de la galería y se conservan aparte.
   // «n:» son los adjuntos de las notas: pueden estar esperando internet y nunca se recortan.
-  const conservarId=id=>/^[mn]:/.test(id)||recientes?.has(id)||perfiles.has(id);
+  // «c:» son las canciones: se conservan mientras sigan en la lista.
+  const conservarId=id=>/^[mn]:/.test(id)||(id.startsWith('c:')&&(!canciones||canciones.has(id)))||recientes?.has(id)||perfiles.has(id);
   const primerIndice=new Promise(resolve=>{indiceListo=resolve});
   function borrarBase(id){
     return new Promise((resolve,reject)=>{
@@ -198,14 +199,21 @@ const fotosSinRed=(()=>{
       perfiles=new Set(ids);
       if(recientes)recortarFotos();
     },
+    conservarCanciones(ids){
+      if(PV_MODE||(canciones&&ids.length===canciones.size&&ids.every(id=>canciones.has(id))))return;
+      canciones=new Set(ids);
+      if(recientes)recortarFotos();
+    },
     async leerAnterior(path){
       if(cerrada||(!PV_MODE&&(cambioLlave||(recientes&&!recientes.has('r:'+path)))))return;
       try{return await (await window.caches?.match(path,{cacheName:cacheAnterior}))?.arrayBuffer()}catch(e){}
     },
     async save(id,bytes){
-      const nota=id.startsWith('n:');
-      if(PV_MODE||bytes.byteLength>(nota?maxNota:maxBytes))return;
-      if(!nota)await primerIndice;
+      const nota=id.startsWith('n:'), cancion=id.startsWith('c:');
+      // Las canciones largas vienen en partes.
+      const total=[bytes].flat().reduce((n,parte)=>n+parte.byteLength,0);
+      if(PV_MODE||total>(nota?maxNota:cancion?maxCancion:maxBytes))return;
+      if(!nota&&!cancion)await primerIndice;
       if(!conservarId(id))return;
       return operar('readwrite',(store,prefijo)=>{
         if(conservarId(id))return store.put({id:prefijo+id,bytes});
@@ -299,9 +307,9 @@ async function photoBlobURL(p,type,ms){
   if(!/\.bin$/.test(p))return p; // fotos antiguas sin cifrar
   const mostrar=plain=>PHOTO_CACHE.get(p)||PHOTO_CACHE.set(p,URL.createObjectURL(
     new Blob([plain],{type:type||'image/jpeg'})));
+  const clave=(type?'c:':'r:')+p, guardada=await fotosSinRed.get(clave);
+  if(guardada)try{return mostrar(await decBuf(guardada))}catch(e){}
   if(!type){
-    const bytes=await fotosSinRed.get('r:'+p);
-    if(bytes)try{return mostrar(await decBuf(bytes))}catch(e){}
     const anterior=await fotosSinRed.leerAnterior(p);
     if(anterior)try{
       const plain=await decBuf(anterior);
@@ -315,7 +323,7 @@ async function photoBlobURL(p,type,ms){
     if((!r||!r.ok)&&R)r=await fetchT(rawURL(R,p),{cache:type&&!PV_MODE?'default':'no-store'},ms||8000).catch(()=>null);
     if(!r||!r.ok)return '';
     const bytes=await r.arrayBuffer(), plain=await decBuf(bytes);
-    if(!type)void fotosSinRed.save('r:'+p,bytes);
+    void fotosSinRed.save(clave,bytes);
     return mostrar(plain);
   }catch(e){if(type)throw e;return ''}
 }

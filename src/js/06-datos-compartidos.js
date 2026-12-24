@@ -121,22 +121,36 @@ const GG=(()=>{
   }
   /* Foto de un recuerdo: sale del celular si ya se vio y, si no, se baja y se guarda cifrada. */
   const photoMemo=async id=>await photoLocal(id,'m:'+id)||photo(id,'image/jpeg',bytes=>fotosSinRed.save('m:'+id,bytes));
-  async function partes(id){
+  async function cifradas(id){
     const r=await fetch(`https://api.github.com/gists/${id}`,{headers:H(),cache:'no-store'});
     if(!r.ok)throw await ERR(r);
-    const files=(await r.json()).files||{}, parts=[];
-    for(let i=1;;i++){
-      const f=files[i===1?'f.bin':'f-'+i+'.bin'];
-      if(i>1&&!f)break;
+    const files=(await r.json()).files||{}, lista=[files['f.bin']];
+    for(let i=2;files['f-'+i+'.bin'];i++)lista.push(files['f-'+i+'.bin']);
+    return Promise.all(lista.map(async f=>{
       const t=await text(f);
       if(!t)throw new Error('Falta una parte del archivo');
-      parts.push(await decBuf(unb64(t).buffer));
-    }
-    return parts;
+      return unb64(t).buffer;
+    }));
   }
+  const descifrar=lista=>Promise.all(lista.map(bytes=>decBuf(bytes)));
+  const partes=async id=>descifrar(await cifradas(id));
   const media=async(id,type)=>PC.get(id)||cachePhoto(id,new Blob(await partes(id),{type}));
+  /* Canciones: se guardan cifradas en el celular; si una ya viene en camino, no se pide dos veces. */
+  const enCamino=new Map();
+  function bajarCancion(id){
+    if(!enCamino.has(id))enCamino.set(id,cifradas(id).finally(()=>enCamino.delete(id)));
+    return enCamino.get(id);
+  }
+  async function cancion(id,type){
+    if(PC.has(id))return PC.get(id);
+    const guardada=await fotosSinRed.get('c:'+id);
+    if(guardada)try{return cachePhoto(id,new Blob(await descifrar(guardada),{type}))}catch(e){}
+    const lista=await bajarCancion(id), url=cachePhoto(id,new Blob(await descifrar(lista),{type}));
+    void fotosSinRed.save('c:'+id,lista);
+    return url;
+  }
   const removePhoto=id=>PV_MODE?Promise.resolve():fetch(`https://api.github.com/gists/${id}`,{method:'DELETE',headers:H()});
   const files=async()=>Object.keys((await gist()).files||{});
-  return window.__GG={on,files,firma,edad,enviarYa,pull,push,update,pending,retry,ok,merge,contains,shrink,newPhoto,removePhoto,photo,photoLocal,photoMemo,media,partes,
+  return window.__GG={on,files,firma,edad,enviarYa,pull,push,update,pending,retry,ok,merge,contains,shrink,newPhoto,removePhoto,photo,photoLocal,photoMemo,media,cancion,bajarCancion,partes,
     cachedPhoto:id=>PC.get(id),attachmentText:url=>attachmentTexts.get(url),videoBlob:id=>videoBlobs.get(id)};
 })();

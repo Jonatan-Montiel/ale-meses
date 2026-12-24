@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-91AaPXqDktDmb4b5ElSoT2pVR4IwDjPr+oCBeGik6/8=' 'sha256-RPQ8MYraEojPN+3cjjaluUx5XpUBzhRuPT4Uxh9tIY8='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://nuestrolugar.vercel.app/api/aviso https://nuestrolugar.vercel.app/api/mfa; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-91AaPXqDktDmb4b5ElSoT2pVR4IwDjPr+oCBeGik6/8=' 'sha256-TSc/hBpvNr/1n1HftkSdXV+9Pw5WPWsmfvWQYyWAJdI='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://nuestrolugar.vercel.app/api/aviso https://nuestrolugar.vercel.app/api/mfa; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -3752,23 +3752,37 @@ const GG=(()=>{
   }
   /* Foto de un recuerdo: sale del celular si ya se vio y, si no, se baja y se guarda cifrada. */
   const photoMemo=async id=>await photoLocal(id,'m:'+id)||photo(id,'image/jpeg',bytes=>fotosSinRed.save('m:'+id,bytes));
-  async function partes(id){
+  async function cifradas(id){
     const r=await fetch(`https://api.github.com/gists/${id}`,{headers:H(),cache:'no-store'});
     if(!r.ok)throw await ERR(r);
-    const files=(await r.json()).files||{}, parts=[];
-    for(let i=1;;i++){
-      const f=files[i===1?'f.bin':'f-'+i+'.bin'];
-      if(i>1&&!f)break;
+    const files=(await r.json()).files||{}, lista=[files['f.bin']];
+    for(let i=2;files['f-'+i+'.bin'];i++)lista.push(files['f-'+i+'.bin']);
+    return Promise.all(lista.map(async f=>{
       const t=await text(f);
       if(!t)throw new Error('Falta una parte del archivo');
-      parts.push(await decBuf(unb64(t).buffer));
-    }
-    return parts;
+      return unb64(t).buffer;
+    }));
   }
+  const descifrar=lista=>Promise.all(lista.map(bytes=>decBuf(bytes)));
+  const partes=async id=>descifrar(await cifradas(id));
   const media=async(id,type)=>PC.get(id)||cachePhoto(id,new Blob(await partes(id),{type}));
+  /* Canciones: se guardan cifradas en el celular; si una ya viene en camino, no se pide dos veces. */
+  const enCamino=new Map();
+  function bajarCancion(id){
+    if(!enCamino.has(id))enCamino.set(id,cifradas(id).finally(()=>enCamino.delete(id)));
+    return enCamino.get(id);
+  }
+  async function cancion(id,type){
+    if(PC.has(id))return PC.get(id);
+    const guardada=await fotosSinRed.get('c:'+id);
+    if(guardada)try{return cachePhoto(id,new Blob(await descifrar(guardada),{type}))}catch(e){}
+    const lista=await bajarCancion(id), url=cachePhoto(id,new Blob(await descifrar(lista),{type}));
+    void fotosSinRed.save('c:'+id,lista);
+    return url;
+  }
   const removePhoto=id=>PV_MODE?Promise.resolve():fetch(`https://api.github.com/gists/${id}`,{method:'DELETE',headers:H()});
   const files=async()=>Object.keys((await gist()).files||{});
-  return window.__GG={on,files,firma,edad,enviarYa,pull,push,update,pending,retry,ok,merge,contains,shrink,newPhoto,removePhoto,photo,photoLocal,photoMemo,media,partes,
+  return window.__GG={on,files,firma,edad,enviarYa,pull,push,update,pending,retry,ok,merge,contains,shrink,newPhoto,removePhoto,photo,photoLocal,photoMemo,media,cancion,bajarCancion,partes,
     cachedPhoto:id=>PC.get(id),attachmentText:url=>attachmentTexts.get(url),videoBlob:id=>videoBlobs.get(id)};
 })();
 /* ---- Ruleta de citas: estado y sincronización ---- */
@@ -6854,7 +6868,7 @@ sharedSongCard.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
   // Las canciones son de los dos: cualquiera puede editarlas o quitarlas.
   const own=id=>S.all().find(it=>it.id===id&&!it.x);
   const sync=makeLetraSync(lyrics,()=>{
-    if(editId){const it=own(editId);return it?.g?()=>GG.media(it.g,it.m):null}
+    if(editId){const it=own(editId);return it?.g?()=>GG.cancion(it.g,it.m):null}
     return localURL?()=>localURL:null;
   },()=>{}, {shared:true});
   document.getElementById('songSyncTools').append(...sync.elements);
@@ -6862,6 +6876,7 @@ sharedSongCard.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
   function render(){
     const items=S.all().filter(it=>!it.x).sort((a,b)=>b.a-a.a);
     const ids=new Set(items.map(it=>it.id));
+    fotosSinRed.conservarCanciones([...items.map(it=>it.g),C.cancion?.mia].filter(Boolean).map(id=>'c:'+id));
     for(const [id,card] of cards){
       if(ids.has(id))continue;
       card.dispose();card.node.remove();cards.delete(id);
@@ -6883,7 +6898,7 @@ sharedSongCard.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
           node.append(lyr);
           dispose=makeSongPlayer({box,lyrBox:lyr,title:it.t,sub,
             label:document.getElementById('vinylLabel').textContent||'♥',
-            load:()=>GG.media(it.g,it.m),letra:it.l,shared:true});
+            load:()=>GG.cancion(it.g,it.m),letra:it.l,shared:true});
         }
         if(editable)info.append(h('div',{class:'cal-tools'},
           h('button',{class:'btn small alt',type:'button','aria-label':'Editar '+it.t,onclick:e=>open(it.id,e.currentTarget)},'Editar'),
@@ -6897,6 +6912,23 @@ sharedSongCard.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
     offline.hidden=PV_MODE||GG.on;
     add.hidden=!canWrite();
   }
+
+  /* Con wifi se bajan antes de tocarlas, de una en una. Con datos solo se guarda la que se escucha. */
+  let bajando=false;
+  async function adelantar(){
+    if(bajando||PV_MODE||!GG.on||navigator.connection?.type!=='wifi'||navigator.connection.saveData)return;
+    bajando=true;
+    try{
+      for(const {g} of S.all().filter(it=>!it.x&&it.g).sort((a,b)=>b.a-a.a)){
+        if(document.hidden||document.body.classList.contains('locked')||navigator.connection.type!=='wifi')break;
+        if(await fotosSinRed.tiene('c:'+g))continue;
+        await fotosSinRed.save('c:'+g,await GG.bajarCancion(g));
+        if(!await fotosSinRed.tiene('c:'+g))break; // sin espacio
+      }
+    }catch(e){}finally{bajando=false}
+  }
+  onSectionActive('cancion',activa=>{if(activa)void adelantar()});
+  window.addEventListener('unlocked',()=>setTimeout(adelantar,8000));
 
   function open(id,button){
     if(!canWrite()||dialog.open)return;
@@ -15444,12 +15476,13 @@ function parseLetra(txt){const out=[];String(txt||'').split(/\r?\n/).forEach(l=>
   out.push({t:null,s:l})});return out}
 const PHOTO_CACHE=lruBlobs();
 const fotosSinRed=(()=>{
-  const nombre='nl-fotos-cifradas-v2', limite=navigator.connection?.saveData?30:600, maxBytes=3*1024*1024, maxNota=6*1024*1024;
+  const nombre='nl-fotos-cifradas-v2', limite=navigator.connection?.saveData?30:600, maxBytes=3*1024*1024, maxNota=6*1024*1024, maxCancion=16*1024*1024;
   let opening, cerrada=false, recientes, indiceListo;
-  let perfiles=new Set();
+  let perfiles=new Set(), canciones;
   // «m:» son fotos de recuerdos de los tableros: no están en el índice de la galería y se conservan aparte.
   // «n:» son los adjuntos de las notas: pueden estar esperando internet y nunca se recortan.
-  const conservarId=id=>/^[mn]:/.test(id)||recientes?.has(id)||perfiles.has(id);
+  // «c:» son las canciones: se conservan mientras sigan en la lista.
+  const conservarId=id=>/^[mn]:/.test(id)||(id.startsWith('c:')&&(!canciones||canciones.has(id)))||recientes?.has(id)||perfiles.has(id);
   const primerIndice=new Promise(resolve=>{indiceListo=resolve});
   function borrarBase(id){
     return new Promise((resolve,reject)=>{
@@ -15538,14 +15571,21 @@ const fotosSinRed=(()=>{
       perfiles=new Set(ids);
       if(recientes)recortarFotos();
     },
+    conservarCanciones(ids){
+      if(PV_MODE||(canciones&&ids.length===canciones.size&&ids.every(id=>canciones.has(id))))return;
+      canciones=new Set(ids);
+      if(recientes)recortarFotos();
+    },
     async leerAnterior(path){
       if(cerrada||(!PV_MODE&&(cambioLlave||(recientes&&!recientes.has('r:'+path)))))return;
       try{return await (await window.caches?.match(path,{cacheName:cacheAnterior}))?.arrayBuffer()}catch(e){}
     },
     async save(id,bytes){
-      const nota=id.startsWith('n:');
-      if(PV_MODE||bytes.byteLength>(nota?maxNota:maxBytes))return;
-      if(!nota)await primerIndice;
+      const nota=id.startsWith('n:'), cancion=id.startsWith('c:');
+      // Las canciones largas vienen en partes.
+      const total=[bytes].flat().reduce((n,parte)=>n+parte.byteLength,0);
+      if(PV_MODE||total>(nota?maxNota:cancion?maxCancion:maxBytes))return;
+      if(!nota&&!cancion)await primerIndice;
       if(!conservarId(id))return;
       return operar('readwrite',(store,prefijo)=>{
         if(conservarId(id))return store.put({id:prefijo+id,bytes});
@@ -15639,9 +15679,9 @@ async function photoBlobURL(p,type,ms){
   if(!/\.bin$/.test(p))return p; // fotos antiguas sin cifrar
   const mostrar=plain=>PHOTO_CACHE.get(p)||PHOTO_CACHE.set(p,URL.createObjectURL(
     new Blob([plain],{type:type||'image/jpeg'})));
+  const clave=(type?'c:':'r:')+p, guardada=await fotosSinRed.get(clave);
+  if(guardada)try{return mostrar(await decBuf(guardada))}catch(e){}
   if(!type){
-    const bytes=await fotosSinRed.get('r:'+p);
-    if(bytes)try{return mostrar(await decBuf(bytes))}catch(e){}
     const anterior=await fotosSinRed.leerAnterior(p);
     if(anterior)try{
       const plain=await decBuf(anterior);
@@ -15655,7 +15695,7 @@ async function photoBlobURL(p,type,ms){
     if((!r||!r.ok)&&R)r=await fetchT(rawURL(R,p),{cache:type&&!PV_MODE?'default':'no-store'},ms||8000).catch(()=>null);
     if(!r||!r.ok)return '';
     const bytes=await r.arrayBuffer(), plain=await decBuf(bytes);
-    if(!type)void fotosSinRed.save('r:'+p,bytes);
+    void fotosSinRed.save(clave,bytes);
     return mostrar(plain);
   }catch(e){if(type)throw e;return ''}
 }

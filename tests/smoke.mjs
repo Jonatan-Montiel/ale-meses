@@ -3352,6 +3352,54 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       gist.set('canciones.bin', await encryptFixture(key, { s: [...previas,
         { id: 'cancion-de-ale', t: 'Canción de Ale', ar: 'Prueba', l: 'https://example.com/', w: 'ella', a: Date.now(), u: Date.now() }] }));
       await page.waitForFunction(() => document.getElementById('cancion').textContent.includes('Canción de Ale'), { timeout: 45000 });
+      step = 'las canciones se guardan en el celular';
+      const wav = Buffer.alloc(44 + 32000, 128);
+      wav.write('RIFF', 0); wav.writeUInt32LE(wav.length - 8, 4); wav.write('WAVEfmt ', 8);
+      for (const [en, n, bytes] of [[16, 16, 4], [20, 1, 2], [22, 1, 2], [24, 8000, 4], [28, 8000, 4], [32, 1, 2], [34, 8, 2]]) wav.writeUIntLE(n, en, bytes);
+      wav.write('data', 36); wav.writeUInt32LE(32000, 40);
+      const subirCancion = async id => gists.set(id, new Map([
+        ['f.bin', await encryptFixture(key, wav.subarray(0, 15000))],
+        ['f-2.bin', await encryptFixture(key, wav.subarray(15000, 30000))],
+        ['f-3.bin', await encryptFixture(key, wav.subarray(30000))],
+      ]));
+      await subirCancion('ab01'); await subirCancion('ab02');
+      gist.set('canciones.bin', await encryptFixture(key, { s: ['ab01', 'ab02'].map((g, i) =>
+        ({ id: 'audio-' + g, t: 'Audio ' + g, ar: 'Prueba', l: '', g, m: 'audio/wav', de: 'ella', a: Date.now() + i, u: Date.now() + i })) }));
+      const bajadas = [];
+      page.on('request', r => { const g = /\/gists\/(ab0\d)/.exec(r.url()); if (g && r.method() === 'GET') bajadas.push(g[1]); });
+      const abrirCanciones = async () => {
+        await page.evaluate(() => GOTO('cancion'));
+        await page.waitForSelector('[aria-label="Editar Audio ab01"]', { timeout: 45000 });
+      };
+      const escuchar = g => page.evaluate(async g => {
+        const tarjeta = document.querySelector(`[aria-label="Editar Audio ${g}"]`).closest('.song');
+        tarjeta.querySelector('.sm-play').click();
+        for (let i = 0; i < 80 && !tarjeta.querySelector('.vinyl.playing'); i++) await new Promise(r => setTimeout(r, 50));
+        await new Promise(r => setTimeout(r, 300));
+        return tarjeta.querySelector('.sm-time').textContent;
+      }, g);
+      await abrirCanciones();
+      assert.match(await escuchar('ab01'), /\/ 0:04$/);
+      assert.deepEqual(bajadas, ['ab01']); // sin wifi no se adelanta la otra
+      // Al volver a abrir la app ya no se baja: suena aunque el gist no responda.
+      gists.delete('ab01');
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await unlock(page, scenario.preview);
+      await abrirCanciones();
+      assert.match(await escuchar('ab01'), /\/ 0:04$/);
+      assert.deepEqual(bajadas, ['ab01']);
+      // Con wifi, la que falta se baja al abrir la sección, antes de tocarla.
+      await page.evaluate(() => {
+        Object.defineProperty(navigator, 'connection', { configurable: true, value: { type: 'wifi' } });
+        GOTO('inicio');
+      });
+      await new Promise(resolve => setTimeout(resolve, 300));
+      await page.evaluate(() => GOTO('cancion'));
+      for (let i = 0; i < 80 && bajadas.length < 2; i++) await new Promise(resolve => setTimeout(resolve, 50));
+      await new Promise(resolve => setTimeout(resolve, 700));
+      gists.delete('ab02');
+      assert.match(await escuchar('ab02'), /\/ 0:04$/);
+      assert.deepEqual(bajadas, ['ab01', 'ab02']);
       step = 'editar un plan después de una consulta sin cambios';
       await page.evaluate(() => GOTO('planes'));
       await new Promise(resolve => setTimeout(resolve, 6000));

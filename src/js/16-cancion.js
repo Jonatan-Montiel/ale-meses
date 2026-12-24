@@ -125,7 +125,7 @@ sharedSongCard.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
   // Las canciones son de los dos: cualquiera puede editarlas o quitarlas.
   const own=id=>S.all().find(it=>it.id===id&&!it.x);
   const sync=makeLetraSync(lyrics,()=>{
-    if(editId){const it=own(editId);return it?.g?()=>GG.media(it.g,it.m):null}
+    if(editId){const it=own(editId);return it?.g?()=>GG.cancion(it.g,it.m):null}
     return localURL?()=>localURL:null;
   },()=>{}, {shared:true});
   document.getElementById('songSyncTools').append(...sync.elements);
@@ -133,6 +133,7 @@ sharedSongCard.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
   function render(){
     const items=S.all().filter(it=>!it.x).sort((a,b)=>b.a-a.a);
     const ids=new Set(items.map(it=>it.id));
+    fotosSinRed.conservarCanciones([...items.map(it=>it.g),C.cancion?.mia].filter(Boolean).map(id=>'c:'+id));
     for(const [id,card] of cards){
       if(ids.has(id))continue;
       card.dispose();card.node.remove();cards.delete(id);
@@ -154,7 +155,7 @@ sharedSongCard.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
           node.append(lyr);
           dispose=makeSongPlayer({box,lyrBox:lyr,title:it.t,sub,
             label:document.getElementById('vinylLabel').textContent||'♥',
-            load:()=>GG.media(it.g,it.m),letra:it.l,shared:true});
+            load:()=>GG.cancion(it.g,it.m),letra:it.l,shared:true});
         }
         if(editable)info.append(h('div',{class:'cal-tools'},
           h('button',{class:'btn small alt',type:'button','aria-label':'Editar '+it.t,onclick:e=>open(it.id,e.currentTarget)},'Editar'),
@@ -168,6 +169,23 @@ sharedSongCard.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
     offline.hidden=PV_MODE||GG.on;
     add.hidden=!canWrite();
   }
+
+  /* Con wifi se bajan antes de tocarlas, de una en una. Con datos solo se guarda la que se escucha. */
+  let bajando=false;
+  async function adelantar(){
+    if(bajando||PV_MODE||!GG.on||navigator.connection?.type!=='wifi'||navigator.connection.saveData)return;
+    bajando=true;
+    try{
+      for(const {g} of S.all().filter(it=>!it.x&&it.g).sort((a,b)=>b.a-a.a)){
+        if(document.hidden||document.body.classList.contains('locked')||navigator.connection.type!=='wifi')break;
+        if(await fotosSinRed.tiene('c:'+g))continue;
+        await fotosSinRed.save('c:'+g,await GG.bajarCancion(g));
+        if(!await fotosSinRed.tiene('c:'+g))break; // sin espacio
+      }
+    }catch(e){}finally{bajando=false}
+  }
+  onSectionActive('cancion',activa=>{if(activa)void adelantar()});
+  window.addEventListener('unlocked',()=>setTimeout(adelantar,8000));
 
   function open(id,button){
     if(!canWrite()||dialog.open)return;
