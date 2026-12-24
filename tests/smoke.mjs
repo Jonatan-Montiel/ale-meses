@@ -2752,6 +2752,13 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
         await page.waitForFunction(() => !document.querySelector('#contador .sh-btn').disabled);
       }
       assert.notEqual(tiempo[0], tiempo[1]);
+      // Las ruletas dibujan íconos de la app: por emoji, por palabras y, si nada coincide, el del centro.
+      const fuenteRuedas = (await readFile(new URL('../src/js/11-ruleta.js', import.meta.url), 'utf8')).split('/* ====== Ruleta de citas')[0];
+      const { ICONOS_RUEDA, RUEDA, iconoRueda } = new Function(fuenteRuedas + ';return {ICONOS_RUEDA,RUEDA,iconoRueda}')();
+      {
+        const de = t => ICONOS_RUEDA.findIndex(([, d]) => d === iconoRueda(t, RUEDA.corazon));
+        assert.deepEqual([de('🍕 Lo de siempre') === de('Pizza'), de('Ir al café') === de('☕'), de('Pizza') !== de('Tacos'), iconoRueda('Lo que quieras', RUEDA.corazon) === RUEDA.corazon], [true, true, true, true]);
+      }
       for (const [archivo, ancho, alto] of [['foto-horizontal', 1600, 1000], ['foto-vertical', 900, 1600]]) {
         const datos = await page.evaluate(async (ancho, alto) => {
           const cv = document.createElement('canvas'), x = cv.getContext('2d'); cv.width = ancho; cv.height = alto;
