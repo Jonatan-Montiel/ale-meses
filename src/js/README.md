@@ -5,7 +5,7 @@ El orden lo define `src/index.html`. Los primeros scripts preparan el tema, las 
 | Archivos | Responsabilidad |
 | --- | --- |
 | `05-datos-base.js`, `05-fotos-y-estado-local.js` | Fechas, textos y estado local de fotos. |
-| `07-privado.js`, `40-mi-dia.js` | Sesión personal con PIN y app autenticadora, datos privados cifrados y pestaña «Mi día». |
+| `07-privado.js`, `40-mi-dia.js`, `40-asistente.js` | Sesión personal con PIN y app autenticadora, datos privados cifrados y pestaña «Mi día». El asistente convierte una frase en un registro con reglas, sin red. |
 | `06-compatibilidad.js`, `06-datos-compartidos.js`, `07-ruleta-y-avisos.js` | Compatibilidad con destinos y tipos antiguos, sincronización de gists, listas compartidas y catálogo de avisos. |
 | `08-galeria.js`, `08-transiciones.js`, `21-probable-y-comentarios.js`, `32-publicaciones.js`, `32-perfil.js`, `42-portada.js` | `GAL` y `fotos.bin` alimentan Momentos, la portada, el perfil, las publicaciones y el flujo de compartir desde Android. Los comentarios y reacciones de fotos se comparten entre los visores. |
 | `09-candado.js`, `09-arranque.js`, `30-pendientes.js`, `31-historial.js`, `32-pestanas.js` | Candado, arranque, campana, historial y navegación. `hoyClosed` se emite después del primer desbloqueo para los consumidores del evento. |

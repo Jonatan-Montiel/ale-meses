@@ -608,8 +608,18 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Entrega a la página lo que se dictó: el texto, "" si no se oyó nada o null si el celular no tiene servicio de voz. */
+    void vozFin(String texto) {
+        if (wv != null && fromOurPage()) wv.evaluateJavascript("window.__voz&&window.__voz(" + (texto == null ? "null" : JSONObject.quote(texto)) + ")", null);
+    }
+
     @Override
     protected void onActivityResult(int c, int r, Intent d) {
+        if (c == 4) {
+            java.util.ArrayList<String> t = r == RESULT_OK && d != null ? d.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS) : null;
+            if (r != RESULT_CANCELED) vozFin(t == null || t.isEmpty() ? "" : t.get(0));
+            return;
+        }
         if (c == 3 && fileCb != null) {
             Uri[] res = null;
             if (r == RESULT_OK && d != null) {
@@ -836,6 +846,22 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void privClear() { if (fromOurPage()) Priv.cerrar(MainActivity.this); }
+
+        /** Abre el dictado del celular para el asistente; la respuesta llega a window.__voz. La app no graba ni guarda el audio. */
+        @JavascriptInterface
+        public boolean escuchar() {
+            if (!fromOurPage()) return false;
+            runOnUiThread(() -> {
+                try {
+                    startActivityForResult(new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                            .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                            .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "es-MX")
+                            .putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+                            .putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "¿Qué quieres guardar?"), 4);
+                } catch (Exception e) { vozFin(null); }
+            });
+            return true;
+        }
 
         /** Lista ordenada [{t: ms, x: texto}] de los próximos recordatorios privados. */
         @JavascriptInterface

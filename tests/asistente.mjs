@@ -1,0 +1,66 @@
+// Prueba las reglas del asistente de «Mi día» sin navegador.
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const { interpretar } = new Function(await readFile(new URL('../src/js/40-asistente.js', import.meta.url), 'utf8') + ';return ASISTENTE')();
+const ahora = new Date(2026, 11, 24, 10, 30); // jueves
+const casos = [
+  ['Recuérdame pagar la luz el viernes a las 5', { k: 'rec', t: 'Pagar la luz', f: '2026-12-25', h: '17:00', rep: '' }],
+  ['Recuérdame mañana a las 8 de la mañana llamar al doctor', { k: 'rec', t: 'Llamar al doctor', f: '2026-12-25', h: '08:00', rep: '' }],
+  ['recuérdame mañana en la mañana sacar la basura', { k: 'rec', t: 'Sacar la basura', f: '2026-12-25', h: '09:00', rep: '' }],
+  ['Recuérdame comprar leche mañana', { k: 'rec', t: 'Comprar leche', f: '2026-12-25', h: '', rep: '' }],
+  ['Recuérdame en 20 minutos apagar el horno', { k: 'rec', t: 'Apagar el horno', f: '2026-12-24', h: '10:50', rep: '' }],
+  ['Avísame en una hora y media que salga', { k: 'rec', t: 'Salga', f: '2026-12-24', h: '12:00', rep: '' }],
+  ['Recuérdame tomar la pastilla todos los días a las 9 p. m.', { k: 'rec', t: 'Tomar la pastilla', f: '2026-12-24', h: '21:00', rep: 'dia' }],
+  ['Recuérdame sacar la basura los martes a las 7:30 de la noche', { k: 'rec', t: 'Sacar la basura', f: '2026-12-29', h: '19:30', rep: 'semana' }],
+  ['Recuérdame pagar la renta el 5 de cada mes a las 10', { k: 'rec', t: 'Pagar la renta', f: '2027-01-05', h: '10:00', rep: 'mes' }],
+  ['Recuérdame felicitar a Luis cada 8 de marzo a las 9 am', { k: 'rec', t: 'Felicitar a Luis', f: '2027-03-08', h: '09:00', rep: 'anio' }],
+  ['Pon un recordatorio para ir al banco pasado mañana al mediodía', { k: 'rec', t: 'Ir al banco', f: '2026-12-26', h: '12:00', rep: '' }],
+  ['Cita con el dentista el 15 de enero a las cuatro y media', { k: 'rec', t: 'Cita con el dentista', f: '2027-01-15', h: '16:30', rep: '' }],
+  ['Recuérdame a las 8 cenar', { k: 'rec', t: 'Cenar', f: '2026-12-24', h: '20:00', rep: '' }],
+  ['Recuérdame a las 11 la junta', { k: 'rec', t: 'La junta', f: '2026-12-24', h: '11:00', rep: '' }],
+  ['Recuérdame a la una y cuarto comer', { k: 'rec', t: 'Comer', f: '2026-12-24', h: '13:15', rep: '' }],
+  ['Recuérdame esta noche cerrar el gas', { k: 'rec', t: 'Cerrar el gas', f: '2026-12-24', h: '20:00', rep: '' }],
+  ['Recuérdame brindar hoy a las 12 de la noche', { k: 'rec', t: 'Brindar', f: '2026-12-25', h: '00:00', rep: '' }],
+  ['Recuérdame la vacuna en dos semanas a las 17:45', { k: 'rec', t: 'La vacuna', f: '2027-01-07', h: '17:45', rep: '' }],
+  ['Gasté 250 en el súper', { k: 'gasto', t: 'Súper', n: '250.00', f: '2026-12-24', c: 'Comida' }],
+  ['Gasté $1,250.50 de gasolina ayer', { k: 'gasto', t: 'Gasolina', n: '1250.50', f: '2026-12-23', c: 'Transporte' }],
+  ['Pagué 800 pesos de la luz el lunes', { k: 'gasto', t: 'Luz', n: '800.00', f: '2026-12-21', c: 'Casa' }],
+  ['Pagué el 15 de diciembre 2 mil 300 de renta', { k: 'gasto', t: 'Renta', n: '2300.00', f: '2026-12-15', c: 'Casa' }],
+  ['Compré pan por 40', { k: 'gasto', t: 'Pan', n: '40.00', f: '2026-12-24', c: 'Comida' }],
+  ['Agrega un gasto de 99 pesos con 90 centavos de Spotify', { k: 'gasto', t: 'Spotify', n: '99.90', f: '2026-12-24', c: 'Gustos' }],
+  ['120 pesos de tacos', { k: 'gasto', t: 'Tacos', n: '120.00', f: '2026-12-24', c: 'Comida' }],
+  ['Mi licencia vence el 12 de marzo', { k: 'venc', t: 'Licencia', f: '2027-03-12' }],
+  ['El seguro del coche vence el 3 de mayo de 2028', { k: 'venc', t: 'Seguro del coche', f: '2028-05-03' }],
+  ['La garantía de la lavadora vence pronto', { k: 'venc', t: 'Garantía de la lavadora pronto', f: '' }],
+  ['Anota que el doctor cambió la cita', { k: 'nota', t: 'El doctor cambió la cita', b: 'El doctor cambió la cita' }],
+  ['Agrega comprar croquetas', { k: 'pend', t: 'Comprar croquetas' }],
+  ['Tengo que lavar el coche', { k: 'pend', t: 'Lavar el coche' }],
+  ['Agrega el pendiente de llevar la ropa el sábado', { k: 'pend', t: 'Llevar la ropa el sábado' }],
+  ['Nuevo hábito: tomar agua', { k: 'hab', t: 'Tomar agua' }],
+  ['Comprar pañales', { k: 'pend', t: 'Comprar pañales' }],
+  ['¿Cuánto gasté este mes?', null],
+  ['Borra el pendiente de la luz', null],
+  ['   ', null],
+  ['Ver película mañana en la noche', { k: 'rec', t: 'Ver película', f: '2026-12-25', h: '20:00', rep: '' }],
+  ['El viernes recuérdame pagar el agua a las 3', { k: 'rec', t: 'Pagar el agua', f: '2026-12-25', h: '15:00', rep: '' }],
+  ['Gasté mil doscientos cincuenta pesos en ropa', { k: 'gasto', t: 'Ropa', n: '1250.00', f: '2026-12-24', c: 'Gustos' }],
+  ['Gasté doscientos en 2 cafés', { k: 'gasto', t: '2 cafés', n: '200.00', f: '2026-12-24', c: 'Comida' }],
+  ['Compré 2 cafés por 90', { k: 'gasto', t: '2 cafés', n: '90.00', f: '2026-12-24', c: 'Comida' }],
+  ['Compré unos zapatos en 899.99', { k: 'gasto', t: 'Zapatos', n: '899.99', f: '2026-12-24', c: 'Gustos' }],
+];
+const fallas = [];
+for (const [frase, espera] of casos) {
+  try { assert.deepEqual(interpretar(frase, ahora), espera); } catch { fallas.push([frase, interpretar(frase, ahora), espera]); }
+}
+for (const [f, da, espera] of fallas) console.error('✗ ' + f, '\n  da    ', da, '\n  espera', espera);
+assert.equal(fallas.length, 0);
+for (const f of ['tomar agua cada 8 horas', 'despertar de lunes a viernes a las 7', 'regar cada lunes y jueves a las 8']) {
+  const r = interpretar('Recuérdame ' + f, ahora);
+  assert.ok(r.aviso && !r.rep, f);
+  assert.doesNotMatch(r.t, /cada|viernes|jueves/);
+}
+// La persona puede cambiar el tipo sin volver a decirlo.
+assert.deepEqual(interpretar('Comprar leche mañana a las 6', ahora, 'pend'), { k: 'pend', t: 'Comprar leche mañana a las 6' });
+assert.equal(interpretar('Gasté 250 en el súper', ahora, 'nota').k, 'nota');
+console.log('✓ asistente');

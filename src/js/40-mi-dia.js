@@ -22,6 +22,7 @@
   let ayuda, dialogo, confirmacion, menu, mes, sesion, suscrito=false;
 
   const actual=(id,k)=>activo()?PRIVADO.all().find(x=>x.id===id&&x.k===k):null;
+  const mayuscula=t=>t.charAt(0).toUpperCase()+t.slice(1);
   const suave=t=>h('p',{class:'mi-dia-suave'},t);
   const icono=(key,label,onclick,attrs)=>h('button',{
     type:'button',class:'mi-dia-icono','aria-label':label,onclick,html:icoSVG(key),...attrs
@@ -212,8 +213,7 @@
     return Number.isSafeInteger(n)?n:0;
   }
 
-  function editar(k,item,id){
-    if(!activo()||(id&&!item))return;
+  function ventana(){
     if(!dialogo){
       dialogo=h('dialog',{id:'miDiaEditor',class:'carta-ventana mi-dia-editor','aria-labelledby':'miDiaEditorTitulo',
         onclick:e=>{if(e.target===dialogo)dialogo.close()},
@@ -221,8 +221,28 @@
       document.body.append(dialogo);
       NAV_HISTORY.watchDialog(dialogo);
     }
+    return dialogo;
+  }
+  function mostrar(titulo,form,foco){
+    dialogo.replaceChildren(h('div',{class:'carta-hoja carta-form'},h('h2',{id:'miDiaEditorTitulo'},titulo),form),
+      icono('x','Cerrar',()=>dialogo.close(),{class:'carta-x'}));
+    if(!dialogo.open)dialogo.showModal();
+    foco.focus({preventScroll:true});
+  }
+
+  // «dicho» trae lo que entendió el asistente: llena el formulario, y la persona revisa y guarda.
+  function editar(k,item,id,dicho){
+    if(!activo()||(id&&!item))return;
+    ventana();
     const form=h('form',{class:'mi-dia-form',autocomplete:'off'});
     const campos={};
+    if(dicho){
+      form.append(suave('Entendí esto de «'+dicho.texto+'». Revísalo antes de guardar.'));
+      campo(form,'Guardar como','k',{onchange:e=>editar(e.target.value,null,null,
+        {texto:dicho.texto,valores:ASISTENTE.interpretar(dicho.texto,new Date(),e.target.value)})},
+        Object.entries(tipos).map(([key,[,nombre]])=>[key,mayuscula(nombre)])).value=k;
+      if(dicho.valores.aviso)form.append(h('p',{class:'mi-dia-aviso',role:'status'},dicho.valores.aviso));
+    }
     const agregar=(label,nombre,attrs,opts)=>campos[nombre]=campo(form,label,nombre,attrs,opts);
     if(k==='gasto'){
       agregar('Cantidad en pesos','n',{inputmode:'decimal'});
@@ -239,7 +259,7 @@
       form.append(suave('Para contraseñas usa mejor un gestor'));
     }
     for(const [nombre,control] of Object.entries(campos)){
-      control.value=item?.[nombre]??(nombre==='f'?hoy():nombre==='c'?categorias[0]:'');
+      control.value=item?.[nombre]??(dicho?dicho.valores[nombre]??'':nombre==='f'?hoy():nombre==='c'?categorias[0]:'');
       if(nombre==='n'&&item){
         const n=String(item.n).padStart(3,'0');
         control.value=n.slice(0,-2)+'.'+n.slice(-2);
@@ -265,13 +285,58 @@
       if(k==='gasto')mes=valores.f.slice(0,7)+'-01';
       PRIVADO.put({...vigente,k,...(k==='pend'&&!vigente?{ok:0}:{}),...valores});
       dialogo.close();
+      if(dicho)appToast('Guardado en «'+document.getElementById(tipos[k][0]+'Titulo').textContent+'».');
     };
-    dialogo.replaceChildren(h('div',{class:'carta-hoja carta-form'},
-      h('h2',{id:'miDiaEditorTitulo'},(item?'Editar ':'Agregar ')+tipos[k][1]),form),
-      icono('x','Cerrar',()=>dialogo.close(),{class:'carta-x'}));
-    dialogo.showModal();
-    Object.values(campos)[0].focus({preventScroll:true});
+    const falta=dicho&&(Object.values(campos).find(c=>c.required&&!c.value)||form.lastElementChild);
+    mostrar((item?'Editar ':'Agregar ')+tipos[k][1],form,falta||Object.values(campos)[0]);
   }
+
+  /* ---- Asistente: escribir o decir algo y que se guarde donde va ---- */
+  const conVoz=()=>typeof window.AndroidApp?.escuchar==='function';
+  function asistente(texto='',mensaje=''){
+    if(!activo())return;
+    ventana();
+    const form=h('form',{class:'mi-dia-form',autocomplete:'off'});
+    const input=campo(form,'¿Qué quieres guardar?','frase',{rows:3,maxlength:300,placeholder:'Recuérdame pagar la luz el viernes a las 5'});
+    input.value=texto;
+    input.addEventListener('input',()=>input.setCustomValidity(''));
+    input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();form.requestSubmit()}});
+    const estado=h('p',{class:'mi-dia-suave',role:'status'},mensaje||
+      'También puedes decir «gasté 250 en el súper», «mi licencia vence el 12 de marzo» o «anota que…».');
+    const botones=h('div',{class:'mi-dia-asistente'},h('button',{type:'submit',class:'btn'},'Continuar'));
+    if(conVoz())botones.prepend(h('button',{type:'button',class:'btn alt',onclick:escuchar},
+      h('span',{'aria-hidden':'true',html:icoSVG('mic',20)}),'Hablar'));
+    form.append(estado,botones);
+    form.onsubmit=e=>{
+      e.preventDefault();
+      if(!activo())return;
+      if(!input.value.trim()){input.setCustomValidity('Escribe o di qué quieres guardar.');input.reportValidity();return}
+      entender(input.value.trim());
+    };
+    mostrar('Agregar con tu voz o texto',form,input);
+  }
+  function entender(texto){
+    const valores=ASISTENTE.interpretar(texto);
+    if(valores)editar(valores.k,null,null,{texto,valores});
+    else asistente(texto,'Por ahora solo puedo agregar cosas a «Mi día». Dime qué quieres guardar.');
+  }
+  function escuchar(){
+    if(!activo())return;
+    let abierto=false;
+    try{abierto=AndroidApp.escuchar()}catch(e){}
+    if(!abierto)asistente('','No se pudo abrir el micrófono. Escríbelo aquí.');
+  }
+  // Respuesta del micrófono de Android: el texto, vacío si no se dijo nada, o null si el celular no tiene servicio de voz.
+  window.__voz=texto=>{
+    if(!activo())return;
+    const dicho=String(texto||'').trim().slice(0,300);
+    if(dicho)entender(dicho);
+    else if(texto===null)asistente('','Este celular no tiene servicio de voz. Escríbelo o usa el micrófono del teclado.');
+    else asistente('','No alcancé a oírte. Intenta otra vez o escríbelo.');
+  };
+  const botonAsistente=document.getElementById('navAsistente');
+  botonAsistente.innerHTML=icoSVG('mic',24);
+  botonAsistente.onclick=()=>conVoz()?escuchar():asistente();
 
   const vistas={pend:pendientes,hab:habitos,rec:recordatorios,venc:vencimientos,gasto:gastos,nota:notas};
   function pintar(k){
@@ -318,6 +383,7 @@
       suscrito=true;
     }
     for(const [id] of Object.values(tipos))document.getElementById(id).classList.toggle('oculta',!identidad);
+    botonAsistente.hidden=!identidad;
     TABNAV.rebuild();
     pintarTodo();
   }

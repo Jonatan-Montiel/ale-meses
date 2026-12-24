@@ -39,6 +39,24 @@
   }
   .mi-dia-form textarea {resize: vertical}
   .mi-dia-form button {min-height: 44px}
+  .mi-dia-asistente {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: var(--e2);
+  }
+  .mi-dia-asistente button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--e2);
+  }
+  .mi-dia-asistente span {display: grid}
+  .mi-dia-aviso {
+    padding: var(--e2) var(--e3);
+    border-radius: var(--radio-control);
+    background: var(--superficie-2);
+  }
   .mi-dia-lista, .mi-dia-barras {
     display: grid;
     gap: var(--e2);

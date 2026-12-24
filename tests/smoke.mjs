@@ -1279,6 +1279,7 @@ async function checkSesion(browser, origin, key) {
         hasBio: () => !!localStorage.getItem('modo-prueba'), bioOk: () => true, pedirEntrada: () => true,
         entrada: () => localStorage.getItem('modo-prueba'), bio() { window.pidioHuella = true; },
         setRecordatorios(j) { window.recordatorios = JSON.parse(j); return true; },
+        escuchar() { window.microfono = (window.microfono || 0) + 1; return true; },
       };
     }, jon, nuevo);
     await page.goto(origin + '/index.html#k=' + key, { waitUntil: 'domcontentloaded' });
@@ -1393,6 +1394,37 @@ async function checkSesion(browser, origin, key) {
     await uno.waitForFunction(() => /120\.50/.test(document.querySelector('.mi-dia-total')?.textContent));
     await pestana('gastos', 'midia-gastos.png');
     await pestana('notas', 'midia-notas.png');
+    // Asistente: la voz llena el formulario y solo se guarda al confirmar.
+    const total = () => uno.evaluate(() => PRIVADO.all().length);
+    const previos = await total();
+    await uno.click('#navAsistente');
+    assert.equal(await uno.evaluate(() => microfono), 1);
+    await uno.evaluate(() => window.__voz('Recuérdame regar las plantas mañana a las 5'));
+    await uno.waitForSelector('#miDiaEditor[open] [name=h]');
+    await uno.screenshot({ path: join(output, 'asistente-confirmar.png') });
+    assert.deepEqual(await uno.$$eval('#miDiaEditor :is([name=k],[name=t],[name=h])', c => c.map(x => x.value)), ['rec', 'Regar las plantas', '17:00']);
+    assert.equal(await total(), previos);
+    await uno.select('#miDiaEditor [name=k]', 'pend');
+    assert.equal(await uno.$eval('#miDiaEditor [name=t]', c => c.value), 'Regar las plantas mañana a las 5');
+    await uno.select('#miDiaEditor [name=k]', 'rec');
+    await uno.$eval('#miDiaEditor form', f => f.requestSubmit());
+    await uno.waitForFunction(n => PRIVADO.all().length === n + 1 && !document.querySelector('#miDiaEditor[open]'), {}, previos);
+    assert.deepEqual(await uno.evaluate(() => { const { t, h, rep, k } = PRIVADO.all().at(-1); return { t, h, rep, k }; }), { t: 'Regar las plantas', h: '17:00', rep: '', k: 'rec' });
+    // Sin servicio de voz se puede escribir; lo que no es para guardar se explica.
+    await uno.evaluate(() => window.__voz(null));
+    await uno.waitForSelector('#miDiaEditor[open] [name=frase]');
+    await uno.type('#miDiaEditor [name=frase]', '¿Cuánto gasté?');
+    await uno.keyboard.press('Enter');
+    await uno.waitForFunction(() => /solo puedo agregar/.test(document.querySelector('#miDiaEditor [role=status]')?.textContent));
+    await uno.$eval('#miDiaEditor [name=frase]', c => { c.value = ''; });
+    await uno.screenshot({ path: join(output, 'asistente-escribir.png') });
+    await uno.type('#miDiaEditor [name=frase]', 'Gasté 80 en tacos');
+    await uno.keyboard.press('Enter');
+    await uno.waitForFunction(() => document.querySelector('#miDiaEditor [name=c]')?.value === 'Comida');
+    await uno.$eval('#miDiaEditor form', f => f.requestSubmit());
+    await uno.waitForFunction(() => PRIVADO.all().some(x => x.k === 'gasto' && x.n === 8000));
+    await uno.evaluate(() => { TABNAV.setGrp('midia', 'hoy'); });
+    await uno.screenshot({ path: join(output, 'asistente-boton.png') });
     assert.ok(await uno.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 
     // Otro celular: pide PIN y MFA; al entrar trae lo privado y cierra el primero.
