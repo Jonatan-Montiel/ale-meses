@@ -404,7 +404,19 @@ function initEditor(){
                 '<li>Instala la app <b>ntfy</b> (Play Store o App Store, gratis y sin cuenta).</li>'+
                 '<li>Toca <b>＋</b> y escribe <b>exactamente</b> su nombre secreto de arriba. Deja el servidor como viene (ntfy.sh).</li>'+
                 '<li>Acepta el permiso de notificaciones.</li>'+
-                '<li>Tú toca <b>Enviar prueba</b> aquí para confirmar que le llega.</li>'})))})()
+                '<li>Tú toca <b>Enviar prueba</b> aquí para confirmar que le llega.</li>'})))})(),
+          (()=>{const campo=h('input',{class:'ed-in',readonly:true,hidden:true,'aria-label':'Dato para AVISO_CANALES'}), nota=h('div',{class:'ed-note',role:'status'});
+            return h('div',{style:'margin-top:18px;padding-top:14px;border-top:1px solid var(--borde)'},
+              h('div',{class:'ed-flab'},'Proteger el envío de avisos'),
+              h('div',{class:'ed-note',html:'Copia este dato y guárdalo en Vercel con el nombre <b>AVISO_CANALES</b>: así solo se podrán mandar avisos a sus dos celulares. No revela los nombres secretos. Si generas un nombre nuevo, publica, copia el dato otra vez y cámbialo en Vercel.'}),
+              h('button',{class:'ed-btn',onclick:async()=>{
+                const canales=[A.ntfy,A.ntfyElla].map(x=>String(x||'').trim());
+                if(canales.some(x=>!x)||!KEY_B64){nota.textContent='Primero genera los dos nombres secretos.';nota.className='ed-note bad';return}
+                canales.push(await canalPresencia('yo'),await canalPresencia('ella'));
+                campo.value=(await Promise.all(canales.map(async c=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(c)))].map(b=>b.toString(16).padStart(2,'0')).join('')))).join(',');
+                campo.hidden=false;nota.className='ed-note ok';
+                try{await navigator.clipboard.writeText(campo.value);nota.textContent='Copiado. Pégalo en Vercel.'}catch(e){campo.select();nota.textContent='Copia el texto seleccionado.'}
+              }},'Copiar dato para Vercel'),campo,nota)})()
         ]));
         return;
       }

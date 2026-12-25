@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-91AaPXqDktDmb4b5ElSoT2pVR4IwDjPr+oCBeGik6/8=' 'sha256-isn7rRNpWALn7ABSQQ8S3XpVOol594mACLJqwAXtClg='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://nuestrolugar.vercel.app/api/aviso https://nuestrolugar.vercel.app/api/mfa; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-91AaPXqDktDmb4b5ElSoT2pVR4IwDjPr+oCBeGik6/8=' 'sha256-IA29BiHLyN9S4n6wsApSJCvpvprXFDz+vB9yDkcVtAw='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://nuestrolugar.vercel.app/api/aviso https://nuestrolugar.vercel.app/api/mfa; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -5872,7 +5872,7 @@ LAZY('inicio',()=>{
 const overlaysCandado='.lb.open,.modal.open';
 (function(){
   const CODE=String(C.pin||'').padStart(4,'0'), lock=document.getElementById('lock'), pad=document.getElementById('pad'), dots=document.querySelectorAll('#pinDots i'), msg=document.getElementById('pinMsg');
-  const MAX=5, WAIT=5*60*1000, IDLE=5*60*1000, AWAY=2*60*1000;
+  const MAX=5, ESPERAS=[5,30,120], IDLE=5*60*1000, AWAY=2*60*1000;
   const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}}, set=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
   let v='', open=false, cd=null;
   // La ventana del widget no cuenta como entrar a la app: no saluda, no avisa ni marca nada como visto.
@@ -5897,7 +5897,8 @@ const overlaysCandado='.lb.open,.modal.open';
   function lockedFor(){return Math.max(0,(+get('pin-until')||0)-Date.now())}
   function checkWait(){
     const ms=lockedFor(); btns().forEach(b=>b.disabled=ms>0);
-    if(ms>0){const m=Math.floor(ms/60000), s=Math.ceil(ms%60000/1000)%60; msg.textContent=`Demasiados intentos. Espera ${m}:${String(s).padStart(2,'0')}`;
+    if(ms>0){const t=Math.ceil(ms/1000), hr=Math.floor(t/3600), dos=n=>String(n).padStart(2,'0'), m=Math.floor(t%3600/60);
+      msg.textContent=`Demasiados intentos. Espera ${hr?hr+':'+dos(m):m}:${dos(t%60)}`;
       clearTimeout(cd); cd=setTimeout(checkWait,1000)}
     else if(msg.textContent.startsWith('Demasiados')){msg.textContent=''}
   }
@@ -5914,7 +5915,8 @@ const overlaysCandado='.lb.open,.modal.open';
     }else{
       const d=document.getElementById('pinDots'); d.classList.remove('err'); void d.offsetWidth; d.classList.add('err');
       const n=(+get('pin-fails')||0)+1; v=''; setTimeout(paint,300);
-      if(n>=MAX){set('pin-fails','0');set('pin-until',String(Date.now()+WAIT));checkWait();return}
+      // Cada tanda de fallos espera más; solo entrar la reinicia.
+      if(n>=MAX){const r=+get('pin-tandas')||0;set('pin-tandas',String(r+1));set('pin-fails','0');set('pin-until',String(Date.now()+ESPERAS[Math.min(r,ESPERAS.length-1)]*60e3));checkWait();return}
       set('pin-fails',String(n));
       msg.textContent=`Código incorrecto. Te quedan ${MAX-n} ${MAX-n===1?'intento':'intentos'}`;
       setTimeout(()=>{if(!v&&!lockedFor())msg.textContent=''},2500);
@@ -5924,7 +5926,7 @@ const overlaysCandado='.lb.open,.modal.open';
     if(gated||SESION.bloqueada())return;
     // con la app de Android se espera a saber si hay que actualizar antes de abrir
     if(!revisado){window.addEventListener('upd-revisado',()=>ok(),{once:true});return}
-    set('pin-fails','0');
+    set('pin-fails','0');set('pin-tandas','0');
     msg.textContent=''; separar(0);
     setTimeout(()=>{if(gated||SESION.bloqueada())return;lock.classList.add('out');document.body.classList.remove('locked');burst(45);open=true;last=Date.now();window.dispatchEvent(new Event(ENTRO))},FLOTA?0:600);
     setTimeout(()=>{if(open)lock.style.display='none'},1500);
@@ -9068,7 +9070,7 @@ let ultimaPresenciaAle=()=>0, comparteVistoAle=()=>false;
     window.addEventListener('unlocked',()=>{seenId=null});
   }
   /* ---------- en línea: señal cifrada por ntfy mientras la app está abierta ---------- */
-  const topic=async w=>{const d=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('nl-pr:'+KEY_B64+':'+w)));return 'nlpr'+[...d.slice(0,12)].map(b=>b.toString(16).padStart(2,'0')).join('')};
+  const topic=canalPresencia;
   if(!PV_MODE&&meVen('online')){
     let lastP=0;
     const ping=async on=>{try{if(!KEY_B64)return;if(on&&Date.now()-lastP<100e3)return;lastP=on?Date.now():0;const t=Date.now();
@@ -15866,6 +15868,8 @@ const cambioLlave=!!nuevaLlave&&nuevaLlave!==llaveGuardada;
 const b64uDec=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4)),c=>c.charCodeAt(0));
 let KEYP=null;
 const getKey=()=>KEYP||(KEYP=crypto.subtle.importKey('raw',b64uDec(KEY_B64),{name:'AES-GCM'},false,['encrypt','decrypt']));
+// Canal de ntfy donde cada quien dice que está en línea.
+const canalPresencia=async w=>{const d=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('nl-pr:'+KEY_B64+':'+w)));return 'nlpr'+[...d.slice(0,12)].map(b=>b.toString(16).padStart(2,'0')).join('')};
 async function decBuf(buf){const u=new Uint8Array(buf);return crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},await getKey(),u.slice(12))}
 async function encBuf(bytes){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await getKey(),bytes));const o=new Uint8Array(12+ct.length);o.set(iv);o.set(ct,12);return o}
 const contenidoCache='nl-contenido-cifrado-v1', contenidoPath='data.bin';
@@ -17108,7 +17112,19 @@ function initEditor(){
                 '<li>Instala la app <b>ntfy</b> (Play Store o App Store, gratis y sin cuenta).</li>'+
                 '<li>Toca <b>＋</b> y escribe <b>exactamente</b> su nombre secreto de arriba. Deja el servidor como viene (ntfy.sh).</li>'+
                 '<li>Acepta el permiso de notificaciones.</li>'+
-                '<li>Tú toca <b>Enviar prueba</b> aquí para confirmar que le llega.</li>'})))})()
+                '<li>Tú toca <b>Enviar prueba</b> aquí para confirmar que le llega.</li>'})))})(),
+          (()=>{const campo=h('input',{class:'ed-in',readonly:true,hidden:true,'aria-label':'Dato para AVISO_CANALES'}), nota=h('div',{class:'ed-note',role:'status'});
+            return h('div',{style:'margin-top:18px;padding-top:14px;border-top:1px solid var(--borde)'},
+              h('div',{class:'ed-flab'},'Proteger el envío de avisos'),
+              h('div',{class:'ed-note',html:'Copia este dato y guárdalo en Vercel con el nombre <b>AVISO_CANALES</b>: así solo se podrán mandar avisos a sus dos celulares. No revela los nombres secretos. Si generas un nombre nuevo, publica, copia el dato otra vez y cámbialo en Vercel.'}),
+              h('button',{class:'ed-btn',onclick:async()=>{
+                const canales=[A.ntfy,A.ntfyElla].map(x=>String(x||'').trim());
+                if(canales.some(x=>!x)||!KEY_B64){nota.textContent='Primero genera los dos nombres secretos.';nota.className='ed-note bad';return}
+                canales.push(await canalPresencia('yo'),await canalPresencia('ella'));
+                campo.value=(await Promise.all(canales.map(async c=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(c)))].map(b=>b.toString(16).padStart(2,'0')).join('')))).join(',');
+                campo.hidden=false;nota.className='ed-note ok';
+                try{await navigator.clipboard.writeText(campo.value);nota.textContent='Copiado. Pégalo en Vercel.'}catch(e){campo.select();nota.textContent='Copia el texto seleccionado.'}
+              }},'Copiar dato para Vercel'),campo,nota)})()
         ]));
         return;
       }

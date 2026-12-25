@@ -129,6 +129,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        // «Apps recientes» no muestra el contenido; las capturas siguen permitidas.
+        if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false);
         borrarAbiertos();
         sp = getSharedPreferences("nl", MODE_PRIVATE);
         if (flota()) {

@@ -1301,6 +1301,20 @@ async function checkListImport(page) {
   assert.deepEqual(await values('Rueda de la comida'), comida);
   assert.deepEqual(await values('Ruleta de citas'), previo.ruleta);
   assert.match(await page.$eval('.ed-save', button => button.textContent), /Publicar cambios •/);
+
+  // El dato para Vercel lleva la huella de los cuatro canales, nunca sus nombres.
+  const canal = await page.evaluate(async () => {
+    const boton = [...document.querySelectorAll('button')].find(b => b.textContent === 'Copiar dato para Vercel');
+    const jon = document.querySelector('input[placeholder="Toca «Generar nombre secreto»"]'), antes = jon.value;
+    const poner = v => { jon.value = v; jon.dispatchEvent(new Event('input')); };
+    poner('canal-de-prueba'); boton.click();
+    const campo = document.querySelector('[aria-label="Dato para AVISO_CANALES"]');
+    for (let i = 0; i < 40 && !campo.value; i++) await new Promise(r => setTimeout(r, 50));
+    poner(antes);
+    return campo.value;
+  });
+  assert.match(canal, /^([0-9a-f]{64},){3}[0-9a-f]{64}$/);
+  assert.equal(canal.split(',')[0], createHash('sha256').update('canal-de-prueba').digest('hex'));
   return { preguntas, comida };
 }
 
@@ -1781,8 +1795,21 @@ async function checkSesion(browser, origin, key) {
     await flota.evaluate(() => { __vozCerrar(); window.__voz('Comprar focos'); });
     await flota.waitForSelector('#lock.flota-ver #pad button', { visible: true });
     assert.deepEqual(await flota.evaluate(() => [window.flota, !!document.querySelector('dialog[open]')]), [['oir'], false]);
+    // Cada tanda de cinco fallos espera más, y entrar la reinicia.
+    for (const minutos of [5, 30, 120, 120]) {
+      await flota.evaluate(() => localStorage.setItem('pin-fails', '4'));
+      const uno1 = await flota.waitForSelector('#lock .pad button:not(:disabled)::-p-text(1)', { visible: true });
+      for (let i = 0; i < 4; i++) await uno1.click();
+      await flota.waitForFunction(() => +localStorage.getItem('pin-until') > Date.now());
+      const falta = await flota.evaluate(() => (+localStorage.getItem('pin-until') - Date.now()) / 60e3);
+      assert.ok(falta > minutos - 0.2 && falta <= minutos, `espera de ${minutos} min: ${falta}`);
+      assert.match(await flota.$eval('#pinMsg', m => m.textContent), minutos < 120 ? /Espera \d+:\d\d$/ : /Espera [12]:\d\d:\d\d$/);
+      await flota.evaluate(() => localStorage.setItem('pin-until', '0'));
+      await flota.waitForFunction(() => !document.querySelector('#lock .pad button:disabled'));
+    }
     await unlock(flota, false);
     await flota.waitForSelector('#miDiaEditor[open] [name=k]');
+    assert.equal(await flota.evaluate(() => localStorage.getItem('pin-tandas')), '0');
     await flota.close();
     await uno.evaluate(() => localStorage.removeItem('modo-prueba'));
     // El widget de Android entra por GO_ANY; con el candado puesto no se abre nada.

@@ -1,5 +1,6 @@
 // Prueba la función api/aviso.js sin red.
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import aviso from '../api/aviso.js';
 
 const enviados = [];
@@ -45,6 +46,13 @@ await pedir({ body: programado });
 assert.deepEqual(enviados.pop().body, programado);
 await pedir({ body: { ...bueno, sequence_id: '../otro' } });
 assert.deepEqual(enviados.pop().body, bueno);
+const sha = t => createHash('sha256').update(t).digest('hex');
+process.env.AVISO_CANALES = [sha('otro'), sha('prueba-1')].join(',');
+assert.equal((await pedir({ body: bueno })).status, 200);
+enviados.pop();
+const ajeno = await pedir({ body: { ...bueno, topic: 'canal-ajeno' } });
+assert.deepEqual([ajeno.status, ajeno.json, enviados.length], [403, { error: 'canal' }, 0]);
+delete process.env.AVISO_CANALES;
 estado = 429;
 assert.equal((await pedir({ body: bueno })).status, 429);
 console.log('✓ envío de avisos');

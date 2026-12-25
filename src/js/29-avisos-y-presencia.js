@@ -182,7 +182,7 @@ let ultimaPresenciaAle=()=>0, comparteVistoAle=()=>false;
     window.addEventListener('unlocked',()=>{seenId=null});
   }
   /* ---------- en línea: señal cifrada por ntfy mientras la app está abierta ---------- */
-  const topic=async w=>{const d=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('nl-pr:'+KEY_B64+':'+w)));return 'nlpr'+[...d.slice(0,12)].map(b=>b.toString(16).padStart(2,'0')).join('')};
+  const topic=canalPresencia;
   if(!PV_MODE&&meVen('online')){
     let lastP=0;
     const ping=async on=>{try{if(!KEY_B64)return;if(on&&Date.now()-lastP<100e3)return;lastP=on?Date.now():0;const t=Date.now();

@@ -2,7 +2,7 @@
 const overlaysCandado='.lb.open,.modal.open';
 (function(){
   const CODE=String(C.pin||'').padStart(4,'0'), lock=document.getElementById('lock'), pad=document.getElementById('pad'), dots=document.querySelectorAll('#pinDots i'), msg=document.getElementById('pinMsg');
-  const MAX=5, WAIT=5*60*1000, IDLE=5*60*1000, AWAY=2*60*1000;
+  const MAX=5, ESPERAS=[5,30,120], IDLE=5*60*1000, AWAY=2*60*1000;
   const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}}, set=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
   let v='', open=false, cd=null;
   // La ventana del widget no cuenta como entrar a la app: no saluda, no avisa ni marca nada como visto.
@@ -27,7 +27,8 @@ const overlaysCandado='.lb.open,.modal.open';
   function lockedFor(){return Math.max(0,(+get('pin-until')||0)-Date.now())}
   function checkWait(){
     const ms=lockedFor(); btns().forEach(b=>b.disabled=ms>0);
-    if(ms>0){const m=Math.floor(ms/60000), s=Math.ceil(ms%60000/1000)%60; msg.textContent=`Demasiados intentos. Espera ${m}:${String(s).padStart(2,'0')}`;
+    if(ms>0){const t=Math.ceil(ms/1000), hr=Math.floor(t/3600), dos=n=>String(n).padStart(2,'0'), m=Math.floor(t%3600/60);
+      msg.textContent=`Demasiados intentos. Espera ${hr?hr+':'+dos(m):m}:${dos(t%60)}`;
       clearTimeout(cd); cd=setTimeout(checkWait,1000)}
     else if(msg.textContent.startsWith('Demasiados')){msg.textContent=''}
   }
@@ -44,7 +45,8 @@ const overlaysCandado='.lb.open,.modal.open';
     }else{
       const d=document.getElementById('pinDots'); d.classList.remove('err'); void d.offsetWidth; d.classList.add('err');
       const n=(+get('pin-fails')||0)+1; v=''; setTimeout(paint,300);
-      if(n>=MAX){set('pin-fails','0');set('pin-until',String(Date.now()+WAIT));checkWait();return}
+      // Cada tanda de fallos espera más; solo entrar la reinicia.
+      if(n>=MAX){const r=+get('pin-tandas')||0;set('pin-tandas',String(r+1));set('pin-fails','0');set('pin-until',String(Date.now()+ESPERAS[Math.min(r,ESPERAS.length-1)]*60e3));checkWait();return}
       set('pin-fails',String(n));
       msg.textContent=`Código incorrecto. Te quedan ${MAX-n} ${MAX-n===1?'intento':'intentos'}`;
       setTimeout(()=>{if(!v&&!lockedFor())msg.textContent=''},2500);
@@ -54,7 +56,7 @@ const overlaysCandado='.lb.open,.modal.open';
     if(gated||SESION.bloqueada())return;
     // con la app de Android se espera a saber si hay que actualizar antes de abrir
     if(!revisado){window.addEventListener('upd-revisado',()=>ok(),{once:true});return}
-    set('pin-fails','0');
+    set('pin-fails','0');set('pin-tandas','0');
     msg.textContent=''; separar(0);
     setTimeout(()=>{if(gated||SESION.bloqueada())return;lock.classList.add('out');document.body.classList.remove('locked');burst(45);open=true;last=Date.now();window.dispatchEvent(new Event(ENTRO))},FLOTA?0:600);
     setTimeout(()=>{if(open)lock.style.display='none'},1500);
