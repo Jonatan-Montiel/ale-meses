@@ -283,6 +283,48 @@ async function decrypt(key, encoded) {
   return Buffer.from(decoded).toString();
 }
 
+async function checkPromesasYPregunta(page, key, gist) {
+  // Semana ISO de hoy en México.
+  const d = new Date(new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Mexico_City' }) + 'T00:00Z');
+  d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7));
+  const semana = d.getUTCFullYear() + '-W' + String(Math.ceil(((d - Date.UTC(d.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7)).padStart(2, '0');
+  const u = Date.now(), larga = 'Respuesta sintética larga. '.repeat(20).trim();
+  gist.set('promesas.bin', await encryptFixture(key, { p: [
+    ...['Escuchar antes de contestar', 'Planear una salida al mes', 'Promesa ya cumplida'].map((t, i) => ({ id: 'mia' + i, de: 'yo', t, a: u + i, u: u + i })),
+    ...['Pensar antes de hablar', 'Avisar si llego tarde y contar con calma cómo estuvo todo el día'].map((t, i) => ({ id: 'suya' + i, de: 'ella', t, a: u + i, u: u + i })),
+    { id: 'cumplida:mia2', ref: 'mia2', hecha: true, fh: u, a: u, u }] }));
+  gist.set('profunda.bin', await encryptFixture(key, { r: [[semana, 'yo'], [semana, 'ella'], ['2025-W10', 'yo'], ['2025-W10', 'ella']]
+    .map(([sem, w]) => ({ id: sem + ':' + w, w, sem, t: larga, a: u, u })) }));
+  await page.evaluate(() => GOTO('promesa'));
+  await page.waitForFunction(() => document.querySelectorAll('#promesa .romance-list h3').length === 2, { timeout: 40000 });
+  assert.deepEqual(await page.$$eval('#promesa .romance-list h3', L => L.map(x => x.textContent.replace(/ (?:para|de) .*(?= \()/, ''))), ['Tus promesas (2)', 'Promesas (2)']);
+  assert.equal(await page.$$eval('#promesa details[open]', L => L.length), 0);
+  await new Promise(resolve => setTimeout(resolve, 500));
+  await page.screenshot({ path: join(output, 'promesas.png') });
+  const fila = '#promesa .romance-filas .romance-plegable';
+  await page.$eval(fila + '>summary', el => el.click());
+  assert.deepEqual(await page.$$eval(fila + '[open] button', L => L.map(b => b.textContent)), ['Cumplida', 'Editar', 'Borrar']);
+  await page.$eval('#promesa', el => el.scrollIntoView());
+  await new Promise(resolve => setTimeout(resolve, 700));
+  await page.screenshot({ path: join(output, 'promesas-abierta.png') });
+  await page.$$eval(fila + '[open] button', L => L[1].click());
+  assert.equal(await page.$eval('#promesa form textarea', el => el.closest('details').open && el === document.activeElement && !!el.value), true);
+  await page.$eval('#promesa form', form => { form.elements[0].value = 'Promesa corregida'; form.requestSubmit(); });
+  await page.waitForFunction(() => /Promesa corregida/.test(document.querySelector('#promesa .romance-list').textContent));
+  assert.equal(await page.$eval('#promesa form', form => form.closest('details').open), false);
+  assert.ok(await page.$(fila + '[open]'), 'La promesa abierta sigue abierta al redibujar');
+  await page.evaluate(() => GOTO('profunda'));
+  await page.waitForFunction(() => document.querySelectorAll('#profunda .romance-previa').length === 4, { timeout: 40000 });
+  const alto = () => page.$eval('#profundaBox', el => el.offsetHeight), cerrada = await alto();
+  await new Promise(resolve => setTimeout(resolve, 500));
+  await page.$eval('#profunda', el => el.scrollIntoView());
+  await new Promise(resolve => setTimeout(resolve, 900));
+  await page.screenshot({ path: join(output, 'pregunta-semanal.png') });
+  await page.$eval('#profunda .romance-plegable>summary', el => el.click());
+  assert.ok(await alto() > cerrada + 100);
+  assert.equal(await page.$$eval('#profunda details[open]', L => L.length), 1);
+  await page.screenshot({ path: join(output, 'pregunta-semanal-abierta.png') });
+}
 async function encryptFixture(key, data) {
   const cipher = await webcrypto.subtle.importKey(
     'raw', Buffer.from(key, 'base64url'), 'AES-GCM', false, ['encrypt'],
@@ -308,6 +350,8 @@ async function fechaMexico(page, mes, dia, masAnios = 0) {
         : p.type === 'day' ? { ...p, value: String(dia) }
         : p.type === 'year' ? { ...p, value: String(+p.value + masAnios) } : p);
     };
+    // El recuerdo de ese día se abriría en una hoja encima de lo que se prueba.
+    localStorage.setItem('recuerdo-dia', new Date().toLocaleDateString('sv-SE').replace(/^\d+/, y => +y + masAnios).slice(0, 5) + [mes, dia].map(n => String(n).padStart(2, '0')).join('-'));
     document.dispatchEvent(new Event('visibilitychange'));
   }, mes, dia, masAnios);
 }
@@ -1376,7 +1420,8 @@ async function checkSesion(browser, origin, key) {
     const llave = await uno.evaluate(() => JSON.parse(localStorage.getItem('nativo-prueba')));
     for (const oculto of [privado, '482913', secreto, llave.m, llave.p]) assert.ok(!guardado.includes(oculto));
     assert.ok(!(await uno.evaluate(() => localStorage.getItem('midia-cache'))).includes(privado));
-    assert.equal(await uno.evaluate(() => recordatorios.length), 90);
+    // Empieza mañana a las 8: antes de esa hora caben 89 días en la ventana de 90.
+    assert.ok([89, 90].includes(await uno.evaluate(() => recordatorios.length)));
     assert.deepEqual(await uno.evaluate(() => {
       const dia = t => new Date(t).toLocaleDateString('sv-SE');
       return PRIVADO.veces({ f: '2027-01-31', h: '09:00', rep: 'mes' }, Date.parse('2027-01-01T12:00Z'), Date.parse('2027-04-30T23:00Z')).map(dia);
@@ -3421,6 +3466,8 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await checkBoletoPeli(page);
       step = 'carta especial';
       await checkCartaEspecial(page);
+      step = 'promesas y pregunta semanal compactas';
+      await checkPromesasYPregunta(page, key, gists.get('gmain'));
       step = 'carta de Nochebuena para editar';
       await fechaMexico(page, 12, 24);
       await page.evaluate(() => { GOTO('inicio'); DUO_GO('abrela', 'b'); });
@@ -3544,7 +3591,10 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await page.waitForFunction(() => /Texto sintético de Año Nuevo/.test(document.querySelector('.fiesta-carta')?.textContent));
       await page.$eval('.fiesta-x', el => el.click());
       assert.equal(await abierta('carta-anio'), true);
-      await page.evaluate(() => { Intl.DateTimeFormat.prototype.formatToParts = window.partesReales; });
+      await page.evaluate(() => {
+        Intl.DateTimeFormat.prototype.formatToParts = window.partesReales;
+        localStorage.setItem('recuerdo-dia', new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Mexico_City' }));
+      });
       step = 'la carta se abre en una ventana';
       const normal = async () => page.evaluate(() => [...document.querySelectorAll('#abrela .when')].find(b => /llueva/.test(b.textContent)).click());
       const cerrada = () => page.waitForFunction(() => !document.getElementById('cartaVentana').open && history.state?.nuestroLugar?.route.overlay !== 'cartaVentana');

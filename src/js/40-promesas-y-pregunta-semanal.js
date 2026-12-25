@@ -34,6 +34,13 @@ function romanceForm(label,submit,max,onSave,onCancel){
   return {form,input};
 }
 
+// Lo abierto sigue abierto cuando la lista se vuelve a dibujar.
+const romanceAbiertos=new Set();
+function romancePlegable(clave,titulo,...contenido){
+  return h('details',{class:'romance-plegable',open:romanceAbiertos.has(clave),
+    ontoggle:e=>romanceAbiertos[e.target.open?'add':'delete'](clave)},h('summary',null,...[titulo].flat()),...contenido);
+}
+
 function romanceOnEntry(sec,store,onEntry=()=>{},poll=false){
   let active=sectionActive(sec);
   const observer=new MutationObserver(()=>{
@@ -64,14 +71,18 @@ const promesas=(()=>{
       stopEdit();S.save();
     }else{
       S.add(romance.registro({de:me,t:text}));
+      nueva.open=false;
       romance.aviso('promesa',romance.nombre(me)+' te hizo una promesa');
     }
   });
   const submit=form.querySelector('[type="submit"]'), actions=submit.parentNode;
-  const cancel=romance.boton('Cancelar',()=>{stopEdit();input.focus()},true);
+  const cancel=romance.boton('Cancelar',()=>stopEdit(),true);
   function stopEdit(){
-    editingId='';input.value='';submit.textContent='Agregar promesa';cancel.remove();
+    editingId='';input.value='';submit.textContent='Agregar promesa';cancel.remove();nueva.open=false;
   }
+  const nueva=romancePlegable('promesa-nueva','Agregar promesa',form);
+  nueva.classList.add('card');
+  const escribir=()=>{nueva.open=true;input.focus()};
   const own=id=>S.all().find(x=>x.id===id&&!x.x&&!x.ref&&x.de===VIEWER());
   function entries(){
     const done=new Map();
@@ -91,17 +102,17 @@ const promesas=(()=>{
     if(editingId&&!own(editingId))stopEdit();
     const row=x=>{
       const mine=x.de===VIEWER();
-      const item=h('article',{class:'card romance-entry'},
-        h('small',null,mine?'Tu promesa para '+romance.nombre(romance.otro()):'De '+romance.nombre(x.de)+' para ti'),
-        h('p',{class:'romance-text'},FILL(x.t)),
-        x.hecha?h('small',null,'Cumplida el '+fdate(romance.fecha(x.fh))):null);
-      if(!PV_MODE&&GG.on){
+      const texto=h('span',{class:'romance-text'},FILL(x.t),
+        x.hecha?h('small',null,(mine?'Tu promesa':'De '+romance.nombre(x.de))+'. Cumplida el '+fdate(romance.fecha(x.fh))):null);
+      // Las acciones salen al tocar la promesa; sin acciones, es solo el texto.
+      const item=!PV_MODE&&GG.on&&(mine||!x.hecha)?romancePlegable('promesa:'+x.id,texto):h('div',{class:'romance-fila'},texto);
+      if(item.matches('details')){
         const buttons=h('div',{class:'romance-actions'});
         if(!x.hecha)buttons.append(romance.boton('Cumplida',()=>complete(x.id)));
         if(mine){
           buttons.append(romance.boton('Editar',()=>{
             editingId=x.id;input.value=x.t;submit.textContent='Guardar cambios';actions.append(cancel);
-            input.focus();input.scrollIntoView({block:'nearest'});
+            escribir();input.scrollIntoView({block:'nearest'});
           },true));
           const del=romance.boton('Borrar',()=>confirmAction(del,'Borrar para los dos',()=>{
             const item=own(x.id);
@@ -115,14 +126,18 @@ const promesas=(()=>{
       return item;
     };
     const pendientes=entriesNow.filter(x=>!x.hecha).reverse(), cumplidas=entriesNow.filter(x=>x.hecha).sort((a,b)=>b.fh-a.fh);
-    list.replaceChildren(h('h3',null,'Por cumplir'),
-      ...(pendientes.length?pendientes.map(row):[romance.vacio('Todavía no hay promesas por cumplir.',{
-        icon:'nosotros',label:'Agregar promesa',onAdd:romance.editable('promesa')&&!editingId?()=>input.focus():null
+    const grupo=(titulo,L)=>L.length?[h('h3',null,titulo+' ('+L.length+')'),h('div',{class:'card romance-filas'},L.map(row))]:[];
+    list.replaceChildren(
+      ...(pendientes.length?[
+        ...grupo('Tus promesas para '+romance.nombre(romance.otro()),pendientes.filter(x=>x.de===VIEWER())),
+        ...grupo('Promesas de '+romance.nombre(romance.otro())+' para ti',pendientes.filter(x=>x.de!==VIEWER()))
+      ]:[romance.vacio('Todavía no hay promesas por cumplir.',{
+        icon:'nosotros',label:'Agregar promesa',onAdd:romance.editable('promesa')&&!editingId?escribir:null
       })]),
-      h('h3',null,'Cumplidas'),
-      ...(cumplidas.length?cumplidas.map(row):[romance.vacio('Aquí aparecerán las promesas cumplidas.')]));
+      cumplidas.length?h('div',{class:'card romance-filas'},
+        romancePlegable('promesas-cumplidas','Cumplidas ('+cumplidas.length+')',cumplidas.map(row))):'');
   }
-  if(!PV_MODE&&GG.on)editing.append(form);
+  if(!PV_MODE&&GG.on)editing.append(nueva);
   box.append(editing,list);
   romanceOnEntry(sec,S,undefined,true);
   window.addEventListener('viewerchange',()=>{
@@ -157,8 +172,9 @@ function semanaProfunda(now=MXD()){
     S.add(romance.registro({id,w,sem,t}),()=>romance.aviso('profunda',romance.nombre(w)+' ya respondió la pregunta de la semana',w));
   });
   const question=sem=>GEN(FILL(PREGUNTAS_PROFUNDAS[(Number(sem.slice(-2))-1)%PREGUNTAS_PROFUNDAS.length]));
-  const answers=pair=>['yo','ella'].filter(w=>pair[w]).map(w=>h('div',{class:'romance-answer'},
-    h('b',null,romance.nombre(w)),h('p',{class:'romance-text'},FILL(pair[w].t))));
+  const answers=(sem,pair)=>['yo','ella'].filter(w=>pair[w]).map(w=>romancePlegable('respuesta:'+sem+':'+w,
+    [h('b',null,romance.nombre(w)),h('span',{class:'romance-previa'},FILL(pair[w].t))],
+    h('p',{class:'romance-text'},FILL(pair[w].t))));
   function render(){
     const sem=semanaProfunda(), groups=new Map();
     for(const x of S.all()){
@@ -173,16 +189,16 @@ function semanaProfunda(now=MXD()){
     const mine=pair[VIEWER()];
     if(mine){
       draft.form.remove();
-      replies.replaceChildren(...answers(pair));
+      replies.replaceChildren(h('div',{class:'romance-filas'},answers(sem,pair)));
       if(!pair[romance.otro()])replies.append(h('small',{role:'status'},'Esperando la respuesta de '+romance.nombre(romance.otro())+'…'));
     }else{
       replies.replaceChildren(romance.vacio(PV_MODE?'Vista previa de la pregunta.':GG.on?'Responde para ver lo que escribió '+romance.nombre(romance.otro())+'.':'Activa el guardado compartido para responder.'));
       if(!PV_MODE&&GG.on&&!draft.form.parentNode)current.append(draft.form);
     }
     const past=[...groups].filter(([week,pair])=>week<sem&&pair.yo&&pair.ella).sort(([a],[b])=>b.localeCompare(a));
-    history.replaceChildren(...(past.length?[h('h3',null,'Semanas anteriores'),...past.map(([week,pair])=>
-      h('details',{class:'card romance-entry'},h('summary',null,'Semana '+Number(week.slice(-2))+' de '+week.slice(0,4)),
-        h('h4',null,question(week)),...answers(pair)))]:[]));
+    history.replaceChildren(...(past.length?[h('div',{class:'card romance-filas'},romancePlegable('semanas-anteriores','Semanas anteriores ('+past.length+')',
+      past.map(([week,pair])=>romancePlegable('semana:'+week,'Semana '+Number(week.slice(-2))+' de '+week.slice(0,4),
+        h('h4',null,question(week)),answers(week,pair)))))]:[]));
   }
   current.append(replies);
   box.append(current,history);

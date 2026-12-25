@@ -1,15 +1,30 @@
   .romance-list,.romance-form{display:grid;gap:var(--e3)}
-  .romance-list{margin-top:12px}
+  .romance-list{grid-template-columns:minmax(0,1fr);margin-top:12px}
   .romance-list h3,.romance-entry h3,.romance-entry h4{margin:0}
   .romance-actions{display:flex;align-items:center;flex-wrap:wrap;gap:var(--e2)}
   .romance-form textarea{width:100%;resize:vertical}
   :is(#profunda,#promesa) .romance-form>.romance-actions{justify-content:center}
   #profunda .romance-form{padding:0;background:none}
-  .romance-entry{display:grid;gap:8px}
+  .romance-entry{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
   .romance-entry small{color:var(--texto-suave)}
   .romance-entry summary{cursor:pointer;color:var(--texto)}
   .romance-text{white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
-  .romance-entry details .romance-text,.romance-answer + .romance-answer{margin-top:8px}
+  .romance-plegable,.romance-fila{text-align:left;min-width:0}
+  .romance-plegable>summary{display:flex;align-items:center;gap:var(--e3);min-height:48px;padding:var(--e2) 0;box-sizing:border-box;
+    color:var(--texto);font-weight:600;cursor:pointer;list-style:none}
+  .romance-plegable>summary::-webkit-details-marker{display:none}
+  .romance-plegable>summary::after{content:'›';flex:none;margin-left:auto;color:var(--texto-suave)}
+  .romance-plegable[open]>summary::after{transform:rotate(90deg)}
+  .romance-plegable>:not(summary){margin-bottom:var(--e3)}
+  .romance-plegable>.romance-plegable{margin:0}
+  .romance-filas>*+*,.romance-plegable>:is(.romance-plegable,.romance-fila){border-top:1px solid var(--borde)}
+  .romance-fila{padding:var(--e3) 0}
+  :is(.romance-plegable>summary,.romance-fila)>.romance-text{min-width:0;font-weight:400}
+  .romance-text small{display:block;color:var(--texto-suave)}
+  .romance-previa{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:400;color:var(--texto-suave)}
+  [open]>summary>.romance-previa{visibility:hidden}
+  .romance-filas,.card.romance-plegable{padding-block:var(--e1)}
+  #promesa .romance-form{padding:0;background:none}
 
   @media print{
     @page{margin:17mm}
