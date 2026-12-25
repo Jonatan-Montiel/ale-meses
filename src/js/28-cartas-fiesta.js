@@ -1,17 +1,19 @@
 /* ====== Cartas especiales: tienen color y se abren a pantalla completa ======
    Quien la escribe elige color y animación («esp»:{c,a}). Las de Navidad y Año Nuevo lo son solas:
    Navidad: nieva y hay un regalo; al tocarlo se suelta el moño y sale la carta.
-   Año Nuevo: cuenta regresiva, el año en grande y fuegos artificiales. */
+   Año Nuevo: cuenta regresiva, el año en grande y fuegos artificiales.
+   Nochebuena (por su título): regalo con nieve, la foto elegida (o la de portada) y fuegos; ver 43-nochebuena.js. */
 const FIESTA_COLORES={rojo:'Rojo',rosa:'Rosa',morado:'Morado',noche:'Azul noche',verde:'Verde',dorado:'Dorado'};
 const FIESTA_ANIMACIONES={corazones:'Regalo con corazones',nieve:'Regalo con nieve',fuegos:'Cuenta regresiva y fuegos artificiales'};
 // Las reconoce por su fecha o, si no tienen, por su título («sea Navidad», «empiece el año nuevo»).
-const temaCarta=x=>({'12-25':'navidad','01-01':'anio'})[fechaValida(x.f)?x.f.slice(5):'']
+const esNochebuena=x=>/nochebuena/.test(normalizarCuando(x.w).replace('noche buena','nochebuena'));
+const temaCarta=x=>esNochebuena(x)?'nochebuena':({'12-25':'navidad','01-01':'anio'})[fechaValida(x.f)?x.f.slice(5):'']
   ||({'12-25':'navidad','01-01':'anio'})[cartaBiblioteca(x.w)?.abre]||'';
 function estiloCarta(x){
-  const tema=temaCarta(x), {c,a}=x.esp||{}, elegida=Object.hasOwn(FIESTA_COLORES,c||'');
+  const tema=temaCarta(x), {c,a,foto}=x.esp||{}, elegida=Object.hasOwn(FIESTA_COLORES,c||'');
   if(!tema&&!elegida)return null;
-  return {tema,sola:!elegida,color:elegida?c:tema==='anio'?'noche':'rojo',
-    anim:elegida&&Object.hasOwn(FIESTA_ANIMACIONES,a||'')?a:tema==='anio'?'fuegos':tema==='navidad'?'nieve':'corazones'};
+  return {tema,foto,sola:!elegida&&tema!=='nochebuena',color:elegida?c:tema==='anio'?'noche':tema==='nochebuena'?'morado':'rojo',
+    anim:elegida&&Object.hasOwn(FIESTA_ANIMACIONES,a||'')?a:tema==='anio'?'fuegos':tema?'nieve':'corazones'};
 }
 const claseFiesta=e=>e?` de-fiesta fc-${e.color} ${e.anim==='fuegos'?'con-luces':''}${e.tema?' de-'+e.tema:''}`:'';
 const anioCarta=(x,hoy=MXD())=>fechaValida(x.f)&&x.f.endsWith('-01-01')?+x.f.slice(0,4):hoy.getFullYear()+(hoy.getMonth()===11?1:0);
@@ -90,14 +92,14 @@ const CARTA_FIESTA=(()=>{
   d.addEventListener('close',()=>{if(d.open)return;turno++;cielo?.parar();cielo=null;escena.replaceChildren()});
 
   /* alMostrar() marca la carta como abierta y devuelve su papel; solo corre si la apertura llega al final. */
-  function abrir({tema,sola,color,anim},anio,alMostrar){
+  function abrir({tema,sola,color,anim,para,foto},anio,alMostrar){
     if(d.open)return;
     const yo=++turno, vigente=()=>yo===turno&&d.open;
     const espera=ms=>new Promise(r=>setTimeout(r,quieto()?0:ms));
     const vibra=p=>{try{navigator.vibrate?.(p)}catch(e){}};
-    d.className='fiesta fc-'+color+(sola?' sola':'');d.dataset.anim=anim;delete d.dataset.paso;
+    d.className='fiesta fc-'+color+(sola?' sola':'')+(tema==='nochebuena'?' de-nochebuena':'');d.dataset.anim=anim;delete d.dataset.paso;
     const regalo=anim!=='fuegos', nuevo=tema==='anio';
-    const nombre=tema==='navidad'?'Feliz Navidad':nuevo?'Feliz '+anio:'Una carta para ti';
+    const nombre=tema==='navidad'?'Feliz Navidad':tema==='nochebuena'?'Feliz Nochebuena, '+para:nuevo?'Feliz '+anio:'Una carta para ti';
     const titulo=h('h2',{id:'fiestaTitulo'},nombre);
     const boton=h('button',{type:'button',class:'fiesta-abrir',html:regalo?REGALO:`<span class="fiesta-num" aria-hidden="true">${nuevo?'11:59':'3, 2, 1'}</span>`},
       h('span',null,regalo?'Toca el regalo para abrirlo':'Toca para empezar la cuenta regresiva'));
@@ -111,8 +113,15 @@ const CARTA_FIESTA=(()=>{
       const papel=alMostrar();
       const carta=h('div',{class:'fiesta-carta',tabindex:-1});
       carta.innerHTML=papel;
+      if(tema==='nochebuena'){
+        // La foto que eligió quien la escribe o, si no hay, la de portada, como instantánea.
+        const src=/^data:image\/jpeg;base64,/.test(foto||'')?foto:document.querySelector('#inicio .portada-foto.lista img')?.src;
+        carta.firstElementChild.classList.add('carta-nochebuena');
+        if(src)carta.firstElementChild.prepend(h('figure',null,h('img',{alt:'Nuestra foto',src})));
+      }
       d.dataset.paso='carta';
       escena.replaceChildren(titulo,carta);
+      if(tema==='nochebuena')cielo?.fuegos();
       carta.focus({preventScroll:true});
     }
     boton.onclick=async()=>{

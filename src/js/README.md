@@ -15,7 +15,7 @@ El orden lo define `src/index.html`. Los primeros scripts preparan el tema, las 
 | `35-sorteos.js` | Intercambio de regalos. El historial privado vive en `localStorage['sorteos-privados']` y tiene su propia copia cifrada. La recuperación combina por id y conserva los envíos. La ruleta del destinatario vive en `sorteo.html`. |
 | `19-compartir-y-mesario.js`, `20-altura-portada.js`, `27-cumpleanos-y-extrano.js`, `31-recorrido-y-fechas.js`, `37-contador-y-corazones.js`, `39-temporadas.js` | Portada, celebraciones, fechas y contador. |
 | `24-versiones.js`, `25-pregunta-y-ajustes.js`, `29-avisos-y-presencia.js`, `40-avisos-recibidos.js`, `40-estado-y-recuerdos.js`, `40-foto-del-dia.js` | Versiones, ajustes, presencia, historial de avisos, estado, recuerdo del día y widget de foto. |
-| `40-cuentas-y-bebes.js`, `40-preguntas-profundas.js`, `40-promesas-y-pregunta-semanal.js`, `40-tregua-y-lista.js`, `42-accesos.js` | Cuentas, nombres, preguntas semanales, promesas, tregua, lista y accesos de Inicio. |
+| `40-cuentas-y-bebes.js`, `40-preguntas-profundas.js`, `40-promesas-y-pregunta-semanal.js`, `40-tregua-y-lista.js`, `42-accesos.js`, `43-nochebuena.js` | Cuentas, nombres, preguntas semanales, promesas, tregua, lista, accesos de Inicio y la sorpresa de Nochebuena. |
 | `43-defaults.js`, `44-carga-del-contenido.js` | Forma del contenido, lectura de `data.bin`, cachés y respaldos. |
 | `45a-esquema-del-editor.js`, `45b-sincronizacion-de-letras.js`, `45c-revision-de-respaldos.js`, `45d-panel-del-editor.js` | Campos editables, letras, revisión de respaldos y publicación del borrador. |
 

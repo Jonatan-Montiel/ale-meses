@@ -58,6 +58,21 @@
   @keyframes cuenta-late{0%{transform:scale(1.7);opacity:0}25%{transform:none;opacity:1}75%{opacity:1}100%{transform:scale(.8);opacity:0}}
   @keyframes anio-llega{0%{transform:scale(.4);opacity:0}100%{transform:none;opacity:1}}
   @keyframes carta-sale{0%{transform:translateY(45vh) scale(.6);opacity:0}100%{transform:none;opacity:1}}
+  /* Sorpresa de Nochebuena */
+  .de-nochebuena h2{font-size:min(12vw,50px);line-height:1.1;text-wrap:balance}
+  .de-nochebuena:not([data-paso]) .fiesta-escena{padding-bottom:30vh}
+  .carta-nochebuena figure{width:fit-content;max-width:94%;margin:4px auto 24px;padding:8px 8px 30px;background:var(--papel);border-radius:var(--radio-papel);transform:rotate(-2.5deg);box-shadow:var(--elevacion)}
+  .carta-nochebuena img{display:block;max-width:100%;max-height:42vh;border-radius:3px}
+  .carta-esp-foto{display:block;max-width:100%;max-height:180px;margin:0 auto var(--e2);border-radius:var(--radio-papel)}
+  #inicio .esp-abrir{margin:-12px -14px;padding:12px 14px;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+  @media (prefers-reduced-motion:no-preference){
+    .carta-nochebuena>*{animation:fadeIn .9s both}
+    .carta-nochebuena>:nth-child(2){animation-delay:.7s}
+    .carta-nochebuena>:nth-child(3){animation-delay:1.5s}
+    .carta-nochebuena>:nth-child(4){animation-delay:2.6s}
+    .carta-nochebuena>:nth-child(5){animation-delay:3.7s}
+    .carta-nochebuena>:nth-child(n+6){animation-delay:4.6s}
+  }
   /* Elegirla al escribir la carta */
   .carta-esp{display:grid;gap:var(--e2);margin:0;padding:0;border:0;min-width:0}
   .carta-esp [hidden]{display:none}

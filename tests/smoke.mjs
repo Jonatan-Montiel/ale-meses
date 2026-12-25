@@ -1155,9 +1155,9 @@ async function checkLetterImport(page, key, gist, initial) {
     const confirm = 'dialog.confirm-action[aria-label="Importar"][open]';
     const paste = value => page.$eval(input, (textarea, text) => { textarea.value = text; }, value);
 
-    await paste('[abrela prueba]\n' + 'x'.repeat(2001));
+    await paste('[abrela prueba]\n' + 'x'.repeat(8001));
     await page.$eval(review, button => button.click());
-    assert.match(await page.$eval('.pj-import [role="status"]', status => status.textContent), /2000 caracteres/);
+    assert.match(await page.$eval('.pj-import [role="status"]', status => status.textContent), /8000 caracteres/);
     await paste('[abrela necesites una pausa]\nUna carta\n[abrela NECESITES UNA PAUSA]\nOtra');
     await page.$eval(review, button => button.click());
     assert.match(await page.$eval('.pj-import [role="status"]', status => status.textContent), /ya incluiste/);
@@ -3421,8 +3421,69 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await checkBoletoPeli(page);
       step = 'carta especial';
       await checkCartaEspecial(page);
+      step = 'carta de Nochebuena para editar';
+      await fechaMexico(page, 12, 24);
+      await page.evaluate(() => { GOTO('inicio'); DUO_GO('abrela', 'b'); });
+      await page.waitForFunction(() => [...document.querySelectorAll('#configDuo [data-duo-editor="abrela"] .pj-open')].some(b => /Nochebuena/.test(b.textContent)));
+      const actividad = () => page.evaluate(() => localStorage.getItem('actividad-cache'));
+      await page.evaluate(() => [...document.querySelectorAll('#configDuo [data-duo-editor="abrela"] .pj-open')].find(b => /Nochebuena/.test(b.textContent)).click());
+      const nueva = '#cartaNueva[open] form';
+      await page.waitForSelector(nueva);
+      const texto = await page.$eval(nueva + ' [name=t]', el => el.value);
+      assert.match(texto, /^Mi amor:/);
+      assert.doesNotMatch(texto, /undefined|NaN|\{|null/);
+      assert.ok(texto.length < 8000 && texto.length > 2500);
+      const imagen = join(output, 'foto-sintetica.png');
+      await writeFile(imagen, Buffer.from((await page.evaluate(() => {
+        const c = document.createElement('canvas'); c.width = 1800; c.height = 840; const x = c.getContext('2d');
+        const g = x.createLinearGradient(0, 0, 1800, 840); g.addColorStop(0, '#5b7fb0'); g.addColorStop(1, '#f0b489'); x.fillStyle = g; x.fillRect(0, 0, 1800, 840);
+        return c.toDataURL('image/png').split(',')[1];
+      })), 'base64'));
+      await (await page.$(nueva + ' [type=file]')).uploadFile(imagen);
+      await page.waitForSelector(nueva + ' .carta-esp-foto[src^="data:image/jpeg"]:not([hidden])');
+      await writeFile(join(output, 'nochebuena.txt'), texto);
+      await new Promise(resolve => setTimeout(resolve, 500));
+      await page.screenshot({ path: join(output, 'nochebuena-editar.png') });
+      await page.$eval(nueva, form => { form.elements.t.value += '\n\nLínea editada.'; form.requestSubmit(); });
+      const carta = await (await page.waitForFunction(() => JSON.parse(localStorage.getItem('parajon-cache')).find(x => x.w === 'sea Nochebuena'))).jsonValue();
+      assert.match(carta.t, /Línea editada\.$/);
+      assert.match(carta.f, /-12-24$/);
+      assert.match(carta.esp.foto, /^data:image\/jpeg;base64,/);
+      assert.match(await actividad(), /tienes un regalo de Nochebuena/);
+      assert.doesNotMatch(await actividad(), /Ábrela cuando sea Nochebuena/);
     }
     if (scenario.name === 'ale') {
+      step = 'sorpresa de Nochebuena';
+      await page.evaluate(() => GOTO('inicio'));
+      await fechaMexico(page, 12, 24);
+      const foto = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 180; c.height = 84; return c.toDataURL('image/jpeg'); });
+      const gist = gists.get('gmain'), previo = JSON.parse(await decrypt(key, gist.get('parajon.bin'))).p, u = Date.now() + 1000;
+      gist.set('parajon.bin', await encryptFixture(key, { p: [...previo, { id: 'carta-nochebuena', k: 'carta', para: 'ella', a: u, u,
+        w: 'sea Nochebuena', esp: { foto }, t: 'Mi amor:\n\nTexto sintético de Nochebuena.\n\nOtro párrafo.', f: new Date().getFullYear() + '-12-24' }] }));
+      const sinVentana = () => page.waitForFunction(() => !document.querySelector('dialog[open]') && history.state?.nuestroLugar?.route.overlay !== 'cartaFiesta');
+      const vista = () => page.evaluate(() => !!JSON.parse(localStorage.getItem('parajon-cache')).find(x => x.id === 'carta-nochebuena').o);
+      // Llega con la app ya abierta y sale sola.
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+      await page.waitForSelector('#cartaFiesta[open].de-nochebuena .fiesta-abrir', { timeout: 60000 });
+      assert.match(await page.$eval('#cartaFiesta h2', el => el.textContent), /^Feliz Nochebuena, /);
+      assert.doesNotMatch(await page.evaluate(() => document.getElementById('abrela').textContent), /Nochebuena/);
+      await new Promise(resolve => setTimeout(resolve, 900));
+      await page.screenshot({ path: join(output, 'nochebuena-regalo.png') });
+      // Cerrarla sin abrir el regalo no la da por vista: sale otra vez al volver a entrar.
+      await page.$eval('.fiesta-x', el => el.click());
+      await sinVentana();
+      assert.equal(await vista(), false);
+      await page.evaluate(() => window.dispatchEvent(new Event('hoyClosed')));
+      await (await page.waitForSelector('#cartaFiesta[open] .fiesta-abrir')).evaluate(el => el.click());
+      await page.waitForSelector('.carta-nochebuena .sign');
+      assert.match(await page.$eval('.carta-nochebuena', el => el.textContent), /Texto sintético de Nochebuena/);
+      assert.match(await page.$eval('.carta-nochebuena figure img', el => el.src), new RegExp('^' + foto.slice(0, 200).replace(/[+/]/g, '\\$&')));
+      assert.equal(await vista(), true);
+      await page.$eval('.fiesta-x', el => el.click());
+      await sinVentana();
+      await page.evaluate(() => window.dispatchEvent(new Event('hoyClosed')));
+      await new Promise(resolve => setTimeout(resolve, 1200));
+      assert.equal(await page.$('#cartaFiesta[open]'), null, 'Ya vista, no vuelve a salir sola');
       step = 'carta con fecha';
       await fechaMexico(page, 12, 24);
       await page.evaluate(() => GOTO('abrela'));

@@ -86,7 +86,7 @@ let openedDuoLetters=()=>[];
       if(seen&&!document.body.classList.contains('locked'))t=setTimeout(()=>{if((sec.dataset.pane||'a')==='a')markK(k)},1500)}),{threshold:[0,.3,.6]}).observe(sec)});
   function pending(){
     const me=ME(),sn=OTN(),go=k=>()=>{markK(k);goK(k)()};
-    const c=live('carta',me).filter(x=>!x.o&&Math.max(x.a||0,x.u||0)>getSeen('carta')).length;
+    const c=live('carta',me).filter(x=>!x.o&&!sorpresaPendiente(x)&&Math.max(x.a||0,x.u||0)>getSeen('carta')).length;
     const v=live('vale',me).filter(x=>!x.c&&Math.max(x.a||0,x.u||0)>getSeen('vale')).length;
     PEND.set('pj-carta',{n:c,t:c===1?'📬 '+sn+' te dejó una carta nueva':'📬 '+sn+' te dejó '+c+' cartas nuevas',go:go('carta'),del:()=>markK('carta')});
     PEND.set('pj-vale',{n:v,t:v===1?'🎟️ '+sn+' te regaló un vale nuevo':'🎟️ '+sn+' te regaló '+v+' vales nuevos',go:go('vale'),del:()=>markK('vale')});
@@ -127,16 +127,37 @@ let openedDuoLetters=()=>[];
     const anim=sel('anim','Al abrirla',FIESTA_ANIMACIONES,x.esp?.a||'corazones');
     const muestra=h('button',{type:'button',onclick:()=>{
       const carta=actual(), estilo=estiloCarta(carta);
-      if(estilo)CARTA_FIESTA.abrir(estilo,anioCarta(carta),()=>{
+      if(estilo)CARTA_FIESTA.abrir({...estilo,para:OTN()},anioCarta(carta),()=>{
         const antes=RV;RV=RC(); // firma quien la escribe
         try{return paper(carta.t||'Aquí irá tu carta.')}finally{RV=antes}
       });
     }});
-    const nodo=h('fieldset',{class:'carta-esp',onchange:()=>pinta()},color,anim,muestra);
-    const leer=()=>color[1].value?{c:color[1].value,a:anim[1].value}:null;
+    // Foto de la carta de Nochebuena: va dentro de la carta, cifrada con ella.
+    let foto=x.esp?.foto||'';
+    const vistaFoto=h('img',{alt:'Foto de la carta',class:'carta-esp-foto'});
+    const archivo=h('input',{type:'file',accept:'image/*',class:'pq-in',id:'esp-foto-'+clave,onchange:async()=>{
+      const elegida=archivo.files[0];
+      if(!elegida)return;
+      try{
+        const jpeg=await jpegFoto(elegida,1000);
+        foto=await new Promise((ok,mal)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=mal;r.readAsDataURL(jpeg)});
+      }catch(e){appToast('No se pudo leer esa foto. Prueba con otra.')}
+      archivo.value='';pinta();
+    }});
+    const campoFoto=h('div',null,h('label',{class:'pj-dl',for:archivo.id},'Foto de la carta (si no eliges, sale la de portada)'),vistaFoto,archivo);
+    const nodo=h('fieldset',{class:'carta-esp',onchange:()=>pinta()},campoFoto,color,anim,muestra);
+    const conFoto=()=>esNochebuena({w:nodo.form?.elements.w?.value});
+    const leer=()=>{
+      const esp={...(color[1].value?{c:color[1].value,a:anim[1].value}:{}),...(foto&&conFoto()?{foto}:{})};
+      return Object.keys(esp).length?esp:null;
+    };
     const actual=()=>{const de=k=>nodo.form?.elements[k]?.value.trim()||'';return {w:de('w'),t:de('t'),f:de('f'),esp:leer()}};
     function pinta(){
       const estilo=estiloCarta(actual());
+      if(!nodo.form?.elements.w?.value)foto=''; // el formulario se vació al guardar
+      campoFoto.hidden=!conFoto();
+      vistaFoto.hidden=!foto;
+      if(foto)vistaFoto.src=foto;
       anim.forEach(e=>{e.hidden=!color[1].value});
       muestra.hidden=!estilo;
       muestra.className='when'+claseFiesta(estilo);
@@ -159,7 +180,7 @@ let openedDuoLetters=()=>[];
   const tituloVersiones='Otras versiones (se muestran al volver a abrirla; separa cada una con una línea ---)';
   const textoVersiones=x=>Array.isArray(x.v)?x.v.join('\n---\n'):'';
   const EDS={
-    carta:{f:[['w','Ábrela cuando…','in',80],['t','La carta','ta',2000],['f','Fecha para abrirla (opcional)','date']],req:['w','t'],txt:['w','t'],reset:{o:0},st:x=>x.o,nt:'Ya la abrió; si la cambias le aparece como nueva',av:x=>`✏️ ${C.ella} cambió una carta «Ábrela cuando ${x.w}»`},
+    carta:{f:[['w','Ábrela cuando…','in',80],['t','La carta','ta',8000],['f','Fecha para abrirla (opcional)','date']],req:['w','t'],txt:['w','t'],reset:{o:0},st:x=>x.o,nt:'Ya la abrió; si la cambias le aparece como nueva',av:x=>`✏️ ${C.ella} cambió una carta «Ábrela cuando ${x.w}»`},
     vale:{f:[['t','Vale por…','in',80],['d','Detalle (opcional)','in',120],['e','Emoji (opcional)','in',4]],req:['t'],txt:['t','d'],reset:{c:0},st:x=>x.c,nt:'Ya lo canjeó; si lo cambias le aparece como nuevo',av:x=>`✏️ ${C.ella} cambió un vale: ${x.t}`,def:{e:'🎟️'}}
   };
   // fin() quita el formulario: cierra la ventana (cartas) o vuelve a pintar la lista (vales).
@@ -198,7 +219,7 @@ let openedDuoLetters=()=>[];
       if(cambioVersiones)v.v=versiones;
       if(cambioEsp)v.esp=esp;
       upd(actual,txtCh&&sp.reset?Object.assign(v,sp.reset):v);
-      if(txtCh&&sp.av)avisar(sp.av(actual),'parajon');
+      if(txtCh&&sp.av&&!(soyJon()&&esNochebuena(actual)))avisar(sp.av(actual),'parajon');
       burst(10);render()};
     return f;
   }
@@ -427,7 +448,10 @@ let openedDuoLetters=()=>[];
   const botonVentana=(texto,abrir)=>h('div',{class:'pj-fw'},h('button',{type:'button',class:'pj-open',onclick:abrir},texto));
   const ALE={
     carta(){box.append(el(`<div class="pj-note">Cartas para que ${esc(OTN())} las abra cuando las necesite</div>`));
-      if(soyJon()&&!PV_MODE){botonesBiblioteca();box.append(botonVentana('Importar cartas',importarCartas))}
+      if(soyJon()&&!PV_MODE){botonesBiblioteca();box.append(botonVentana('Importar cartas',importarCartas));
+        const hoy=DK(MXD());
+        if(/^12-(1\d|2[0-4])$/.test(hoy.slice(5))&&!live('carta','ella').some(x=>esNochebuena(x)&&!cartaArchivada(x)))
+          box.append(botonVentana('Carta de Nochebuena, ya escrita',()=>escribirCarta({w:'sea Nochebuena',t:borradorNochebuena(),f:hoy.slice(0,5)+'12-24'})))}
       box.append(botonVentana('Escribir una carta',escribirCarta),
       listAle(live('carta',RC()),x=>'Ábrela cuando '+esc(x.w)+(fechaValida(x.f)&&!x.o?` <small class="gift-unopened">Se abre el ${fechaCarta(x.f)}</small>`:'')+(x.o?` <b style="color:var(--exito-texto)">la abrió el ${fmtDia(x.o)}</b>`:unopened),EDS.carta))},
     vale(){box.append(el(`<div class="pj-note">Vales que ${esc(OTN())} puede canjear cuando quiera</div>`),
@@ -475,21 +499,29 @@ let openedDuoLetters=()=>[];
   }
   // La ventana se conserva: si se cierra sin guardar, lo escrito sigue ahí al volver a abrirla.
   let ventanaNueva;
-  function escribirCarta(){
+  function escribirCarta(lista){
     if(!ventanaNueva){
-      const f=form([['w','Ábrela cuando… (ej. estés triste)','in',80],['t','Escribe la carta','ta',2000],['f','Se abre el (opcional)','date']],'📬 Guardar carta',v=>{
+      const f=form([['w','Ábrela cuando… (ej. estés triste)','in',80],['t','Escribe la carta','ta',8000],['f','Se abre el (opcional)','date']],'📬 Guardar carta',v=>{
         if(!v.t)return;
         ventanaNueva.close();
         add({k:'carta',w:v.w,t:v.t,...(fechaValida(v.f)?{f:v.f}:{}),...(v.esp?{esp:v.esp}:{})});
-        avisar(`📬 ${C.ella} te dejó una carta: «Ábrela cuando ${v.w}»`,'parajon');
+        // La de Nochebuena se abre sola al entrar: su aviso invita sin decir que es una carta.
+        if(soyJon()&&esNochebuena(v))avisar(`🎁 ${C.ella}, tienes un regalo de Nochebuena. Entra a abrirlo, ${C.yo} te está esperando`,'parajon','ella');
+        else avisar(`📬 ${C.ella} te dejó una carta: «Ábrela cuando ${v.w}»`,'parajon');
       },true,camposEspecial({},'nueva'));
       f.elements.w.required=f.elements.t.required=true;
       f.elements.t.rows=6;
       ventanaNueva=crearVentana('cartaNueva');
       ponerFormulario(ventanaNueva,'Escribir una carta',f);
     }
+    const campos=ventanaNueva.querySelector('form').elements;
+    if(lista?.w&&campos.w.value!==lista.w&&(!campos.t.value||confirm('¿Cambiar lo que tenías escrito por la carta de Nochebuena?'))){
+      for(const k of ['w','t','f'])campos[k].value=lista[k];
+      campos.t.rows=14;
+      campos.t.dispatchEvent(new Event('input',{bubbles:true}));
+    }
     if(!ventanaNueva.open)ventanaNueva.showModal();
-    ventanaNueva.querySelector('[name=w]').focus();
+    if(!lista?.w)campos.w.focus();
   }
   function abrirCartaDuo(cx,x,titulo,textoInicial){
     const primera=!x.o;
@@ -499,8 +531,34 @@ let openedDuoLetters=()=>[];
     }
     render();
   }
+  function abrirRecibida(x,cx,lector){
+    const {pv,s}=cx, fiesta=estiloCarta(x);
+    const extras=Array.isArray(x.v)?x.v:P(x)==='ella'&&!esNochebuena(x)?extrasBiblioteca(x):[];
+    const versiones=[...new Set([x.t,...extras.filter(t=>typeof t==='string'&&nz(t))])];
+    s.girosCartas??=new Map();
+    const titulo=`Ábrela cuando ${x.w}`;
+    const leer=actual=>{
+      const t=girarCarta(x.id,lector,versiones,s.girosCartas,{pv,primera:!actual.o});
+      abrirCartaDuo(cx,actual,titulo,nombre=>`📬 ${nombre} abrió tu carta «${titulo}»`);
+      return t;
+    };
+    const papel=()=>{
+      const t=leer(live('carta',lector).find(y=>y.id===x.id)||x), antes=RV;
+      RV=lector; // la firma es de quien la escribió
+      try{return paper(t)}finally{RV=antes}
+    };
+    if(fiesta)CARTA_FIESTA.abrir({...fiesta,para:NM(lector)},anioCarta(x),papel);
+    else abrirVentanaCarta(titulo,papel());
+  }
+  // La sorpresa de Nochebuena (43-nochebuena.js) abre la última carta con ese título.
+  window.CARTA_NOCHEBUENA=()=>{
+    const x=live('carta','ella').filter(x=>esNochebuena(x)&&!cartaSellada(x)).pop();
+    return x&&{vista:!!x.o,abrir:()=>abrirRecibida(x,CX(),'ella')};
+  };
+  // Ese día no se asoma en la lista ni en la campana antes de que salga sola.
+  function sorpresaPendiente(x){return ME()==='ella'&&!PV_MODE&&!x.o&&esNochebuena(x)&&DK(MXD()).slice(5)==='12-24'}
   const JON={
-    carta(){const cx=CX(), {pv,s}=cx, lector=RV;const L=live('carta',lector); if(!L.length){box.append(empty('aquí aparecerán las cartas que te deje '+esc(SN())));return}
+    carta(){const cx=CX(), {pv,s}=cx, lector=RV;const L=live('carta',lector).filter(x=>!sorpresaPendiente(x)); if(!L.length){box.append(empty('aquí aparecerán las cartas que te deje '+esc(SN())));return}
       const g=document.createElement('div');g.className='whens';
       const archivo=h('div',{class:'whens'});
       const hoy=DK(MXD());
@@ -515,24 +573,7 @@ let openedDuoLetters=()=>[];
         }
         // Se releen seguido: no se marcan como abiertas. La fecha «o» y el aviso al otro se conservan.
         const b=el(`<button class="when${claseFiesta(fiesta)}"><div class="when-t">Ábrela cuando ${esc(x.w)}</div>${cartaArchivada(x)?`<small>Se abrió el ${fdate(DK(MXD(x.o)))}</small>`:''}</button>`);
-        b.onclick=()=>{
-          const extras=Array.isArray(x.v)?x.v:P(x)==='ella'?extrasBiblioteca(x):[];
-          const versiones=[...new Set([x.t,...extras.filter(t=>typeof t==='string'&&nz(t))])];
-          s.girosCartas??=new Map();
-          const titulo=`Ábrela cuando ${x.w}`;
-          const leer=actual=>{
-            const t=girarCarta(x.id,lector,versiones,s.girosCartas,{pv,primera:!actual.o});
-            abrirCartaDuo(cx,actual,titulo,nombre=>`📬 ${nombre} abrió tu carta «${titulo}»`);
-            return t;
-          };
-          const papel=()=>{
-            const t=leer(live('carta',lector).find(y=>y.id===x.id)||x), antes=RV;
-            RV=lector; // la firma es de quien la escribió
-            try{return paper(t)}finally{RV=antes}
-          };
-          if(fiesta)CARTA_FIESTA.abrir(fiesta,anioCarta(x),papel);
-          else abrirVentanaCarta(titulo,papel());
-        };(cartaArchivada(x)?archivo:g).append(b)});
+        b.onclick=()=>abrirRecibida(x,cx,lector);(cartaArchivada(x)?archivo:g).append(b)});
       const n=g.childElementCount, guardadas=archivo.childElementCount;
       if(n)box.append(scr(g,n));
       if(guardadas)box.append(h('details',{class:'card romance-entry cartas-archivo',open:!!s.archivo,ontoggle:e=>{s.archivo=e.target.open}},

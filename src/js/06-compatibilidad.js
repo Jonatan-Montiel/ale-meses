@@ -29,7 +29,7 @@ const duoDestinoAviso=texto=>{
   if(/cumpleaños/i.test(texto))return 'cumpleyo';
   if(/Ábrela cuando/i.test(texto))return 'abrela';
   if(/\bvales?\b/i.test(texto))return 'vales';
-  if(/cartas nuevas/i.test(texto))return 'abrela';
+  if(/cartas nuevas|regalo de Nochebuena/i.test(texto))return 'abrela';
   return null;
 };
 function avisoRetirado(tipo,texto=''){
