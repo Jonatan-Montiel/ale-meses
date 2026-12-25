@@ -12,6 +12,10 @@
   .kb-list[hidden]{display:none}
   .kb-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--e3);background:var(--superficie-fluid);color:var(--texto);border-radius:var(--radio-tarjeta);padding:var(--e3) var(--e3) var(--e3) var(--e4);font-size:var(--t-cuerpo);line-height:1.45;animation:pop .45s cubic-bezier(.2,.9,.3,1.3);cursor:grab;overflow-wrap:anywhere}
   .kb-card>:not(.kb-f,.kb-b){grid-column:1/-1}
+  /* Listas de texto: una sola tarjeta con renglones. Los planes cumplidos llevan fotos y siguen separados. */
+  :is(#kbP,#apP,#apD,#plP,#plD):has(.kb-card){gap:0;background:var(--superficie-fluid);border-radius:var(--radio-tarjeta);overflow:hidden}
+  :is(#kbP,#apP,#apD,#plP,#plD) .kb-card{background:none;border-radius:0;box-shadow:none;padding-block:var(--e2)}
+  :is(#kbP,#apP,#apD,#plP,#plD) .kb-card+.kb-card{border-top:1px solid var(--borde)}
   .kb-list.done .kb-t{color:var(--texto-suave);text-decoration:line-through;text-decoration-color:var(--borde)}
   .kb-t{outline:none;min-height:18px;-webkit-user-select:text;user-select:text}
   .kb-t[contenteditable=true]{background:var(--superficie);border-radius:var(--radio-control);box-shadow:none;padding:var(--e1) var(--e2);cursor:text}

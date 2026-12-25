@@ -225,7 +225,7 @@ let openedDuoLetters=()=>[];
   }
   function listAle(items,fmt,sp){
     const l=document.createElement('div');l.className='pj-l';
-    if(!items.length){l.append(contentEmpty('todavía no hay nada aquí'));return l}
+    if(!items.length){l.append(contentEmpty('Todavía no hay nada aquí'));return l}
     const wr=document.createElement('div');
     wr.append(el(`<div class="pj-lh">Lo que le dejaste a ${esc(OTN())} (${items.length})</div>`));
     const sc=scrollBox(l);
@@ -459,8 +459,8 @@ let openedDuoLetters=()=>[];
       listAle(live('vale',RC()),x=>'<span class="c-ico">'+iconoVale(x.e,x.t,18)+'</span> Vale por: '+esc(x.t)+(x.c?` <b style="color:var(--exito-texto)">✓ canjeado el ${fmtDia(x.c)}</b>`:unused),EDS.vale))}
   };
   const scr=(g,n)=>n>4?scrollBox(g,'rv'):g;
-  const empty=t=>{
-    const d=el(`<div class="nb-empty">${t}</div>`);
+  const empty=(t,icon)=>{
+    const d=contentEmpty(t,{icon});
     if(!PV&&box.closest('.dp-a'))d.append(giftAction(box.closest('section').id));
     return d;
   };
@@ -558,7 +558,7 @@ let openedDuoLetters=()=>[];
   // Ese día no se asoma en la lista ni en la campana antes de que salga sola.
   function sorpresaPendiente(x){return ME()==='ella'&&!PV_MODE&&!x.o&&esNochebuena(x)&&DK(MXD()).slice(5)==='12-24'}
   const JON={
-    carta(){const cx=CX(), {pv,s}=cx, lector=RV;const L=live('carta',lector).filter(x=>!sorpresaPendiente(x)); if(!L.length){box.append(empty('aquí aparecerán las cartas que te deje '+esc(SN())));return}
+    carta(){const cx=CX(), {pv,s}=cx, lector=RV;const L=live('carta',lector).filter(x=>!sorpresaPendiente(x)); if(!L.length){box.append(empty('Aquí aparecerán las cartas que te deje '+SN()));return}
       const g=document.createElement('div');g.className='whens';
       const archivo=h('div',{class:'whens'});
       const hoy=DK(MXD());
@@ -578,7 +578,7 @@ let openedDuoLetters=()=>[];
       if(n)box.append(scr(g,n));
       if(guardadas)box.append(h('details',{class:'card romance-entry cartas-archivo',open:!!s.archivo,ontoggle:e=>{s.archivo=e.target.open}},
         h('summary',null,`Cartas archivadas (${guardadas})`),archivo));},
-    vale(){const {pv}=CX();const L=live('vale',RV).sort((a,b)=>!!(a.c&&!pv)-!!(b.c&&!pv)); if(!L.length){box.append(empty('cuando '+esc(SN())+' te regale vales aparecerán aquí'));return}
+    vale(){const {pv}=CX();const L=live('vale',RV).sort((a,b)=>!!(a.c&&!pv)-!!(b.c&&!pv)); if(!L.length){box.append(empty('Cuando '+SN()+' te regale vales, aparecerán aquí','vales'));return}
       const g=document.createElement('div');g.className='coupons';
       L.forEach(x=>{const c=el(`<div class="coupon${x.c&&!pv?' used':''}"><div class="c-emoji">${iconoVale(x.e,FILL(x.t))}</div><div class="c-txt"><b>Vale por: ${esc(String(FILL(x.t)).replace(/^\s*vale\s+por:?\s*/i,''))}</b><small>${esc(FILL(x.d||''))}</small>${x.c&&!pv?`<div class="c-when">Canjeado el ${fmtDia(x.c)} ✓</div>`:!x.c&&!pv?unused:''}</div></div>`);
         if(pv)c.querySelector('.c-txt').append(el(`<div class="c-when">solo ${esc(NM(RV))} lo puede canjear</div>`));else if(!x.c){const b=document.createElement('button');b.className='c-btn';b.textContent='Canjear';

@@ -25,8 +25,8 @@
   .cu.today{background:var(--superficie-2)!important}
   .cu-banner{position:relative;margin:0 auto 14px;display:inline-block;z-index:1;font:700 14px var(--f-body);background:var(--superficie-2);color:var(--texto);border-radius:var(--radio-chip);padding:9px 14px;box-shadow:none}
   /* Te extraño */
-  .ex-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;margin:4px auto 0;width:170px;height:170px;border-radius:50%;border:0;cursor:pointer;color:var(--texto);
-    background:var(--superficie-2);box-shadow:none}
+  .ex-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;margin:4px auto 0;width:150px;height:150px;border-radius:50%;border:0;cursor:pointer;color:var(--acento-texto);
+    background:linear-gradient(160deg,var(--acento-fondo),var(--acento-hondo));box-shadow:var(--boton-luz)}
   .ex-btn b{font:700 17px var(--f-body)}
   .ex-btn:active{transform:scale(.95)}
   .ex-btn.pop{animation:boing .4s}

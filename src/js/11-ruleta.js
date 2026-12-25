@@ -67,7 +67,7 @@ function dibujarRueda(x,opciones,centro,usadas=new Set()){
     x.strokeStyle=orilla;x.lineWidth=5;x.stroke();
     x.save();x.translate(300,300);x.rotate(i*a+a/2-Math.PI/2);
     x.save();x.translate(230,0);x.rotate(Math.PI/2);trazoRueda(x,off?RUEDA.check:iconoRueda(p,centro),0,0,42,color);x.restore();
-    let tam=n>9?21:n>8?23:26, lineas=[texto];
+    let tam=n>9?25:n>8?27:30, lineas=[texto];
     const letra=()=>{x.font=`700 ${tam}px system-ui, sans-serif`};
     const ancho=()=>Math.max(...lineas.map(l=>x.measureText(l).width));
     letra();
@@ -76,7 +76,7 @@ function dibujarRueda(x,opciones,centro,usadas=new Set()){
       const m=texto.length/2, k=[...texto.matchAll(/ /g)].map(e=>e.index).sort((a,b)=>Math.abs(a-m)-Math.abs(b-m))[0];
       lineas=[texto.slice(0,k),texto.slice(k+1)];
     }
-    while(tam>14&&ancho()>150){tam--;letra()}
+    while(tam>17&&ancho()>150){tam--;letra()}
     x.textAlign='right';x.textBaseline='middle';x.fillStyle=color;lineas.forEach((l,r)=>x.fillText(l,198,(r-(lineas.length-1)/2)*tam*1.1,150));x.restore();
   });
   x.beginPath();x.arc(300,300,36,0,7);x.fillStyle=orilla;x.fill();

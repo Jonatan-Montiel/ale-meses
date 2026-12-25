@@ -14,10 +14,12 @@
   main section>h2:has(+.sub:not([hidden])){margin-bottom:var(--e1)}
 
   /* Contador */
-  .time-card{text-align:center;background:var(--superficie);border-radius:var(--radio-tarjeta);padding:var(--e4);border:0}
-  .time-days{display:block;font:700 48px/1 var(--f-body);color:var(--texto);font-variant-numeric:tabular-nums}
+  .time-card{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:0 var(--e4);text-align:left;background:var(--superficie);border-radius:var(--radio-tarjeta);padding:var(--e4);border:0}
+  .time-cuenta{grid-row:1/4;text-align:center}
+  .time-days{display:block;font:700 40px/1 var(--f-body);color:var(--texto);font-variant-numeric:tabular-nums}
   .time-unit,.time-units,.next{font-size:13px;color:var(--texto-suave)}
-  .time-units,.next{margin-top:8px}
+  .next{margin-top:var(--e1)}
+  #contador .time-card .sh-btn{justify-self:start;padding-inline:0}
   .next strong{color:var(--texto)}
 
   /* Letter */
@@ -128,14 +130,15 @@
   @keyframes boing{50%{transform:scale(1.12)}}
 
   /* Ruleta */
-  .wheel-wrap{position:relative;width:300px;max-width:100%;margin:0 auto}
-  .wheel-wrap::before{content:"";position:absolute;top:-6px;left:50%;transform:translateX(-50%);z-index:2;border:14px solid transparent;border-top:26px solid var(--texto);}
+  .wheel-wrap{position:relative;width:270px;max-width:100%;margin:0 auto}
+  .wheel-wrap::before{content:"";position:absolute;top:-6px;left:50%;transform:translateX(-50%);z-index:2;border:11px solid transparent;border-top:21px solid var(--texto);}
   #wheel{width:100%;display:block;border-radius:50%;box-shadow:none;transition:transform 4.5s cubic-bezier(.12, .8, .15, 1)}
   .wheel-used{margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
   .wu-t{width:100%;font-size:12.5px;opacity:.7;margin-bottom:2px}
   .wu{font-size:12.5px;background:var(--superficie);border:1px solid var(--borde);border-radius:var(--radio-chip);padding:4px 10px;text-decoration:line-through;text-decoration-color:var(--borde)}
 
-  .wheel-res{margin-top:16px;font-family:var(--f-body);font-size:14px;color:var(--texto-suave);min-height:40px}
+  .wheel-res{margin-top:16px;font-family:var(--f-body);font-size:14px;color:var(--texto-suave)}
+  .wheel-res:empty{display:none}
   /* Lista */
   .todo{display:grid;gap:10px;text-align:left}
   .todo label{display:flex;align-items:center;gap:12px;background:transparent;border:0;padding:12px 4px;cursor:pointer;font-size:16px;border-bottom:1px solid var(--borde)}

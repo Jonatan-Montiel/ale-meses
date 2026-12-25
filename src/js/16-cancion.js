@@ -143,7 +143,8 @@ sharedSongCard.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
       let card=cards.get(it.id);
       if(!card||card.item.u!==it.u||card.mine!==mine||card.editable!==editable){
         const sub=it.ar||'';
-        const box=it.g?sharedSongCard.cloneNode(true):h('div',{class:'song'},
+        const box=it.g?sharedSongCard.cloneNode(true):h('div',{class:'song song-mia'},
+          h('div',{class:'vinyl'},h('div',{class:'label'},document.getElementById('vinylLabel').textContent||'♥')),
           h('div',{class:'song-info'},h('div',{class:'song-title'},it.t),h('div',{class:'song-artist'},sub)));
         const node=h('div',null,box), info=box.querySelector('.song-info');
         const safeLink=https(it.url);
@@ -157,9 +158,12 @@ sharedSongCard.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
             label:document.getElementById('vinylLabel').textContent||'♥',
             load:()=>GG.cancion(it.g,it.m),letra:it.l,shared:true});
         }
-        if(editable)info.append(h('div',{class:'cal-tools'},
-          h('button',{class:'btn small alt',type:'button','aria-label':'Editar '+it.t,onclick:e=>open(it.id,e.currentTarget)},'Editar'),
-          h('button',{class:'btn small alt',type:'button','aria-label':'Quitar '+it.t,onclick:()=>remove(it.id)},'Quitar')));
+        if(editable){
+          const mas=h('button',{class:'song-mas',type:'button','aria-haspopup':'dialog',title:'Más opciones',
+            onclick:()=>MENU_TARJETA(it.t,[['Editar',()=>open(it.id,mas),'editar'],['Quitar',()=>remove(it.id),'trash']])});
+          buttonIcon(mas,'mas','Más opciones de '+it.t,24);
+          box.append(mas);
+        }
         if(card){card.dispose();card.node.replaceWith(node)}
         card={item:it,mine,editable,node,dispose};cards.set(it.id,card);
       }

@@ -43,7 +43,7 @@ const PREGUNTAS_DE_DOS=[
     const [y,m,d]=k.split('-').map(Number);
     let h=`<div class="card pq"><div class="daily-l">Pregunta del día del ${d} de ${MESN[m-1]}</div><div class="daily">${esc(GEN(q))}</div>`;
     if(!mine||editing){
-      h+=`<textarea id="pqIn" class="pq-in" maxlength="500" rows="3" placeholder="Escribe tu respuesta…">${mine?esc(mine.t):''}</textarea><button class="btn small" id="pqSend">${mine?'Guardar':'Responder'}</button>`;
+      h+=`<textarea id="pqIn" class="pq-in" maxlength="500" rows="1" placeholder="Escribe tu respuesta…">${mine?esc(mine.t):''}</textarea><button class="btn small" id="pqSend">${mine?'Guardar':'Responder'}</button>`;
       h+=`<div class="pq-st">${his?''+esc(nm(other()))+' ya contestó. Responde para ver su respuesta':esc(nm(other()))+' todavía no contesta'}</div>`;
     }else{
       h+=bub(me(),mine.t)+(his?bub(other(),his.t):`<div class="pq-st">Esperando la respuesta de ${esc(nm(other()))}…</div>`);
@@ -52,6 +52,7 @@ const PREGUNTAS_DE_DOS=[
     const keepV=$('pqIn')?$('pqIn').value:null, foc=document.activeElement&&document.activeElement.id==='pqIn';
     box.innerHTML=h+'</div>';
     if(keepV!=null&&$('pqIn')){$('pqIn').value=keepV;if(foc)$('pqIn').focus()}
+    const campo=$('pqIn'); if(campo){campo.oninput=campo.onfocus=()=>autosize(campo);autosize(campo)}
     const send=$('pqSend'); if(send)send.onclick=()=>{
       const t=$('pqIn').value.trim().slice(0,500); if(!t){$('pqIn').focus();return}
       const first=!mine; const x=mine||{id:k+'|'+me()+'|'+UID(),d:k,w:me(),a:Date.now()}; x.t=t; x.u=Date.now();

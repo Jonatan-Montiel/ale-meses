@@ -20,7 +20,7 @@
   #calendario [hidden]{display:none!important}
   #calendario :is(button,input,select,textarea):focus-visible{outline:2px solid var(--texto);outline-offset:2px}
   .cal-tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-  .cal-tools button[aria-pressed="true"]{background:var(--texto);color:var(--fondo);border-color:transparent}
+  .cal-tools button[aria-pressed="true"]{background:var(--seleccion-fluid);box-shadow:inset 0 0 0 1px var(--aro-seleccion);border-color:transparent}
   #calToday{margin-inline-start:auto}
   .cal-heading{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center;margin-top:8px}
   .cal-heading h3{margin:0}
@@ -29,7 +29,7 @@
   .cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
   .cal-grid>span{font-size:.8rem;padding:6px 0}
   #calDays{touch-action:pan-y}
-  .cal-day{height:52px;padding:2px 0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;font-weight:700}
+  .cal-day{height:44px;padding:2px 0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;font-weight:700}
   .cal-day[aria-current="date"]{color:var(--texto);background:var(--superficie-2);border-color:var(--texto-suave)}
   .cal-day[aria-pressed="true"]{background:var(--texto);color:var(--fondo);border-color:transparent}
   .cal-marks{display:flex;gap:2px;min-height:6px}

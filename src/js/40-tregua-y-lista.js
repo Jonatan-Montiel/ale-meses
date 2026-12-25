@@ -64,7 +64,7 @@ const LISTAS=[['super','Súper'],['casa','Casa'],['viaje','Viaje'],['otro','Otro
       if(escribiendo){i.focus({preventScroll:true});i.setSelectionRange(cursor,cursor)}
       queueMicrotask(showPending);
       const L=S.all().filter(x=>!x.x&&x.c===cat).sort((a,b)=>(a.ok?1:0)-(b.ok?1:0)||a.a-b.a), ul=mk('div','li-l');
-      if(!L.length)ul.append(mk('div','nb-empty','Nada por aquí todavía'));
+      if(!L.length)ul.append(contentEmpty('Nada por aquí todavía',{icon:'listas'}));
       L.forEach(x=>{const r=mk('label','li-i'+(x.ok?' ok':'')), c=mk('input');c.type='checkbox';c.checked=!!x.ok;c.disabled=PV_MODE;
         c.onchange=()=>{x.ok=c.checked?Date.now():0;x.ow=ME();x.u=Date.now();S.save()};r.append(c,mk('span',null,x.t),mk('small',null,NM(x.w)));ul.append(r)});
       box.append(ul);

@@ -377,6 +377,7 @@ async function checkSorteos(page, key) {
       assert.equal(await page.$eval('#sorteos', el => el.checkVisibility()), visible, 'Temporada ' + mes + '/' + dia);
     }
     await page.evaluate(() => { GOTO('sorteos'); localStorage.setItem('sorteos-privados', '{'); });
+    await page.click('#sorteoPanel>summary');
     await page.waitForSelector('#sorteos form', { visible: true });
     await page.$eval('#sorteos form', (form, titulo, nombres) => {
       form.querySelector('#sorteoNombre').value = titulo;
@@ -797,7 +798,10 @@ async function checkSharedPlans(page, key, gist, pareja) {
     gist.set('cuentas.bin', await encryptFixture(key, {c: [...afterDelete, legacy]}));
     await refresh('cuentas.bin');
     await page.waitForSelector('#cuentas button[data-id="cuenta-anterior"]', {visible: true});
-    const pick = (group, value) => page.$eval(`#${group} button[data-v="${value}"]`, button => button.click());
+    const pick = (group, value) => page.$eval(`#${group} [data-v="${value}"]`, opcion => {
+      if (opcion.tagName === 'BUTTON') return opcion.click();
+      opcion.parentElement.value = opcion.value; opcion.parentElement.dispatchEvent(new Event('change'));
+    });
     const formula = '=HIPERVINCULO("https://ejemplo.invalid","Abrir")';
     await page.evaluate(() => {
       window.cobrosHumo = [];
@@ -1045,7 +1049,7 @@ async function checkSharedPlans(page, key, gist, pareja) {
     await page.evaluate(() => window.GOTO('bebes'));
     const primero = apellidosHumo.yo + ' ' + apellidosHumo.ella;
     const invertido = apellidosHumo.ella + ' ' + apellidosHumo.yo;
-    assert.deepEqual(await page.$$eval('#bebe-apellidos button', botones => botones.map(b => b.textContent)),
+    assert.deepEqual(await page.$$eval('#bebe-apellidos option', botones => botones.map(b => b.textContent)),
       ['Solo nombre', primero, invertido]);
     const babyNotice = notice('bebes');
     for (const [name, gender] of [['Álex', 'ambos'], ['Lía', 'nina']]) {
@@ -1132,7 +1136,7 @@ async function checkSharedPlans(page, key, gist, pareja) {
     await refresh('bebes.bin');
     await page.waitForSelector('#bebes .bebe-nm', {visible: true});
     assert.deepEqual(await visibles(), ['Lía']);
-    assert.match(await page.$eval('#bebes .bebe-nm', node => node.textContent), /💞/);
+    assert.match(await page.$eval('#bebes .bebe-nm', node => node.textContent), /♥ A los dos/);
     await pick('bebe-propuestas', '');
     assert.deepEqual(await visibles(), ['Lía', 'Zoe', 'Alma']);
     await pick('bebe-filtro', 'nino');
@@ -3417,16 +3421,23 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       page.on('request', r => { const g = /\/gists\/(ab0\d)/.exec(r.url()); if (g && r.method() === 'GET') bajadas.push(g[1]); });
       const abrirCanciones = async () => {
         await page.evaluate(() => GOTO('cancion'));
-        await page.waitForSelector('[aria-label="Editar Audio ab01"]', { timeout: 45000 });
+        await page.waitForSelector('[aria-label="Más opciones de Audio ab01"]', { timeout: 45000 });
       };
       const escuchar = g => page.evaluate(async g => {
-        const tarjeta = document.querySelector(`[aria-label="Editar Audio ${g}"]`).closest('.song');
+        const tarjeta = document.querySelector(`[aria-label="Más opciones de Audio ${g}"]`).closest('.song');
         tarjeta.querySelector('.sm-play').click();
         for (let i = 0; i < 80 && !tarjeta.querySelector('.vinyl.playing'); i++) await new Promise(r => setTimeout(r, 50));
         await new Promise(r => setTimeout(r, 300));
         return tarjeta.querySelector('.sm-time').textContent;
       }, g);
       await abrirCanciones();
+      await page.$eval('[aria-label="Más opciones de Audio ab01"]', b => b.click());
+      await page.waitForSelector('#menuTarjeta[open]');
+      assert.deepEqual(await page.$$eval('#menuTarjeta .nav-menu-list button', bs => bs.map(b => b.textContent.trim())), ['Editar', 'Quitar', 'Cerrar']);
+      await page.$$eval('#menuTarjeta .nav-menu-list button', bs => bs[0].click());
+      await page.waitForSelector('#songEditor[open]');
+      assert.equal(await page.$eval('#songForm', f => f.elements.title.value), 'Audio ab01');
+      await page.$eval('#songCancel', b => b.click());
       assert.match(await escuchar('ab01'), /\/ 0:04$/);
       assert.deepEqual(bajadas, ['ab01']); // sin wifi no se adelanta la otra
       // Al volver a abrir la app ya no se baja: suena aunque el gist no responda.

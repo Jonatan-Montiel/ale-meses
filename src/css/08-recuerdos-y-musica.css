@@ -48,29 +48,33 @@
 
   .btn.small{padding:var(--e2) var(--e4);font-size:var(--t-etiqueta);margin-top:var(--e3);text-decoration:none}
   /* Canción */
-  .song{display:flex;align-items:center;gap:var(--e5);background:var(--superficie);border:0;border-radius:var(--radio-seccion);padding:var(--e4)}
-  .vinyl{flex:0 0 120px;height:120px;border-radius:50%;position:relative;
+  .song{display:flex;align-items:center;gap:var(--e4);background:var(--superficie);border:0;border-radius:var(--radio-seccion);padding:var(--e4)}
+  .vinyl{flex:0 0 88px;height:88px;border-radius:50%;position:relative;
     background:repeating-radial-gradient(circle,var(--vinilo-1) 0 2px,var(--vinilo-2) 2px 4px);box-shadow:0 10px 26px var(--vinilo-sombra), inset 0 0 0 3px var(--vinilo-borde);
     animation:spin 6s linear infinite;animation-play-state:paused}
   .vinyl.playing,.vinyl:hover{animation-play-state:running}
   .vinyl::after{content:"";position:absolute;inset:0;border-radius:50%;background:linear-gradient(130deg,transparent 40%,var(--vinilo-brillo) 50%,transparent 60%)}
-  .vinyl .label{position:absolute;inset:36px;border-radius:50%;background:radial-gradient(circle,var(--etiqueta-centro),var(--etiqueta-hondo));display:grid;place-items:center;font:700 13px var(--f-body);color:var(--etiqueta-texto)}
+  .vinyl .label{position:absolute;inset:26px;border-radius:50%;background:radial-gradient(circle,var(--etiqueta-centro),var(--etiqueta-hondo));display:grid;place-items:center;font:700 10px var(--f-body);color:var(--etiqueta-texto)}
   .vinyl .label::after{content:"";position:absolute;width:6px;height:6px;border-radius:50%;background:var(--vinilo-borde)}
   @keyframes spin{to{transform:rotate(360deg)}}
-  .song-title{font-family:var(--f-body);font-size:22px;font-weight:700}
+  .song-title{font-family:var(--f-body);font-size:18px;line-height:1.3;font-weight:700}
+  .song-title:empty{display:none}
+  .song-title:empty~#playSong{margin-top:0}
   .song-artist{opacity:.75;font-size:15px}
   .song-artist:empty{display:none}
-  .song-mia{margin-top:14px}
+  .song-mia{margin-top:var(--e3)}
+  #sharedSongList{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--e3)}
+  #sharedSongList .song-mia{margin-top:0}
+  .song-mas{flex:none;align-self:flex-start;display:grid;place-items:center;width:var(--alto-selector);height:var(--alto-selector);margin:calc(-1*var(--e1)) calc(-1*var(--e2)) 0 calc(-1*var(--e2));padding:0;border:0;border-radius:var(--radio-chip);background:none;color:var(--texto);cursor:pointer}
   .song-mia[hidden]{display:none}
   .song-mia .song-info{flex:1;min-width:0}
   .song-mia .sm-play{margin-top:10px;display:inline-flex;align-items:center;gap:6px;vertical-align:middle}
   .song-mia .sm-play svg{flex:none}
-  #sharedSongs{margin-top:14px}
+  #sharedSongs{margin-top:var(--e3)}
   #sharedSongs [hidden]{display:none!important}
   #sharedSongs>.sub{text-align:center}
   #sharedSongAdd{display:block;margin:14px auto 0}
   #sharedSongs .song-title{overflow-wrap:anywhere}
-  #sharedSongs .cal-tools{margin-top:8px}
   #songForm fieldset{display:grid;gap:10px;min-width:0;border:0;padding:0;margin:0}
   #songEditor textarea{resize:vertical;overflow:auto}
   #songStatus:empty{display:none}

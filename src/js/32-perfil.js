@@ -142,7 +142,7 @@
   };
   // Solo secciones que los dos ven: «ella» la esconde a Ale (no la vería quien la recibe o escribe) y «dos» a ambos.
   const duoVisible=id=>!['ella','dos'].includes(C.ocultas?.[id]);
-  const duoRows=()=>DUO.filter(([id])=>$(id)&&duoVisible(id)).map(([id])=>[duoTitle(id),()=>CONFIG_GO('duo:'+id),'cartas']);
+  const duoRows=()=>DUO.filter(([id])=>$(id)&&duoVisible(id)).map(([id])=>[duoTitle(id),()=>CONFIG_GO('duo:'+id),id==='vales'?'vales':'cartas']);
   const configTitles={config:'Configuración y actividad',foto:'Editar perfil',notificaciones:'Notificaciones',acerca:'Acerca de',
     orden:'Reordenar cuadrícula',archivo:'Archivo',candado:'Candado y huella',apariencia:'Tamaño de letra y modo ligero',
     comovamos:'Cómo vamos',buscarsecciones:'Buscar secciones',novedades:'Novedades',recuerdos:'Recuerdos de hace un año'};
@@ -150,6 +150,8 @@
   function row(label,action,icon){
     return h('button',{type:'button',onclick:action},h('span',{class:'config-icon',html:icoSVG(icon,20)}),h('span',null,label),h('span',{class:'config-chevron','aria-hidden':'true'},'›'));
   }
+  const ICONO_SECCION={cumple:'pastel',cumpleyo:'pastel',sanvalentin:'corazon',pregunta:'pregunta',cancion:'musica',momentos:'galeria',
+    probable:'juntos',ruleta:'dado',comida:'comida',bebes:'bebes',kanban:'planes',importarListas:'listas',actividad:'vamos',reset:'undo'};
   function groups(){
     const jon=!PV_MODE&&VIEWER()==='yo';
     const special=new Map([
@@ -158,7 +160,7 @@
     ]);
     const pairs=[
       ['Tu cuenta',[
-        ['Foto y nombre',()=>CONFIG_GO('foto'),'editar'],
+        ['Foto y nombre',()=>CONFIG_GO('foto'),'persona'],
         ['Candado y huella',()=>CONFIG_GO('candado'),'candado'],
         ...(jon?[['Página inactiva',()=>editor('Página inactiva'),'pause']]:[])
       ]],
@@ -179,7 +181,7 @@
         const secId=sec.sec||(sec.special==='kanban'?'planes':null);
         if(secId&&!duoVisible(secId))continue;
         const tab=$(sec.sec)?.dataset.tab||fallback;
-        const entry=[sec.label||sec.t,()=>editor(sec.t),'editar'];
+        const entry=[sec.label||sec.t,()=>editor(sec.t),ICONO_SECCION[sec.sec||sec.special]||'editar'];
         if(!titles.has(tab)){other.push(entry);continue}
         if(!byTab.has(tab))byTab.set(tab,[]);
         byTab.get(tab).push(entry);
@@ -188,24 +190,24 @@
       pairs.push(['Administrar secciones',[
         ['Secciones vacías',()=>editor('vacias'),'recuerdos'],
         ['Fechas de las secciones',()=>editor('Fechas de las secciones'),'planes'],
-        ['Ocultar secciones',()=>editor('Ocultar secciones'),'ajustes'],
-        ['Fecha de inicio y código',()=>editor('Fecha de inicio y código'),'candado'],
-        ...other,['Publicar cambios',()=>editor(),'editar']
+        ['Ocultar secciones',()=>editor('Ocultar secciones'),'ojoOff'],
+        ['Fecha de inicio y código',()=>editor('Fecha de inicio y código'),'cuentas'],
+        ...other,['Publicar cambios',()=>editor(),'send']
       ]]);
     }
     if(SESION.activa())pairs.push(['Privacidad',[['Sesión y PIN',()=>SESION.abrirAjustes(),'candado']]]);
     pairs.push(
       ['Notificaciones',[
         ['Preferencias de avisos',()=>CONFIG_GO('notificaciones'),'avisos'],
-        ...(jon?[['Avisos a tu celular',()=>editor('Avisos a tu celular'),'avisos']]:[])
+        ...(jon?[['Avisos a tu celular',()=>editor('Avisos a tu celular'),'sonido']]:[])
       ]],
-      ['Apariencia y accesibilidad', [['Tamaño de letra y modo ligero',()=>CONFIG_GO('apariencia'),'ajustes']]],
+      ['Apariencia y accesibilidad', [['Tamaño de letra y modo ligero',()=>CONFIG_GO('apariencia'),'letra']]],
       ['Actividad',[
         ['Archivo',()=>CONFIG_GO('archivo'),'archivo'],
         ['Cómo vamos',()=>CONFIG_GO('comovamos'),'vamos'],['Buscar secciones',()=>CONFIG_GO('buscarsecciones'),'buscar'],
-        ...(jon?[['Respaldo y tokens',()=>editor('Respaldo y tokens'),'planes']]:[]),
+        ...(jon?[['Respaldo y tokens',()=>editor('Respaldo y tokens'),'nube']]:[]),
         ...(!PV_MODE?[['Recuerdos de hace un año',()=>CONFIG_GO('recuerdos'),'recuerdos']]:[]),
-        ['Novedades',()=>CONFIG_GO('novedades'),'avisos']
+        ['Novedades',()=>CONFIG_GO('novedades'),'burbuja']
       ]],
       ...(!$('verBox').classList.contains('oculta')?[['Acerca de',[['Versión de la app',()=>CONFIG_GO('acerca'),'ajustes']]]]:[])
     );
@@ -261,7 +263,7 @@
       const other=VIEWER()==='yo'?'ella':'yo';
       $('perfilRecibidos').replaceChildren(h('div',{class:'perfil-otro'},
         h('span',{class:'tab-avatar','data-perfil-otro':'','aria-hidden':'true'}),h('h3',null,'De '+name(other))),
-        ...entries.map(([id])=>row(duoTitle(id),()=>DUO_GO(id,'a'),'cartas')));
+        ...entries.map(([id])=>row(duoTitle(id),()=>DUO_GO(id,'a'),id==='vales'?'vales':'cartas')));
     }
     const otherAvatar=$('perfilRecibidos').querySelector('[data-perfil-otro]');
     if(otherAvatar&&view==='recibidos')avatar(otherAvatar,VIEWER()==='yo'?'ella':'yo');

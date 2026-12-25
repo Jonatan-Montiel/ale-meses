@@ -101,7 +101,7 @@
     <h2>Nuestro tiempo juntos</h2>
     <div class="sub">y contando…</div>
     <div class="time-card">
-      <b class="time-days" id="cDays">0</b><span class="time-unit">días</span>
+      <div class="time-cuenta"><b class="time-days" id="cDays">0</b><span class="time-unit">días</span></div>
       <div class="time-units"><span id="cH">0</span> horas · <span id="cM">0</span> minutos</div>
       <div class="next" id="next"></div>
     </div>
@@ -380,6 +380,7 @@
     <section id="sorteos">
       <h2>Intercambio de regalos</h2>
       <p class="sub">Haz el sorteo y manda un enlace a cada persona.</p>
+      <details class="card romance-plegable" id="sorteoPanel"><summary>Hacer un intercambio</summary>
       <form class="planes-form romance-form" autocomplete="off">
         <div><label for="sorteoNombre">Nombre del sorteo (opcional)</label><input id="sorteoNombre" class="ed-in" maxlength="60"></div>
         <div>
@@ -394,6 +395,7 @@
       </form>
       <div id="sorteoNuevo"></div>
       <div id="sorteoHistorial"></div>
+      </details>
     </section>
   </template>
 

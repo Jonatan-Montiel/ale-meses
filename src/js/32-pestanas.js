@@ -142,7 +142,7 @@ const ARCHIVOS_INTERNOS=new Set(['uso','versiones','diag','actividad','tokaviso'
     },null,'planes'],
     ['Cuenta','cuentas','#cuentaAgregar',null,null,'plus'],
     ['Nombre de bebé','bebes','#bebeAgregar',null,null,'nosotros'],
-    ['Intercambio de regalos','sorteos','#sorteoNombre',enfocar,null,'juegos'],
+    ['Intercambio de regalos','sorteos','#sorteoNombre',control=>{control.closest('details').open=true;enfocar(control)},null,'juegos'],
     ['Pendiente','mipend','#mipendNuevo',enfocar,null,'check'],
     ['Hábito','mihab','.mi-dia-agregar',null,null,'listas'],
     ['Recordatorio','mirec','.mi-dia-agregar',null,null,'avisos'],
