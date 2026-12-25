@@ -12,9 +12,9 @@
     :`Tú dijiste <b>${esc(said(a.v,me))}</b> y ${esc(nm(oth))} dijo <b>${esc(said(b.v,oth))}</b>. ¡No coincidieron!`}
   function render(){
     const d=DK(MXD()), q=qOf(d), mine=vote(d,me), his=vote(d,oth), box=$('mpBox');
-    box.innerHTML=`<div class="card mp"><div class="daily-l">¿Quién es más probable que…</div><div class="mp-q">…${esc(q)}?</div><div class="mp-b"><button class="${me} ${mine&&mine.v===me?'on':''}" data-v="${me}">Yo</button><button class="${oth} ${mine&&mine.v===oth?'on':''}" data-v="${oth}">${esc(nm(oth))}</button></div><div class="mp-r"></div></div>`;
+    box.innerHTML=`<div class="card mp"><div class="mp-q">…${esc(q)}?</div><div class="mp-b"><button class="${me} ${mine&&mine.v===me?'on':''}" data-v="${me}">Yo</button><button class="${oth} ${mine&&mine.v===oth?'on':''}" data-v="${oth}">${esc(nm(oth))}</button></div><div class="mp-r"></div></div>`;
     const r=box.querySelector('.mp-r');
-    if(!mine)r.innerHTML=his?`${esc(nm(oth))} ya votó. Vota para ver qué dijo`:`vota y luego ve si ${esc(nm(oth))} piensa lo mismo`;
+    if(!mine)r.innerHTML=his?`${esc(nm(oth))} ya votó. Vota para ver qué dijo`:`Vota y luego ve si ${esc(nm(oth))} piensa lo mismo`;
     else r.innerHTML=his?res(mine,his):`Votaste. Falta que ${esc(nm(oth))} vote…`;
     if(mine&&his&&window.SHARE){const sb=SHARE.btn('📤 Compartir resultado',async()=>{const who=w=>nm(vote(d,w).v);
       SHARE.blob(await SHARE.probable({q,ella:who('ella'),yo:who('yo')}))});sb.style.marginTop='12px';r.after(sb)}

@@ -278,6 +278,7 @@
   .li-add input{flex:1}
   .li-add .btn{margin:0;padding:0}
   .li-l{display:flex;flex-direction:column;gap:6px;text-align:left}
+  .li-l>.desliza{border-radius:14px}
   .li-i{display:flex;gap:10px;align-items:center;background:var(--superficie-2);border-radius:14px;padding:11px 12px;font:700 15px var(--f-body);cursor:pointer}
   .li-i input{width:20px;height:20px;accent-color:var(--texto);flex:none}
   .li-i span{flex:1;min-width:0;word-break:break-word}

@@ -300,6 +300,14 @@ const CAL=(()=>{
     header.append(title);if(!noAdd)header.append(button('＋ Agregar',()=>open(f),'btn small alt'));entries.append(header);
     if(!events.length){
       const empty=document.createElement('div');empty.className='nb-empty';empty.textContent='Sin eventos';entries.append(empty);
+      const now=today(), desde=f<now?now:shift(f,1);
+      const proximo=occurrences(desde,shift(desde,59)).find(e=>e.f===e.start);
+      if(proximo){
+        const n=(date(proximo.f)-date(now))/864e5;
+        entries.append(button('Próximo: '+proximo.t+', '+(!n?'hoy':n===1?'mañana':'en '+n+' días'),()=>{
+          selected=proximo.f;month=proximo.f.slice(0,8)+'01';render();days.querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+        },'cal-proximo'));
+      }
     }
     for(const e of events){
       const row=e.fixed?document.createElement('div'):button('',()=>{

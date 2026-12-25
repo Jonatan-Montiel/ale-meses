@@ -2794,7 +2794,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
         titulos: [...document.querySelectorAll('#pelis .kb-t')].map(t => t.textContent),
       }));
       await page.type('#plIn', 'Peli sintética');
-      await page.click('#plForm button');
+      await page.$eval('#plForm button', button => button.click());
       assert.deepEqual(await tablero(), { vista: 'p', p: true, d: false, titulos: ['Peli sintética'] });
       const opcionTarjeta = async texto => {
         await page.$eval('#pelis .kb-b button:last-child', button => button.click());
@@ -2818,6 +2818,45 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await page.$eval('.confirm-action[open] .btn:not(.alt)', button => button.click());
       await page.waitForFunction(() => !document.querySelector('#pelis .kb-card'));
       assert.equal(await ruta(), profundidad);
+
+      step = 'deslizar para eliminar en las listas';
+      const confirmar = async () => {
+        await page.waitForSelector('.confirm-action[open]', { visible: true });
+        await page.$eval('.confirm-action[open] .btn:not(.alt)', button => button.click());
+      };
+      const deslizar = async fila => {
+        await page.waitForSelector(fila);
+        assert.equal(await page.$eval(fila, f => f.scrollLeft), 0);
+        await page.$eval(fila, f => { f.scrollLeft = 76; });
+        await page.waitForFunction(s => document.querySelector(s).scrollLeft === 76, {}, fila);
+      };
+      await page.type('#plIn', 'Peli deslizada');
+      await page.$eval('#plForm button', button => button.click());
+      await deslizar('#plP .desliza');
+      await page.$eval('#plP .desliza-borrar', boton => boton.click());
+      await confirmar();
+      await page.waitForFunction(() => !document.querySelector('#pelis .kb-card'));
+      await page.evaluate(() => { document.querySelector('#liBox .cm-chips button').click(); const i = document.querySelector('#liBox .li-add input'); i.value = 'Pan sintético'; i.form.dispatchEvent(new Event('submit', { cancelable: true })); GOTO('lista'); });
+      await deslizar('#liBox .desliza');
+      // Con la fila abierta, tocarla la cierra sin palomear.
+      await page.$eval('#liBox .li-i', fila => fila.click());
+      await page.waitForFunction(() => document.querySelector('#liBox .desliza').scrollLeft === 0);
+      assert.equal(await page.$eval('#liBox .li-i input', c => c.checked), false);
+      await deslizar('#liBox .desliza');
+      await page.$eval('#liBox .desliza-borrar', boton => boton.click());
+      await confirmar();
+      await page.waitForFunction(() => !/Pan sintético/.test(document.querySelector('#liBox').textContent));
+
+      step = 'una ruleta a la vez';
+      const ruletas = () => page.evaluate(() => ['ruleta', 'comida'].map(id => document.getElementById(id).checkVisibility()));
+      await page.evaluate(() => GOTO('comida'));
+      assert.deepEqual(await ruletas(), [false, true]);
+      await page.$$eval('#comida .ruletas-ver button', botones => botones[0].click());
+      assert.deepEqual(await ruletas(), [true, false]);
+      await page.evaluate(() => { document.getElementById('ruleta').classList.add('oculta'); TABNAV.rebuild(); });
+      assert.deepEqual(await ruletas(), [false, true]);
+      assert.equal(await page.$eval('#comida .ruletas-ver', b => b.checkVisibility()), false);
+      await page.evaluate(() => { document.getElementById('ruleta').classList.remove('oculta'); TABNAV.rebuild(); });
 
       step = 'foto de portada y visor de galería';
       await page.evaluate(() => GOTO('inicio'));
@@ -2958,14 +2997,14 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       assert.ok(filas['Últimos 30 días'].some(t => /del mes/.test(t)));
       assert.ok(filas.Anteriores.some(t => /viejo/.test(t)));
       assert.doesNotMatch(JSON.stringify(filas), /mandó Jon/);
-      assert.ok(await page.$('.notif-fila .notif-punto'));
+      assert.ok(await page.$('.pend-ov .desliza .notif-punto'));
       await page.waitForFunction(n => Number(document.querySelector('#navAvisos b').textContent) < n, {}, antesDeAbrir);
       await new Promise(resolve => setTimeout(resolve, 400));
       await page.screenshot({ path: join(output, 'notificaciones.png') });
-      const deHoy = '.notif-fila:has(.notif-borrar[aria-label*="sintético de hoy"])';
-      assert.ok(await page.$eval(deHoy + ' .notif-borrar', b => b.getBoundingClientRect().left >= innerWidth));
+      const deHoy = '.pend-ov .desliza:has(.desliza-borrar[aria-label*="sintético de hoy"])';
+      assert.ok(await page.$eval(deHoy + ' .desliza-borrar', b => b.getBoundingClientRect().left >= innerWidth));
       await page.$eval(deHoy, f => { f.scrollLeft = 76; });
-      await page.waitForFunction(s => document.querySelector(s).getBoundingClientRect().right <= innerWidth, {}, deHoy + ' .notif-borrar');
+      await page.waitForFunction(s => document.querySelector(s).getBoundingClientRect().right <= innerWidth, {}, deHoy + ' .desliza-borrar');
       await new Promise(resolve => setTimeout(resolve, 400));
       await page.screenshot({ path: join(output, 'notificaciones-eliminar.png') });
       // Con la fila abierta, tocar el texto solo la cierra.
@@ -2973,8 +3012,8 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await page.waitForFunction(s => document.querySelector(s).scrollLeft === 0, {}, deHoy);
       assert.ok(await page.$('.pend-ov.open'));
       for (const texto of ['sintético de hoy', 'Te extraña sintético', 'Mañana es sintético', 'Pendiente sintético']) {
-        await page.click(`.notif-borrar[aria-label*="${texto}"]`);
-        assert.equal(await page.$(`.notif-borrar[aria-label*="${texto}"]`), null);
+        await page.click(`.pend-ov .desliza-borrar[aria-label*="${texto}"]`);
+        assert.equal(await page.$(`.pend-ov .desliza-borrar[aria-label*="${texto}"]`), null);
       }
       await page.click('.pend-x');
       await page.waitForSelector('.pend-ov.open', { hidden: true });
@@ -2984,7 +3023,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       assert.doesNotMatch(filas, /de hoy|Te extraña sintético|Mañana es sintético/);
       assert.match(filas, /sintético del mes/);
       // Abrir una lleva a su sección y «atrás» regresa a la lista.
-      await page.$eval('.notif-fila:has(.notif-borrar[aria-label*="del mes"]) .notif-abrir', b => b.click());
+      await page.$eval('.pend-ov .desliza:has(.desliza-borrar[aria-label*="del mes"]) .notif-abrir', b => b.click());
       await page.waitForFunction(() => !document.querySelector('.pend-ov.open') && TABNAV.cur() !== 'inicio');
       await page.evaluate(() => history.back());
       await page.waitForSelector('.pend-ov.open');

@@ -37,6 +37,7 @@
   .cal-day small{font-size:10px;line-height:1.2}
   .cal-agenda-add{margin-top:12px}
   .cal-date{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0 6px}
+  .cal-proximo{display:block;min-height:44px;margin:0 auto;padding:0 var(--e3);border:0;background:none;color:var(--texto);font:600 var(--t-etiqueta)/1.4 var(--f-body);cursor:pointer}
   .cal-date h3{font-size:1rem;margin:0}
   .cal-entry{display:flex;width:100%;gap:8px;align-items:baseline;text-align:left;padding:8px;margin:4px 0;border-inline-start:4px solid var(--cal-color);overflow-wrap:anywhere}
   .cal-entry span{flex:1;min-width:0}

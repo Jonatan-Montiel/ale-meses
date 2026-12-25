@@ -41,7 +41,7 @@ const PREGUNTAS_DE_DOS=[
     const k=DK(MXD()), q=preguntaDe(k), mine=ans(k,me()), his=ans(k,other());
     PEND.set('pregunta',{n:his&&!mine?1:0,t:'💭 '+nm(other())+' ya contestó la pregunta del día',go:()=>GOTO('pregunta')});
     const [y,m,d]=k.split('-').map(Number);
-    let h=`<div class="card pq"><div class="daily-l">Pregunta del día del ${d} de ${MESN[m-1]}</div><div class="daily">${esc(GEN(q))}</div>`;
+    let h=`<div class="card pq"><div class="daily-l">${d} de ${MESN[m-1]}</div><div class="daily">${esc(GEN(q))}</div>`;
     if(!mine||editing){
       h+=`<textarea id="pqIn" class="pq-in" maxlength="500" rows="1" placeholder="Escribe tu respuesta…">${mine?esc(mine.t):''}</textarea><button class="btn small" id="pqSend">${mine?'Guardar':'Responder'}</button>`;
       h+=`<div class="pq-st">${his?''+esc(nm(other()))+' ya contestó. Responde para ver su respuesta':esc(nm(other()))+' todavía no contesta'}</div>`;

@@ -48,17 +48,18 @@
   .notif-lista{max-width:640px;margin:0 auto;padding-bottom:calc(var(--e5) + env(safe-area-inset-bottom,0px))}
   .notif-lista h3{margin:0;padding:var(--e4) var(--e4) var(--e1);font:700 var(--t-subtitulo)/1.4 var(--f-body);text-align:left}
   .notif-lista ul{margin:0;padding:0;list-style:none}
-  .notif-fila{display:flex;overflow:auto hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none}
-  .notif-fila::-webkit-scrollbar{display:none}
-  .notif-abrir{display:flex;align-items:center;gap:var(--e3);flex:0 0 100%;min-height:68px;padding:var(--e2) var(--e4);border:0;background:none;color:var(--texto);
-    font:500 var(--t-subtitulo)/1.4 var(--f-body);text-align:left;scroll-snap-align:start;cursor:pointer}
+  .notif-abrir{display:flex;align-items:center;gap:var(--e3);min-height:68px;padding:var(--e2) var(--e4);border:0;background:none;color:var(--texto);
+    font:500 var(--t-subtitulo)/1.4 var(--f-body);text-align:left;cursor:pointer}
   .notif-abrir:active{background:var(--superficie)}
-  .notif-abrir:focus-visible,.notif-borrar:focus-visible{outline:2px solid var(--texto);outline-offset:-3px}
-  .notif-fila .notif-foto{display:grid;place-items:center;flex:none;width:44px;height:44px;border:0;background:var(--superficie-2);font-size:16px}
+  .notif-abrir:focus-visible,.desliza-borrar:focus-visible{outline:2px solid var(--texto);outline-offset:-3px}
+  .notif-abrir .notif-foto{display:grid;place-items:center;flex:none;width:44px;height:44px;border:0;background:var(--superficie-2);font-size:16px}
   .notif-t{flex:1;min-width:0;overflow-wrap:anywhere}
   .notif-t small{display:block;color:var(--texto-suave);font-size:var(--t-chico);font-weight:400}
   .notif-punto{flex:none;width:8px;height:8px;border-radius:50%;background:var(--acento)}
-  .notif-borrar{display:grid;place-items:center;flex:0 0 76px;border:0;background:var(--peligro);color:#fff;scroll-snap-align:end;cursor:pointer}
+  .desliza{display:flex;overflow:auto hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none}
+  .desliza::-webkit-scrollbar{display:none}
+  .desliza>:first-child{flex:0 0 100%;min-width:0;scroll-snap-align:start}
+  .desliza>.desliza-borrar{display:grid;place-items:center;flex:0 0 76px;border:0;background:var(--peligro);color:#fff;scroll-snap-align:end;cursor:pointer}
   .notif-pie,.notif-vacio{margin:0;padding:var(--e4);color:var(--texto-suave);font-size:var(--t-chico);text-align:center}
   .notif-vacio{padding-block:30vh 0;font-size:var(--t-subtitulo)}
   body.locked .ed-bar,body.locked .ed-panel{display:none!important}

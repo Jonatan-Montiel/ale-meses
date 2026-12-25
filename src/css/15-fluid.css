@@ -449,6 +449,10 @@
     color: var(--texto);
   }
 
+  /* En Listas hay tres secciones seguidas: vacías ocupan un renglón. */
+  :is(#pelis, #aprender, #lista) .content-empty { display: flex; justify-content: center; gap: var(--e2); min-height: 0; padding: var(--e2) 0 }
+  :is(#pelis, #aprender, #lista) .content-empty-icon { width: auto; height: auto; background: none }
+  :is(#pelis, #aprender, #lista) .content-empty-icon svg { width: 20px; height: 20px }
   .content-empty p { margin: 0; text-wrap: balance }
   .content-empty .btn { min-height: var(--alto-selector); margin: var(--e1) 0 0 }
 

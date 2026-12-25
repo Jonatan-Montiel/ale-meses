@@ -81,7 +81,7 @@ const promesas=(()=>{
     editingId='';input.value='';submit.textContent='Agregar promesa';cancel.remove();nueva.open=false;
   }
   const nueva=romancePlegable('promesa-nueva','Agregar promesa',form);
-  nueva.classList.add('card');
+  nueva.classList.add('promesa-nueva');
   const escribir=()=>{nueva.open=true;input.focus()};
   const own=id=>S.all().find(x=>x.id===id&&!x.x&&!x.ref&&x.de===VIEWER());
   function entries(){

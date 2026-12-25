@@ -134,6 +134,7 @@
   @keyframes boing{50%{transform:scale(1.12)}}
 
   /* Ruleta */
+  .otra-ruleta,.ruletas-ver[hidden]{display:none!important}
   .wheel-wrap{position:relative;width:270px;max-width:100%;margin:0 auto}
   .wheel-wrap::before{content:"";position:absolute;top:-6px;left:50%;transform:translateX(-50%);z-index:2;border:11px solid transparent;border-top:21px solid var(--texto);}
   #wheel{width:100%;display:block;border-radius:50%;box-shadow:none;transition:transform 4.5s cubic-bezier(.12, .8, .15, 1)}

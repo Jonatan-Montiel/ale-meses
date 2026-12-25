@@ -103,6 +103,16 @@ function buttonIcon(btn,key,label,size=20){
   btn.innerHTML=icoSVG(key,size);
   btn.setAttribute('aria-label',label);
 }
+/* Fila que se desliza a la izquierda para enseñar el botón de eliminar. Con la fila abierta, tocarla solo la cierra. */
+function filaDeslizable(contenido,etiqueta,eliminar,tag='div'){
+  const fila=h(tag,{class:'desliza'},contenido,
+    PV_MODE?null:h('button',{type:'button',class:'desliza-borrar','aria-label':'Eliminar: '+etiqueta,html:icoSVG('trash',24),onclick:e=>eliminar(e.currentTarget)}));
+  fila.addEventListener('click',e=>{
+    if(fila.scrollLeft<=8||e.target.closest('.desliza-borrar'))return;
+    e.preventDefault();e.stopPropagation();fila.scrollTo({left:0,behavior:'smooth'});
+  },true);
+  return fila;
+}
 // La «X» de todas las ventanas.
 const botonX=(onclick,attrs)=>h('button',{type:'button',class:'carta-x','aria-label':'Cerrar',html:icoSVG('x',20),onclick,...attrs});
 function iconLabel(btn,label){

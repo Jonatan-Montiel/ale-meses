@@ -551,6 +551,7 @@ const ARCHIVOS_INTERNOS=new Set(['uso','versiones','diag','actividad','tokaviso'
   Element.prototype.scrollIntoView=function(...a){try{const s=this.closest&&this.closest(pantallas);
     if(s&&(isOff(s)||this.closest('.oculta')||!nav.querySelector('button[data-k="'+s.dataset.tab+'"]'))){setTab('inicio');window.scrollTo(0,0);return}
     if(s){
+    window.RULETA_VER?.(s.id);
     const tab=s.dataset.tab, group=s.dataset.grp;
     const groupChanged=group&&GRP[tab]&&gOf(tab)!==group;
     const profileChanged=tab==='perfil'&&s.id!==profilePage;

@@ -66,7 +66,9 @@ const LISTAS=[['super','Súper'],['casa','Casa'],['viaje','Viaje'],['otro','Otro
       const L=S.all().filter(x=>!x.x&&x.c===cat).sort((a,b)=>(a.ok?1:0)-(b.ok?1:0)||a.a-b.a), ul=mk('div','li-l');
       if(!L.length)ul.append(contentEmpty('Nada por aquí todavía',{icon:'listas'}));
       L.forEach(x=>{const r=mk('label','li-i'+(x.ok?' ok':'')), c=mk('input');c.type='checkbox';c.checked=!!x.ok;c.disabled=PV_MODE;
-        c.onchange=()=>{x.ok=c.checked?Date.now():0;x.ow=ME();x.u=Date.now();S.save()};r.append(c,mk('span',null,x.t),mk('small',null,NM(x.w)));ul.append(r)});
+        c.onchange=()=>{x.ok=c.checked?Date.now():0;x.ow=ME();x.u=Date.now();S.save()};r.append(c,mk('span',null,x.t),mk('small',null,NM(x.w)));
+        ul.append(filaDeslizable(r,x.t,btn=>confirmAction(btn,'Borrar para los dos',()=>{
+          const cur=S.all().find(y=>y.id===x.id);if(!cur||cur.x)return;cur.x=1;cur.u=Date.now();S.save()})))});
       box.append(ul);
       if(!PV_MODE&&L.some(x=>x.ok)){const w=mk('div');w.style.textAlign='center';const cl=mk('button','pq-ed','Quitar los palomeados');cl.type='button';cl.onclick=()=>{S.all().forEach(x=>{if(!x.x&&x.c===cat&&x.ok){x.x=1;x.u=Date.now()}});S.save()};w.append(cl);box.append(w)}
       if(focus)setTimeout(()=>{const n=box.querySelector('.li-add input');n&&n.focus()},20);

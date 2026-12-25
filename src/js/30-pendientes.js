@@ -171,24 +171,20 @@
     const fecha=dias<2?hora:d.toLocaleDateString('es-MX',{...o,weekday:'short',day:'numeric',month:'short',...(dias>300?{year:'numeric'}:{})})+', '+hora;
     return vs.length>1?vs.length+' veces, la última: '+fecha:fecha;
   }
-  /* La fila se desliza con el desplazamiento del navegador: a la derecha queda el botón de eliminar. */
   function fila(vs,dias){
     const v=vs[0], foto=h('span',{class:'tab-avatar notif-foto','aria-hidden':'true'});
     if(v.fecha)foto.innerHTML=icoSVG('planes',22);
     else window.PERFIL_AVATAR?.(foto,VIEWER()==='yo'?'ella':'yo');
     const detalle=cuando(vs,dias), nueva=vs.some(x=>recientes.has(x.k));
-    const li=h('li',{class:'notif-fila'},
-      h('button',{type:'button',class:'notif-abrir',onclick:()=>{
-        if(li.scrollLeft>8){li.scrollTo({left:0,behavior:'smooth'});return}
-        abrir(v);
-      }},foto,h('span',{class:'notif-t'},limpio(v),detalle?h('small',null,detalle):null),
+    const li=filaDeslizable(
+      h('button',{type:'button',class:'notif-abrir',onclick:()=>abrir(v)},foto,h('span',{class:'notif-t'},limpio(v),detalle?h('small',null,detalle):null),
         nueva?h('span',{class:'notif-punto',role:'img','aria-label':'Nueva'}):null),
-      h('button',{type:'button',class:'notif-borrar','aria-label':'Eliminar: '+limpio(v),html:icoSVG('trash',24),onclick:()=>{
-        const i=[...ps.querySelectorAll('.notif-fila')].indexOf(li);
+      limpio(v),()=>{
+        const i=[...ps.querySelectorAll('.desliza')].indexOf(li);
         vs.forEach(x=>x.at?x.del():quitar(x));
         paint();
         (ps.querySelectorAll('.notif-abrir')[i]||ps.querySelector('.pend-x')).focus({preventScroll:true});
-      }}));
+      },'li');
     return li;
   }
   function verNuevas(){

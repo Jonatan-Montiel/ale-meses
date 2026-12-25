@@ -181,12 +181,13 @@ function makeBoard(B){
     if(elegirPeli)elegirPeli.hidden=actual!=='p'||pend.length<2;
     if(!pend.length)P.append(contentEmpty(B.emptyP,{icon:B.icon}));
     if(!done.length)Dn.append(contentEmpty(B.emptyD,{icon:B.iconD}));
+    sec.querySelector('.kb-ver').hidden=!live.length;
     pend.forEach(x=>P.append(card(x))); done.forEach(x=>Dn.append(card(x)));
   }
   // Con el menú abierto, la sincronización pudo volver a pintar la tarjeta o moverla de lista.
   function editar(id){
-    const buscar=()=>[...P.children,...Dn.children].find(c=>c.dataset.id===id);
-    if(buscar()?.parentElement.hidden){vista=cards.find(c=>c.id===id).c;render()}
+    const buscar=()=>[...sec.querySelectorAll('.kb-card')].find(c=>c.dataset.id===id);
+    if(buscar()?.closest('.kb-list').hidden){vista=cards.find(c=>c.id===id).c;render()}
     buscar()?.editar();
   }
   function card(x){
@@ -204,10 +205,10 @@ function makeBoard(B){
         // Después del clic que cerró la edición, para no quitarle su botón.
         if(porPintar)setTimeout(()=>{if(porPintar&&!editando())render()},300)}});
     t.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();t.blur()}});
-    const borrar=()=>confirmAction(mas,remote?'Borrar para los dos':'Borrar de este celular',()=>{
+    const borrar=btn=>confirmAction(btn,remote?'Borrar para los dos':'Borrar de este celular',()=>{
       const cur=cards.find(y=>y.id===x.id);if(!cur||cur.x)return;cur.x=1;cur.u=nowT();changed()});
     const mas=document.createElement('button'); buttonIcon(mas,'mas','Más opciones de '+x.t,24); mas.title='Más opciones'; mas.setAttribute('aria-haspopup','dialog'); mas.disabled=PV_MODE;
-    mas.onclick=()=>MENU_TARJETA(x.t,[['Editar',()=>editar(x.id),'editar'],['Borrar',borrar,'trash']]);
+    mas.onclick=()=>MENU_TARJETA(x.t,[['Editar',()=>editar(x.id),'editar'],['Borrar',()=>borrar(mas),'trash']]);
     b.append(mv,mas); f.append(t,d); el.append(f,b);
     if(B.rate&&x.c==='d'){const r=x.r||{}, vw=VIEWER(), box=document.createElement('div'); box.className='kb-rate';
       [['ella',C.ella],['yo',C.yo]].forEach(([w,nm])=>{const row=document.createElement('div');row.className='kb-rr';const l=document.createElement('span');l.textContent=nm;row.append(l);
@@ -243,7 +244,7 @@ function makeBoard(B){
       }else if(!PV_MODE){const r=document.createElement('button');buttonIcon(r,'camera','Agregar recuerdo');r.title='Agregar recuerdo';r.onclick=()=>openMemo(true);b.prepend(r)}
     }
     el.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',x.id);e.dataTransfer.effectAllowed='move'});
-    return el;
+    return filaDeslizable(el,x.t,borrar);
   }
   function move(id,c){const x=cards.find(y=>y.id===id);if(!x||x.c===c)return;x.c=c;x.u=nowT();if(c==='d'){avisar(`${B.avDone} ${x.t}`,B.avTipo);x.d=nowT();burst(30);if(window.confetti)confetti(70);appToast('Pasó a «'+vistas[1].firstChild.textContent.trim()+'»')}changed()}
   vistas.forEach(col=>{
@@ -307,12 +308,12 @@ function makeBoard(B){
       if(JSON.stringify(next)!==JSON.stringify(cards)){cards=next;render()}
       keep();
       if(porGuardar())return;
-      say('Al día');
+      say('');
       // Rescata lo que se quedó solo en este celular sin marca de pendiente.
       if(faltaEnviar(r))sync(true);
     }catch(e){if(!porGuardar())say(navigator.onLine===false?'Sin internet: puede faltar lo más reciente':'No se pudo actualizar, lo intento de nuevo en un momento')}
   }
-  render(); say(remote?'Cargando…':'Guardado en este celular');
+  render(); say(!remote?'Guardado en este celular':cards.length?'':'Cargando…');
   if(remote){refresh().then(()=>{ if(cards.some(x=>(x.u||0)===0)){cards.forEach(x=>x.u=x.u||nowT());sync()} });
     document.addEventListener('visibilitychange',()=>{
       if(!document.hidden)refresh();

@@ -17,6 +17,10 @@
   .romance-plegable[open]>summary::after{transform:rotate(90deg)}
   .romance-plegable>:not(summary){margin-bottom:var(--e3)}
   .romance-plegable>.romance-plegable{margin:0}
+  /* Se ve como los demás botones de agregar y al tocarlo abre el formulario. */
+  .promesa-nueva>summary{width:max-content;max-width:100%;min-height:var(--alto-boton-fluid);margin:0 auto var(--e3);padding:var(--e2) var(--e4);border-radius:var(--radio-chip);background:var(--acento-fondo);color:var(--acento-texto);font-size:var(--t-etiqueta)}
+  .promesa-nueva>summary::before{content:'＋';margin-right:calc(var(--e1) - var(--e3))}
+  .promesa-nueva>summary::after{content:none}
   .romance-filas>*+*,.romance-plegable>:is(.romance-plegable,.romance-fila){border-top:1px solid var(--borde)}
   .romance-fila{padding:var(--e3) 0}
   :is(.romance-plegable>summary,.romance-fila)>.romance-text{min-width:0;font-weight:400}
