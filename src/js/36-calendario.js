@@ -156,6 +156,10 @@ const CAL=(()=>{
 (function(){
   if(PV_MODE)return;
   const clave='fechas-recordadas', pendientes=new Set();
+  window.FECHA_GO=destino=>{
+    const s=document.getElementById(destino);
+    GOTO(s&&!s.hidden&&!s.matches('.oculta,.fuera')?destino:'calendario');
+  };
   const cumple=CAL.valid(C.cumple)?(C.cumple.endsWith('-02-29')?'2000':'1900')+C.cumple.slice(4):'';
   const lista=grupo=>Array.isArray(grupo)?grupo:Array.isArray(grupo?.e)?grupo.e:[];
   let aviso;
@@ -197,11 +201,7 @@ const CAL=(()=>{
       if(vistos.has(id)||pendientes.has(id))continue;
       vistos.add(id);pendientes.add(id);nuevos.push(texto);
       const quitar=()=>{pendientes.delete(id);PEND.set(id,null)};
-      PEND.set(id,{n:1,t:texto,del:quitar,go:()=>{
-        quitar();
-        const s=document.getElementById(destino);
-        GOTO(s&&!s.hidden&&!s.matches('.oculta,.fuera')?destino:'calendario');
-      }});
+      PEND.set(id,{n:1,t:texto,fecha:destino,del:quitar,go:()=>{quitar();FECHA_GO(destino)}});
     }
     if(!nuevos.length)return;
     LS.set(clave,JSON.stringify([...vistos].slice(-200)));

@@ -2932,6 +2932,64 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       assert.equal(await page.$('.pend-ov .mute-e, .pend-ov select, .pend-ov input[type="checkbox"]'), null);
       await page.evaluate(() => history.back());
       await page.waitForSelector('.pend-ov.open', { hidden: true });
+
+      step = 'historial de notificaciones';
+      await page.evaluate(() => {
+        const dia = 864e5, ahora = Date.now();
+        [['hoy', 'plan', '✅ Aviso sintético de hoy', 0], ['a1', 'extrano', '💗 Te extraña sintético', dia], ['a2', 'extrano', '💗 Te extraña sintético', dia + 1000],
+          ['sem', 'foto', '📸 Aviso sintético de la semana', 4 * dia], ['mes', 'cancion', '🎵 Aviso sintético del mes', 20 * dia],
+          ['viejo', 'lista', '📝 Aviso sintético viejo', 60 * dia], ['mio', 'lista', 'Aviso que mandó Jon', 0]
+        ].forEach(([id, k, t, hace]) => ACT.add({ id: 'smoke-' + id, k, t, w: id === 'mio' ? 'yo' : 'ella', a: ahora - hace + (hace ? 0 : 5), u: ahora - hace }));
+        PEND.set('smoke-pend', { n: 1, t: '📬 Pendiente sintético' });
+        PEND.set('fecha-smoke', { n: 1, t: 'Mañana es sintético', fecha: 'calendario', del() { PEND.set('fecha-smoke', null); } });
+      });
+      const filasDe = () => page.$$eval('.notif-lista section', secs => Object.fromEntries(secs.map(s =>
+        [s.querySelector('h3').textContent, [...s.querySelectorAll('.notif-t')].map(x => x.textContent)])));
+      const abrirAvisos = async () => { await page.click('#navAvisos'); await page.waitForSelector('.pend-ov.open'); };
+      const contador = () => page.$eval('#navAvisos b', b => Number(b.textContent));
+      await page.waitForFunction(() => /Pendiente sintético/.test(JSON.stringify(PEND.all())));
+      const antesDeAbrir = await contador();
+      await abrirAvisos();
+      let filas = await filasDe();
+      assert.ok(filas.Pendientes.some(t => /^Pendiente sintético/.test(t)));
+      assert.ok(filas.Hoy.some(t => /^Aviso sintético de hoy/.test(t)) && filas.Hoy.some(t => /^Mañana es sintético/.test(t)));
+      assert.ok(filas.Ayer.some(t => /^Te extraña sintético2 veces/.test(t)));
+      assert.ok(filas['Últimos 7 días'].some(t => /de la semana/.test(t)));
+      assert.ok(filas['Últimos 30 días'].some(t => /del mes/.test(t)));
+      assert.ok(filas.Anteriores.some(t => /viejo/.test(t)));
+      assert.doesNotMatch(JSON.stringify(filas), /mandó Jon/);
+      assert.ok(await page.$('.notif-fila .notif-punto'));
+      await page.waitForFunction(n => Number(document.querySelector('#navAvisos b').textContent) < n, {}, antesDeAbrir);
+      await new Promise(resolve => setTimeout(resolve, 400));
+      await page.screenshot({ path: join(output, 'notificaciones.png') });
+      const deHoy = '.notif-fila:has(.notif-borrar[aria-label*="sintético de hoy"])';
+      assert.ok(await page.$eval(deHoy + ' .notif-borrar', b => b.getBoundingClientRect().left >= innerWidth));
+      await page.$eval(deHoy, f => { f.scrollLeft = 76; });
+      await page.waitForFunction(s => document.querySelector(s).getBoundingClientRect().right <= innerWidth, {}, deHoy + ' .notif-borrar');
+      await new Promise(resolve => setTimeout(resolve, 400));
+      await page.screenshot({ path: join(output, 'notificaciones-eliminar.png') });
+      // Con la fila abierta, tocar el texto solo la cierra.
+      await page.$eval(deHoy + ' .notif-abrir', b => b.click());
+      await page.waitForFunction(s => document.querySelector(s).scrollLeft === 0, {}, deHoy);
+      assert.ok(await page.$('.pend-ov.open'));
+      for (const texto of ['sintético de hoy', 'Te extraña sintético', 'Mañana es sintético', 'Pendiente sintético']) {
+        await page.click(`.notif-borrar[aria-label*="${texto}"]`);
+        assert.equal(await page.$(`.notif-borrar[aria-label*="${texto}"]`), null);
+      }
+      await page.click('.pend-x');
+      await page.waitForSelector('.pend-ov.open', { hidden: true });
+      await page.evaluate(() => PEND.set('smoke-pend', null));
+      await abrirAvisos();
+      filas = JSON.stringify(await filasDe());
+      assert.doesNotMatch(filas, /de hoy|Te extraña sintético|Mañana es sintético/);
+      assert.match(filas, /sintético del mes/);
+      // Abrir una lleva a su sección y «atrás» regresa a la lista.
+      await page.$eval('.notif-fila:has(.notif-borrar[aria-label*="del mes"]) .notif-abrir', b => b.click());
+      await page.waitForFunction(() => !document.querySelector('.pend-ov.open') && TABNAV.cur() !== 'inicio');
+      await page.evaluate(() => history.back());
+      await page.waitForSelector('.pend-ov.open');
+      await page.evaluate(() => history.back());
+      await page.waitForSelector('.pend-ov.open', { hidden: true });
       await openConfig(page);
       await page.click('#configGrupos button::-p-text(Preferencias de avisos)');
       await page.waitForSelector('#misavisos .ma', { visible: true });

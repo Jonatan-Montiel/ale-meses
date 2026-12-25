@@ -11,7 +11,7 @@
   html[data-letra-grande] .hero{min-height:calc(100svh / var(--escala-letra) - 196px - var(--sat,0px))}
   html[data-letra-grande] :is(.th-box,.pr-sbox){max-height:calc(88dvh / var(--escala-letra))}
   html[data-letra-grande] .idx-p{max-height:calc(82dvh / var(--escala-letra))}
-  html[data-letra-grande] :is(.pend-box,#calEditor,#songEditor,.ventana){
+  html[data-letra-grande] :is(#calEditor,#songEditor,.ventana){
     max-height:calc(100dvh / var(--escala-letra) - 48px);overflow:auto
   }
   html[data-letra-grande] .lb-frame{width:calc(92vw / var(--escala-letra));height:calc(72dvh / var(--escala-letra))}
@@ -20,7 +20,7 @@
 
   .th-tamano{flex-wrap:wrap}
   .th-tamano select{max-width:100%}
-  html[data-letra-grande] :is(main,.th-box,.pend-box,.pr-sbox,.idx-p,.ed-panel){overflow-wrap:anywhere}
+  html[data-letra-grande] :is(main,.th-box,.pend-ov,.pr-sbox,.idx-p,.ed-panel){overflow-wrap:anywhere}
   html[data-letra-grande] :is(.sm-dtitle,.rs-g>summary span,.slide figcaption,.kb-rr span){
     white-space:normal;overflow-wrap:anywhere
   }
