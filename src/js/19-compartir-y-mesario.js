@@ -10,7 +10,7 @@
     const cv=document.createElement('canvas');cv.width=W;cv.height=alto;const x=cv.getContext('2d');
     const tinta=getComputedStyle(document.documentElement), claro=tinta.getPropertyValue('--aro-claro').trim(), rosa=tinta.getPropertyValue('--aro-rosa').trim();
     try{await document.fonts.load('700 64px Caveat')}catch(e){}
-    x.fillStyle='#0c1014';x.fillRect(0,0,W,alto);
+    x.fillStyle=colorTema('fondo');x.fillRect(0,0,W,alto);
     // Escribe en una línea y achica la letra si no cabe.
     const pon=(t,px,py,{peso=400,tam,color=claro,lado='center',max=920,letra=cuerpo})=>{
       x.font=`${peso} ${tam}px ${letra}`;

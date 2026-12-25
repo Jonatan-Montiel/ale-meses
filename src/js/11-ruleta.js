@@ -57,13 +57,14 @@ function trazoRueda(x,d,cx,cy,tam,color){
 }
 function dibujarRueda(x,opciones,centro,usadas=new Set()){
   const n=opciones.length, a=2*Math.PI/n;
+  const orilla=colorTema('fondo'), colores=['acento-fondo','superficie-2','acento-hondo','borde'].map(colorTema);
   x.clearRect(0,0,600,600);
   opciones.forEach((p,i)=>{
     const off=usadas.has(p), color=off?'rgba(255,255,255,.5)':'#fff', texto=sinEmoji(p)||p;
     // La última rebanada nunca repite el color de la primera.
-    const fondo=['#4a5df9','#25292e','#343f9e','#3b4148'][i&&i===n-1&&i%4===0?2:i%4];
-    x.beginPath();x.moveTo(300,300);x.arc(300,300,295,i*a-Math.PI/2,(i+1)*a-Math.PI/2);x.closePath();x.fillStyle=off?'#14181c':fondo;x.fill();
-    x.strokeStyle='#0c1014';x.lineWidth=5;x.stroke();
+    const fondo=colores[i&&i===n-1&&i%4===0?2:i%4];
+    x.beginPath();x.moveTo(300,300);x.arc(300,300,295,i*a-Math.PI/2,(i+1)*a-Math.PI/2);x.closePath();x.fillStyle=off?colorTema('superficie'):fondo;x.fill();
+    x.strokeStyle=orilla;x.lineWidth=5;x.stroke();
     x.save();x.translate(300,300);x.rotate(i*a+a/2-Math.PI/2);
     x.save();x.translate(230,0);x.rotate(Math.PI/2);trazoRueda(x,off?RUEDA.check:iconoRueda(p,centro),0,0,42,color);x.restore();
     let tam=n>9?21:n>8?23:26, lineas=[texto];
@@ -78,7 +79,7 @@ function dibujarRueda(x,opciones,centro,usadas=new Set()){
     while(tam>14&&ancho()>150){tam--;letra()}
     x.textAlign='right';x.textBaseline='middle';x.fillStyle=color;lineas.forEach((l,r)=>x.fillText(l,198,(r-(lineas.length-1)/2)*tam*1.1,150));x.restore();
   });
-  x.beginPath();x.arc(300,300,36,0,7);x.fillStyle='#0c1014';x.fill();
+  x.beginPath();x.arc(300,300,36,0,7);x.fillStyle=orilla;x.fill();
   trazoRueda(x,centro,300,300,40,'#fff');
 }
 /* ====== Ruleta de citas (cada opción que sale se desactiva hasta reiniciar) ====== */

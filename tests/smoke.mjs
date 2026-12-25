@@ -2078,9 +2078,12 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       image: getComputedStyle(document.body).backgroundImage,
       meta: document.querySelector('meta[name="theme-color"]').content,
     }));
-    assert.deepEqual(state, { theme: 'negro', background: 'rgb(12, 16, 20)', image: 'none', meta: '#0c1014' });
+    // Ale (y la vista previa) en Uva; Jon en Océano.
+    const deJon = ['editar', 'jon'].includes(scenario.name);
+    assert.deepEqual(state, { theme: 'negro', background: deJon ? 'rgb(4, 9, 12)' : 'rgb(10, 6, 16)', image: 'none', meta: '#0a0610' });
+    assert.match(await page.evaluate(() => getComputedStyle(document.body, '::before').backgroundImage), deJon ? /rgb\(7, 70, 90\)/ : /rgb\(61, 26, 107\)/);
     if (scenario.name === 'ale') {
-      assert.deepEqual(await page.evaluate(() => window.testEdge), ['#0c1014', false, false]);
+      assert.deepEqual(await page.evaluate(() => window.testEdge), ['#3d1a6b', false, false]);
     }
 
     step = 'arranque después del candado';

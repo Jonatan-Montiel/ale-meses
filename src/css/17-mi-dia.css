@@ -322,5 +322,5 @@
     .voz-onda i {transition: none}
   }
   /* Ventana flotante del widget: solo la voz, su formulario y, si hace falta, el código para entrar. */
-  html.flotante, .flotante body {background: none !important}
+  html.flotante, .flotante body, .flotante body::before {background: none !important}
   .flotante body > :not(#lock, #vozEscucha, #miDiaEditor), .flotante #lock:not(.flota-ver) {display: none !important}

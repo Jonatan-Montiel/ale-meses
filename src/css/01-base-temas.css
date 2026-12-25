@@ -3,14 +3,18 @@
   /* waive 30a · los emojis son parte del contenido y el cariño de la app; decisión de Jon */
   :root {
     --esquema: dark;
-    --fondo: #0c1014;
-    --superficie: #181c20;
-    --superficie-2: #25292e;
-    --borde: #2f3439;
+    /* Ale: Uva. Los colores de Jon (Océano) están al final de este bloque. */
+    --fondo: #0a0610;
+    --fondo-medio: #1d0d35;
+    --fondo-pie: #3d1a6b;
+    --superficie: #1a1226;
+    --superficie-2: #271c38;
+    --borde: #3a2b52;
     --texto: #f5f5f5;
-    --texto-suave: #a8a8a8;
-    --acento: #8c9bff;
-    --acento-fondo: #4a5df9;
+    --texto-suave: #b0b0b0;
+    --acento: #c9b0ff;
+    --acento-fondo: #7c3aed;
+    --acento-hondo: #512a94;
     --acento-texto: #ffffff;
     --exito: #38774f;
     --exito-texto: #aee2bd;
@@ -67,20 +71,20 @@
     --vinilo-borde: #111;
     --vinilo-brillo: rgba(255,255,255,.15);
     --vinilo-sombra: rgba(0,0,0,.5);
-    --etiqueta-centro: #4cb5f9;
-    --etiqueta-hondo: #b3204f;
+    --etiqueta-centro: var(--acento);
+    --etiqueta-hondo: var(--acento-fondo);
     --etiqueta-texto: #fff;
-    --fondo-imagen: none;
+    --fondo-imagen: linear-gradient(var(--fondo) 16%, var(--fondo-medio) 60%, var(--fondo-pie));
     --visor-fondo: #000;
     --portada-tinta: var(--visor-fondo);
     --portada-texto: var(--blanco);
     --portada-opacidad: 56%;
     --aro-claro: #f7e6d4;
     --aro-rosa: #f2a4b7;
-    --cielo-amanecer: #6d3a4c;
-    --cielo-dia: #235074;
-    --cielo-atardecer: #7a3b35;
-    --cielo-noche: #262b63;
+    --cielo-amanecer: #5d3a78;
+    --cielo-dia: #56389a;
+    --cielo-atardecer: #5a2a70;
+    --cielo-noche: #2f1a5c;
     --fiesta-medianoche: #0b1030;
     --fiesta-noche: #243a78;
     --fiesta-rojo: #a3213a;
@@ -94,10 +98,30 @@
     --fiesta-azul: #9db8ff;
     --fiesta-nieve: #e4ebf8;
     --fiesta-nieve-2: #c5d1ea;
-    --tinte-amanecer: rgb(249 170 141 / .06);
-    --tinte-dia: rgb(140 195 246 / .045);
-    --tinte-atardecer: rgb(243 143 119 / .065);
-    --tinte-noche: rgb(118 133 214 / .06);
+    --tinte-amanecer: rgb(222 176 255 / .06);
+    --tinte-dia: rgb(201 176 255 / .045);
+    --tinte-atardecer: rgb(206 140 255 / .065);
+    --tinte-noche: rgb(140 118 240 / .06);
+  }
+  /* Jon: Océano */
+  [data-tema=oceano] {
+    --fondo: #04090c;
+    --fondo-medio: #05222f;
+    --fondo-pie: #07465a;
+    --superficie: #101d24;
+    --superficie-2: #1a2c35;
+    --borde: #263d48;
+    --acento: #6fd0ee;
+    --acento-fondo: #0a7396;
+    --acento-hondo: #0b4a61;
+    --cielo-amanecer: #2b6675;
+    --cielo-dia: #0f6684;
+    --cielo-atardecer: #1a5166;
+    --cielo-noche: #0a3a52;
+    --tinte-amanecer: rgb(150 226 236 / .06);
+    --tinte-dia: rgb(111 208 238 / .045);
+    --tinte-atardecer: rgb(90 190 214 / .065);
+    --tinte-noche: rgb(80 150 200 / .06);
   }
 
   *{box-sizing:border-box;margin:0;padding:0}
@@ -105,9 +129,11 @@
   html{scroll-behavior:smooth;overflow-x:clip}
   body{
     font:400 var(--t-cuerpo)/1.45 var(--f-body);color:var(--texto);color-scheme:var(--esquema);
-    background-color:var(--fondo); background-image:var(--fondo-imagen); background-attachment:fixed;
+    background-color:var(--fondo);
     min-height:100vh; overflow-x:clip; -webkit-tap-highlight-color:transparent; -webkit-user-select:none; user-select:none;
   }
+  /* El degradado va en su propia capa fija: no se vuelve a pintar al desplazarse. */
+  body::before{content:'';position:fixed;z-index:-1;inset:0;pointer-events:none;background:var(--fondo-imagen)}
   #hearts{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
   .fh{position:absolute;bottom:-40px;opacity:.0;animation:rise linear forwards;color:var(--texto)}
   @keyframes rise{0%{transform:translateY(0) scale(.6) rotate(0);opacity:0}8%{opacity:.7}90%{opacity:.7}100%{transform:translateY(calc(-100vh - 80px)) scale(1.1) rotate(25deg);opacity:0}}

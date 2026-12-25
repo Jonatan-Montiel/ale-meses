@@ -1,4 +1,3 @@
-const EDIT = !PV_MODE && (/[?&]editar\b/.test(location.search) || location.hash==='#editar');
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}}};
 function ghRepo(){
   try{const o=JSON.parse(LS.get('gh-repo')||'null'); if(o&&o.owner&&o.repo){if(o.repo==='ale-meses')o.repo='nuestro-lugar';return o}}catch(e){}

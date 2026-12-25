@@ -2,11 +2,11 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-91AaPXqDktDmb4b5ElSoT2pVR4IwDjPr+oCBeGik6/8=' 'sha256-TSc/hBpvNr/1n1HftkSdXV+9Pw5WPWsmfvWQYyWAJdI='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://nuestrolugar.vercel.app/api/aviso https://nuestrolugar.vercel.app/api/mfa; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-91AaPXqDktDmb4b5ElSoT2pVR4IwDjPr+oCBeGik6/8=' 'sha256-MQU0KkaWLdX8SpAZaP6jn3LTJN5YVygTAcFbW2DCBWw='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://nuestrolugar.vercel.app/api/aviso https://nuestrolugar.vercel.app/api/mfa; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0c1014">
+<meta name="theme-color" content="#0a0610">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="♥">
@@ -24,14 +24,18 @@
   /* waive 30a · los emojis son parte del contenido y el cariño de la app; decisión de Jon */
   :root {
     --esquema: dark;
-    --fondo: #0c1014;
-    --superficie: #181c20;
-    --superficie-2: #25292e;
-    --borde: #2f3439;
+    /* Ale: Uva. Los colores de Jon (Océano) están al final de este bloque. */
+    --fondo: #0a0610;
+    --fondo-medio: #1d0d35;
+    --fondo-pie: #3d1a6b;
+    --superficie: #1a1226;
+    --superficie-2: #271c38;
+    --borde: #3a2b52;
     --texto: #f5f5f5;
-    --texto-suave: #a8a8a8;
-    --acento: #8c9bff;
-    --acento-fondo: #4a5df9;
+    --texto-suave: #b0b0b0;
+    --acento: #c9b0ff;
+    --acento-fondo: #7c3aed;
+    --acento-hondo: #512a94;
     --acento-texto: #ffffff;
     --exito: #38774f;
     --exito-texto: #aee2bd;
@@ -88,20 +92,20 @@
     --vinilo-borde: #111;
     --vinilo-brillo: rgba(255,255,255,.15);
     --vinilo-sombra: rgba(0,0,0,.5);
-    --etiqueta-centro: #4cb5f9;
-    --etiqueta-hondo: #b3204f;
+    --etiqueta-centro: var(--acento);
+    --etiqueta-hondo: var(--acento-fondo);
     --etiqueta-texto: #fff;
-    --fondo-imagen: none;
+    --fondo-imagen: linear-gradient(var(--fondo) 16%, var(--fondo-medio) 60%, var(--fondo-pie));
     --visor-fondo: #000;
     --portada-tinta: var(--visor-fondo);
     --portada-texto: var(--blanco);
     --portada-opacidad: 56%;
     --aro-claro: #f7e6d4;
     --aro-rosa: #f2a4b7;
-    --cielo-amanecer: #6d3a4c;
-    --cielo-dia: #235074;
-    --cielo-atardecer: #7a3b35;
-    --cielo-noche: #262b63;
+    --cielo-amanecer: #5d3a78;
+    --cielo-dia: #56389a;
+    --cielo-atardecer: #5a2a70;
+    --cielo-noche: #2f1a5c;
     --fiesta-medianoche: #0b1030;
     --fiesta-noche: #243a78;
     --fiesta-rojo: #a3213a;
@@ -115,10 +119,30 @@
     --fiesta-azul: #9db8ff;
     --fiesta-nieve: #e4ebf8;
     --fiesta-nieve-2: #c5d1ea;
-    --tinte-amanecer: rgb(249 170 141 / .06);
-    --tinte-dia: rgb(140 195 246 / .045);
-    --tinte-atardecer: rgb(243 143 119 / .065);
-    --tinte-noche: rgb(118 133 214 / .06);
+    --tinte-amanecer: rgb(222 176 255 / .06);
+    --tinte-dia: rgb(201 176 255 / .045);
+    --tinte-atardecer: rgb(206 140 255 / .065);
+    --tinte-noche: rgb(140 118 240 / .06);
+  }
+  /* Jon: Océano */
+  [data-tema=oceano] {
+    --fondo: #04090c;
+    --fondo-medio: #05222f;
+    --fondo-pie: #07465a;
+    --superficie: #101d24;
+    --superficie-2: #1a2c35;
+    --borde: #263d48;
+    --acento: #6fd0ee;
+    --acento-fondo: #0a7396;
+    --acento-hondo: #0b4a61;
+    --cielo-amanecer: #2b6675;
+    --cielo-dia: #0f6684;
+    --cielo-atardecer: #1a5166;
+    --cielo-noche: #0a3a52;
+    --tinte-amanecer: rgb(150 226 236 / .06);
+    --tinte-dia: rgb(111 208 238 / .045);
+    --tinte-atardecer: rgb(90 190 214 / .065);
+    --tinte-noche: rgb(80 150 200 / .06);
   }
 
   *{box-sizing:border-box;margin:0;padding:0}
@@ -126,9 +150,11 @@
   html{scroll-behavior:smooth;overflow-x:clip}
   body{
     font:400 var(--t-cuerpo)/1.45 var(--f-body);color:var(--texto);color-scheme:var(--esquema);
-    background-color:var(--fondo); background-image:var(--fondo-imagen); background-attachment:fixed;
+    background-color:var(--fondo);
     min-height:100vh; overflow-x:clip; -webkit-tap-highlight-color:transparent; -webkit-user-select:none; user-select:none;
   }
+  /* El degradado va en su propia capa fija: no se vuelve a pintar al desplazarse. */
+  body::before{content:'';position:fixed;z-index:-1;inset:0;pointer-events:none;background:var(--fondo-imagen)}
   #hearts{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
   .fh{position:absolute;bottom:-40px;opacity:.0;animation:rise linear forwards;color:var(--texto)}
   @keyframes rise{0%{transform:translateY(0) scale(.6) rotate(0);opacity:0}8%{opacity:.7}90%{opacity:.7}100%{transform:translateY(calc(-100vh - 80px)) scale(1.1) rotate(25deg);opacity:0}}
@@ -326,7 +352,10 @@
   #inicio.hero{position:relative;isolation:isolate}
   .portada-foto{
     position:absolute;z-index:-1;inset:0 calc(-1 * var(--e5));overflow:hidden;pointer-events:none;
-    visibility:hidden
+    visibility:hidden;
+    /* La foto se desvanece hacia el degradado de la app. */
+    --desvanecer:linear-gradient(transparent,#000 var(--portada-inicio-texto,34%) var(--portada-fin-texto,70%),transparent);
+    -webkit-mask-image:var(--desvanecer);mask-image:var(--desvanecer)
   }
   .portada-foto.lista{visibility:visible}
   #inicio.con-foto :is(.couple,.couple i,.together,.big8,.since){
@@ -334,10 +363,8 @@
   }
   .portada-foto img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
   .portada-foto::after{
-    --portada-velo:color-mix(in srgb,var(--portada-tinta) var(--portada-opacidad),transparent);
     content:'';position:absolute;inset:0;
-    background:linear-gradient(to bottom,var(--fondo),var(--portada-velo)
-      var(--portada-inicio-texto,34%) var(--portada-fin-texto,70%),var(--fondo))
+    background:color-mix(in srgb,var(--portada-tinta) var(--portada-opacidad),transparent)
   }
   #inicio.con-foto .since,#inicio.con-foto .cu-banner{opacity:1}
   #inicio.con-foto .cu-banner{background:var(--portada-tinta);color:var(--portada-texto);padding:var(--e2) var(--e3)}
@@ -434,7 +461,7 @@
   .ed-status.ok{color:var(--texto)}.ed-status.bad{color:var(--peligro-texto)}
   /* Edición dentro de cada sección (solo Jon) */
   .ed-head .ed-btn.pv-all{display:block;margin-top:12px;border:1px solid var(--borde)}
-  .ale-pv{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;background:var(--fondo)}
+  .ale-pv{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;background:var(--fondo) var(--fondo-imagen)}
   .ale-pv-h{display:flex;align-items:center;gap:10px;padding:calc(10px + var(--sat,0px)) 12px 10px 16px;background:var(--superficie-2);color:var(--texto);font:700 14px var(--f-body)}
   .ale-pv-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .ale-pv-x{flex:0 0 auto;background:var(--superficie);color:var(--texto);border:1px solid var(--borde);border-radius:var(--radio-chip);width:44px;height:44px;font-size:18px;cursor:pointer}
@@ -860,7 +887,7 @@
   .sm-bar i{position:absolute;left:0;top:0;bottom:0;width:100%;border-radius:3px;background:var(--texto);transform-origin:left;transform:scaleX(0)}
   .sm-time{display:block;margin-top:4px;font-size:12px;opacity:.65;font-variant-numeric:tabular-nums}
   .sm-open{margin:10px 0 0 6px;vertical-align:middle}
-  .sm-dlg{width:min(560px,100%);height:100dvh;max-height:100dvh;max-width:100%;margin:0 auto;padding:0;border:0;color:var(--texto);background:var(--fondo);display:none;flex-direction:column;overflow:hidden}
+  .sm-dlg{width:min(560px,100%);height:100dvh;max-height:100dvh;max-width:100%;margin:0 auto;padding:0;border:0;color:var(--texto);background:var(--fondo) var(--fondo-imagen);display:none;flex-direction:column;overflow:hidden}
   .sm-dlg[open]{display:flex}
   .sm-dlg::backdrop{background:color-mix(in srgb,var(--fondo) 85%,transparent)}
   .sm-dhead{flex:none;padding:calc(14px + env(safe-area-inset-top)) 18px 12px;background:var(--superficie);border-bottom:1px solid var(--borde)}
@@ -964,7 +991,7 @@
 
   /* Publicaciones del perfil, como Instagram */
   .pub{position:fixed;inset:0;width:100%;max-width:100%;height:100%;max-height:100%;margin:0;padding:0;border:0;
-    background:var(--fondo);color:var(--texto)}
+    background:var(--fondo) var(--fondo-imagen);color:var(--texto)}
   .pub[open]{display:flex;flex-direction:column}
   .pub::backdrop{background:var(--fondo)}
   .pub-head{display:flex;align-items:center;gap:14px;min-height:56px;padding:calc(env(safe-area-inset-top,0px) + 4px) 8px 4px;flex:none}
@@ -1072,7 +1099,7 @@
   .pub-progreso{font-size:.9rem;color:var(--texto-suave)}
   .pub-progreso button{min-height:44px}
   .pub-redactar [hidden]{display:none}
-  .pub-nueva{inset:0;margin:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;border-radius:0;
+  .pub-nueva{inset:0;margin:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;border-radius:0;background-image:var(--fondo-imagen);
     padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
     overscroll-behavior:contain}
   .pub-nueva .pub-redactar-titulo{position:sticky;top:0;z-index:1;display:grid;align-items:center;
@@ -1348,7 +1375,7 @@
   .orden-fotos .orden-sel{outline:3px solid var(--acento);outline-offset:-3px}
   .orden-fotos .orden-arrastre{opacity:.55;transform:scale(.94);z-index:1}
   @media (prefers-reduced-motion:no-preference){.orden-fotos button{transition:transform .12s ease,opacity .12s ease}}
-  .orden-acciones{position:sticky;bottom:0;z-index:2;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-inline:-20px;padding:10px 20px calc(10px + env(safe-area-inset-bottom));background:var(--fondo);border-top:1px solid var(--borde)}
+  .orden-acciones{position:sticky;bottom:0;z-index:2;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-inline:-20px;padding:10px 20px calc(10px + env(safe-area-inset-bottom));background:var(--vidrio-fuerte);-webkit-backdrop-filter:var(--vidrio-filtro);backdrop-filter:var(--vidrio-filtro);border-top:1px solid var(--borde)}
   .orden-acciones .btn{margin:0;width:100%;min-height:44px;padding:8px}
   #ordenEstado:empty{display:none}
   #ordenEstado{margin:0 0 12px;color:var(--texto-suave)}
@@ -1357,7 +1384,7 @@
   .ed-panel.open{width:min(520px,100%)}
   body:has(.ed-panel.open.ed-enfocado){overflow:hidden}
   .ed-panel.ed-enfocado{
-    inset:0;width:100%;border:0;background:var(--fondo)!important;transition:none;
+    inset:0;width:100%;border:0;background:var(--fondo) var(--fondo-imagen)!important;transition:none;
     padding-top:max(var(--sat,0px),env(safe-area-inset-top))
   }
   .ed-panel.ed-enfocado .config-barra{
@@ -1370,7 +1397,7 @@
     padding-inline:max(20px,env(safe-area-inset-left)) max(20px,env(safe-area-inset-right))
   }
   .ed-enfocado .ed-body{padding-top:16px;overscroll-behavior:contain}
-  .ed-enfocado .ed-foot{flex:none;background:var(--fondo)!important}
+  .ed-enfocado .ed-foot{flex:none;background:none!important}
   .ed-enfocado .ed-status:empty{display:none}
   .ed-enfocado .ed-save:disabled{opacity:.5;cursor:default}
   .ed-enfocado .ed-sec{border:0!important;margin:0;padding:0;background:none}
@@ -1805,7 +1832,7 @@
 
   @supports (color: color-mix(in srgb, currentColor, transparent)) {
     body {
-      --superficie-fluid: color-mix(in srgb, var(--superficie) 96%, var(--texto));
+      --superficie-fluid: color-mix(in srgb, var(--superficie) 82%, transparent);
       --seleccion-fluid: color-mix(in srgb, var(--superficie-2) 82%, var(--texto));
       --vidrio-cabecera: color-mix(in srgb, var(--fondo) 87%, transparent);
       --vidrio-barra: color-mix(in srgb, var(--superficie) 78%, transparent);
@@ -2600,7 +2627,7 @@
     .voz-onda i {transition: none}
   }
   /* Ventana flotante del widget: solo la voz, su formulario y, si hace falta, el código para entrar. */
-  html.flotante, .flotante body {background: none !important}
+  html.flotante, .flotante body, .flotante body::before {background: none !important}
   .flotante body > :not(#lock, #vozEscucha, #miDiaEditor), .flotante #lock:not(.flota-ver) {display: none !important}
   /* Sesión personal: va antes del teclado y la huella */
   #lock.ses :is(.pin-dots,.pad,.bio-btn,.pin-msg),#lock.ses .lock-marca .aros,#lock.ses .lock-marca p,#lock.upd>.ses{display:none}
@@ -3156,6 +3183,7 @@ try{if(window.AndroidApp?.flotante?.()===true&&!/[?&]pv=1\b/.test(location.searc
 <script>
 const ARRANQUE_INICIO=performance.now();
 const PV_MODE=/[?&]pv=1\b/.test(location.search);
+const EDIT = !PV_MODE && (/[?&]editar\b/.test(location.search) || location.hash==='#editar');
 const buscarEnCache=window.caches?.match.bind(window.caches);
 /* Vista previa «así lo ve Ale» (iframe del editor): solo lectura, sin escribir nada ni avisar */
 if(PV_MODE){try{
@@ -3376,11 +3404,16 @@ function photoBatchResult(status,done,total,failed,retry,note=''){
   b.textContent='Reintentar las que faltan';b.onclick=()=>retry(failed,total,done);
   status.append(' ',b);
 }
+// quién mira (la única regla): global para que la usen boot(), el arranque y el respaldo automático
+const VIEWER=()=>{if(PV_MODE)return 'ella';if(EDIT)return 'yo';try{if(localStorage.getItem('yo-soy')==='yo'||localStorage.getItem('gh-token'))return 'yo'}catch(e){}return 'ella'};
+// Cada quien tiene su color: Océano para Jon y Uva para Ale (el de siempre en :root).
+if(VIEWER()==='yo')document.documentElement.dataset.tema='oceano';
+const colorTema=n=>getComputedStyle(document.documentElement).getPropertyValue('--'+n).trim();
 /* ====== Barra del sistema y tamaño de letra ====== */
 if(!PV_MODE)try{
   const A=window.AndroidApp;
   if(A?.setEdge){
-    A.setEdge(getComputedStyle(document.documentElement).getPropertyValue('--fondo').trim(),false,false);
+    A.setEdge(colorTema('fondo-pie'),false,false); // la barra de abajo sigue el final del degradado
     const i=+A.statusInset()||0;
     if(i>0)document.documentElement.style.setProperty('--sat',i+'px');
   }
@@ -3394,8 +3427,6 @@ function guardarTamanoLetra(tamano){
 }
 // nombre visible de una versión de la app (1.0.0.N; las viejas como vNN). Global: lo usan la tarjeta de versiones y el editor
 function VER_NAME(vc, vn){return vc==='old'?'muy vieja':vn||(vc==='web'?'navegador (sin app)':'v'+vc)}
-// quién mira (la única regla): global para que la usen boot(), el arranque y el respaldo automático
-const VIEWER=()=>{if(PV_MODE)return 'ella';if(EDIT)return 'yo';try{if(localStorage.getItem('yo-soy')==='yo'||localStorage.getItem('gh-token'))return 'yo'}catch(e){}return 'ella'};
 /* ====== Pantalla para hablar ======
    Android oye y manda el volumen y el texto; aquí solo se dibuja la onda. Va antes de boot() porque el widget
    abre la página como ventana flotante (FLOTA) y se empieza a escuchar mientras lo demás termina de cargar. */
@@ -6355,13 +6386,14 @@ function trazoRueda(x,d,cx,cy,tam,color){
 }
 function dibujarRueda(x,opciones,centro,usadas=new Set()){
   const n=opciones.length, a=2*Math.PI/n;
+  const orilla=colorTema('fondo'), colores=['acento-fondo','superficie-2','acento-hondo','borde'].map(colorTema);
   x.clearRect(0,0,600,600);
   opciones.forEach((p,i)=>{
     const off=usadas.has(p), color=off?'rgba(255,255,255,.5)':'#fff', texto=sinEmoji(p)||p;
     // La última rebanada nunca repite el color de la primera.
-    const fondo=['#4a5df9','#25292e','#343f9e','#3b4148'][i&&i===n-1&&i%4===0?2:i%4];
-    x.beginPath();x.moveTo(300,300);x.arc(300,300,295,i*a-Math.PI/2,(i+1)*a-Math.PI/2);x.closePath();x.fillStyle=off?'#14181c':fondo;x.fill();
-    x.strokeStyle='#0c1014';x.lineWidth=5;x.stroke();
+    const fondo=colores[i&&i===n-1&&i%4===0?2:i%4];
+    x.beginPath();x.moveTo(300,300);x.arc(300,300,295,i*a-Math.PI/2,(i+1)*a-Math.PI/2);x.closePath();x.fillStyle=off?colorTema('superficie'):fondo;x.fill();
+    x.strokeStyle=orilla;x.lineWidth=5;x.stroke();
     x.save();x.translate(300,300);x.rotate(i*a+a/2-Math.PI/2);
     x.save();x.translate(230,0);x.rotate(Math.PI/2);trazoRueda(x,off?RUEDA.check:iconoRueda(p,centro),0,0,42,color);x.restore();
     let tam=n>9?21:n>8?23:26, lineas=[texto];
@@ -6376,7 +6408,7 @@ function dibujarRueda(x,opciones,centro,usadas=new Set()){
     while(tam>14&&ancho()>150){tam--;letra()}
     x.textAlign='right';x.textBaseline='middle';x.fillStyle=color;lineas.forEach((l,r)=>x.fillText(l,198,(r-(lineas.length-1)/2)*tam*1.1,150));x.restore();
   });
-  x.beginPath();x.arc(300,300,36,0,7);x.fillStyle='#0c1014';x.fill();
+  x.beginPath();x.arc(300,300,36,0,7);x.fillStyle=orilla;x.fill();
   trazoRueda(x,centro,300,300,40,'#fff');
 }
 /* ====== Ruleta de citas (cada opción que sale se desactiva hasta reiniciar) ====== */
@@ -7063,7 +7095,7 @@ const COUPONS=C.vales.map(o=>[o.emoji,FILL(o.titulo),FILL(o.detalle)]);
     const cv=document.createElement('canvas');cv.width=W;cv.height=alto;const x=cv.getContext('2d');
     const tinta=getComputedStyle(document.documentElement), claro=tinta.getPropertyValue('--aro-claro').trim(), rosa=tinta.getPropertyValue('--aro-rosa').trim();
     try{await document.fonts.load('700 64px Caveat')}catch(e){}
-    x.fillStyle='#0c1014';x.fillRect(0,0,W,alto);
+    x.fillStyle=colorTema('fondo');x.fillRect(0,0,W,alto);
     // Escribe en una línea y achica la letra si no cabe.
     const pon=(t,px,py,{peso=400,tam,color=claro,lado='center',max=920,letra=cuerpo})=>{
       x.font=`${peso} ${tam}px ${letra}`;
@@ -15370,7 +15402,6 @@ const registrarAcceso=(()=>{
    CARGA DEL CONTENIDO (content.json en tu repo de GitHub)
    ===================================================================== */
 const DEFAULTS = {"inactivaDesinstalar": false, "ella": "", "yo": "", "apellidos": {"yo": "", "ella": ""}, "nombreCompleto": {"yo": "", "ella": ""}, "inicio": "2026-01-01", "pin": "0000", "pistas": [], "saludos": {"manana": "", "tarde": "", "noche": ""}, "mensajesDia": [], "programados": [], "horoscopo": ["Hoy {ella} tendrá un antojo repentino de tacos y {yo} no podrá decir que no 🌮", "Los astros dicen que hoy un abrazo de {yo} curará cualquier cosa 🤗", "Hoy {ella} va a sonreír por algo que {yo} diga sin querer 😄", "Venus recomienda una siesta juntos lo antes posible 😴", "Se aproxima un mensaje inesperado que les alegrará el día 💌", "Hoy {yo} tendrá una idea romántica… y probablemente la olvide antes de la noche 🙈", "Mercurio retrógrado provoca discusiones sobre qué comer. Solución: pizza 🍕", "Hoy es buen día para decir «te extraño» aunque se hayan visto ayer 🥺", "Las estrellas indican que {ella} ganará cualquier discusión hoy. No lo intentes, {yo} 😅", "Hoy la luna favorece las fotos juntos. Tómense al menos una 📸", "Un beso sorpresa hoy tiene 100% de probabilidad de éxito 😘", "Hoy {ella} merece un detallito. El universo ya avisó a {yo} 🎁", "Cuidado: hoy hay alto riesgo de ver «solo un capítulo más» 📺", "Los astros ven una cita en el futuro cercano. Vayan planeándola 🗓️", "Hoy es día de cantar una canción juntos, aunque desafinen 🎤", "Júpiter dice que hoy se van a reír de algo muy tonto 😂", "Hoy {yo} debería contar un chiste malo. Es parte del destino 🤡", "Se avecina un antojo dulce a medianoche 🍫", "Hoy el amor está en el aire… y también el olor a comida rica 😋", "Los astros recomiendan decirse algo bonito antes de dormir 🌙", "Hoy {ella} estará más bonita que de costumbre (y eso ya es mucho) ✨", "Hoy {yo} va a pensar en {ella} más veces de las que admite 💭", "Saturno sugiere cero celulares durante la cena de hoy 📵", "Hoy es buen día para planear un viaje, aunque sea a la tienda de la esquina ✈️", "Las estrellas confirman: siguen siendo la mejor pareja del universo 💞"], "retosFoto": ["Algo rojo ❤️", "Tu lugar favorito de la casa", "Una selfie haciendo cara chistosa 🤪", "Lo que estás comiendo ahorita", "El cielo de hoy ☁️", "Algo que te recuerde a mí", "Tu vista desde la ventana", "Algo con forma de corazón", "Tu bebida favorita ☕", "Una sombra divertida", "Algo amarillo 💛", "Tus zapatos de hoy 👟", "Algo que te hizo sonreír", "Un perrito o gatito 🐶", "Algo viejito o antiguo", "Una flor o planta 🌸", "Tu outfit de hoy", "Algo que quieras regalarme", "Un atardecer o amanecer 🌅", "Tu rincón para relajarte"], "probable": ["se quede dormido viendo una peli", "llegue tarde a una cita", "coma lo que el otro dejó en el plato", "llore con una película", "se pierda aunque use el GPS", "se ría en el momento menos indicado", "diga «te lo dije»", "pida postre aunque ya esté lleno", "se le olvide dónde dejó las llaves", "se tarde más en arreglarse", "cante en la regadera", "haga un berrinche por hambre", "se enoje jugando un juego de mesa", "planee una sorpresa", "gaste de más en una tienda", "se duerma primero", "se despierte de malas", "adopte una mascota sin avisar", "pida perdón primero", "organice un viaje espontáneo", "tome más fotos en una salida", "se coma la última papa", "mande un mensaje y luego lo borre", "cuente un chiste malo", "se ponga celoso por algo pequeño", "diga «te amo» primero en el día", "se emocione más en Navidad", "se asuste con una película de terror", "se le antoje algo dulce a medianoche", "deje la ropa tirada", "se tarde en contestar un mensaje", "baile en público", "se enferme por no abrigarse", "pida comida a domicilio en lugar de cocinar", "olvide una fecha importante", "se ría de su propio chiste", "haga una lista para todo", "quiera ver «solo un capítulo más»", "hable dormido", "se quede callado cuando está enojado"], "buenasNoches": ["Descansa mucho, mi amor. Sueña bonito 🌙", "Ya es tarde, preciosa. A dormir, que mañana te sigo queriendo igual 💤", "Cierra los ojos y piensa en mí. Buenas noches, {ella} 💗", "Gracias por un día más a tu lado. Que descanses 🌙✨", "Te mando un beso de buenas noches 😘"], "cancion": {"titulo": "", "artista": "", "link": ""}, "carta": "", "abrela": [], "cartaSola": "", "fotos": [], "fotoPolaroid": 1, "polaroidTexto": "", "fotoRompecabezas": 1, "razones": [], "fortunas": [], "rasca": {"emoji": "", "titulo": "", "texto": ""}, "vales": [], "ruleta": [], "lista": [], "horaCielo": "21:00", "sorpresas": [], "sorpresasExtra": [], "capsula": {"fecha": "2030-01-01", "texto": ""}, "secreto": "", "fraseFinal": "", "mensajitos": [], "creditos": [], "whatsapp": {"numero": "", "mensajes": []}, "reinicio": "1", "kanban": {}, "racha": [{"dias": "15", "emoji": "🎟️", "titulo": "Cita sorpresa", "texto": "Por 15 días seguidos: una cita que yo planeo completita, tú solo llegas."}, {"dias": "45", "emoji": "🍰", "titulo": "Tu postre favorito", "texto": "Por 45 días seguidos: te llevo tu postre favorito a donde estés."}, {"dias": "100", "emoji": "👑", "titulo": "Un día de reina", "texto": "Por 100 días seguidos: un día entero dedicado a ti y tú pones todas las reglas."}], "animo": [{"emoji": "😊", "nombre": "Feliz", "respuesta": "¡Me encanta verte feliz! Que nada te quite esa sonrisa hoy 💗"}, {"emoji": "🥰", "nombre": "Enamorada", "respuesta": "Yo también, mi amor. Cada día más 🥰"}, {"emoji": "😴", "nombre": "Cansada", "respuesta": "Descansa tantito, preciosa. Hoy te mereces una siesta y muchos apapachos 💤"}, {"emoji": "😔", "nombre": "Triste", "respuesta": "Aquí estoy para ti, siempre. Te mando un abrazo enorme 🤗 y si quieres, háblame."}, {"emoji": "😣", "nombre": "Estresada", "respuesta": "Respira hondo… tú puedes con todo. Y si no, aquí estoy para ayudarte 💪💗"}, {"emoji": "😤", "nombre": "Enojada", "respuesta": "Ay, mi amor… cuéntame qué pasó, te escucho. (Y si fui yo, perdóname 🙈)"}], "cartasMes": [{"mes": "8", "titulo": "Ocho meses contigo", "texto": "Mi amor:\n\nHoy cumplimos ocho meses y todavía me sorprende lo bonito que se siente estar contigo. Gracias por cada risa, cada abrazo y por hacer que los días normales se sientan especiales.\n\nNo sé qué nos traiga el siguiente mes, pero sé que lo quiero vivir contigo.\n\nTe amo mucho, {ella}."}, {"mes": "9", "titulo": "Nueve meses de nosotros", "texto": "Mi vida:\n\nNueve meses ya. Cada mes que pasa te conozco un poquito más y te quiero un poquito más también.\n\nGracias por elegirme todos los días. Yo te elijo a ti, hoy y siempre.\n\nCon todo mi amor."}], "comida": ["🌮 Tacos", "🍕 Pizza", "🍣 Sushi", "🍔 Hamburguesas", "🍜 Ramen", "🍝 Pasta", "🥗 Algo sanito", "🌯 Burritos", "🍗 Alitas", "🥘 Comida casera"], "preguntas": ["¿Qué fue lo primero que pensaste de mí cuando me conociste?", "¿Cuál ha sido tu momento favorito conmigo hasta ahora?", "Si pudiéramos irnos de viaje mañana, ¿a dónde iríamos?", "¿Qué canción te recuerda a mí?", "¿Qué es lo que más te gusta de nosotros?", "¿Cuál sería nuestra cita perfecta?", "¿Qué es algo que nunca me has contado?", "¿Qué comida te gustaría que cocináramos juntos?", "¿En qué momento supiste que te gustaba?", "¿Qué sueño te gustaría que cumpliéramos juntos?", "¿Qué es lo más bonito que he hecho por ti?", "Si fuéramos una película, ¿cómo se llamaría?", "¿Qué te hace sentir más querida?", "¿Cómo te imaginas que estaremos en un año?", "¿Qué es algo pequeño que hago y que te encanta?", "¿Cuál es tu recuerdo favorito de nuestra primera cita?", "Si pudieras revivir un día conmigo, ¿cuál sería?", "¿Qué apodo te gustaría que te dijera?", "¿Qué es algo nuevo que quieras que aprendamos juntos?", "¿Qué te da más risa de mí?", "¿Qué es lo que más extrañas de mí cuando no estamos juntos?", "¿Qué lugar te gustaría que conociéramos en la ciudad?", "¿Qué tres palabras nos describen como pareja?", "¿Cuál es tu plan ideal para un domingo conmigo?", "¿Qué te gustaría que hiciéramos en nuestro aniversario?", "¿Qué es algo que admiras de mí?", "¿Qué te gustaría que hiciera más seguido?", "¿Cuál es la foto nuestra que más te gusta y por qué?", "Si tuviéramos una mascota, ¿cómo se llamaría?", "¿Qué quieres decirme hoy que no me hayas dicho?"], "retos": ["Cocinar juntos una receta que nunca hayamos hecho 🍳", "Tomarnos una foto juntos en un lugar nuevo 📸", "Tener una cita sin celulares 📵", "Escribirnos una carta a mano y dárnosla en persona ✉️", "Ver el atardecer juntos 🌅", "Probar un postre que nunca hayamos probado 🍰", "Hacer una noche de juegos de mesa 🎲", "Caminar por un lugar de la ciudad que no conozcamos 🚶", "Bailar juntos una canción en casa 💃", "Hacer un picnic 🧺", "Ver una película que elija el otro, sin quejarnos 🎬", "Darnos un masaje 💆", "Ir a desayunar a un lugar nuevo 🥞", "Decirnos 3 cosas que admiramos del otro 💗", "Hacer una manualidad juntos ✂️", "Visitar un museo 🏛️", "Prepararle el desayuno sorpresa al otro ☕", "Planear juntos nuestro próximo viaje ✈️", "Recrear nuestra primera cita 💕", "Hacer juntos algo que nos dé un poquito de miedo 🎢"], "cumple": "", "cartaCumple": "Feliz cumpleaños, mi amor 🎂\n\nHoy celebro que existes y que la vida me regaló la suerte de encontrarte. Gracias por tu risa, por tu forma de ver el mundo y por hacerme tan feliz todos los días.\n\nQue este año te traiga todo lo que sueñas, y que me dejes estar a tu lado para verte cumplirlo.\n\nTe amo muchísimo, {ella}. Hoy y siempre.", "cumpleYo": "", "cartaSanValentin": "Mi amor:\n\nFeliz San Valentín. Gracias por llenar mis días de risas, de abrazos y de cosas bonitas. Contigo todo se siente fácil y todo vale la pena.\n\nHoy, y todos los días, te elijo a ti.\n\nTe amo, {ella}."};
-const EDIT = !PV_MODE && (/[?&]editar\b/.test(location.search) || location.hash==='#editar');
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}}};
 function ghRepo(){
   try{const o=JSON.parse(LS.get('gh-repo')||'null'); if(o&&o.owner&&o.repo){if(o.repo==='ale-meses')o.repo='nuestro-lugar';return o}}catch(e){}
