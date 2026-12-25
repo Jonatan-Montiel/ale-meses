@@ -119,7 +119,7 @@
     border:0;background:transparent;color:var(--texto);font:600 var(--t-subtitulo)/1.4 var(--f-body);cursor:pointer
   }
   :is(.config-grupo,.config-lista,.nav-menu-list) button:has(~button:not([hidden]))::after{
-    content:"";position:absolute;inset:auto 0 0 var(--e4);border-bottom:1px solid var(--borde);pointer-events:none
+    content:"";position:absolute;inset:auto var(--e4) 0;border-bottom:1px solid var(--borde);pointer-events:none
   }
   .config-icon{display:grid;place-items:center;flex:none;width:24px}
   .config-chevron{margin-left:auto;color:var(--texto-suave)}
@@ -242,7 +242,7 @@
   :is(.idx-p,#configBuscarSecciones) input{width:100%}
   #configBuscarSecciones .idx-l button{position:relative;border-radius:0;background:none}
   #configBuscarSecciones .idx-l button:has(+button)::after{
-    content:"";position:absolute;inset:auto 0 0 var(--e4);border-bottom:1px solid var(--borde)
+    content:"";position:absolute;inset:auto var(--e4) 0;border-bottom:1px solid var(--borde)
   }
   .idx-l{overflow-y:auto;display:flex;flex-direction:column;gap:4px}
   .idx-g{font:700 12px var(--f-body);opacity:.6;margin:10px 4px 2px}

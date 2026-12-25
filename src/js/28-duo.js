@@ -109,7 +109,7 @@ let openedDuoLetters=()=>[];
   }
   function fold(f,btnTxt){
     const k=box.dataset.k||'x', w=document.createElement('div');w.className='pj-fw'+(OPEN[k]?' open':'');
-    const o=document.createElement('button');o.type='button';o.className='pj-open';o.textContent=String(btnTxt).replace(/^[^\p{L}\p{N}]+/u,'');
+    const o=document.createElement('button');o.type='button';o.className='pj-open principal';o.textContent=String(btnTxt).replace(/^[^\p{L}\p{N}]+/u,'');
     const x=document.createElement('button');x.type='button';x.className='pj-x';x.textContent='Cerrar';
     o.onclick=()=>{OPEN[k]=true;w.classList.add('open');const i=f.querySelector('input:not([type=hidden]),textarea,select');if(i)try{i.focus()}catch(e){}};
     x.onclick=()=>{OPEN[k]=false;w.classList.remove('open')};
@@ -170,7 +170,7 @@ let openedDuoLetters=()=>[];
   }
   function form(fields,btnTxt,onSave,always,especial){
     const f=document.createElement('form'); f.className='di-add card pj-f'; f.autocomplete='off';
-    fields.forEach(([k,ph,type,max])=>{const i=document.createElement(type==='ta'?'textarea':'input');i.className='pq-in';i.name=k;i.placeholder=ph;i.maxLength=max||200;if(type==='ta')i.rows=3;if(type==='date'){i.type='date';i.title=ph;const l=document.createElement('label');l.className='pj-dl';l.textContent=ph;f.append(l)}f.append(i)});
+    fields.forEach(([k,ph,type,max])=>{const i=document.createElement(type==='ta'?'textarea':'input');i.className='pq-in';i.name=k;i.placeholder=ph;i.maxLength=max||200;if(type==='ta')i.rows=3;if(type==='date')i.type='date';if(type==='date'||especial){i.title=ph;i.placeholder='';i.id='pj-nueva-'+k;f.append(h('label',{class:'pj-dl',for:i.id},ph))}f.append(i)});
     const b=document.createElement('button');b.className='btn small';b.textContent=btnTxt.replace(/^[^\p{L}\p{N}]+/u,'');if(especial){f.append(especial.plegable);f.addEventListener('input',especial.pinta);especial.pinta()}f.append(especial?h('div',{class:'ventana-pie'},b):b);
     f.onsubmit=e=>{e.preventDefault();if(PV_MODE)return;const v={};fields.forEach(([k])=>v[k]=f.elements[k].value.trim());if(!v[fields[0][0]])return f.elements[fields[0][0]].focus();if(especial)v.esp=especial.leer();f.reset();especial?.pinta();f.querySelectorAll('input,textarea,select').forEach(i=>{i.dataset.fresh=1});onSave(v);burst(10)};
     return always?f:fold(f,btnTxt);
@@ -192,7 +192,8 @@ let openedDuoLetters=()=>[];
     if(sp.st&&sp.st(x))f.append(el(`<div class="pj-note">${esc(sp.nt)}</div>`));
     sp.f.forEach(([k,ph,type,max])=>{const i=document.createElement(type==='ta'?'textarea':'input');i.className='pq-in';i.name=k;i.placeholder=''+ph;i.maxLength=max||200;
       if(type==='ta')i.rows=k==='t'&&max>1000?7:4;
-      if(type==='date'){i.type='date';i.title=ph;const l=document.createElement('label');l.className='pj-dl';l.textContent=ph;f.append(l)}
+      if(type==='date')i.type='date';
+      if(type==='date'||x.k==='carta'){i.title=ph;i.placeholder='';i.id='pj-'+k+'-'+x.id;f.append(h('label',{class:'pj-dl',for:i.id},ph))}
       i.value=x[k]||'';f.append(i)});
     const especial=x.k==='carta'?camposEspecial(x,x.id):null;
     if(x.k==='carta'){
@@ -447,14 +448,14 @@ let openedDuoLetters=()=>[];
     }
     if(acciones.childElementCount)box.append(acciones);
   }
-  const botonVentana=(texto,abrir)=>h('div',{class:'pj-fw'},h('button',{type:'button',class:'pj-open',onclick:abrir},texto));
+  const botonVentana=(texto,abrir,principal)=>h('div',{class:'pj-fw'},h('button',{type:'button',class:'pj-open'+(principal?' principal':''),onclick:abrir},texto));
   const ALE={
     carta(){box.append(el(`<div class="pj-note">Cartas para que ${esc(OTN())} las abra cuando las necesite</div>`));
       if(soyJon()&&!PV_MODE){botonesBiblioteca();box.append(botonVentana('Importar cartas',importarCartas));
         const hoy=DK(MXD());
         if(/^12-(1\d|2[0-4])$/.test(hoy.slice(5))&&!live('carta','ella').some(x=>esNochebuena(x)&&!cartaArchivada(x)))
           box.append(botonVentana('Carta de Nochebuena, ya escrita',()=>escribirCarta({w:'sea Nochebuena',t:borradorNochebuena(),f:hoy.slice(0,5)+'12-24'})))}
-      box.append(botonVentana('Escribir una carta',escribirCarta),
+      box.append(botonVentana('Escribir una carta',escribirCarta,true),
       listAle(live('carta',RC()),x=>'Ábrela cuando '+esc(x.w)+(fechaValida(x.f)&&!x.o?` <small class="gift-unopened">Se abre el ${fechaCarta(x.f)}</small>`:'')+(x.o?` <b style="color:var(--exito-texto)">la abrió el ${fmtDia(x.o)}</b>`:unopened),EDS.carta))},
     vale(){box.append(el(`<div class="pj-note">Vales que ${esc(OTN())} puede canjear cuando quiera</div>`),
       form([['t','Vale por… (ej. un masaje)','in',80],['d','Detalle (opcional)','in',120],['e','Emoji (opcional)','in',4]],'🎟️ Regalar vale',v=>{add({k:'vale',t:v.t,d:v.d,e:v.e||'🎟️'});avisar(`🎟️ ${C.ella} te regaló un vale: ${v.t}`,'parajon')}),

@@ -118,7 +118,7 @@
   }
   function head(){
     const L=VIS(), p=ps.querySelector('.pend-h p'), l=ps.querySelector('.pend-l'); if(!p||!l)return;
-    p.textContent=L.length?(L.length===1?'tienes 1 cosa esperándote':'tienes '+L.length+' cosas esperándote'):'todo al día';
+    p.textContent=L.length?(L.length===1?'Tienes 1 cosa esperándote':'Tienes '+L.length+' cosas esperándote'):'Todo al día';
     if(!L.some(v=>v.act)){const a=l.querySelector('.pend-all');if(a)a.remove()}
     if(!L.length)l.innerHTML='<div class="pend-empty" style="animation:fadeIn .3s">Sin avisos nuevos</div>';
   }
@@ -153,17 +153,16 @@
   const closeList=()=>{hideList();NAV_HISTORY.close('pendientes')};
   function openList(record=true){
     const L=VIS();
-    ps.innerHTML=`<div class="pend-box" role="dialog" aria-label="Pendientes"><div class="pend-h"><div><h3>Pendientes</h3><p>${L.length?(L.length===1?'tienes 1 cosa esperándote':'tienes '+L.length+' cosas esperándote'):'todo al día'}</p></div><button class="pend-x" aria-label="Cerrar">${icoSVG('x',20)}</button></div><div class="pend-l"></div></div>`;
+    ps.innerHTML=`<div class="pend-box" role="dialog" aria-label="Pendientes"><div class="pend-h"><div><h3>Pendientes</h3><p>${L.length?(L.length===1?'Tienes 1 cosa esperándote':'Tienes '+L.length+' cosas esperándote'):'Todo al día'}</p></div><button class="pend-x" aria-label="Cerrar">${icoSVG('x',20)}</button></div><div class="pend-l"></div></div>`;
     const l=ps.querySelector('.pend-l');
     if(!L.length)l.innerHTML='<div class="pend-empty">Sin avisos nuevos</div>';
-    else{const tip=document.createElement('div');tip.className='pend-tip';tip.textContent='desliza a un lado para quitar ↔';l.append(tip)}
     /* los avisos iguales (mismo tipo y mismo texto) van juntos en un grupo que se abre para ver cada uno con su hora */
     const limpio=v=>String(v.t||'').replace(/^(?:\p{Extended_Pictographic}\uFE0F?\s*)+/u,'').trimStart();
     const cuando=a=>{if(!a)return '';const d=new Date(a),o={timeZone:'America/Mexico_City'},dia=x=>x.toLocaleDateString('es-MX',o),h=d.toLocaleTimeString('es-MX',Object.assign({hour:'numeric',minute:'2-digit'},o));
       const hoy=new Date(),ay=new Date(Date.now()-864e5);return dia(d)===dia(hoy)?'Hoy, '+h:dia(d)===dia(ay)?'Ayer, '+h:d.toLocaleDateString('es-MX',Object.assign({weekday:'long',day:'numeric',month:'short'},o))+', '+h};
     const abrir=v=>{hideList();NAV_HISTORY.close('pendientes',true);v.go?.()};
     const item=(v,txt,cls)=>{const b=document.createElement('button');b.className='pend-i'+(cls?' '+cls:'');
-      b.innerHTML=`<span class="pend-t">${esc(txt)}</span><span class="pend-go">Ver →</span>`;
+      b.innerHTML=`<span class="pend-t">${esc(txt)}</span><span class="pend-go" aria-hidden="true">›</span>`;
       if(v.act)b.dataset.act='1';
       b.onclick=()=>{if(b.dataset.drag)return;abrir(v)};swipe(b,()=>quitar(v));return b};
     const G=[],GM={};L.forEach(v=>{const g=v.k&&String(v.k).startsWith('act-')?'a|'+limpio(v):'u|'+v.k;if(!GM[g])G.push(GM[g]=[]);GM[g].push(v)});
@@ -172,13 +171,14 @@
       vs.sort((a,b)=>(b.at||0)-(a.at||0));
       const wrap=document.createElement('div');wrap.className='pend-g';
       const b=document.createElement('button');b.className='pend-i pend-gh';b.setAttribute('aria-expanded','false');
-      b.innerHTML=`<span class="pend-t">${esc(limpio(vs[0]))}</span><span class="pend-n">${vs.length}</span><span class="pend-go">Ver todos ▾</span>`;
+      b.innerHTML=`<span class="pend-t">${esc(limpio(vs[0]))}</span><span class="pend-n">${vs.length}</span><span class="pend-go" aria-hidden="true">›</span>`;
       if(vs.every(v=>v.act))b.dataset.act='1';
       const sub=document.createElement('div');sub.className='pend-sub';sub.hidden=true;
       vs.forEach(v=>sub.append(item(v,cuando(v.at)||limpio(v),'pend-si')));
-      b.onclick=()=>{if(b.dataset.drag)return;const o=sub.hidden;sub.hidden=!o;b.setAttribute('aria-expanded',String(o));b.querySelector('.pend-go').textContent=o?'Ocultar ▴':'Ver todos ▾'};
+      b.onclick=()=>{if(b.dataset.drag)return;const o=sub.hidden;sub.hidden=!o;b.setAttribute('aria-expanded',String(o))};
       swipe(b,()=>{vs.forEach(quitar);wrap.remove()});
       wrap.append(b,sub);l.append(wrap)});
+    if(L.length)l.append(h('div',{class:'pend-tip'},'Desliza a un lado para quitar'));
     if(L.some(v=>v.act)&&window.ACT_SEEN_ALL){const a=document.createElement('button');a.className='pend-all';a.textContent='Marcar lo nuevo como visto';a.onclick=()=>{l.querySelectorAll('.pend-i').forEach(x=>{if(x.dataset.act){x.style.transition='opacity .2s';x.style.opacity='0';setTimeout(()=>x.remove(),200)}});setTimeout(()=>l.querySelectorAll('.pend-g').forEach(g=>{if(!g.querySelector('.pend-si'))g.remove()}),210);ACT_SEEN_ALL();setTimeout(head,220)};l.append(a)}
     ps.querySelector('.pend-x').onclick=closeList;
     ps.classList.add('open');

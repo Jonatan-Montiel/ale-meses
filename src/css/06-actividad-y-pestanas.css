@@ -64,7 +64,9 @@
   .pj-slot .pj-fw .pj-f{margin-bottom:0}
   .pj-slot .pj-fw:not(.open) .pj-f{display:none}
   .pj-slot .pj-fw.open .pj-open{display:none}
-  .pj-slot .pj-open{display:block;width:100%;border:1px dashed var(--borde);background:var(--superficie);color:inherit;border-radius:var(--radio-tarjeta);padding:12px 14px;font:700 14.5px var(--f-body);cursor:pointer}
+  .pj-slot .pj-open{display:block;min-height:var(--alto-boton-fluid);margin:0 auto;border:0;background:var(--superficie-2);color:var(--texto);border-radius:var(--radio-chip);padding:var(--e2) var(--e4);font:600 var(--t-etiqueta) var(--f-body);cursor:pointer}
+  .pj-slot .pj-open.principal{background:var(--acento-fondo);color:var(--acento-texto)}
+  .pj-slot .pj-open.principal::before{content:'＋ '}
   .pj-slot .pj-open:active{transform:scale(.98)}
   .pj-slot .pj-x{display:block;margin:8px auto 0;border:0;background:none;color:inherit;opacity:.65;font:700 12.5px var(--f-body);text-decoration:underline;cursor:pointer}
   /* Pestañas */
@@ -92,7 +94,7 @@
   /* Mis avisos */
   .ma{display:grid;gap:2px;text-align:left}
   .ma-r{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:var(--e2) var(--e4);font-size:var(--t-subtitulo);cursor:pointer;min-height:var(--alto-fila);position:relative}
-  .ma-r:has(~.ma-r)::before{content:"";position:absolute;inset:auto 0 0 var(--e4);border-bottom:1px solid var(--borde)}
+  .ma-r:has(~.ma-r)::before{content:"";position:absolute;inset:auto var(--e4) 0;border-bottom:1px solid var(--borde)}
   .ma-r i{flex:none;width:44px;height:26px;border-radius:var(--radio-chip);background:var(--superficie-2);position:relative;transition:background .2s}
   .ma-r i::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--superficie);transition:transform .2s}
   .ma-r input{position:absolute;width:1px;height:1px;opacity:0;clip-path:inset(50%)}

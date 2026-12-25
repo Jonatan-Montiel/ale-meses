@@ -337,6 +337,14 @@
   #calForm > h3 { margin: 0 }
   :is(.planes-dialogo .romance-actions:last-child, #calEditor .cal-tools, #songEditor .cal-tools, .hoja-local-botones) > .btn { flex: 1; margin: 0 }
 
+  /* Nombres de los campos iguales en todos los formularios. */
+  :is(#calForm label:not(.cal-switch), #calForm legend, #songForm .ed-lab, .mi-dia-form label, .carta-form .pj-dl) {
+    color: var(--texto-suave);
+    font-size: var(--t-etiqueta);
+    font-weight: 600;
+    opacity: 1;
+  }
+
   /* En las ventanas largas el botón principal siempre está a la vista. */
   :is(.carta-form, .planes-dialogo, #calEditor, #songEditor) { scroll-padding-block: 60px 88px }
   :is(.carta-form :is(.ventana-pie, .pj-ed-b), .planes-dialogo .romance-form > .romance-actions:last-child, #calEditor .cal-tools, #songEditor .cal-tools) {
@@ -418,7 +426,7 @@
   }
   .perfil-pestanas button { border-radius: var(--radio-chip) }
   .perfil-pestanas { margin-bottom: var(--e2) }
-  main > section > .sub::first-letter, .content-empty p::first-letter { text-transform: uppercase }
+  .sub::first-letter, .content-empty p::first-letter { text-transform: uppercase }
 
   .content-empty {
     grid-column: 1 / -1;

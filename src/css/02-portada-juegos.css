@@ -96,7 +96,8 @@
   .carta-form h2{min-height:32px}
   .carta-form .pj-f{margin:0;padding:0;background:none}
   .carta-form .pj-f>.btn{width:100%}
-  .carta-form .pj-ed-b>.btn{flex:1;margin:0}
+  .carta-form .pj-ed-b>button{flex:1;min-height:var(--alto-boton-fluid);margin:0;font:600 var(--t-etiqueta) var(--f-body)}
+  .carta-form .pj-ed-b>.btn{order:1}
   .carta-x{position:absolute;top:var(--e3);right:var(--e3);display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;
     background:var(--superficie-2);color:var(--texto);cursor:pointer}
   @media (prefers-reduced-motion:no-preference){.carta-ventana[open]{animation:ventana-entra var(--suave) var(--curva)}}

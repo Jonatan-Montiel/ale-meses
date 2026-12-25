@@ -84,7 +84,8 @@
   #sharedSongs>.sub{text-align:center}
   #sharedSongAdd{display:block;margin:14px auto 0}
   #sharedSongs .song-title{overflow-wrap:anywhere}
-  #songForm fieldset{display:grid;gap:10px;min-width:0;border:0;padding:0;margin:0}
+  #songForm .ed-lab{display:grid;gap:var(--e1);margin:0}
+  #songForm fieldset{display:grid;gap:var(--e3);min-width:0;border:0;padding:0;margin:0}
   #songEditor textarea{resize:vertical;overflow:auto}
   #songStatus{margin:0}
   #songStatus:empty{display:none}

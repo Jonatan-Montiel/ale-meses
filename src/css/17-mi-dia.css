@@ -9,7 +9,8 @@
   }
   .mi-dia {position: relative}
   .mi-dia .btn {margin: 0}
-  .mi-dia-agregar {width: 100%}
+  .mi-dia > .mi-dia-agregar {display: block; margin: var(--e3) auto 0}
+  .mi-dia-ejemplo {justify-self: center}
   .mi-dia-buscar {position: absolute; top: var(--e3); right: 0; background: none}
   .mi-dia-rapido {
     display: grid;
@@ -21,13 +22,12 @@
     width: 100%;
     min-width: 0;
     min-height: 48px;
-    padding: var(--e2) var(--e3);
-    border: 1px solid var(--borde);
+    padding: var(--e2) var(--e4);
+    border: 0;
     border-radius: var(--radio-control);
-    background: var(--superficie);
+    background: var(--superficie-2);
     color: var(--texto);
-    font: inherit;
-    font-size: max(16px, 1em);
+    font: 400 max(16px, var(--t-cuerpo))/1.45 var(--f-body);
   }
   .mi-dia-form, .mi-dia-contenido {
     display: grid;
@@ -69,8 +69,8 @@
     border-radius: var(--radio-tarjeta);
   }
   .mi-dia-lista {gap: 0}
-  .mi-dia-lista > li {background: none; border-radius: 0}
-  .mi-dia-lista > li + li {border-top: 1px solid var(--borde)}
+  .mi-dia-lista > li {position: relative; background: none; border-radius: 0}
+  .mi-dia-lista > li + li::before {content: ''; position: absolute; inset: 0 var(--e3) auto; border-top: 1px solid var(--borde)}
   .mi-dia-fila {
     display: flex;
     align-items: center;
