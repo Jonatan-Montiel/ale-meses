@@ -146,6 +146,8 @@ let openedDuoLetters=()=>[];
     }});
     const campoFoto=h('div',null,h('label',{class:'pj-dl',for:archivo.id},'Foto de la carta (si no eliges, sale la de portada)'),vistaFoto,archivo);
     const nodo=h('fieldset',{class:'carta-esp',onchange:()=>pinta()},campoFoto,color,anim,muestra);
+    const resumen=h('span',{class:'romance-previa'});
+    const plegable=h('details',{class:'romance-plegable carta-opciones'},h('summary',null,'Opciones especiales',resumen),nodo);
     const conFoto=()=>esNochebuena({w:nodo.form?.elements.w?.value});
     const leer=()=>{
       const esp={...(color[1].value?{c:color[1].value,a:anim[1].value}:{}),...(foto&&conFoto()?{foto}:{})};
@@ -159,16 +161,17 @@ let openedDuoLetters=()=>[];
       vistaFoto.hidden=!foto;
       if(foto)vistaFoto.src=foto;
       anim.forEach(e=>{e.hidden=!color[1].value});
+      resumen.textContent=[FIESTA_COLORES[color[1].value],foto&&conFoto()&&'Con foto'].filter(Boolean).join(', ');
       muestra.hidden=!estilo;
       muestra.className='when'+claseFiesta(estilo);
       muestra.replaceChildren(h('div',{class:'when-t'},'Ver cómo se abre'));
     }
-    return {nodo,leer,pinta};
+    return {nodo,plegable,leer,pinta};
   }
   function form(fields,btnTxt,onSave,always,especial){
     const f=document.createElement('form'); f.className='di-add card pj-f'; f.autocomplete='off';
     fields.forEach(([k,ph,type,max])=>{const i=document.createElement(type==='ta'?'textarea':'input');i.className='pq-in';i.name=k;i.placeholder=ph;i.maxLength=max||200;if(type==='ta')i.rows=3;if(type==='date'){i.type='date';i.title=ph;const l=document.createElement('label');l.className='pj-dl';l.textContent=ph;f.append(l)}f.append(i)});
-    const b=document.createElement('button');b.className='btn small';b.textContent=btnTxt.replace(/^[^\p{L}\p{N}]+/u,'');if(especial){f.append(especial.nodo);f.addEventListener('input',especial.pinta);especial.pinta()}f.append(b);
+    const b=document.createElement('button');b.className='btn small';b.textContent=btnTxt.replace(/^[^\p{L}\p{N}]+/u,'');if(especial){f.append(especial.plegable);f.addEventListener('input',especial.pinta);especial.pinta()}f.append(especial?h('div',{class:'ventana-pie'},b):b);
     f.onsubmit=e=>{e.preventDefault();if(PV_MODE)return;const v={};fields.forEach(([k])=>v[k]=f.elements[k].value.trim());if(!v[fields[0][0]])return f.elements[fields[0][0]].focus();if(especial)v.esp=especial.leer();f.reset();especial?.pinta();f.querySelectorAll('input,textarea,select').forEach(i=>{i.dataset.fresh=1});onSave(v);burst(10)};
     return always?f:fold(f,btnTxt);
   }
@@ -193,11 +196,10 @@ let openedDuoLetters=()=>[];
       i.value=x[k]||'';f.append(i)});
     const especial=x.k==='carta'?camposEspecial(x,x.id):null;
     if(x.k==='carta'){
-      f.append(especial.nodo);f.addEventListener('input',especial.pinta);especial.pinta();
+      f.append(especial.plegable);f.addEventListener('input',especial.pinta);especial.pinta();
       const campo=h('textarea',{class:'pq-in',name:'v',rows:'5',id:'pj-versiones-'+x.id});
-      campo.placeholder=tituloVersiones;
       campo.value=textoVersiones(x);
-      f.append(h('label',{class:'pj-dl',for:campo.id},tituloVersiones),campo);
+      especial.nodo.append(h('label',{class:'pj-dl',for:campo.id},tituloVersiones),campo);
     }
     const bs=document.createElement('div');bs.className='pj-ed-b';
     const ok=document.createElement('button');ok.className='btn small';ok.textContent='Guardar cambios';
@@ -562,19 +564,17 @@ let openedDuoLetters=()=>[];
       const g=document.createElement('div');g.className='whens';
       const archivo=h('div',{class:'whens'});
       const hoy=DK(MXD());
-      // «Ábrela cuando…» ya es el título de la sección.
-      const motivo=w=>{const t=String(w).trim();return t.charAt(0).toLocaleUpperCase('es-MX')+t.slice(1)};
       L.forEach(x=>{
         // Una carta con fecha queda sellada hasta ese día (hora de México). Quien la escribió sí puede verla en la vista previa.
         const fiesta=estiloCarta(x);
         if(!pv&&cartaSellada(x,hoy)){
           const dias=Math.round((Date.parse(x.f)-Date.parse(hoy))/864e5);
-          const b=el(`<button type="button" class="when sellada${claseFiesta(fiesta)}" aria-disabled="true"><span class="sello">${icoSVG('candado',18)}</span><div class="when-t">${esc(motivo(x.w))}</div><small>Se abre el ${fechaCarta(x.f)}</small><small class="faltan">${dias===1?'Falta 1 día':'Faltan '+dias+' días'}</small></button>`);
+          const b=el(`<button type="button" class="when sellada${claseFiesta(fiesta)}" aria-disabled="true"><span class="sello">${icoSVG('candado',18)}</span><div class="when-t">${esc(motivoCarta(x))}</div><small>Se abre el ${fechaCarta(x.f)}</small><small class="faltan">${dias===1?'Falta 1 día':'Faltan '+dias+' días'}</small></button>`);
           b.onclick=()=>appToast('Todavía no se puede abrir: espera al '+fechaCarta(x.f)+'.',2600,'candado');
           g.append(b);return;
         }
         // Se releen seguido: no se marcan como abiertas. La fecha «o» y el aviso al otro se conservan.
-        const b=el(`<button class="when${claseFiesta(fiesta)}"><span class="sello">${icoSVG('cartas',18)}</span><div class="when-t">${esc(motivo(x.w))}</div>${cartaArchivada(x)?`<small>Se abrió el ${fdate(DK(MXD(x.o)))}</small>`:''}</button>`);
+        const b=el(`<button class="when${claseFiesta(fiesta)}"><span class="sello">${icoSVG('cartas',18)}</span><div class="when-t">${esc(motivoCarta(x))}</div>${cartaArchivada(x)?`<small>Se abrió el ${fdate(DK(MXD(x.o)))}</small>`:''}</button>`);
         b.onclick=()=>abrirRecibida(x,cx,lector);(cartaArchivada(x)?archivo:g).append(b)});
       const n=g.childElementCount, guardadas=archivo.childElementCount;
       if(n)box.append(scr(g,n));

@@ -337,6 +337,32 @@
   #calForm > h3 { margin: 0 }
   :is(.planes-dialogo .romance-actions:last-child, #calEditor .cal-tools, #songEditor .cal-tools, .hoja-local-botones) > .btn { flex: 1; margin: 0 }
 
+  /* En las ventanas largas el botón principal siempre está a la vista. */
+  :is(.carta-form, .planes-dialogo, #calEditor, #songEditor) { scroll-padding-block: 60px 88px }
+  :is(.carta-form :is(.ventana-pie, .pj-ed-b), .planes-dialogo .romance-form > .romance-actions:last-child, #calEditor .cal-tools, #songEditor .cal-tools) {
+    position: sticky;
+    bottom: calc(-1 * var(--e5));
+    z-index: 2;
+    margin: 0 calc(-1 * var(--e5)) calc(-1 * var(--e5));
+    padding: var(--e3) var(--e5) var(--e5);
+    background: var(--superficie);
+  }
+  .ventana-pie > .btn { width: 100%; margin: 0 }
+  :is(#calStatus, #songStatus) { flex: 1 0 100% }
+
+  ::file-selector-button {
+    min-height: 36px;
+    margin-inline-end: var(--e3);
+    padding: 0 var(--e4);
+    border: 0;
+    border-radius: var(--radio-chip);
+    background: var(--acento-fondo);
+    color: var(--acento-texto);
+    font: 600 var(--t-etiqueta) var(--f-body);
+    cursor: pointer;
+  }
+  input[type="file"]:not([hidden]) { display: block; min-height: var(--alto-campo); padding: 6px 0; background: none; color: var(--texto-suave); font-size: var(--t-etiqueta) }
+
   /* El relleno y el contorno identifican la selección en todos los temas. */
   :is(.cm-chips:has(> .cur), .pj-mode:has(> .cur), .dp-chips) {
     gap: var(--e1);

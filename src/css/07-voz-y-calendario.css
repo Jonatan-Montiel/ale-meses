@@ -53,12 +53,18 @@
   #calForm{display:grid;gap:var(--e3)}
   #calForm h3,#calStatus{margin:0}
   #calForm label{display:grid;gap:var(--e1);font-weight:600;font-size:var(--t-etiqueta);min-width:0}
-  #calForm .cal-switch{display:flex;align-items:center}
+  #calForm .cal-switch{display:flex;align-items:center;justify-content:space-between;min-height:44px;font-size:var(--t-cuerpo);cursor:pointer}
+  .cal-switch input{appearance:none;flex:none;position:relative;width:44px;height:26px;margin:0;border-radius:var(--radio-chip);background:var(--superficie-2);box-shadow:inset 0 0 0 1px var(--borde);cursor:pointer;transition:background .2s}
+  .cal-switch input::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--texto-suave);transition:transform .2s}
+  .cal-switch input:checked{background:var(--acento-fondo)}
+  .cal-switch input:checked::after{transform:translateX(18px);background:var(--acento-texto)}
   #calForm input:not([type=checkbox]),#calForm select,#calForm textarea{width:100%}
   #calForm input:disabled{opacity:.55}
   .cal-fields{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:7px}
-  #calForm fieldset{min-width:0;border:1px solid var(--borde);border-radius:8px;margin:0;padding:4px 6px 6px}
-  #calColors{display:flex;flex-wrap:wrap;gap:4px}
-  #calColors button{font-size:.75rem;min-height:34px;padding:3px 5px;border-bottom:3px solid var(--cal-color)}
-  #calColors button[aria-pressed="true"]{background:var(--texto);color:var(--fondo);border-color:transparent;border-bottom-color:var(--cal-color)}
+  #calForm fieldset{min-width:0;border:0;margin:0;padding:0}
+  #calForm legend{margin-bottom:var(--e1);padding:0;font-weight:600;font-size:var(--t-etiqueta)}
+  #calColors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--e2)}
+  #calColors button{display:flex;align-items:center;justify-content:center;gap:var(--e2);min-height:44px;padding:0 var(--e2);border-color:transparent;border-radius:var(--radio-chip);font-size:var(--t-etiqueta);font-weight:600}
+  #calColors button::before{content:'';flex:none;width:12px;height:12px;border-radius:50%;background:var(--cal-color)}
+  #calColors button[aria-pressed="true"]{background:var(--seleccion-fluid);box-shadow:inset 0 0 0 2px var(--cal-color)}
   #evSt:empty{display:none}

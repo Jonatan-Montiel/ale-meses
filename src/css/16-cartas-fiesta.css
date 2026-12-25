@@ -76,5 +76,7 @@
   /* Elegirla al escribir la carta */
   .carta-esp{display:grid;gap:var(--e2);margin:0;padding:0;border:0;min-width:0}
   .carta-esp [hidden]{display:none}
+  .carta-opciones>summary{font-size:var(--t-cuerpo)}
+  .carta-opciones .romance-previa{text-align:right}
   .carta-esp select{width:100%}
   .carta-esp .when{width:100%;min-height:var(--alto-fila);padding:var(--e3)}

@@ -128,6 +128,7 @@
     color: var(--texto);
     cursor: pointer;
   }
+  .mi-dia-fila > .mi-dia-icono {background: none}
   .mi-dia-semana {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));

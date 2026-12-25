@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-91AaPXqDktDmb4b5ElSoT2pVR4IwDjPr+oCBeGik6/8=' 'sha256-vnoIejIpEaMhlxOGELdnSWGn4AmpvGrZP7mRb2nnutw='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://nuestrolugar.vercel.app/api/aviso https://nuestrolugar.vercel.app/api/mfa; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-91AaPXqDktDmb4b5ElSoT2pVR4IwDjPr+oCBeGik6/8=' 'sha256-lAaLXcYNO6VE+SOtybF/1zBhTS8A5CVObwh+XPw13FA='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://nuestrolugar.vercel.app/api/aviso https://nuestrolugar.vercel.app/api/mfa; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -805,14 +805,20 @@
   #calForm{display:grid;gap:var(--e3)}
   #calForm h3,#calStatus{margin:0}
   #calForm label{display:grid;gap:var(--e1);font-weight:600;font-size:var(--t-etiqueta);min-width:0}
-  #calForm .cal-switch{display:flex;align-items:center}
+  #calForm .cal-switch{display:flex;align-items:center;justify-content:space-between;min-height:44px;font-size:var(--t-cuerpo);cursor:pointer}
+  .cal-switch input{appearance:none;flex:none;position:relative;width:44px;height:26px;margin:0;border-radius:var(--radio-chip);background:var(--superficie-2);box-shadow:inset 0 0 0 1px var(--borde);cursor:pointer;transition:background .2s}
+  .cal-switch input::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--texto-suave);transition:transform .2s}
+  .cal-switch input:checked{background:var(--acento-fondo)}
+  .cal-switch input:checked::after{transform:translateX(18px);background:var(--acento-texto)}
   #calForm input:not([type=checkbox]),#calForm select,#calForm textarea{width:100%}
   #calForm input:disabled{opacity:.55}
   .cal-fields{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:7px}
-  #calForm fieldset{min-width:0;border:1px solid var(--borde);border-radius:8px;margin:0;padding:4px 6px 6px}
-  #calColors{display:flex;flex-wrap:wrap;gap:4px}
-  #calColors button{font-size:.75rem;min-height:34px;padding:3px 5px;border-bottom:3px solid var(--cal-color)}
-  #calColors button[aria-pressed="true"]{background:var(--texto);color:var(--fondo);border-color:transparent;border-bottom-color:var(--cal-color)}
+  #calForm fieldset{min-width:0;border:0;margin:0;padding:0}
+  #calForm legend{margin-bottom:var(--e1);padding:0;font-weight:600;font-size:var(--t-etiqueta)}
+  #calColors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--e2)}
+  #calColors button{display:flex;align-items:center;justify-content:center;gap:var(--e2);min-height:44px;padding:0 var(--e2);border-color:transparent;border-radius:var(--radio-chip);font-size:var(--t-etiqueta);font-weight:600}
+  #calColors button::before{content:'';flex:none;width:12px;height:12px;border-radius:50%;background:var(--cal-color)}
+  #calColors button[aria-pressed="true"]{background:var(--seleccion-fluid);box-shadow:inset 0 0 0 2px var(--cal-color)}
   #evSt:empty{display:none}
   /* Recuerdos en tarjetas cumplidas */
   .kb-mem{margin:0 calc(var(--e1)*-1) 0 calc(var(--e2)*-1);border-radius:var(--radio-control);overflow:hidden;aspect-ratio:4/3;background:var(--superficie-2) center/cover;cursor:pointer;display:grid;place-items:center;font-size:20px}
@@ -871,7 +877,6 @@
   .vinyl.playing,.vinyl:hover{animation-play-state:running}
   .vinyl::after{content:"";position:absolute;inset:0;border-radius:50%;background:linear-gradient(130deg,transparent 40%,var(--vinilo-brillo) 50%,transparent 60%)}
   .vinyl .label{position:absolute;inset:26px;border-radius:50%;background:radial-gradient(circle,var(--etiqueta-centro),var(--etiqueta-hondo));display:grid;place-items:center;font:700 10px var(--f-body);color:var(--etiqueta-texto)}
-  .vinyl .label::after{content:"";position:absolute;width:6px;height:6px;border-radius:50%;background:var(--vinilo-borde)}
   @keyframes spin{to{transform:rotate(360deg)}}
   .song-title{font-family:var(--f-body);font-size:18px;line-height:1.3;font-weight:700}
   .song-title:empty{display:none}
@@ -903,6 +908,7 @@
   #sharedSongs .song-title{overflow-wrap:anywhere}
   #songForm fieldset{display:grid;gap:10px;min-width:0;border:0;padding:0;margin:0}
   #songEditor textarea{resize:vertical;overflow:auto}
+  #songStatus{margin:0}
   #songStatus:empty{display:none}
   #cancion .song[hidden]{display:none}
   .sm-bar:focus-visible{outline:2px solid var(--texto);outline-offset:3px}
@@ -2192,6 +2198,32 @@
   #calForm > h3 { margin: 0 }
   :is(.planes-dialogo .romance-actions:last-child, #calEditor .cal-tools, #songEditor .cal-tools, .hoja-local-botones) > .btn { flex: 1; margin: 0 }
 
+  /* En las ventanas largas el botón principal siempre está a la vista. */
+  :is(.carta-form, .planes-dialogo, #calEditor, #songEditor) { scroll-padding-block: 60px 88px }
+  :is(.carta-form :is(.ventana-pie, .pj-ed-b), .planes-dialogo .romance-form > .romance-actions:last-child, #calEditor .cal-tools, #songEditor .cal-tools) {
+    position: sticky;
+    bottom: calc(-1 * var(--e5));
+    z-index: 2;
+    margin: 0 calc(-1 * var(--e5)) calc(-1 * var(--e5));
+    padding: var(--e3) var(--e5) var(--e5);
+    background: var(--superficie);
+  }
+  .ventana-pie > .btn { width: 100%; margin: 0 }
+  :is(#calStatus, #songStatus) { flex: 1 0 100% }
+
+  ::file-selector-button {
+    min-height: 36px;
+    margin-inline-end: var(--e3);
+    padding: 0 var(--e4);
+    border: 0;
+    border-radius: var(--radio-chip);
+    background: var(--acento-fondo);
+    color: var(--acento-texto);
+    font: 600 var(--t-etiqueta) var(--f-body);
+    cursor: pointer;
+  }
+  input[type="file"]:not([hidden]) { display: block; min-height: var(--alto-campo); padding: 6px 0; background: none; color: var(--texto-suave); font-size: var(--t-etiqueta) }
+
   /* El relleno y el contorno identifican la selección en todos los temas. */
   :is(.cm-chips:has(> .cur), .pj-mode:has(> .cur), .dp-chips) {
     gap: var(--e1);
@@ -2394,6 +2426,8 @@
   /* Elegirla al escribir la carta */
   .carta-esp{display:grid;gap:var(--e2);margin:0;padding:0;border:0;min-width:0}
   .carta-esp [hidden]{display:none}
+  .carta-opciones>summary{font-size:var(--t-cuerpo)}
+  .carta-opciones .romance-previa{text-align:right}
   .carta-esp select{width:100%}
   .carta-esp .when{width:100%;min-height:var(--alto-fila);padding:var(--e3)}
   .mi-dia {
@@ -2526,6 +2560,7 @@
     color: var(--texto);
     cursor: pointer;
   }
+  .mi-dia-fila > .mi-dia-icono {background: none}
   .mi-dia-semana {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -2942,7 +2977,7 @@ try{if(window.AndroidApp?.flotante?.()===true&&!/[?&]pv=1\b/.test(location.searc
       <form id="songForm">
         <h3 id="songEditorTitle">Agregar canción</h3>
         <fieldset>
-          <label>Audio opcional (máximo 15 MB)
+          <label class="ed-lab">Audio opcional (máximo 15 MB)
             <input class="ed-in" name="audio" type="file" accept="audio/*">
           </label>
           <label class="ed-lab">Título <input class="ed-in" name="title" maxlength="80" required></label>
@@ -2956,10 +2991,10 @@ try{if(window.AndroidApp?.flotante?.()===true&&!/[?&]pv=1\b/.test(location.searc
           </label>
           <div id="songSyncTools"></div>
           <div class="cal-tools">
+            <p id="songStatus" role="status"></p>
             <button class="btn small" type="submit">Guardar</button>
           </div>
         </fieldset>
-        <p id="songStatus" role="status"></p>
       </form>
     </dialog>
   </section>
@@ -3032,7 +3067,7 @@ try{if(window.AndroidApp?.flotante?.()===true&&!/[?&]pv=1\b/.test(location.searc
       <form id="calForm">
         <h3 id="calEditorTitle">Nuevo evento</h3>
         <label>Título <input name="t" maxlength="80" required autofocus></label>
-        <label class="cal-switch"><input name="allDay" type="checkbox" role="switch"> Todo el día</label>
+        <label class="cal-switch">Todo el día <input name="allDay" type="checkbox" role="switch"></label>
         <div class="cal-fields">
           <label>Fecha de inicio <input name="f" type="date" required></label>
           <label>Hora de inicio <input name="h" type="time"></label>
@@ -3042,8 +3077,8 @@ try{if(window.AndroidApp?.flotante?.()===true&&!/[?&]pv=1\b/.test(location.searc
         <label>Repetir <select name="r"><option value="">No</option><option value="semana">Cada semana</option><option value="mes">Cada mes</option><option value="año">Cada año</option></select></label>
         <fieldset><legend>Color</legend><div id="calColors"></div></fieldset>
         <label>Nota <textarea name="n" maxlength="500" rows="3"></textarea></label>
-        <p id="calStatus" role="status" hidden></p>
         <div class="cal-tools">
+          <p id="calStatus" role="status" hidden></p>
           <button class="btn small" type="submit">Guardar</button>
           <button class="btn small alt" type="button" id="calDelete" hidden>Eliminar</button>
         </div>
@@ -6426,7 +6461,7 @@ LAZY('abrela',()=>{
   let read={}; try{read=JSON.parse(localStorage.getItem(readKey)||'{}')||{}}catch(e){}
   WHENS.forEach((w,i)=>{
     const b=document.createElement('button'); b.className='when';
-    b.innerHTML=`<span class="sello">${icoSVG('cartas',18)}</span>${esc(w[1].charAt(0).toLocaleUpperCase('es-MX')+w[1].slice(1))}`;
+    b.innerHTML=`<span class="sello">${icoSVG('cartas',18)}</span>${esc(motivoCarta({w:w[1]}))}`;
     b.onclick=()=>{
       if(m.classList.contains('open'))return;
       m.querySelector('.when-t').textContent=`Ábrela cuando ${w[1]} ${w[0]}`;
@@ -7970,6 +8005,11 @@ const FIESTA_ANIMACIONES={corazones:'Regalo con corazones',nieve:'Regalo con nie
 const esNochebuena=x=>/nochebuena/.test(normalizarCuando(x.w).replace('noche buena','nochebuena'));
 const temaCarta=x=>esNochebuena(x)?'nochebuena':({'12-25':'navidad','01-01':'anio'})[fechaValida(x.f)?x.f.slice(5):'']
   ||({'12-25':'navidad','01-01':'anio'})[cartaBiblioteca(x.w)?.abre]||'';
+// En la lista no se repite «Ábrela cuando…»; las de un día fijo dicen solo cuál: «sea Navidad» → «Navidad».
+function motivoCarta(x){
+  const w=String(x.w).trim(), t=fechaValida(x.f)||temaCarta(x)?w.replace(/^(?:sea|llegue|empiece)\s+(?:(?:el|la)\s+)?(?=\S)/i,''):w;
+  return t.charAt(0).toLocaleUpperCase('es-MX')+t.slice(1);
+}
 function estiloCarta(x){
   const tema=temaCarta(x), {c,a,foto}=x.esp||{}, elegida=Object.hasOwn(FIESTA_COLORES,c||'');
   if(!tema&&!elegida)return null;
@@ -8264,6 +8304,8 @@ let openedDuoLetters=()=>[];
     }});
     const campoFoto=h('div',null,h('label',{class:'pj-dl',for:archivo.id},'Foto de la carta (si no eliges, sale la de portada)'),vistaFoto,archivo);
     const nodo=h('fieldset',{class:'carta-esp',onchange:()=>pinta()},campoFoto,color,anim,muestra);
+    const resumen=h('span',{class:'romance-previa'});
+    const plegable=h('details',{class:'romance-plegable carta-opciones'},h('summary',null,'Opciones especiales',resumen),nodo);
     const conFoto=()=>esNochebuena({w:nodo.form?.elements.w?.value});
     const leer=()=>{
       const esp={...(color[1].value?{c:color[1].value,a:anim[1].value}:{}),...(foto&&conFoto()?{foto}:{})};
@@ -8277,16 +8319,17 @@ let openedDuoLetters=()=>[];
       vistaFoto.hidden=!foto;
       if(foto)vistaFoto.src=foto;
       anim.forEach(e=>{e.hidden=!color[1].value});
+      resumen.textContent=[FIESTA_COLORES[color[1].value],foto&&conFoto()&&'Con foto'].filter(Boolean).join(', ');
       muestra.hidden=!estilo;
       muestra.className='when'+claseFiesta(estilo);
       muestra.replaceChildren(h('div',{class:'when-t'},'Ver cómo se abre'));
     }
-    return {nodo,leer,pinta};
+    return {nodo,plegable,leer,pinta};
   }
   function form(fields,btnTxt,onSave,always,especial){
     const f=document.createElement('form'); f.className='di-add card pj-f'; f.autocomplete='off';
     fields.forEach(([k,ph,type,max])=>{const i=document.createElement(type==='ta'?'textarea':'input');i.className='pq-in';i.name=k;i.placeholder=ph;i.maxLength=max||200;if(type==='ta')i.rows=3;if(type==='date'){i.type='date';i.title=ph;const l=document.createElement('label');l.className='pj-dl';l.textContent=ph;f.append(l)}f.append(i)});
-    const b=document.createElement('button');b.className='btn small';b.textContent=btnTxt.replace(/^[^\p{L}\p{N}]+/u,'');if(especial){f.append(especial.nodo);f.addEventListener('input',especial.pinta);especial.pinta()}f.append(b);
+    const b=document.createElement('button');b.className='btn small';b.textContent=btnTxt.replace(/^[^\p{L}\p{N}]+/u,'');if(especial){f.append(especial.plegable);f.addEventListener('input',especial.pinta);especial.pinta()}f.append(especial?h('div',{class:'ventana-pie'},b):b);
     f.onsubmit=e=>{e.preventDefault();if(PV_MODE)return;const v={};fields.forEach(([k])=>v[k]=f.elements[k].value.trim());if(!v[fields[0][0]])return f.elements[fields[0][0]].focus();if(especial)v.esp=especial.leer();f.reset();especial?.pinta();f.querySelectorAll('input,textarea,select').forEach(i=>{i.dataset.fresh=1});onSave(v);burst(10)};
     return always?f:fold(f,btnTxt);
   }
@@ -8311,11 +8354,10 @@ let openedDuoLetters=()=>[];
       i.value=x[k]||'';f.append(i)});
     const especial=x.k==='carta'?camposEspecial(x,x.id):null;
     if(x.k==='carta'){
-      f.append(especial.nodo);f.addEventListener('input',especial.pinta);especial.pinta();
+      f.append(especial.plegable);f.addEventListener('input',especial.pinta);especial.pinta();
       const campo=h('textarea',{class:'pq-in',name:'v',rows:'5',id:'pj-versiones-'+x.id});
-      campo.placeholder=tituloVersiones;
       campo.value=textoVersiones(x);
-      f.append(h('label',{class:'pj-dl',for:campo.id},tituloVersiones),campo);
+      especial.nodo.append(h('label',{class:'pj-dl',for:campo.id},tituloVersiones),campo);
     }
     const bs=document.createElement('div');bs.className='pj-ed-b';
     const ok=document.createElement('button');ok.className='btn small';ok.textContent='Guardar cambios';
@@ -8680,19 +8722,17 @@ let openedDuoLetters=()=>[];
       const g=document.createElement('div');g.className='whens';
       const archivo=h('div',{class:'whens'});
       const hoy=DK(MXD());
-      // «Ábrela cuando…» ya es el título de la sección.
-      const motivo=w=>{const t=String(w).trim();return t.charAt(0).toLocaleUpperCase('es-MX')+t.slice(1)};
       L.forEach(x=>{
         // Una carta con fecha queda sellada hasta ese día (hora de México). Quien la escribió sí puede verla en la vista previa.
         const fiesta=estiloCarta(x);
         if(!pv&&cartaSellada(x,hoy)){
           const dias=Math.round((Date.parse(x.f)-Date.parse(hoy))/864e5);
-          const b=el(`<button type="button" class="when sellada${claseFiesta(fiesta)}" aria-disabled="true"><span class="sello">${icoSVG('candado',18)}</span><div class="when-t">${esc(motivo(x.w))}</div><small>Se abre el ${fechaCarta(x.f)}</small><small class="faltan">${dias===1?'Falta 1 día':'Faltan '+dias+' días'}</small></button>`);
+          const b=el(`<button type="button" class="when sellada${claseFiesta(fiesta)}" aria-disabled="true"><span class="sello">${icoSVG('candado',18)}</span><div class="when-t">${esc(motivoCarta(x))}</div><small>Se abre el ${fechaCarta(x.f)}</small><small class="faltan">${dias===1?'Falta 1 día':'Faltan '+dias+' días'}</small></button>`);
           b.onclick=()=>appToast('Todavía no se puede abrir: espera al '+fechaCarta(x.f)+'.',2600,'candado');
           g.append(b);return;
         }
         // Se releen seguido: no se marcan como abiertas. La fecha «o» y el aviso al otro se conservan.
-        const b=el(`<button class="when${claseFiesta(fiesta)}"><span class="sello">${icoSVG('cartas',18)}</span><div class="when-t">${esc(motivo(x.w))}</div>${cartaArchivada(x)?`<small>Se abrió el ${fdate(DK(MXD(x.o)))}</small>`:''}</button>`);
+        const b=el(`<button class="when${claseFiesta(fiesta)}"><span class="sello">${icoSVG('cartas',18)}</span><div class="when-t">${esc(motivoCarta(x))}</div>${cartaArchivada(x)?`<small>Se abrió el ${fdate(DK(MXD(x.o)))}</small>`:''}</button>`);
         b.onclick=()=>abrirRecibida(x,cx,lector);(cartaArchivada(x)?archivo:g).append(b)});
       const n=g.childElementCount, guardadas=archivo.childElementCount;
       if(n)box.append(scr(g,n));
@@ -9025,6 +9065,7 @@ let ultimaPresenciaAle=()=>0, comparteVistoAle=()=>false;
     box.replaceChildren();
     // en línea / última vez
     const lv=visto(), sinDatos=!lv;
+    let vacio=sinDatos&&!recs(oth).length;
     if(veo('online')||veo('inactiva')){const c=mk('div','pr-card pr-on');
       if(veo('online')&&enLinea()){c.classList.add('live');c.append(mk('span','pr-dot'),mk('b',null,nm(oth)+' está en la app ahora'))}
       else{c.append(mk('span','pr-dot off'),mk('b',null,sinDatos?'Todavía no hay datos de '+nm(oth):nm(oth)+' entró '+ago(lv)));
@@ -9037,7 +9078,7 @@ let ultimaPresenciaAle=()=>0, comparteVistoAle=()=>false;
       const r=(recs(oth).find(x=>x.d===today())||{}).r||[];
       let ev=[];try{ev=(window.ACT?ACT.all():[]).filter(x=>!x.x&&x.w===oth&&x.k!=='entrada'&&!avisoRetirado(x.k,x.t)&&DK(MXD(x.a||0))===today()).map(x=>[x.a,null,x.t])}catch(e){}
       const A=r.filter(([,id])=>Boolean($(id))&&!seccionesRetiradas.has(id)).map(([t,id])=>[t,id]).concat(ev).sort((a,b)=>a[0]-b[0]), L=[];
-      A.forEach(x=>{const p=L[L.length-1];if(p&&!x[2]&&!p[2]&&p[1]===x[1])L[L.length-1]=x;else L.push(x)}); L.reverse();
+      A.forEach(x=>{const p=L[L.length-1];if(p&&!x[2]&&!p[2]&&p[1]===x[1])L[L.length-1]=x;else L.push(x)}); L.reverse(); if(L.length)vacio=false;
       if(!L.length)c.append(mk('small',null,'hoy todavía no ha entrado'));
       else{const ul=mk('div','pr-ruta');L.forEach(([t,id,tx])=>{const li=mk('div',tx?'pr-ev':'');li.append(mk('span','h',fmtHora(t)),mk('span',null,tx||label(id)));ul.append(li)});c.append(ul);
         if(L.length>5)c.append(mk('small','pr-more','desliza para ver más. Hay '+L.length+' en total'))}
@@ -9052,6 +9093,7 @@ let ultimaPresenciaAle=()=>0, comparteVistoAle=()=>false;
         const g=mk('div','pr-stats');[[W.filter(x=>(x.n||0)||(x.ms||0)).length+'/7','días que entró'],[fmtMs(ms),'en la app (aprox.)'],[n,n===1?'vez que abrió':'veces que abrió']].forEach(([v,l])=>{const s=mk('div');s.append(mk('b',null,String(v)),mk('small',null,l));g.append(s)});
         c.append(g);if(top.length)c.append(mk('div','pr-top','Lo que más ve: '+top.join(', ')))}
       box.append(c)}
+    if(vacio){const c=mk('div','pr-card');c.append(mk('h4',null,'Todavía no hay datos de '+nm(oth)),mk('small',null,'Cuando abra la app, aquí aparecerá su actividad.'));box.replaceChildren(c)}
     // aviso en la campana si lleva días sin entrar
     if(veo('inactiva')&&!sinDatos&&Date.now()-lv>dias*864e5)PEND.set('uso-inactiva',{n:1,t:'😢 '+nm(oth)+' lleva '+Math.floor((Date.now()-lv)/864e5)+' días sin entrar',go:()=>PR_OPEN()});
     else PEND.set('uso-inactiva',null);
@@ -13435,7 +13477,7 @@ const ADJUNTOS=(()=>{
       sucio=true;
       if(!comun&&!FLOTA)PRIVADO.borrador({k,id:item?.id,v:Object.fromEntries(Object.entries(campos).map(([nombre,c])=>[nombre,c.value]))});
     });
-    form.append(enviar);
+    form.append(h('div',{class:'ventana-pie'},enviar));
     form.onsubmit=async e=>{
       e.preventDefault();
       if(!puede(k)||enviar.disabled)return;

@@ -215,6 +215,7 @@ let ultimaPresenciaAle=()=>0, comparteVistoAle=()=>false;
     box.replaceChildren();
     // en línea / última vez
     const lv=visto(), sinDatos=!lv;
+    let vacio=sinDatos&&!recs(oth).length;
     if(veo('online')||veo('inactiva')){const c=mk('div','pr-card pr-on');
       if(veo('online')&&enLinea()){c.classList.add('live');c.append(mk('span','pr-dot'),mk('b',null,nm(oth)+' está en la app ahora'))}
       else{c.append(mk('span','pr-dot off'),mk('b',null,sinDatos?'Todavía no hay datos de '+nm(oth):nm(oth)+' entró '+ago(lv)));
@@ -227,7 +228,7 @@ let ultimaPresenciaAle=()=>0, comparteVistoAle=()=>false;
       const r=(recs(oth).find(x=>x.d===today())||{}).r||[];
       let ev=[];try{ev=(window.ACT?ACT.all():[]).filter(x=>!x.x&&x.w===oth&&x.k!=='entrada'&&!avisoRetirado(x.k,x.t)&&DK(MXD(x.a||0))===today()).map(x=>[x.a,null,x.t])}catch(e){}
       const A=r.filter(([,id])=>Boolean($(id))&&!seccionesRetiradas.has(id)).map(([t,id])=>[t,id]).concat(ev).sort((a,b)=>a[0]-b[0]), L=[];
-      A.forEach(x=>{const p=L[L.length-1];if(p&&!x[2]&&!p[2]&&p[1]===x[1])L[L.length-1]=x;else L.push(x)}); L.reverse();
+      A.forEach(x=>{const p=L[L.length-1];if(p&&!x[2]&&!p[2]&&p[1]===x[1])L[L.length-1]=x;else L.push(x)}); L.reverse(); if(L.length)vacio=false;
       if(!L.length)c.append(mk('small',null,'hoy todavía no ha entrado'));
       else{const ul=mk('div','pr-ruta');L.forEach(([t,id,tx])=>{const li=mk('div',tx?'pr-ev':'');li.append(mk('span','h',fmtHora(t)),mk('span',null,tx||label(id)));ul.append(li)});c.append(ul);
         if(L.length>5)c.append(mk('small','pr-more','desliza para ver más. Hay '+L.length+' en total'))}
@@ -242,6 +243,7 @@ let ultimaPresenciaAle=()=>0, comparteVistoAle=()=>false;
         const g=mk('div','pr-stats');[[W.filter(x=>(x.n||0)||(x.ms||0)).length+'/7','días que entró'],[fmtMs(ms),'en la app (aprox.)'],[n,n===1?'vez que abrió':'veces que abrió']].forEach(([v,l])=>{const s=mk('div');s.append(mk('b',null,String(v)),mk('small',null,l));g.append(s)});
         c.append(g);if(top.length)c.append(mk('div','pr-top','Lo que más ve: '+top.join(', ')))}
       box.append(c)}
+    if(vacio){const c=mk('div','pr-card');c.append(mk('h4',null,'Todavía no hay datos de '+nm(oth)),mk('small',null,'Cuando abra la app, aquí aparecerá su actividad.'));box.replaceChildren(c)}
     // aviso en la campana si lleva días sin entrar
     if(veo('inactiva')&&!sinDatos&&Date.now()-lv>dias*864e5)PEND.set('uso-inactiva',{n:1,t:'😢 '+nm(oth)+' lleva '+Math.floor((Date.now()-lv)/864e5)+' días sin entrar',go:()=>PR_OPEN()});
     else PEND.set('uso-inactiva',null);

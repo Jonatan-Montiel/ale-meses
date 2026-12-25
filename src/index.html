@@ -198,7 +198,7 @@
       <form id="songForm">
         <h3 id="songEditorTitle">Agregar canción</h3>
         <fieldset>
-          <label>Audio opcional (máximo 15 MB)
+          <label class="ed-lab">Audio opcional (máximo 15 MB)
             <input class="ed-in" name="audio" type="file" accept="audio/*">
           </label>
           <label class="ed-lab">Título <input class="ed-in" name="title" maxlength="80" required></label>
@@ -212,10 +212,10 @@
           </label>
           <div id="songSyncTools"></div>
           <div class="cal-tools">
+            <p id="songStatus" role="status"></p>
             <button class="btn small" type="submit">Guardar</button>
           </div>
         </fieldset>
-        <p id="songStatus" role="status"></p>
       </form>
     </dialog>
   </section>
@@ -288,7 +288,7 @@
       <form id="calForm">
         <h3 id="calEditorTitle">Nuevo evento</h3>
         <label>Título <input name="t" maxlength="80" required autofocus></label>
-        <label class="cal-switch"><input name="allDay" type="checkbox" role="switch"> Todo el día</label>
+        <label class="cal-switch">Todo el día <input name="allDay" type="checkbox" role="switch"></label>
         <div class="cal-fields">
           <label>Fecha de inicio <input name="f" type="date" required></label>
           <label>Hora de inicio <input name="h" type="time"></label>
@@ -298,8 +298,8 @@
         <label>Repetir <select name="r"><option value="">No</option><option value="semana">Cada semana</option><option value="mes">Cada mes</option><option value="año">Cada año</option></select></label>
         <fieldset><legend>Color</legend><div id="calColors"></div></fieldset>
         <label>Nota <textarea name="n" maxlength="500" rows="3"></textarea></label>
-        <p id="calStatus" role="status" hidden></p>
         <div class="cal-tools">
+          <p id="calStatus" role="status" hidden></p>
           <button class="btn small" type="submit">Guardar</button>
           <button class="btn small alt" type="button" id="calDelete" hidden>Eliminar</button>
         </div>

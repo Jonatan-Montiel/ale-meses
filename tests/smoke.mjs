@@ -525,6 +525,11 @@ async function checkCartaEspecial(page) {
   await ventana(true);
   await new Promise(resolve => setTimeout(resolve, 400));
   await page.screenshot({ path: join(output, 'carta-nueva-ventana.png') });
+  const pie = () => page.$eval('#cartaNueva', d => { const r = d.querySelector('.ventana-pie .btn').getBoundingClientRect(), v = d.getBoundingClientRect(); return r.top >= v.top && r.bottom <= v.bottom; });
+  assert.equal(await page.$eval('#cartaNueva .carta-opciones', el => el.open), false);
+  assert.equal(await pie(), true, 'Guardar se ve con las opciones cerradas');
+  await page.$eval('#cartaNueva .carta-opciones summary', el => el.click());
+  assert.equal(await pie(), true, 'Guardar se ve con las opciones abiertas');
   await page.$eval(nueva, form => { form.elements.w.value = 'borrador'; form.requestSubmit(); });
   assert.equal(await page.$eval('#cartaNueva', el => el.open), true, 'Sin texto no se guarda ni se cierra');
   await page.evaluate(() => history.back());

@@ -9,6 +9,11 @@ const FIESTA_ANIMACIONES={corazones:'Regalo con corazones',nieve:'Regalo con nie
 const esNochebuena=x=>/nochebuena/.test(normalizarCuando(x.w).replace('noche buena','nochebuena'));
 const temaCarta=x=>esNochebuena(x)?'nochebuena':({'12-25':'navidad','01-01':'anio'})[fechaValida(x.f)?x.f.slice(5):'']
   ||({'12-25':'navidad','01-01':'anio'})[cartaBiblioteca(x.w)?.abre]||'';
+// En la lista no se repite «Ábrela cuando…»; las de un día fijo dicen solo cuál: «sea Navidad» → «Navidad».
+function motivoCarta(x){
+  const w=String(x.w).trim(), t=fechaValida(x.f)||temaCarta(x)?w.replace(/^(?:sea|llegue|empiece)\s+(?:(?:el|la)\s+)?(?=\S)/i,''):w;
+  return t.charAt(0).toLocaleUpperCase('es-MX')+t.slice(1);
+}
 function estiloCarta(x){
   const tema=temaCarta(x), {c,a,foto}=x.esp||{}, elegida=Object.hasOwn(FIESTA_COLORES,c||'');
   if(!tema&&!elegida)return null;

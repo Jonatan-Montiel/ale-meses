@@ -465,7 +465,7 @@
       sucio=true;
       if(!comun&&!FLOTA)PRIVADO.borrador({k,id:item?.id,v:Object.fromEntries(Object.entries(campos).map(([nombre,c])=>[nombre,c.value]))});
     });
-    form.append(enviar);
+    form.append(h('div',{class:'ventana-pie'},enviar));
     form.onsubmit=async e=>{
       e.preventDefault();
       if(!puede(k)||enviar.disabled)return;
