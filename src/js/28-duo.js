@@ -180,7 +180,7 @@ let openedDuoLetters=()=>[];
   const tituloVersiones='Otras versiones (se muestran al volver a abrirla; separa cada una con una línea ---)';
   const textoVersiones=x=>Array.isArray(x.v)?x.v.join('\n---\n'):'';
   const EDS={
-    carta:{f:[['w','Ábrela cuando…','in',80],['t','La carta','ta',8000],['f','Fecha para abrirla (opcional)','date']],req:['w','t'],txt:['w','t'],reset:{o:0},st:x=>x.o,nt:'Ya la abrió; si la cambias le aparece como nueva',av:x=>`✏️ ${C.ella} cambió una carta «Ábrela cuando ${x.w}»`},
+    carta:{f:[['w','Ábrela cuando…','in',80],['t','La carta','ta',15000],['f','Fecha para abrirla (opcional)','date']],req:['w','t'],txt:['w','t'],reset:{o:0},st:x=>x.o,nt:'Ya la abrió; si la cambias le aparece como nueva',av:x=>`✏️ ${C.ella} cambió una carta «Ábrela cuando ${x.w}»`},
     vale:{f:[['t','Vale por…','in',80],['d','Detalle (opcional)','in',120],['e','Emoji (opcional)','in',4]],req:['t'],txt:['t','d'],reset:{c:0},st:x=>x.c,nt:'Ya lo canjeó; si lo cambias le aparece como nuevo',av:x=>`✏️ ${C.ella} cambió un vale: ${x.t}`,def:{e:'🎟️'}}
   };
   // fin() quita el formulario: cierra la ventana (cartas) o vuelve a pintar la lista (vales).
@@ -501,7 +501,7 @@ let openedDuoLetters=()=>[];
   let ventanaNueva;
   function escribirCarta(lista){
     if(!ventanaNueva){
-      const f=form([['w','Ábrela cuando… (ej. estés triste)','in',80],['t','Escribe la carta','ta',8000],['f','Se abre el (opcional)','date']],'📬 Guardar carta',v=>{
+      const f=form([['w','Ábrela cuando… (ej. estés triste)','in',80],['t','Escribe la carta','ta',15000],['f','Se abre el (opcional)','date']],'📬 Guardar carta',v=>{
         if(!v.t)return;
         ventanaNueva.close();
         add({k:'carta',w:v.w,t:v.t,...(fechaValida(v.f)?{f:v.f}:{}),...(v.esp?{esp:v.esp}:{})});

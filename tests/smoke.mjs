@@ -1155,9 +1155,9 @@ async function checkLetterImport(page, key, gist, initial) {
     const confirm = 'dialog.confirm-action[aria-label="Importar"][open]';
     const paste = value => page.$eval(input, (textarea, text) => { textarea.value = text; }, value);
 
-    await paste('[abrela prueba]\n' + 'x'.repeat(8001));
+    await paste('[abrela prueba]\n' + 'x'.repeat(15001));
     await page.$eval(review, button => button.click());
-    assert.match(await page.$eval('.pj-import [role="status"]', status => status.textContent), /8000 caracteres/);
+    assert.match(await page.$eval('.pj-import [role="status"]', status => status.textContent), /15000 caracteres/);
     await paste('[abrela necesites una pausa]\nUna carta\n[abrela NECESITES UNA PAUSA]\nOtra');
     await page.$eval(review, button => button.click());
     assert.match(await page.$eval('.pj-import [role="status"]', status => status.textContent), /ya incluiste/);

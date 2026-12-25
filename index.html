@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-91AaPXqDktDmb4b5ElSoT2pVR4IwDjPr+oCBeGik6/8=' 'sha256-NoMnKcov0qoyEM+ZtiO3vXXEsqduFqllL0Rl6nKZ27g='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://nuestrolugar.vercel.app/api/aviso https://nuestrolugar.vercel.app/api/mfa; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-91AaPXqDktDmb4b5ElSoT2pVR4IwDjPr+oCBeGik6/8=' 'sha256-ojvltxiDiuKiDTJV8dejfKu2Kdzt0UPGLMOBwKGtJxY='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://nuestrolugar.vercel.app/api/aviso https://nuestrolugar.vercel.app/api/mfa; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8188,7 +8188,7 @@ let openedDuoLetters=()=>[];
   const tituloVersiones='Otras versiones (se muestran al volver a abrirla; separa cada una con una línea ---)';
   const textoVersiones=x=>Array.isArray(x.v)?x.v.join('\n---\n'):'';
   const EDS={
-    carta:{f:[['w','Ábrela cuando…','in',80],['t','La carta','ta',8000],['f','Fecha para abrirla (opcional)','date']],req:['w','t'],txt:['w','t'],reset:{o:0},st:x=>x.o,nt:'Ya la abrió; si la cambias le aparece como nueva',av:x=>`✏️ ${C.ella} cambió una carta «Ábrela cuando ${x.w}»`},
+    carta:{f:[['w','Ábrela cuando…','in',80],['t','La carta','ta',15000],['f','Fecha para abrirla (opcional)','date']],req:['w','t'],txt:['w','t'],reset:{o:0},st:x=>x.o,nt:'Ya la abrió; si la cambias le aparece como nueva',av:x=>`✏️ ${C.ella} cambió una carta «Ábrela cuando ${x.w}»`},
     vale:{f:[['t','Vale por…','in',80],['d','Detalle (opcional)','in',120],['e','Emoji (opcional)','in',4]],req:['t'],txt:['t','d'],reset:{c:0},st:x=>x.c,nt:'Ya lo canjeó; si lo cambias le aparece como nuevo',av:x=>`✏️ ${C.ella} cambió un vale: ${x.t}`,def:{e:'🎟️'}}
   };
   // fin() quita el formulario: cierra la ventana (cartas) o vuelve a pintar la lista (vales).
@@ -8509,7 +8509,7 @@ let openedDuoLetters=()=>[];
   let ventanaNueva;
   function escribirCarta(lista){
     if(!ventanaNueva){
-      const f=form([['w','Ábrela cuando… (ej. estés triste)','in',80],['t','Escribe la carta','ta',8000],['f','Se abre el (opcional)','date']],'📬 Guardar carta',v=>{
+      const f=form([['w','Ábrela cuando… (ej. estés triste)','in',80],['t','Escribe la carta','ta',15000],['f','Se abre el (opcional)','date']],'📬 Guardar carta',v=>{
         if(!v.t)return;
         ventanaNueva.close();
         add({k:'carta',w:v.w,t:v.t,...(fechaValida(v.f)?{f:v.f}:{}),...(v.esp?{esp:v.esp}:{})});
