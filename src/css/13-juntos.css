@@ -63,15 +63,13 @@
   .bebe-filtros .dp-chips[hidden],.bebe-previa[hidden]{display:none}
   .bebe-previa{display:grid;gap:2px;margin-top:6px;color:var(--texto-suave);overflow-wrap:anywhere}
   .planes-form [role="status"]{color:var(--texto-suave);text-align:center}
-  .confirm-action.planes-dialogo{width:min(calc(100vw - 24px),30rem);max-width:none;
+  .confirm-action.planes-dialogo{width:min(460px,calc(100% - 2*var(--e4)));max-width:none;
     max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain}
-  .planes-dialogo h3{margin:0 0 var(--e4);text-align:left}
   .planes-dialogo .btn{margin:0}
   .cuenta-clave{display:flex;align-items:center;gap:8px}
   .cuenta-clave input{min-width:0;flex:1}
   .cuenta-clave .btn{flex:none;padding-inline:var(--e3)}
   .cuenta-clave .btn:has(svg){width:var(--alto-boton);padding:0;border-radius:var(--radio-chip);display:grid;place-items:center}
-  .cuenta-dato span{min-width:0;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
   .gen-clave{padding:var(--e3);border:0;border-radius:var(--radio-control);
     text-align:center;background:var(--superficie-2);font:700 clamp(1.1rem,4vw,1.45rem)/1.5 var(--f-body);
     overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
@@ -107,8 +105,9 @@
   button.cuenta-fila::after{content:'›';color:var(--texto-suave)}
   button.cuenta-fila:focus-visible{outline-offset:-2px}
   .cuenta-s{font-weight:700;min-width:0;overflow-wrap:anywhere}
-  .cuenta-valor{display:block;font-weight:600;overflow-wrap:anywhere;user-select:text}
-  #cuenta-ver .cuenta-dato{margin:0;justify-content:flex-start}
+  .cuenta-valor{display:flex;align-items:center;font-weight:600}
+  .cuenta-valor span{flex:1;min-width:0;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+  .cuenta-icono{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;color:var(--texto-suave);cursor:pointer}
   .cuenta-borrar small{flex-basis:100%;text-align:left}
   .cuenta-us{flex:1;min-width:0;text-align:right;color:var(--texto-suave);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .cuenta-cuerpo{display:grid;gap:var(--e2);text-align:left}
@@ -116,6 +115,7 @@
   .cuenta-cuerpo .cuenta-resumen,.cuenta-cuerpo .cuenta-valor{
     background:var(--superficie-2);border-radius:var(--radio-control);padding:var(--e3) var(--e4);text-align:left
   }
+  .cuenta-cuerpo .cuenta-valor{min-height:var(--alto-campo);padding:2px var(--e1) 2px var(--e4)}
   .cuenta-cuerpo>.romance-actions:last-child,.planes-dialogo form>.romance-actions:last-child{
     justify-content:flex-end;margin-top:var(--e2)
   }

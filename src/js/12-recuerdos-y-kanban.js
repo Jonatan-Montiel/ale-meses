@@ -84,7 +84,6 @@ function abrirBoletoPeli(pendientes,anterior,recordar){
   }},'Otra');
   hojaLocal('boleto-peli','¿Qué vemos hoy?',boleto,otra);
   const hoja=boleto.closest('dialog');
-  otra.previousElementSibling.classList.add('alt');
   let timer;
   hoja.addEventListener('close',()=>clearTimeout(timer),{once:true});
   function alAzar(items){

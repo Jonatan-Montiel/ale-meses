@@ -86,6 +86,7 @@ Object.assign(ICO,{
   dinero:'<circle cx="12" cy="12" r="8.5"/><path d="M14.8 9.3c-.5-1-1.5-1.5-2.8-1.5-1.6 0-2.8.8-2.8 2.1 0 3 5.7 1.3 5.7 4.3 0 1.3-1.2 2.1-2.9 2.1-1.4 0-2.5-.6-3-1.6M12 6v1.8m0 8.5V18"/>',
   buscar:'<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
   cuentas:'<circle cx="8" cy="15.5" r="4.5"/><path d="m11.2 12.3 8.3-8.3M16 7.5l3 3"/>',
+  copiar:'<rect x="9" y="9" width="11" height="12" rx="2.500"/><path d="M5.500 15H5a1.500 1.500 0 0 1-1.500-1.500v-9A1.500 1.500 0 0 1 5 3h8a1.500 1.500 0 0 1 1.500 1.500V5"/>',
   agregar:'<path d="M12 5v14M5 12h14"/>',
   recuerdos:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9" r="1.5"/><path d="m4 16 4-3 3 2 4-4 5 5"/>',
   galeria:'<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="1.6"/><path d="m21 15-4.5-4.5L6 21"/>',
@@ -102,6 +103,8 @@ function buttonIcon(btn,key,label,size=20){
   btn.innerHTML=icoSVG(key,size);
   btn.setAttribute('aria-label',label);
 }
+// La «X» de todas las ventanas.
+const botonX=(onclick,attrs)=>h('button',{type:'button',class:'carta-x','aria-label':'Cerrar',html:icoSVG('x',20),onclick,...attrs});
 function iconLabel(btn,label){
   btn.setAttribute('aria-label',label);btn.title=label;
 }
@@ -116,12 +119,12 @@ function keyboardClick(el,label){
     if(!e.repeat)el.click();
   });
 }
-function appToast(t, duration=2600){
+function appToast(t, duration=2600, icon){
   const dialog=document.querySelector('dialog[open]');
   const editor=document.querySelector('.ed-panel.open .ed-head');
   // Solo se ve el más reciente; los de cobros no se quitan porque salen una sola vez.
   document.querySelectorAll('.zb-toast:not(.cuenta-aviso)').forEach(previo=>previo.remove());
-  const n=h('div',{class:'zb-toast',role:dialog||editor?'status':null},t);
+  const n=h('div',{class:'zb-toast',role:dialog||editor?'status':null},icon?h('span',{class:'zb-ico',html:icoSVG(icon,18)}):null,t);
   if(dialog)dialog.prepend(n);
   else if(editor)editor.after(n);
   else document.getElementById('avisosTemporales').append(n);

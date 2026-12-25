@@ -43,7 +43,7 @@
   .cal-entry small{display:block;font-size:.8rem}
   .cal-entry time{font-size:.76rem;flex:none}
   div.cal-entry{cursor:default}
-  #calEditor,#songEditor{width:min(460px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;margin:auto;box-sizing:border-box}
+  #calEditor,#songEditor{width:min(460px,calc(100% - 2*var(--e4)));max-height:calc(100dvh - 24px);overflow:auto;margin:auto;box-sizing:border-box}
   #calEditor::backdrop,#songEditor::backdrop{background:var(--velo-dialogo);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
   #calEditor,#songEditor{border-radius:var(--radio-hoja);padding:var(--e5);box-shadow:var(--elevacion)}
   :is(#calEditor,#songEditor) .cal-tools{justify-content:flex-end;gap:var(--e2);margin-top:var(--e2)}

@@ -303,6 +303,40 @@
   dialog.carta-ventana .zb-toast { position: absolute; inset: auto var(--e4) var(--e4); pointer-events: none }
   .ins-pop .e { margin-inline-end: var(--e1) }
 
+  .zb-ico { display: inline-grid; margin-inline-end: var(--e2); vertical-align: -4px }
+
+  /* Ventanas: al centro, título a la izquierda, «X» arriba a la derecha y el botón principal a lo ancho.
+     Solo los menús de opciones salen desde abajo. */
+  dialog.th-box {
+    position: fixed;
+    inset: 0;
+    width: min(460px, calc(100% - 2 * var(--e4)));
+    max-width: none;
+    height: fit-content;
+    max-height: calc(100dvh - 2 * var(--e8));
+    margin: auto;
+    padding: var(--e5);
+    border-radius: var(--radio-hoja);
+  }
+  dialog.th-box::backdrop { background: var(--velo-dialogo); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px) }
+  :is(dialog.th-box, .planes-dialogo, #calEditor, #songEditor, .pr-sbox) > .carta-x {
+    position: sticky;
+    top: 0;
+    right: auto;
+    z-index: 3;
+    margin: 0 0 -44px auto;
+  }
+  :is(dialog.th-box, .planes-dialogo, #calForm, #songForm) > h3 {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    margin: 0 0 var(--e3);
+    padding-right: 52px;
+    text-align: left;
+  }
+  #calForm > h3 { margin: 0 }
+  :is(.planes-dialogo .romance-actions:last-child, #calEditor .cal-tools, #songEditor .cal-tools, .hoja-local-botones) > .btn { flex: 1; margin: 0 }
+
   /* El relleno y el contorno identifican la selección en todos los temas. */
   :is(.cm-chips:has(> .cur), .pj-mode:has(> .cur), .dp-chips) {
     gap: var(--e1);

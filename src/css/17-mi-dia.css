@@ -64,10 +64,13 @@
     gap: var(--e2);
     list-style: none;
   }
-  .mi-dia-fila, .mi-dia-bloque {
+  .mi-dia-lista, .mi-dia-bloque {
     background: var(--superficie);
     border-radius: var(--radio-tarjeta);
   }
+  .mi-dia-lista {gap: 0}
+  .mi-dia-lista > li {background: none; border-radius: 0}
+  .mi-dia-lista > li + li {border-top: 1px solid var(--borde)}
   .mi-dia-fila {
     display: flex;
     align-items: center;
@@ -93,10 +96,18 @@
   }
   .mi-dia-casilla input {
     flex: none;
-    width: 22px;
-    height: 22px;
-    margin-inline: var(--e1);
-    accent-color: var(--acento-fondo);
+    appearance: none;
+    width: 24px;
+    height: 24px;
+    margin: 0 var(--e1) 0 0;
+    border: 2px solid var(--texto-suave);
+    border-radius: 50%;
+    background: none;
+    cursor: pointer;
+  }
+  .mi-dia-casilla input:checked {
+    border-color: var(--acento-fondo);
+    background: var(--acento-fondo) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12.500 4 4L18 8.500'/%3E%3C/svg%3E") center / 18px no-repeat;
   }
   .mi-dia-hecho strong {text-decoration: line-through}
   .mi-dia-suave {
@@ -118,11 +129,17 @@
     cursor: pointer;
   }
   .mi-dia-semana {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 1px;
-    padding: 0 2px var(--e2);
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px;
+    padding: 0 var(--e3) var(--e3);
+  }
+  .mi-dia-semana button {
+    justify-self: center;
+    width: 100%;
+    max-width: 44px;
+    height: auto;
+    aspect-ratio: 1;
   }
   .mi-dia-semana button[aria-pressed="true"] {
     background: var(--acento-fondo);

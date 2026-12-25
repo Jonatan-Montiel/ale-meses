@@ -473,7 +473,7 @@ let openedDuoLetters=()=>[];
     NAV_HISTORY.watchDialog(d);
     return d;
   }
-  const botonCerrar=d=>h('button',{type:'button',class:'carta-x','aria-label':'Cerrar',html:icoSVG('x',20),onclick:()=>d.close()});
+  const botonCerrar=d=>botonX(()=>d.close());
   const ventanaCarta=crearVentana('cartaVentana');
   function abrirVentanaCarta(titulo,papel){
     if(ventanaCarta.open)return;
@@ -562,21 +562,23 @@ let openedDuoLetters=()=>[];
       const g=document.createElement('div');g.className='whens';
       const archivo=h('div',{class:'whens'});
       const hoy=DK(MXD());
+      // «Ábrela cuando…» ya es el título de la sección.
+      const motivo=w=>{const t=String(w).trim();return t.charAt(0).toLocaleUpperCase('es-MX')+t.slice(1)};
       L.forEach(x=>{
         // Una carta con fecha queda sellada hasta ese día (hora de México). Quien la escribió sí puede verla en la vista previa.
         const fiesta=estiloCarta(x);
         if(!pv&&cartaSellada(x,hoy)){
           const dias=Math.round((Date.parse(x.f)-Date.parse(hoy))/864e5);
-          const b=el(`<button type="button" class="when sellada${claseFiesta(fiesta)}" aria-disabled="true"><span class="sello">${icoSVG('candado',18)}</span><div class="when-t">Ábrela cuando ${esc(x.w)}</div><small>Se abre el ${fechaCarta(x.f)}</small><small class="faltan">${dias===1?'Falta 1 día':'Faltan '+dias+' días'}</small></button>`);
-          b.onclick=()=>appToast('Todavía no se puede abrir: espera al '+fechaCarta(x.f)+' 💌');
+          const b=el(`<button type="button" class="when sellada${claseFiesta(fiesta)}" aria-disabled="true"><span class="sello">${icoSVG('candado',18)}</span><div class="when-t">${esc(motivo(x.w))}</div><small>Se abre el ${fechaCarta(x.f)}</small><small class="faltan">${dias===1?'Falta 1 día':'Faltan '+dias+' días'}</small></button>`);
+          b.onclick=()=>appToast('Todavía no se puede abrir: espera al '+fechaCarta(x.f)+'.',2600,'candado');
           g.append(b);return;
         }
         // Se releen seguido: no se marcan como abiertas. La fecha «o» y el aviso al otro se conservan.
-        const b=el(`<button class="when${claseFiesta(fiesta)}"><div class="when-t">Ábrela cuando ${esc(x.w)}</div>${cartaArchivada(x)?`<small>Se abrió el ${fdate(DK(MXD(x.o)))}</small>`:''}</button>`);
+        const b=el(`<button class="when${claseFiesta(fiesta)}"><span class="sello">${icoSVG('cartas',18)}</span><div class="when-t">${esc(motivo(x.w))}</div>${cartaArchivada(x)?`<small>Se abrió el ${fdate(DK(MXD(x.o)))}</small>`:''}</button>`);
         b.onclick=()=>abrirRecibida(x,cx,lector);(cartaArchivada(x)?archivo:g).append(b)});
       const n=g.childElementCount, guardadas=archivo.childElementCount;
       if(n)box.append(scr(g,n));
-      if(guardadas)box.append(h('details',{class:'card romance-entry cartas-archivo',open:!!s.archivo,ontoggle:e=>{s.archivo=e.target.open}},
+      if(guardadas)box.append(h('details',{class:'card romance-plegable cartas-archivo',open:!!s.archivo,ontoggle:e=>{s.archivo=e.target.open}},
         h('summary',null,`Cartas archivadas (${guardadas})`),archivo));},
     vale(){const {pv}=CX();const L=live('vale',RV).sort((a,b)=>!!(a.c&&!pv)-!!(b.c&&!pv)); if(!L.length){box.append(empty('Cuando '+SN()+' te regale vales, aparecerán aquí','vales'));return}
       const g=document.createElement('div');g.className='coupons';

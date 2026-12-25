@@ -191,7 +191,7 @@ async function checkPublicationComposer(page, key, gist) {
     await page.click('#perfilAgregar');
     await page.waitForSelector('#menuAgregar[open]', { visible: true });
     await page.screenshot({ path: join(output, 'jon-perfil-agregar.png') });
-    await page.$eval('#menuAgregar .nav-menu-cerrar', button => button.click());
+    await page.$eval('#menuAgregar .carta-x', button => button.click());
     await page.waitForSelector('#menuAgregar[open]', { hidden: true });
     // La cuadrícula se vuelve a pintar al sincronizar; se toca el botón vigente.
     await page.$eval(cell, button => button.click());
@@ -602,7 +602,7 @@ async function checkBoletoPeli(page) {
   await page.screenshot({ path: join(output, 'jon-boleto.png') });
   await page.click('#boleto-peli button::-p-text(Otra)');
   await page.waitForFunction(p => { const t = document.querySelector('.boleto-resultado').textContent; return t && t !== p; }, {}, primera);
-  await page.click('#boleto-peli button::-p-text(Cerrar)');
+  await page.click('#boleto-peli .carta-x');
   await page.waitForSelector('#boleto-peli', { hidden: true });
 }
 
@@ -807,7 +807,7 @@ async function checkSharedPlans(page, key, gist, pareja) {
       window.cobrosHumo = [];
       new MutationObserver(mutations => {
         for (const mutation of mutations) for (const node of mutation.addedNodes) {
-          if (node.classList?.contains('zb-toast') && /^(💳|⏰ La prueba)/u.test(node.textContent)) {
+          if (node.classList?.contains('zb-toast') && / se cobra /.test(node.textContent)) {
             window.cobrosHumo.push(node.textContent);
           }
         }
@@ -853,7 +853,7 @@ async function checkSharedPlans(page, key, gist, pareja) {
     assert.match(await textoFila(monthly.id), /en 2 días/);
     assert.ok((await textoFila(monthly.id)).includes('Paga ' + pareja.yo));
     assert.equal(await page.$('#cuentas button[data-id="cuenta-anterior"]'), null);
-    const monthlyNotice = `💳 ${monthlyService} se cobra en 2 días: $219.50 · le toca a ${pareja.yo}`;
+    const monthlyNotice = `${monthlyService} se cobra en 2 días: $219.50 · le toca a ${pareja.yo}`;
     await page.waitForFunction(text => window.cobrosHumo.includes(text), {}, monthlyNotice);
     assert.deepEqual(await page.evaluate(id => Object.entries(localStorage)
       .filter(([key]) => key.startsWith('cuenta-cobro:' + id + ':')), monthly.id),
@@ -966,8 +966,8 @@ async function checkSharedPlans(page, key, gist, pareja) {
       && !localStorage.getItem('cuentas-cache-pend') && localStorage.getItem('cuentas-cache'));
     const cachedAccounts = JSON.parse(await decrypt(key, (await cachedTrial.jsonValue()).slice(4)));
     assert.equal(cachedAccounts.find(x => x.id === trial.id).gratis, finPrueba);
-    const pruebaAntes = `⏰ La prueba de ${trialService} termina en 2 días: cancélala o se cobra $40.00`;
-    const pruebaHoy = `⏰ La prueba de ${trialService} termina hoy: cancélala o se cobra $40.00`;
+    const pruebaAntes = `La prueba de ${trialService} termina en 2 días: cancélala o se cobra $40.00`;
+    const pruebaHoy = `La prueba de ${trialService} termina hoy: cancélala o se cobra $40.00`;
     const esperaAviso = text => page.waitForFunction(value => window.cobrosHumo.includes(value), {}, text);
     const cuentaAvisos = text => page.evaluate(value => window.cobrosHumo.filter(t => t === value).length, text);
     const simularFecha = date => page.evaluate(value => {
@@ -2608,7 +2608,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       assert.deepEqual(await page.$$eval('#menuAgregar[open] .nav-menu-list button',
         buttons => buttons.map(button => button.textContent)), [
         'Subir foto o video', 'Plan', 'Evento al calendario', 'Cuenta', 'Nombre de bebé',
-        ...(scenario.viewer === 'yo' && enDiciembre() ? ['Intercambio de regalos'] : []), 'Cerrar',
+        ...(scenario.viewer === 'yo' && enDiciembre() ? ['Intercambio de regalos'] : []),
       ]);
       await page.click('#menuAgregar button::-p-text(Evento al calendario)');
       await page.waitForSelector('#calEditor[open]');
@@ -2686,7 +2686,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       assert.deepEqual(await page.$$eval('#menuAgregar[open] .nav-menu-list button',
         buttons => buttons.map(button => button.textContent)), [
         'Evento al calendario', 'Cuenta', 'Nombre de bebé',
-        ...(scenario.viewer === 'yo' && enDiciembre() ? ['Intercambio de regalos'] : []), 'Cerrar',
+        ...(scenario.viewer === 'yo' && enDiciembre() ? ['Intercambio de regalos'] : []),
       ]);
       await page.evaluate(() => {
         document.getElementById('carAdd').hidden = false;
@@ -2774,7 +2774,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       assert.equal(await sheet.$eval('.recuerdo-contenido p', caption => caption.textContent), memory.t);
       const img = await sheet.waitForSelector('img[alt="Foto del recuerdo"]', { visible: true });
       assert.ok(await img.evaluate(photo => photo.complete && photo.naturalWidth > 0));
-      await sheet.$eval('button::-p-text(Cerrar)', button => button.click());
+      await sheet.$eval('.carta-x', button => button.click());
       await page.waitForFunction(() => !document.querySelector('#recuerdo-hoja') && !history.state?.hojaLocal);
       assert.equal(await page.evaluate(() => localStorage.getItem('recuerdo-dia')), today);
 
@@ -2942,7 +2942,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       sharedPrefs.ciphertext = gists.get('gmain').get('prefs.bin');
       const prefs = JSON.parse(await decrypt(key, sharedPrefs.ciphertext));
       assert.equal(prefs.p.find(item => item.id === 'jon-control')?.lock?.entrada, 'off');
-      await page.$eval('.uxa[open] button::-p-text(Listo)', button => button.click());
+      await page.$eval('.uxa[open] .carta-x', button => button.click());
 
       step = 'leer el aviso de comentario de una publicación agrupada';
       await page.evaluate(() => {
@@ -3136,7 +3136,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
         'App de Ale', 'Avisos a Ale', 'Conexión']) {
         assert.ok(rows.includes(label), `Falta la fila «${label}»`);
       }
-      await sheet.$eval('button::-p-text(Cerrar)', close => close.click());
+      await sheet.$eval('.carta-x', close => close.click());
       await page.waitForFunction(() => !document.querySelector('#estado-app') && !history.state?.hojaLocal);
       step = 'publicar fotos con encuadre cuadrado';
       await checkPublicationComposer(page, key, gists.get('gmain'));
@@ -3303,7 +3303,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await page.waitForSelector('#cuentas button[data-id="sub-previa"]', {visible: true});
       assert.match(await page.$eval('#cuentas button[data-id="sub-previa"]', row => row.innerText), /Prueba gratis hasta/);
       assert.equal(await page.evaluate(() => [...document.querySelectorAll('.zb-toast')]
-        .some(toast => /^(💳|⏰ La prueba)/u.test(toast.textContent))), false);
+        .some(toast => / se cobra /.test(toast.textContent))), false);
       await page.evaluate(() => window.GOTO('bebes'));
       assert.equal(await page.$eval('#bebe-apellidos', chips => chips.checkVisibility()), false);
       const vote = await page.waitForSelector('#bebes .bebe-fila button[aria-pressed]', {visible: true});
@@ -3393,7 +3393,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await page.screenshot({ path: join(output, 'jon-por-enviar-hoja.png') });
       await page.click('#envioPendiente button::-p-text(Enviar ahora)');
       await page.waitForFunction(() => /Todo está enviado/.test(document.getElementById('envioPendiente').textContent));
-      await page.click('#envioPendiente button::-p-text(Cerrar)');
+      await page.click('#envioPendiente .carta-x');
       await page.waitForSelector('#envioPendiente', { hidden: true });
       await page.evaluate(() => localStorage.removeItem('gg-pend:uso.bin'));
 
@@ -3433,7 +3433,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await abrirCanciones();
       await page.$eval('[aria-label="Más opciones de Audio ab01"]', b => b.click());
       await page.waitForSelector('#menuTarjeta[open]');
-      assert.deepEqual(await page.$$eval('#menuTarjeta .nav-menu-list button', bs => bs.map(b => b.textContent.trim())), ['Editar', 'Quitar', 'Cerrar']);
+      assert.deepEqual(await page.$$eval('#menuTarjeta .nav-menu-list button', bs => bs.map(b => b.textContent.trim())), ['Editar', 'Quitar']);
       await page.$$eval('#menuTarjeta .nav-menu-list button', bs => bs[0].click());
       await page.waitForSelector('#songEditor[open]');
       assert.equal(await page.$eval('#songForm', f => f.elements.title.value), 'Audio ab01');
@@ -3479,6 +3479,21 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await checkCartaEspecial(page);
       step = 'promesas y pregunta semanal compactas';
       await checkPromesasYPregunta(page, key, gists.get('gmain'));
+      step = 'botones de las canciones en un solo renglón';
+      const vistaAntes = page.viewport();
+      await page.evaluate(() => window.GOTO('cancion'));
+      await page.waitForSelector('#sharedSongList .sm-botones', { visible: true });
+      await page.evaluate(() => document.querySelectorAll('#sharedSongList .sm-botones').forEach(b => {
+        if (!b.querySelector('.sm-open')) b.append(Object.assign(document.createElement('button'), { className: 'btn small alt sm-open de-prueba', textContent: 'Ver letra' }));
+      }));
+      for (const width of [320, 360, 412]) {
+        await page.setViewport({ ...vistaAntes, width });
+        const filas = await page.$$eval('#sharedSongList .sm-botones', boxes => boxes.filter(b => b.offsetWidth)
+          .map(b => [...b.children].map(x => { const r = x.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height)].join(); })));
+        assert.ok(filas.length && filas.every(f => f.length === 2 && f[0] === f[1]), `Botones desalineados a ${width}px: ${JSON.stringify(filas)}`);
+      }
+      await page.setViewport(vistaAntes);
+      await page.evaluate(() => document.querySelectorAll('.de-prueba').forEach(b => b.remove()));
       step = 'carta de Nochebuena para editar';
       await fechaMexico(page, 12, 24);
       await page.evaluate(() => { GOTO('inicio'); DUO_GO('abrela', 'b'); });
@@ -3607,7 +3622,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
         localStorage.setItem('recuerdo-dia', new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Mexico_City' }));
       });
       step = 'la carta se abre en una ventana';
-      const normal = async () => page.evaluate(() => [...document.querySelectorAll('#abrela .when')].find(b => /llueva/.test(b.textContent)).click());
+      const normal = async () => page.evaluate(() => [...document.querySelectorAll('#abrela .when')].find(b => /llueva/i.test(b.textContent)).click());
       const cerrada = () => page.waitForFunction(() => !document.getElementById('cartaVentana').open && history.state?.nuestroLugar?.route.overlay !== 'cartaVentana');
       await normal();
       await page.waitForSelector('#cartaVentana[open] .paper', { visible: true });
@@ -3619,7 +3634,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await cerrada();
       await normal();
       await page.waitForSelector('#cartaVentana[open]');
-      await page.$eval('.carta-x', el => el.click());
+      await page.$eval('#cartaVentana .carta-x', el => el.click());
       await cerrada();
       await page.$eval('#abrela .when.fc-rosa', el => el.click());
       await page.waitForSelector('#cartaFiesta[open].fc-rosa .fiesta-abrir');

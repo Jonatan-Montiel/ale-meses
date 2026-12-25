@@ -133,7 +133,7 @@ let ultimaPresenciaAle=()=>0, comparteVistoAle=()=>false;
   const sec=document.getElementById('presencia'); if(!sec)return;
   // Los pendientes conservan su hoja y Configuración reutiliza el contenido.
   const sheet=document.createElement('div'); sheet.className='pr-sheet'; const sbox=document.createElement('div'); sbox.className='pr-sbox'; sbox.setAttribute('role','dialog'); sbox.setAttribute('aria-label','Cómo vamos');
-  const x=document.createElement('button'); x.className='pend-x pr-x'; x.setAttribute('aria-label','Cerrar'); x.textContent='×'; sbox.append(x,sec); sheet.append(sbox); document.body.append(sheet);
+  const x=botonX(); sbox.append(x,sec); sheet.append(sbox); document.body.append(sheet);
   const config=document.getElementById('configComoVamos'),box=document.getElementById('prBox');
   const info=h('p',{class:'sub'},'No hay actividad compartida para mostrar.');
   const inConfig=()=>window.PERFIL_VIEW?.()==='comovamos';

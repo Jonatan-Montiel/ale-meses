@@ -266,7 +266,7 @@ const SESION=window.SESION=(()=>{
       'Cambiar PIN',async([a,b,c,d])=>{nuevoPin(b,c);await cambiarPin(a,b,d);cambio.reset();appToast('Tu PIN cambió')});
     ventana.replaceChildren(h('div',{class:'carta-hoja carta-form'},h('h2',{id:'sesionVentanaTitulo'},'Sesión y PIN'),
       h('p',null,'Tu sesión está activa en este celular ('+aparato()+').'),cambio,permiso,hecho),
-      h('button',{type:'button',class:'carta-x','aria-label':'Cerrar',html:icoSVG('x',20),onclick:()=>ventana.close()}));
+      botonX(()=>ventana.close()));
     ventana.showModal();
     const intentar=async(fn,bien)=>{hecho.textContent='Un momento…';try{await fn();hecho.textContent=bien}catch(e){hecho.textContent=e.status?'No se pudo guardar. Intenta otra vez.':e.message}};
     let mio, dado, suyo;try{mio=await GG.pull(ARCHIVO);dado=await GG.pull(PERM(yo));suyo=await GG.pull('sesion-'+otro+'.bin')}catch(e){}

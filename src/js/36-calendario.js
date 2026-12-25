@@ -264,7 +264,7 @@ const CAL=(()=>{
     chosen=CAL.color(e?.c);paintColors();dlg.showModal();
   }
   field('allDay').onchange=hours;
-  $('calCancel').onclick=()=>dlg.close();
+  dlg.prepend(botonX(()=>dlg.close(),{id:'calCancel'}));
   dlg.addEventListener('click',e=>{if(e.target===dlg){
     const r=dlg.getBoundingClientRect();
     if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dlg.close();

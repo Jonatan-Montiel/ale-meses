@@ -114,8 +114,8 @@ const ARCHIVOS_INTERNOS=new Set(['uso','versiones','diag','actividad','tokaviso'
     const dialog=document.getElementById(id);
     dialog.querySelector('.nav-menu-list').replaceChildren(...opciones.map(([label,action,icon])=>
       h('button',{type:'button',onclick:()=>{if(seguir)NAV_HISTORY.close(id,true);dialog.close();action()}},
-        icon?h('span',{class:'nav-menu-icon',html:icoSVG(icon,20)}):null,h('span',null,label))),
-      h('button',{type:'button',class:'nav-menu-cerrar',onclick:()=>dialog.close()},'Cerrar'));
+        icon?h('span',{class:'nav-menu-icon',html:icoSVG(icon,20)}):null,h('span',null,label))));
+    if(!dialog.querySelector('.carta-x'))dialog.append(botonX(()=>dialog.close()));
     dialog.showModal();
   }
   document.querySelectorAll('.nav-menu').forEach(dialog=>dialog.addEventListener('click',e=>{
@@ -134,14 +134,14 @@ const ARCHIVOS_INTERNOS=new Set(['uso','versiones','diag','actividad','tokaviso'
   const enfocar=control=>control.focus({preventScroll:true});
   const opcionesAgregar=[
     // Las fotos del perfil se pueden subir aunque «Nuestros momentos» esté oculta.
-    ['Subir foto o video','momentos','#carAdd',null,()=>!PV_MODE&&!document.getElementById('carAdd')?.hidden,'cuadricula'],
+    ['Subir foto o video','momentos','#carAdd',null,()=>!PV_MODE&&!document.getElementById('carAdd')?.hidden,'galeria'],
     ['Plan','planes','#kbIn',enfocar,null,'check'],
     ['Evento al calendario','calendario','#calAgenda[aria-pressed="false"],.cal-agenda-add',control=>{
       control.click();
       if(control.id==='calAgenda')controlAgregar('calendario','.cal-agenda-add')?.click();
     },null,'planes'],
-    ['Cuenta','cuentas','#cuentaAgregar',null,null,'plus'],
-    ['Nombre de bebé','bebes','#bebeAgregar',null,null,'nosotros'],
+    ['Cuenta','cuentas','#cuentaAgregar',null,null,'cuentas'],
+    ['Nombre de bebé','bebes','#bebeAgregar',null,null,'bebes'],
     ['Intercambio de regalos','sorteos','#sorteoNombre',control=>{control.closest('details').open=true;enfocar(control)},null,'juegos'],
     ['Pendiente','mipend','#mipendNuevo',enfocar,null,'check'],
     ['Hábito','mihab','.mi-dia-agregar',null,null,'listas'],
@@ -628,8 +628,6 @@ const ARCHIVOS_INTERNOS=new Set(['uso','versiones','diag','actividad','tokaviso'
       };
       enviar.onclick=()=>{if(document.body.classList.contains('locked'))return;pedido=Date.now();GG.enviarYa();window.dispatchEvent(new Event('online'));pintar()};
       hojaLocal('envioPendiente','Por enviar',h('div',null,estado,lista),enviar);
-      const cerrar=enviar.previousElementSibling;
-      cerrar.classList.add('alt');
       pintar();
       const tic=setInterval(pintar,1000);
       lista.closest('dialog').addEventListener('close',()=>clearInterval(tic));

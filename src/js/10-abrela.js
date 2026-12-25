@@ -12,7 +12,7 @@ LAZY('abrela',()=>{
   let read={}; try{read=JSON.parse(localStorage.getItem(readKey)||'{}')||{}}catch(e){}
   WHENS.forEach((w,i)=>{
     const b=document.createElement('button'); b.className='when';
-    b.innerHTML=`<span class="we">${esc(w[0])}</span><small>Ábrela cuando…</small>${esc(w[1])}`;
+    b.innerHTML=`<span class="sello">${icoSVG('cartas',18)}</span>${esc(w[1].charAt(0).toLocaleUpperCase('es-MX')+w[1].slice(1))}`;
     b.onclick=()=>{
       if(m.classList.contains('open'))return;
       m.querySelector('.when-t').textContent=`Ábrela cuando ${w[1]} ${w[0]}`;

@@ -1,10 +1,8 @@
 /* ====== Hojas de Estado y Recuerdos ====== */
 function hojaLocal(id,title,content,action){
-  const done=h('button',{type:'button',class:'btn small',autofocus:true},'Cerrar');
-  const buttons=h('div',{class:'hoja-local-botones'},done);
-  if(action)buttons.append(action);
   const sheet=h('dialog',{id,class:'th-box hoja-local','aria-labelledby':id+'-titulo'},
-    h('h3',{id:id+'-titulo'},title),content,buttons);
+    botonX(()=>close(),{autofocus:true}),h('h3',{id:id+'-titulo'},title),content,
+    action?h('div',{class:'hoja-local-botones'},action):null);
   const lock=new MutationObserver(()=>{if(document.body.classList.contains('locked'))close()});
   const back=()=>{if(history.state?.hojaLocal!==id)sheet.close()};
   function close(after){
@@ -14,7 +12,6 @@ function hojaLocal(id,title,content,action){
       history.back();
     }else if(after)after();
   }
-  done.onclick=()=>close();
   sheet.addEventListener('cancel',e=>{e.preventDefault();close()});
   sheet.addEventListener('close',()=>{
     lock.disconnect();

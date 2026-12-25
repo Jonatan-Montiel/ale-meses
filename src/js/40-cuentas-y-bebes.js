@@ -43,6 +43,7 @@ function ventanaPlan(id,titulo,limpiar){
     limpiar();
     if(dlg.open)dlg.close();
   };
+  dlg.prepend(botonX(cerrar));
   dlg.onclose=()=>{if(!dlg.open)limpiar()};
   dlg.oncancel=e=>{e.preventDefault();cerrar()};
   const fuera=e=>{
@@ -134,7 +135,7 @@ function ventanaGenerador(disponible,usar,copiar){
     const n=Number(longitud.value), total=activos.reduce((t,g)=>t+g.caracteres.length,0);
     clave.textContent=generarClave(activos,n);
     const bits=Math.round(n*Math.log2(total||1));
-    fuerza.textContent=bits<60?'⚠️ Débil: súbele la longitud o activa más tipos':bits<90?'Fuerza: buena':'Fuerza: excelente';
+    fuerza.textContent=bits<60?'Débil: súbele la longitud o activa más tipos':bits<90?'Fuerza: buena':'Fuerza: excelente';
     fuerza.dataset.debil=bits<60?'1':'';
   }
   function actualizar(){
@@ -196,7 +197,7 @@ function ventanaGenerador(disponible,usar,copiar){
         if(!dlg.open||!disponible())return;
         usar(clave.textContent);
         cerrar();
-      }),romance.boton('Cancelar',cerrar,true))));
+      }))));
   return {dlg,abrir,cerrar};
 }
 
@@ -339,7 +340,6 @@ function ventanaGenerador(disponible,usar,copiar){
   });
   const submit=h('button',{type:'submit',class:'btn small'},'Guardar');
   const cuenta=ventanaPlan('cuenta-dialogo','Nueva cuenta',reiniciarForm);
-  const cancel=romance.boton('Cancelar',cuenta.cerrar,true);
   const nuevaCuenta=romance.boton('＋ Agregar cuenta',()=>abrirCuenta());
   nuevaCuenta.id='cuentaAgregar';
   nuevaCuenta.disabled=!GG.on;
@@ -357,7 +357,7 @@ function ventanaGenerador(disponible,usar,copiar){
     h('div',null,password.label,h('div',{class:'cuenta-clave'},password.input,eye,gen)),
     h('div',null,h('label',{for:'cuenta-nota'},'Nota (opcional)'),note),
     suscripcion,
-    h('div',{class:'romance-actions planes-centro'},submit,cancel));
+    h('div',{class:'romance-actions planes-centro'},submit));
   cuenta.dlg.append(form);
   const find=id=>S.all().find(x=>x.id===id&&!x.x);
   const editable=()=>romance.editable('cuentas')&&sectionActive(sec);
@@ -527,26 +527,24 @@ function ventanaGenerador(disponible,usar,copiar){
     viendo=x.id;verU=x.u;verDia=hoyMx();
     verCuenta.title.textContent=x.s;
     const username=h('span',null,x.us), secret=h('span',null,mask);
-    const toggle=romance.boton('Mostrar',()=>{
+    const iconoDato=(key,label,onclick)=>h('button',{type:'button',class:'cuenta-icono','aria-label':label,html:icoSVG(key),onclick});
+    const toggle=iconoDato('ojo','Mostrar contraseña',()=>{
       if(toggle.getAttribute('aria-pressed')==='true'){conceal();return}
       reveal();
-    },true);
+    });
     toggle.setAttribute('aria-pressed','false');
-    toggle.setAttribute('aria-label','Mostrar contraseña');
     function reveal(){
       if(!visible()||!verCuenta.dlg.open)return;
       conceal();
       secret.textContent=x.pw;
-      toggle.textContent='Ocultar';
+      buttonIcon(toggle,'ojoOff','Ocultar contraseña');
       toggle.setAttribute('aria-pressed','true');
-      toggle.setAttribute('aria-label','Ocultar contraseña');
       hideCard=()=>{
         const selection=window.getSelection();
         if(selection?.containsNode(secret,true))selection.removeAllRanges();
         secret.textContent=mask;
-        toggle.textContent='Mostrar';
+        buttonIcon(toggle,'ojo','Mostrar contraseña');
         toggle.setAttribute('aria-pressed','false');
-        toggle.setAttribute('aria-label','Mostrar contraseña');
       };
       cardTimer=setTimeout(conceal,30e3);
     }
@@ -581,8 +579,6 @@ function ventanaGenerador(disponible,usar,copiar){
       del.classList.add('peligro');
       acciones.append(edit,del);
     }
-    acciones.append(romance.boton('Cerrar',verCuenta.cerrar));
-    username.className=secret.className='cuenta-valor';
     const proximo=cobros([x])[0];
     const pago=esSub(x)?textoPago(x,proximo):'';
     verBody.replaceChildren(
@@ -591,11 +587,11 @@ function ventanaGenerador(disponible,usar,copiar){
         pago?h('small',null,pago):null,
         h('small',null,`Próximo cobro: ${fechaCorta.format(proximo.fecha)} (${cuando(proximo.dias)})`))]:[]),
       ...(!proximo&&pago?[h('small',null,pago)]:[]),
-      h('small',null,'Usuario o correo'),username,
-      ...(PV_MODE?[]:[h('div',{class:'romance-actions planes-centro cuenta-dato'},romance.boton('Copiar',()=>copy(x.us,username,null,abierta),true))]),
-      h('small',null,'Contraseña'),secret,
-      h('div',{class:'romance-actions planes-centro cuenta-dato'},toggle,
-        PV_MODE?null:romance.boton('Copiar',()=>copy(x.pw,secret,reveal,abierta),true)),
+      h('small',null,'Usuario o correo'),
+      h('div',{class:'cuenta-valor'},username,PV_MODE?null:iconoDato('copiar','Copiar usuario o correo',()=>copy(x.us,username,null,abierta))),
+      h('small',null,'Contraseña'),
+      h('div',{class:'cuenta-valor'},secret,toggle,
+        PV_MODE?null:iconoDato('copiar','Copiar contraseña',()=>copy(x.pw,secret,reveal,abierta))),
       ...(x.n?[h('p',{class:'romance-text'},x.n)]:[]),
       h('small',null,(x.u>x.a?'Editó ':'Agregó ')+romance.nombre(x.de)),
       acciones);
@@ -675,9 +671,9 @@ function ventanaGenerador(disponible,usar,copiar){
       if(LS.get(marca)||!LS.set(marca,'1'))continue;
       const quien=leToca(x,cobro), pago=quien?' · le toca a '+romance.nombre(quien):x.pg==='mitad'?' · a medias':'';
       const monto=dinero.format(x.c);
-      const mensaje=prueba?`⏰ La prueba de ${x.s} termina ${cuando(dias)}: cancélala o se cobra ${monto}`
-        :`💳 ${x.s} se cobra ${cuando(dias)}: ${monto}${pago}`;
-      appToast(mensaje).classList.add('cuenta-aviso');
+      const mensaje=prueba?`La prueba de ${x.s} termina ${cuando(dias)}: cancélala o se cobra ${monto}`
+        :`${x.s} se cobra ${cuando(dias)}: ${monto}${pago}`;
+      appToast(mensaje,2600,prueba?'avisos':'dinero').classList.add('cuenta-aviso');
       pausaAviso=setTimeout(()=>{pausaAviso=0;avisosCobro()},2700);
       break;
     }
@@ -874,7 +870,7 @@ function ventanaGenerador(disponible,usar,copiar){
     }else proponer(nm,g);
   }},h('div',null,name.label,name.input,previa),
   h('div',null,h('label',{for:gender.id},'Para'),gender),
-  status,h('div',{class:'romance-actions planes-centro'},h('button',{type:'submit',class:'btn small'},'Guardar'),romance.boton('Cancelar',bebe.cerrar,true)));
+  status,h('div',{class:'romance-actions planes-centro'},h('button',{type:'submit',class:'btn small'},'Guardar')));
   bebe.dlg.append(form);
   const nuevoBebe=romance.boton('＋ Proponer nombre',()=>abrirBebe());
   nuevoBebe.id='bebeAgregar';

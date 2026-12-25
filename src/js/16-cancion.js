@@ -7,6 +7,7 @@ function makeSongPlayer({box,lyrBox:lyr,title,sub,label,load,letra,shared=false}
   box.querySelector('.song-title').textContent=title;
   box.querySelector('.song-artist').textContent=sub;
   box.hidden=false;
+  const botones=h('div',{class:'sm-botones'});btn.replaceWith(botones);botones.append(btn);
   const IP='<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg> Escuchar',IS='<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><rect x="5.5" y="4.5" width="4.5" height="15" rx="1.2" fill="currentColor"/><rect x="14" y="4.5" width="4.5" height="15" rx="1.2" fill="currentColor"/></svg> Pausar';btn.innerHTML=IP;
   const au=new Audio(); au.preload='none'; let ready=false, first=true, pendingT=null, loading=false;
   /* los controles de la tarjeta y los de la ventana de la letra se pintan juntos */
@@ -224,7 +225,7 @@ sharedSongCard.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
   }
 
   add.onclick=e=>open(null,e.currentTarget);
-  document.getElementById('songCancel').onclick=()=>dialog.close();
+  dialog.prepend(botonX(()=>dialog.close(),{id:'songCancel'}));
   dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault()});
   dialog.addEventListener('close',()=>{
     clearAudio();

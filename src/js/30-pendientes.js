@@ -153,7 +153,7 @@
   const closeList=()=>{hideList();NAV_HISTORY.close('pendientes')};
   function openList(record=true){
     const L=VIS();
-    ps.innerHTML=`<div class="pend-box" role="dialog" aria-label="Pendientes"><div class="pend-h"><div><h3>Pendientes</h3><p>${L.length?(L.length===1?'tienes 1 cosa esperándote':'tienes '+L.length+' cosas esperándote'):'todo al día'}</p></div><button class="pend-x" aria-label="Cerrar">×</button></div><div class="pend-l"></div></div>`;
+    ps.innerHTML=`<div class="pend-box" role="dialog" aria-label="Pendientes"><div class="pend-h"><div><h3>Pendientes</h3><p>${L.length?(L.length===1?'tienes 1 cosa esperándote':'tienes '+L.length+' cosas esperándote'):'todo al día'}</p></div><button class="pend-x" aria-label="Cerrar">${icoSVG('x',20)}</button></div><div class="pend-l"></div></div>`;
     const l=ps.querySelector('.pend-l');
     if(!L.length)l.innerHTML='<div class="pend-empty">Sin avisos nuevos</div>';
     else{const tip=document.createElement('div');tip.className='pend-tip';tip.textContent='desliza a un lado para quitar ↔';l.append(tip)}
@@ -258,9 +258,8 @@ function avisosUnoPorUno(){
     registro.replaceChildren(...(filas.length?filas:[h('p',{class:'uxa-n'},'Todavía no hay avisos registrados.')]));
   }
   historial.addEventListener('toggle',pintarHistorial);
-  const cerrar=h('button',{type:'button',class:'btn small'},'Listo');
   const hoja=h('dialog',{id:'avisos-uno-por-uno',class:'th-box uxa',role:'dialog','aria-modal':'true','aria-labelledby':'uxa-t'},
-    h('h3',{id:'uxa-t'},'Avisos de '+C.ella),silencio,nota,rapidos,historial,lista,cerrar);
+    botonX(()=>quitar()),h('h3',{id:'uxa-t'},'Avisos de '+C.ella),silencio,nota,rapidos,historial,lista);
   function pintarHorario(){
     const quiet=ELLA_PREF.quiet();
     activo.checked=!!quiet;
@@ -293,7 +292,6 @@ function avisosUnoPorUno(){
     eventos.forEach(e=>window.removeEventListener(e,pintarHistorial));
     hoja.close();hoja.remove();if(previo?.getClientRects().length)previo.focus({preventScroll:true});
   };
-  cerrar.onclick=quitar;
   hoja.addEventListener('cancel',e=>{e.preventDefault();quitar()});
   pintarHorario();pintar();document.body.append(hoja);
   NAV_HISTORY.watchDialog(hoja);
