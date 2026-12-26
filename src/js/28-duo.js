@@ -75,14 +75,18 @@ let openedDuoLetters=()=>[];
     }
     return out;
   };
-  /* Fotos de la carta: cada una va cifrada en su propio gist, como las de los recuerdos; en la carta («fotos») solo queda su id. */
-  const MAX_FOTOS=6, fotosDe=x=>(Array.isArray(x.fotos)?x.fotos:[]).filter(id=>/^[a-f0-9]{20,64}$/i.test(id)).map(id=>({id}));
+  /* Foto de la carta: va cifrada en su propio gist, como las de los recuerdos; en la carta («fotos») solo queda su id.
+     Las primeras de Nochebuena la traen dentro («esp.foto») y se siguen viendo igual. */
+  const fotosDe=x=>{
+    const id=(Array.isArray(x.fotos)?x.fotos:[]).find(id=>/^[a-f0-9]{20,64}$/i.test(id)), dentro=x.esp?.foto;
+    return /^data:image\/jpeg;base64,/.test(dentro||'')?[{src:dentro,dentro}]:id?[{id}]:[];
+  };
   const fotosEnCamino=new Map();
   function traerFoto(id){
     if(!fotosEnCamino.has(id))fotosEnCamino.set(id,GG.photoMemo(id).catch(e=>{fotosEnCamino.delete(id);throw e}));
     return fotosEnCamino.get(id);
   }
-  const adelantarFotos=x=>fotosDe(x).forEach(f=>traerFoto(f.id).catch(()=>{}));
+  const adelantarFotos=x=>fotosDe(x).forEach(f=>f.id&&traerFoto(f.id).catch(()=>{}));
   function marcoFoto(f){
     const marco=h('figure',{class:'carta-foto'});
     const cargar=async()=>{
@@ -95,32 +99,26 @@ let openedDuoLetters=()=>[];
   }
   function camposFotos(x){
     let lista=fotosDe(x), lectura=Promise.resolve(), subiendo=false;
-    const tira=h('div',{class:'carta-fotos-tira',role:'group','aria-label':'Fotos de la carta'});
-    const archivo=h('input',{type:'file',accept:'image/*',multiple:true,hidden:true,class:'carta-fotos-archivo',onchange:()=>{
-      const elegidas=[...archivo.files];archivo.value='';
-      lectura=lectura.then(()=>leerElegidas(elegidas));
+    const tira=h('div',{class:'carta-fotos-tira'});
+    const archivo=h('input',{type:'file',accept:'image/*',hidden:true,class:'carta-fotos-archivo',onchange:()=>{
+      const file=archivo.files[0];archivo.value='';
+      if(file)lectura=lectura.then(()=>leerElegida(file));
     }});
-    const agregar=h('button',{type:'button',class:'btn small alt',onclick:()=>archivo.click()},'Agregar fotos');
-    const nodo=h('div',{class:'carta-fotos',hidden:!GG.on},tira,agregar,archivo);
-    async function leerElegidas(elegidas){
-      let malas=0;
-      for(const file of elegidas){
-        if(lista.length>=MAX_FOTOS){appToast(`Caben hasta ${MAX_FOTOS} fotos por carta.`);break}
-        try{const blob=await GG.shrink(file);lista.push({blob,src:URL.createObjectURL(blob)})}catch(e){malas++}
-        pinta();
-      }
-      if(malas)appToast('No se pudo leer alguna foto. Prueba con otra.');
+    const agregar=h('button',{type:'button',class:'btn small alt',onclick:()=>archivo.click()});
+    const nota=h('small',{hidden:true},'Si no eliges foto, sale la de portada.');
+    const nodo=h('div',{class:'carta-fotos',hidden:!GG.on},tira,agregar,nota,archivo);
+    async function leerElegida(file){
+      try{const blob=await GG.shrink(file);lista=[{blob,src:URL.createObjectURL(blob)}];pinta()}
+      catch(e){appToast('No se pudo leer esa foto. Prueba con otra.')}
     }
     function pinta(){
-      tira.hidden=!lista.length;
-      agregar.hidden=lista.length>=MAX_FOTOS;
-      tira.replaceChildren(...lista.map((f,i)=>{
-        f.mini??=marcoFoto(f);
-        return h('div',null,f.mini,h('button',{type:'button',class:'carta-foto-quitar','aria-label':'Quitar foto '+(i+1),html:icoSVG('x',16),
-          onclick:()=>{if(subiendo)return;lista=lista.filter(y=>y!==f);pinta()}}));
-      }));
+      const [f]=lista;
+      tira.hidden=!f;
+      agregar.textContent=f?'Cambiar foto':'Agregar foto';
+      tira.replaceChildren(...(f?[marcoFoto(f),h('button',{type:'button',class:'carta-foto-quitar','aria-label':'Quitar foto',html:icoSVG('x',16),
+        onclick:()=>{if(!subiendo){lista=[];pinta()}}})]:[]));
     }
-    // Las fotos se suben antes de guardar la carta: si algo falla, no se guarda a medias y lo ya subido no se repite.
+    // La foto se sube antes de guardar la carta: si algo falla, no se guarda a medias y lo ya subido no se repite.
     async function subir(boton){
       if(subiendo)return false;
       subiendo=true;
@@ -128,23 +126,23 @@ let openedDuoLetters=()=>[];
       boton.disabled=agregar.disabled=true;
       try{
         await lectura;
-        const faltan=lista.filter(f=>!f.id);
-        for(const [i,f] of faltan.entries()){
-          boton.textContent=`Subiendo foto ${i+1} de ${faltan.length}…`;
+        const [f]=lista;
+        if(f?.blob&&!f.id){
+          boton.textContent='Subiendo foto…';
           let cifrada;
           f.id=await GG.newPhoto(f.blob,f.blob.size,bytes=>{cifrada=bytes});
           if(cifrada)void fotosSinRed.save('m:'+f.id,cifrada);
         }
         return true;
       }catch(e){
-        appToast('No se pudieron subir las fotos. Tu carta sigue aquí: revisa el internet y vuelve a guardar.',4500);
+        appToast('No se pudo subir la foto. Tu carta sigue aquí: revisa el internet y vuelve a guardar.',4500);
         return false;
       }finally{subiendo=false;boton.disabled=agregar.disabled=false;boton.textContent=texto}
     }
     pinta();
-    return {nodo,subir,lista:()=>lista,ids:()=>lista.map(f=>f.id),vaciar(){lista=[];pinta()}};
+    return {nodo,nota,subir,lista:()=>lista,ids:()=>lista.filter(f=>f.id).map(f=>f.id),vaciar(){lista=[];pinta()}};
   }
-  const paper=(t,fotos=[])=>{const papel=el(`<div class="paper">${FILL(t).split(/\n\s*\n/).map(p=>'<p>'+esc(p).replace(/\n/g,'<br>')+'</p>').join('')}<p class="sign">— ${esc(SN())} ${HT()}</p></div>`);papel.querySelector('.sign').before(...fotos.map(marcoFoto));return papel};
+  const paper=(t,fotos=[])=>{const papel=el(`<div class="paper">${FILL(t).split(/\n\s*\n/).map(p=>'<p>'+esc(p).replace(/\n/g,'<br>')+'</p>').join('')}<p class="sign">— ${esc(SN())} ${HT()}</p></div>`);papel.prepend(...fotos.map(marcoFoto));return papel};
   /* la campana solo avisa lo NUEVO de cada tipo (desde la última vez que viste esa sección), no todo lo que sigue sin abrir */
   const PJK=['carta','vale'];
   const seenK=k=>'pjv-'+k+'-'+ME(), getSeen=k=>{let v=0;try{v=+localStorage.getItem(seenK(k))||0;if(!v){v=Date.now();if(!PV_MODE)localStorage.setItem(seenK(k),String(v))}}catch(e){}return v};
@@ -202,36 +200,20 @@ let openedDuoLetters=()=>[];
         try{return paper(carta.t||'Aquí irá tu carta.',fotos.lista())}finally{RV=antes}
       });
     }});
-    // Foto de la carta de Nochebuena: va dentro de la carta, cifrada con ella.
-    let foto=x.esp?.foto||'';
-    const vistaFoto=h('img',{alt:'Foto de la carta',class:'carta-esp-foto'});
-    const archivo=h('input',{type:'file',accept:'image/*',class:'pq-in',id:'esp-foto-'+clave,onchange:async()=>{
-      const elegida=archivo.files[0];
-      if(!elegida)return;
-      try{
-        const jpeg=await jpegFoto(elegida,1000);
-        foto=await new Promise((ok,mal)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=mal;r.readAsDataURL(jpeg)});
-      }catch(e){appToast('No se pudo leer esa foto. Prueba con otra.')}
-      archivo.value='';pinta();
-    }});
-    const campoFoto=h('div',null,h('label',{class:'pj-dl',for:archivo.id},'Foto de la carta (si no eliges, sale la de portada)'),vistaFoto,archivo);
-    const nodo=h('fieldset',{class:'carta-esp',onchange:()=>pinta()},campoFoto,color,anim,muestra);
+    const nodo=h('fieldset',{class:'carta-esp',onchange:()=>pinta()},color,anim,muestra);
     const resumen=h('span',{class:'romance-previa'});
     const plegable=h('details',{class:'romance-plegable carta-opciones'},h('summary',null,'Opciones especiales',resumen),nodo);
-    const conFoto=()=>esNochebuena({w:nodo.form?.elements.w?.value});
     const leer=()=>{
-      const esp={...(color[1].value?{c:color[1].value,a:anim[1].value}:{}),...(foto&&conFoto()?{foto}:{})};
+      const dentro=fotos.lista()[0]?.dentro;
+      const esp={...(color[1].value?{c:color[1].value,a:anim[1].value}:{}),...(dentro?{foto:dentro}:{})};
       return Object.keys(esp).length?esp:null;
     };
     const actual=()=>{const de=k=>nodo.form?.elements[k]?.value.trim()||'';return {w:de('w'),t:de('t'),f:de('f'),esp:leer()}};
     function pinta(){
       const estilo=estiloCarta(actual());
-      if(!nodo.form?.elements.w?.value)foto=''; // el formulario se vació al guardar
-      campoFoto.hidden=!conFoto();
-      vistaFoto.hidden=!foto;
-      if(foto)vistaFoto.src=foto;
+      fotos.nota.hidden=!esNochebuena({w:nodo.form?.elements.w?.value});
       anim.forEach(e=>{e.hidden=!color[1].value});
-      resumen.textContent=[FIESTA_COLORES[color[1].value],foto&&conFoto()&&'Con foto'].filter(Boolean).join(', ');
+      resumen.textContent=FIESTA_COLORES[color[1].value]||'';
       muestra.hidden=!estilo;
       muestra.className='when'+claseFiesta(estilo);
       muestra.replaceChildren(h('div',{class:'when-t'},'Ver cómo se abre'));
@@ -283,13 +265,13 @@ let openedDuoLetters=()=>[];
       const v={};sp.f.forEach(([k])=>v[k]=nz(f.elements[k].value));
       const miss=sp.req.find(k=>!v[k]);if(miss)return f.elements[miss].focus();
       if(sp.def)Object.keys(sp.def).forEach(k=>{if(!v[k])v[k]=sp.def[k]});
-      const fotos=especial?especial.fotos.ids():[], antes=fotosDe(x).map(f=>f.id), cambioFotos=fotos.join()!==antes.join();
+      const fotos=especial?especial.fotos.ids():[], antes=fotosDe(x).filter(f=>f.id).map(f=>f.id), cambioFotos=fotos.join()!==antes.join();
       // Una foto nueva cuenta como cambio de la carta: vuelve a aparecer sin abrir.
       const txtCh=sp.txt.some(k=>nz(x[k])!==v[k])||fotos.some(id=>!antes.includes(id)),any=sp.f.some(([k])=>nz(x[k])!==nz(v[k]));
       const versiones=f.elements.v&&separarVersiones(f.elements.v.value);
       const cambioVersiones=versiones&&versiones.join('\n---\n')!==textoVersiones(x);
       const esp=especial&&especial.leer(), cambioEsp=especial&&JSON.stringify(esp)!==JSON.stringify(x.esp||null);
-      if(f.isConnected)fin(); // mientras subían las fotos pudo abrirse otra carta
+      if(f.isConnected)fin(); // mientras subía la foto pudo abrirse otra carta
       if(!any&&!cambioVersiones&&!cambioEsp&&!cambioFotos)return;
       // Pudo sincronizarse mientras se editaba: se guarda sobre lo que hay ahora.
       const actual=live(x.k,P(x)).find(y=>y.id===x.id);

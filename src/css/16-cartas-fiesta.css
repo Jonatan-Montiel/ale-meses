@@ -61,21 +61,17 @@
   /* Sorpresa de Nochebuena */
   .de-nochebuena h2{font-size:min(12vw,50px);line-height:1.1;text-wrap:balance}
   .de-nochebuena:not([data-paso]) .fiesta-escena{padding-bottom:30vh}
-  .carta-nochebuena figure:not(.carta-foto){width:fit-content;max-width:94%;margin:4px auto 24px;padding:8px 8px 30px;background:var(--papel);border-radius:var(--radio-papel);transform:rotate(-2.5deg);box-shadow:var(--elevacion)}
-  .carta-nochebuena img{display:block;max-width:100%;max-height:42vh;border-radius:3px}
-  .carta-esp-foto{display:block;max-width:100%;max-height:180px;margin:0 auto var(--e2);border-radius:var(--radio-papel)}
-  /* Fotos dentro de la carta y al escribirla */
-  .carta-foto{display:grid;place-items:center;min-height:180px;margin:0 0 var(--e3);border-radius:var(--radio-papel);overflow:hidden;
-    background:var(--superficie-2);color:var(--texto-suave);font-size:var(--t-etiqueta)}
-  .carta-foto:has(img){min-height:0;background:none}
-  .carta-foto img{display:block;max-width:100%;max-height:70vh;border-radius:var(--radio-papel)}
-  .carta-fotos{margin-bottom:var(--e3)}
+  /* La foto de la carta, como instantánea arriba del texto, y al escribirla */
+  .carta-foto{width:fit-content;max-width:94%;margin:4px auto 24px;padding:8px 8px 30px;background:var(--papel);color:var(--papel-tinta);
+    border-radius:var(--radio-papel);transform:rotate(-2.5deg);box-shadow:var(--elevacion)}
+  .carta-foto img{display:block;max-width:100%;max-height:42vh;border-radius:3px}
+  .carta-fotos{display:grid;gap:var(--e2);margin-bottom:var(--e3)}
   .carta-fotos .btn{width:100%;margin:0}
-  .carta-fotos-tira{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--e2);margin-bottom:var(--e2)}
-  :is(.carta-fotos,.carta-fotos-tira,.carta-fotos .btn)[hidden]{display:none}
-  .carta-fotos-tira>div{position:relative}
-  .carta-fotos-tira .carta-foto{aspect-ratio:1;min-height:0;margin:0;text-align:center}
-  .carta-fotos-tira img{width:100%;height:100%;object-fit:cover}
+  .carta-fotos small{color:var(--texto-suave)}
+  :is(.carta-fotos,.carta-fotos-tira,.carta-fotos small)[hidden]{display:none}
+  .carta-fotos-tira{position:relative;width:fit-content;max-width:100%;margin:0 auto}
+  .carta-fotos-tira .carta-foto{margin:8px auto;max-width:100%}
+  .carta-fotos-tira img{max-height:160px}
   .carta-foto-quitar{position:absolute;top:0;right:0;display:grid;place-items:start end;width:44px;height:44px;padding:4px;border:0;background:none;color:var(--texto);cursor:pointer}
   .carta-foto-quitar svg{box-sizing:content-box;padding:5px;border-radius:50%;background:var(--superficie)}
   #inicio .esp-abrir{margin:-12px -14px;padding:12px 14px;border:0;background:none;color:inherit;font:inherit;cursor:pointer}

@@ -15,9 +15,9 @@ function motivoCarta(x){
   return t.charAt(0).toLocaleUpperCase('es-MX')+t.slice(1);
 }
 function estiloCarta(x){
-  const tema=temaCarta(x), {c,a,foto}=x.esp||{}, elegida=Object.hasOwn(FIESTA_COLORES,c||'');
+  const tema=temaCarta(x), {c,a}=x.esp||{}, elegida=Object.hasOwn(FIESTA_COLORES,c||'');
   if(!tema&&!elegida)return null;
-  return {tema,foto,sola:!elegida&&tema!=='nochebuena',color:elegida?c:tema==='anio'?'noche':tema==='nochebuena'?'morado':'rojo',
+  return {tema,sola:!elegida&&tema!=='nochebuena',color:elegida?c:tema==='anio'?'noche':tema==='nochebuena'?'morado':'rojo',
     anim:elegida&&Object.hasOwn(FIESTA_ANIMACIONES,a||'')?a:tema==='anio'?'fuegos':tema?'nieve':'corazones'};
 }
 const claseFiesta=e=>e?` de-fiesta fc-${e.color} ${e.anim==='fuegos'?'con-luces':''}${e.tema?' de-'+e.tema:''}`:'';
@@ -97,7 +97,7 @@ const CARTA_FIESTA=(()=>{
   d.addEventListener('close',()=>{if(d.open)return;turno++;cielo?.parar();cielo=null;escena.replaceChildren()});
 
   /* alMostrar() marca la carta como abierta y devuelve su papel; solo corre si la apertura llega al final. */
-  function abrir({tema,sola,color,anim,para,foto},anio,alMostrar){
+  function abrir({tema,sola,color,anim,para},anio,alMostrar){
     if(d.open)return;
     const yo=++turno, vigente=()=>yo===turno&&d.open;
     const espera=ms=>new Promise(r=>setTimeout(r,quieto()?0:ms));
@@ -119,10 +119,10 @@ const CARTA_FIESTA=(()=>{
       const carta=h('div',{class:'fiesta-carta',tabindex:-1});
       carta.append(papel);
       if(tema==='nochebuena'){
-        // La foto que eligió quien la escribe o, si no hay, la de portada, como instantánea.
-        const src=/^data:image\/jpeg;base64,/.test(foto||'')?foto:document.querySelector('#inicio .portada-foto.lista img')?.src;
+        // Si quien la escribe no eligió foto, sale la de portada.
+        const src=!papel.querySelector('.carta-foto')&&document.querySelector('#inicio .portada-foto.lista img')?.src;
         carta.firstElementChild.classList.add('carta-nochebuena');
-        if(src)carta.firstElementChild.prepend(h('figure',null,h('img',{alt:'Nuestra foto',src})));
+        if(src)carta.firstElementChild.prepend(h('figure',{class:'carta-foto'},h('img',{alt:'Nuestra foto',src})));
       }
       d.dataset.paso='carta';
       escena.replaceChildren(titulo,carta);

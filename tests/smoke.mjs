@@ -628,8 +628,12 @@ async function checkFotosCarta(page, key, gist) {
   await page.waitForSelector(zona + ' .pj-open');
   await boton('Escribir una carta');
   await page.waitForSelector('#cartaNueva[open]');
-  await (await page.$(nueva + ' .carta-fotos-archivo')).uploadFile(...rutas);
-  await minis(nueva, 2);
+  await (await page.$(nueva + ' .carta-fotos-archivo')).uploadFile(rutas[1]);
+  await minis(nueva, 1);
+  // Solo cabe una: elegir otra la cambia.
+  await (await page.$(nueva + ' .carta-fotos-archivo')).uploadFile(rutas[0]);
+  await page.waitForFunction(s => document.querySelector(s)?.naturalWidth > document.querySelector(s)?.naturalHeight, {}, nueva + ' .carta-fotos-tira img');
+  await minis(nueva, 1);
   await page.$eval(nueva, (form, w) => { form.elements.w.value = w; form.elements.t.value = 'Texto sintético con fotos.'; }, w);
   await page.$eval(nueva + ' .carta-fotos', el => el.scrollIntoView({ block: 'center' }));
   await new Promise(resolve => setTimeout(resolve, 400));
@@ -640,18 +644,18 @@ async function checkFotosCarta(page, key, gist) {
     window.fetch = (url, o) => o?.method === 'POST' && String(url).endsWith('/gists') ? (window.fetch = real, Promise.reject(new TypeError('sin red'))) : real(url, o);
   });
   await page.$eval(nueva, form => form.requestSubmit());
-  await page.waitForFunction(() => /No se pudieron subir las fotos/.test(document.body.textContent));
+  await page.waitForFunction(() => /No se pudo subir la foto/.test(document.body.textContent));
   assert.equal(await carta(), undefined);
   assert.equal(await page.$eval(nueva + ' [name=t]', el => el.value), 'Texto sintético con fotos.');
   await page.$eval(nueva, form => form.requestSubmit());
   await page.waitForFunction(w => JSON.parse(localStorage.getItem('parajon-cache')).some(x => x.w === w), {}, w);
   await page.waitForFunction(() => !document.getElementById('cartaNueva').open);
   const guardada = await carta();
-  assert.equal(guardada.fotos.length, 2);
+  assert.equal(guardada.fotos.length, 1);
   assert.equal(await page.$$eval(nueva + ' .carta-fotos-tira img', x => x.length), 0, 'La siguiente carta empieza sin fotos');
   for (let i = 0, listo = false; !listo; i++) {
     const { p } = JSON.parse(await decrypt(key, gist.get('parajon.bin')));
-    listo = p.find(x => x.w === w)?.fotos?.length === 2;
+    listo = p.find(x => x.w === w)?.fotos?.length === 1;
     assert.ok(listo || i < 80, 'La carta con fotos no se compartió');
     if (!listo) await new Promise(resolve => setTimeout(resolve, 100));
   }
@@ -659,23 +663,22 @@ async function checkFotosCarta(page, key, gist) {
   await boton('Ver como lo ve');
   await page.waitForSelector(zona + ' .when');
   await page.evaluate((zona) => [...document.querySelectorAll(zona + ' .when')].find(b => /ver fotos/.test(b.textContent)).click(), zona);
-  await page.waitForFunction(() => { const f = [...document.querySelectorAll('#cartaVentana[open] .carta-foto img')]; return f.length === 2 && f.every(i => i.naturalWidth); });
-  assert.ok(await page.$eval('#cartaVentana .paper', p => p.lastElementChild.matches('.sign')), 'La firma va después de las fotos');
+  await page.waitForFunction(() => { const f = [...document.querySelectorAll('#cartaVentana[open] .carta-foto img')]; return f.length === 1 && f[0].naturalWidth; });
+  assert.ok(await page.$eval('#cartaVentana .paper', p => p.children[1].matches('.carta-foto')), 'La foto va arriba del texto');
   await new Promise(resolve => setTimeout(resolve, 400));
   await page.screenshot({ path: join(output, 'carta-fotos-abierta.png') });
   await page.evaluate(() => history.back());
   await page.waitForFunction(() => !document.getElementById('cartaVentana').open);
   await boton('Editar');
-  // Al editar se puede quitar una sin tocar la otra.
+  // Al editar se puede quitar.
   await page.evaluate(zona => [...document.querySelectorAll(zona + ' .pj-l .ds-i')].find(r => /ver fotos/.test(r.textContent)).querySelector('.ed').click(), zona);
   const ed = '#cartaEditar[open] form.pj-ed';
   await page.waitForSelector(ed);
-  await minis(ed, 2);
-  await page.$eval(ed + ' .carta-foto-quitar', b => b.click());
   await minis(ed, 1);
+  await page.$eval(ed + ' .carta-foto-quitar', b => b.click());
+  await minis(ed, 0);
   await page.$eval(ed, form => form.requestSubmit());
-  await page.waitForFunction(w => JSON.parse(localStorage.getItem('parajon-cache')).find(x => x.w === w).fotos.length === 1, {}, w);
-  assert.deepEqual((await carta()).fotos, guardada.fotos.slice(1));
+  await page.waitForFunction(w => JSON.parse(localStorage.getItem('parajon-cache')).find(x => x.w === w).fotos.length === 0, {}, w);
 }
 
 async function checkBoletoPeli(page) {
@@ -3750,8 +3753,8 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
         const g = x.createLinearGradient(0, 0, 1800, 840); g.addColorStop(0, '#5b7fb0'); g.addColorStop(1, '#f0b489'); x.fillStyle = g; x.fillRect(0, 0, 1800, 840);
         return c.toDataURL('image/png').split(',')[1];
       })), 'base64'));
-      await (await page.$(nueva + ' #esp-foto-nueva')).uploadFile(imagen);
-      await page.waitForSelector(nueva + ' .carta-esp-foto[src^="data:image/jpeg"]:not([hidden])');
+      await (await page.$(nueva + ' .carta-fotos-archivo')).uploadFile(imagen);
+      await page.waitForSelector(nueva + ' .carta-fotos-tira img');
       await writeFile(join(output, 'nochebuena.txt'), texto);
       await new Promise(resolve => setTimeout(resolve, 500));
       await page.screenshot({ path: join(output, 'nochebuena-editar.png') });
@@ -3759,7 +3762,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       const carta = await (await page.waitForFunction(() => JSON.parse(localStorage.getItem('parajon-cache')).find(x => x.w === 'sea Nochebuena'))).jsonValue();
       assert.match(carta.t, /Línea editada\.$/);
       assert.match(carta.f, /-12-24$/);
-      assert.match(carta.esp.foto, /^data:image\/jpeg;base64,/);
+      assert.equal(carta.fotos.length, 1);
       assert.match(await actividad(), /tienes un regalo de Nochebuena/);
       assert.doesNotMatch(await actividad(), /Ábrela cuando sea Nochebuena/);
     }
