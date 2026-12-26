@@ -75,7 +75,76 @@ let openedDuoLetters=()=>[];
     }
     return out;
   };
-  const paper=t=>`<div class="paper">${FILL(t).split(/\n\s*\n/).map(p=>'<p>'+esc(p).replace(/\n/g,'<br>')+'</p>').join('')}<p class="sign">— ${esc(SN())} ${HT()}</p></div>`;
+  /* Fotos de la carta: cada una va cifrada en su propio gist, como las de los recuerdos; en la carta («fotos») solo queda su id. */
+  const MAX_FOTOS=6, fotosDe=x=>(Array.isArray(x.fotos)?x.fotos:[]).filter(id=>/^[a-f0-9]{20,64}$/i.test(id)).map(id=>({id}));
+  const fotosEnCamino=new Map();
+  function traerFoto(id){
+    if(!fotosEnCamino.has(id))fotosEnCamino.set(id,GG.photoMemo(id).catch(e=>{fotosEnCamino.delete(id);throw e}));
+    return fotosEnCamino.get(id);
+  }
+  const adelantarFotos=x=>fotosDe(x).forEach(f=>traerFoto(f.id).catch(()=>{}));
+  function marcoFoto(f){
+    const marco=h('figure',{class:'carta-foto'});
+    const cargar=async()=>{
+      marco.replaceChildren('Cargando foto…');
+      try{marco.replaceChildren(h('img',{alt:'Foto de la carta',src:f.src||await traerFoto(f.id)}))}
+      catch(e){marco.replaceChildren(h('button',{type:'button',class:'btn small alt',onclick:cargar},'No cargó. Reintentar'))}
+    };
+    void cargar();
+    return marco;
+  }
+  function camposFotos(x){
+    let lista=fotosDe(x), lectura=Promise.resolve(), subiendo=false;
+    const tira=h('div',{class:'carta-fotos-tira',role:'group','aria-label':'Fotos de la carta'});
+    const archivo=h('input',{type:'file',accept:'image/*',multiple:true,hidden:true,class:'carta-fotos-archivo',onchange:()=>{
+      const elegidas=[...archivo.files];archivo.value='';
+      lectura=lectura.then(()=>leerElegidas(elegidas));
+    }});
+    const agregar=h('button',{type:'button',class:'btn small alt',onclick:()=>archivo.click()},'Agregar fotos');
+    const nodo=h('div',{class:'carta-fotos',hidden:!GG.on},tira,agregar,archivo);
+    async function leerElegidas(elegidas){
+      let malas=0;
+      for(const file of elegidas){
+        if(lista.length>=MAX_FOTOS){appToast(`Caben hasta ${MAX_FOTOS} fotos por carta.`);break}
+        try{const blob=await GG.shrink(file);lista.push({blob,src:URL.createObjectURL(blob)})}catch(e){malas++}
+        pinta();
+      }
+      if(malas)appToast('No se pudo leer alguna foto. Prueba con otra.');
+    }
+    function pinta(){
+      tira.hidden=!lista.length;
+      agregar.hidden=lista.length>=MAX_FOTOS;
+      tira.replaceChildren(...lista.map((f,i)=>{
+        f.mini??=marcoFoto(f);
+        return h('div',null,f.mini,h('button',{type:'button',class:'carta-foto-quitar','aria-label':'Quitar foto '+(i+1),html:icoSVG('x',16),
+          onclick:()=>{if(subiendo)return;lista=lista.filter(y=>y!==f);pinta()}}));
+      }));
+    }
+    // Las fotos se suben antes de guardar la carta: si algo falla, no se guarda a medias y lo ya subido no se repite.
+    async function subir(boton){
+      if(subiendo)return false;
+      subiendo=true;
+      const texto=boton.textContent;
+      boton.disabled=agregar.disabled=true;
+      try{
+        await lectura;
+        const faltan=lista.filter(f=>!f.id);
+        for(const [i,f] of faltan.entries()){
+          boton.textContent=`Subiendo foto ${i+1} de ${faltan.length}…`;
+          let cifrada;
+          f.id=await GG.newPhoto(f.blob,f.blob.size,bytes=>{cifrada=bytes});
+          if(cifrada)void fotosSinRed.save('m:'+f.id,cifrada);
+        }
+        return true;
+      }catch(e){
+        appToast('No se pudieron subir las fotos. Tu carta sigue aquí: revisa el internet y vuelve a guardar.',4500);
+        return false;
+      }finally{subiendo=false;boton.disabled=agregar.disabled=false;boton.textContent=texto}
+    }
+    pinta();
+    return {nodo,subir,lista:()=>lista,ids:()=>lista.map(f=>f.id),vaciar(){lista=[];pinta()}};
+  }
+  const paper=(t,fotos=[])=>{const papel=el(`<div class="paper">${FILL(t).split(/\n\s*\n/).map(p=>'<p>'+esc(p).replace(/\n/g,'<br>')+'</p>').join('')}<p class="sign">— ${esc(SN())} ${HT()}</p></div>`);papel.querySelector('.sign').before(...fotos.map(marcoFoto));return papel};
   /* la campana solo avisa lo NUEVO de cada tipo (desde la última vez que viste esa sección), no todo lo que sigue sin abrir */
   const PJK=['carta','vale'];
   const seenK=k=>'pjv-'+k+'-'+ME(), getSeen=k=>{let v=0;try{v=+localStorage.getItem(seenK(k))||0;if(!v){v=Date.now();if(!PV_MODE)localStorage.setItem(seenK(k),String(v))}}catch(e){}return v};
@@ -117,6 +186,7 @@ let openedDuoLetters=()=>[];
   }
   /* Hacerla especial: color, animación y una muestra que se puede tocar para ver cómo se abre. */
   function camposEspecial(x,clave){
+    const fotos=camposFotos(x);
     const sel=(name,txt,ops,valor)=>{
       const s=h('select',{class:'pq-in',name,id:'esp-'+name+'-'+clave},Object.entries(ops).map(([v,t])=>h('option',{value:v},t)));
       s.value=valor;s.dataset.k=s.id;
@@ -129,7 +199,7 @@ let openedDuoLetters=()=>[];
       const carta=actual(), estilo=estiloCarta(carta);
       if(estilo)CARTA_FIESTA.abrir({...estilo,para:OTN()},anioCarta(carta),()=>{
         const antes=RV;RV=RC(); // firma quien la escribe
-        try{return paper(carta.t||'Aquí irá tu carta.')}finally{RV=antes}
+        try{return paper(carta.t||'Aquí irá tu carta.',fotos.lista())}finally{RV=antes}
       });
     }});
     // Foto de la carta de Nochebuena: va dentro de la carta, cifrada con ella.
@@ -166,13 +236,13 @@ let openedDuoLetters=()=>[];
       muestra.className='when'+claseFiesta(estilo);
       muestra.replaceChildren(h('div',{class:'when-t'},'Ver cómo se abre'));
     }
-    return {nodo,plegable,leer,pinta};
+    return {nodo,plegable,leer,pinta,fotos};
   }
   function form(fields,btnTxt,onSave,always,especial){
     const f=document.createElement('form'); f.className='di-add card pj-f'; f.autocomplete='off';
     fields.forEach(([k,ph,type,max])=>{const i=document.createElement(type==='ta'?'textarea':'input');i.className='pq-in';i.name=k;i.placeholder=ph;i.maxLength=max||200;if(type==='ta')i.rows=3;if(type==='date')i.type='date';if(type==='date'||especial){i.title=ph;i.placeholder='';i.id='pj-nueva-'+k;f.append(h('label',{class:'pj-dl',for:i.id},ph))}f.append(i)});
-    const b=document.createElement('button');b.className='btn small';b.textContent=btnTxt.replace(/^[^\p{L}\p{N}]+/u,'');if(especial){f.append(especial.plegable);f.addEventListener('input',especial.pinta);especial.pinta()}f.append(especial?h('div',{class:'ventana-pie'},b):b);
-    f.onsubmit=e=>{e.preventDefault();if(PV_MODE)return;const v={};fields.forEach(([k])=>v[k]=f.elements[k].value.trim());if(!v[fields[0][0]])return f.elements[fields[0][0]].focus();if(especial)v.esp=especial.leer();f.reset();especial?.pinta();f.querySelectorAll('input,textarea,select').forEach(i=>{i.dataset.fresh=1});onSave(v);burst(10)};
+    const b=document.createElement('button');b.className='btn small';b.textContent=btnTxt.replace(/^[^\p{L}\p{N}]+/u,'');if(especial){f.elements.t.after(especial.fotos.nodo);f.append(especial.plegable);f.addEventListener('input',especial.pinta);especial.pinta()}f.append(especial?h('div',{class:'ventana-pie'},b):b);
+    f.onsubmit=async e=>{e.preventDefault();if(PV_MODE)return;if(especial&&!await especial.fotos.subir(b))return;const v={};fields.forEach(([k])=>v[k]=f.elements[k].value.trim());if(!v[fields[0][0]])return f.elements[fields[0][0]].focus();if(especial){v.esp=especial.leer();v.fotos=especial.fotos.ids()}f.reset();especial?.fotos.vaciar();especial?.pinta();f.querySelectorAll('input,textarea,select').forEach(i=>{i.dataset.fresh=1});onSave(v);burst(10)};
     return always?f:fold(f,btnTxt);
   }
   /* ---- Editar lo que le dejaste al otro (solo quien lo creó; no aparece en la vista previa) ----
@@ -197,7 +267,7 @@ let openedDuoLetters=()=>[];
       i.value=x[k]||'';f.append(i)});
     const especial=x.k==='carta'?camposEspecial(x,x.id):null;
     if(x.k==='carta'){
-      f.append(especial.plegable);f.addEventListener('input',especial.pinta);especial.pinta();
+      f.elements.t.after(especial.fotos.nodo);f.append(especial.plegable);f.addEventListener('input',especial.pinta);especial.pinta();
       const campo=h('textarea',{class:'pq-in',name:'v',rows:'5',id:'pj-versiones-'+x.id});
       campo.value=textoVersiones(x);
       especial.nodo.append(h('label',{class:'pj-dl',for:campo.id},tituloVersiones),campo);
@@ -206,21 +276,27 @@ let openedDuoLetters=()=>[];
     const ok=document.createElement('button');ok.className='btn small';ok.textContent='Guardar cambios';
     const no=document.createElement('button');no.type='button';no.className='ds-b pj-ed-c';no.textContent='Cancelar';
     bs.append(ok,no);f.append(bs);
-    no.onclick=fin;
-    f.onsubmit=e=>{e.preventDefault();if(PV_MODE)return;const v={};sp.f.forEach(([k])=>v[k]=nz(f.elements[k].value));
+    let cancelada=false;
+    no.onclick=()=>{cancelada=true;fin()};
+    f.onsubmit=async e=>{e.preventDefault();if(PV_MODE)return;
+      if(especial&&(!await especial.fotos.subir(ok)||cancelada))return;
+      const v={};sp.f.forEach(([k])=>v[k]=nz(f.elements[k].value));
       const miss=sp.req.find(k=>!v[k]);if(miss)return f.elements[miss].focus();
       if(sp.def)Object.keys(sp.def).forEach(k=>{if(!v[k])v[k]=sp.def[k]});
-      const txtCh=sp.txt.some(k=>nz(x[k])!==v[k]),any=sp.f.some(([k])=>nz(x[k])!==nz(v[k]));
+      const fotos=especial?especial.fotos.ids():[], antes=fotosDe(x).map(f=>f.id), cambioFotos=fotos.join()!==antes.join();
+      // Una foto nueva cuenta como cambio de la carta: vuelve a aparecer sin abrir.
+      const txtCh=sp.txt.some(k=>nz(x[k])!==v[k])||fotos.some(id=>!antes.includes(id)),any=sp.f.some(([k])=>nz(x[k])!==nz(v[k]));
       const versiones=f.elements.v&&separarVersiones(f.elements.v.value);
       const cambioVersiones=versiones&&versiones.join('\n---\n')!==textoVersiones(x);
       const esp=especial&&especial.leer(), cambioEsp=especial&&JSON.stringify(esp)!==JSON.stringify(x.esp||null);
-      fin();
-      if(!any&&!cambioVersiones&&!cambioEsp)return;
+      if(f.isConnected)fin(); // mientras subían las fotos pudo abrirse otra carta
+      if(!any&&!cambioVersiones&&!cambioEsp&&!cambioFotos)return;
       // Pudo sincronizarse mientras se editaba: se guarda sobre lo que hay ahora.
       const actual=live(x.k,P(x)).find(y=>y.id===x.id);
       if(!actual)return appToast('Eso ya se borró.');
       if(cambioVersiones)v.v=versiones;
       if(cambioEsp)v.esp=esp;
+      if(cambioFotos)v.fotos=fotos;
       upd(actual,txtCh&&sp.reset?Object.assign(v,sp.reset):v);
       if(txtCh&&sp.av&&!(soyJon()&&esNochebuena(actual)))avisar(sp.av(actual),'parajon');
       burst(10);render()};
@@ -480,7 +556,7 @@ let openedDuoLetters=()=>[];
   const ventanaCarta=crearVentana('cartaVentana');
   function abrirVentanaCarta(titulo,papel){
     if(ventanaCarta.open)return;
-    const hoja=h('div',{class:'carta-hoja',tabindex:-1,html:papel});
+    const hoja=h('div',{class:'carta-hoja',tabindex:-1},papel);
     hoja.firstElementChild.prepend(h('h2',{id:'cartaVentanaTitulo'},titulo));
     ventanaCarta.replaceChildren(hoja,botonCerrar(ventanaCarta));
     ventanaCarta.showModal();
@@ -507,7 +583,7 @@ let openedDuoLetters=()=>[];
       const f=form([['w','Ábrela cuando… (ej. estés triste)','in',80],['t','Escribe la carta','ta',15000],['f','Se abre el (opcional)','date']],'📬 Guardar carta',v=>{
         if(!v.t)return;
         ventanaNueva.close();
-        add({k:'carta',w:v.w,t:v.t,...(fechaValida(v.f)?{f:v.f}:{}),...(v.esp?{esp:v.esp}:{})});
+        add({k:'carta',w:v.w,t:v.t,...(fechaValida(v.f)?{f:v.f}:{}),...(v.esp?{esp:v.esp}:{}),...(v.fotos.length?{fotos:v.fotos}:{})});
         // La de Nochebuena se abre sola al entrar: su aviso invita sin decir que es una carta.
         if(soyJon()&&esNochebuena(v))avisar(`🎁 ${C.ella}, tienes un regalo de Nochebuena. Entra a abrirlo, ${C.yo} te está esperando`,'parajon','ella');
         else avisar(`📬 ${C.ella} te dejó una carta: «Ábrela cuando ${v.w}»`,'parajon');
@@ -536,6 +612,7 @@ let openedDuoLetters=()=>[];
   }
   function abrirRecibida(x,cx,lector){
     const {pv,s}=cx, fiesta=estiloCarta(x);
+    adelantarFotos(x);
     const extras=Array.isArray(x.v)?x.v:P(x)==='ella'&&!esNochebuena(x)?extrasBiblioteca(x):[];
     const versiones=[...new Set([x.t,...extras.filter(t=>typeof t==='string'&&nz(t))])];
     s.girosCartas??=new Map();
@@ -546,9 +623,9 @@ let openedDuoLetters=()=>[];
       return t;
     };
     const papel=()=>{
-      const t=leer(live('carta',lector).find(y=>y.id===x.id)||x), antes=RV;
+      const actual=live('carta',lector).find(y=>y.id===x.id)||x, t=leer(actual), antes=RV;
       RV=lector; // la firma es de quien la escribió
-      try{return paper(t)}finally{RV=antes}
+      try{return paper(t,fotosDe(actual))}finally{RV=antes}
     };
     if(fiesta)CARTA_FIESTA.abrir({...fiesta,para:NM(lector)},anioCarta(x),papel);
     else abrirVentanaCarta(titulo,papel());
@@ -574,6 +651,7 @@ let openedDuoLetters=()=>[];
           b.onclick=()=>appToast('Todavía no se puede abrir: espera al '+fechaCarta(x.f)+'.',2600,'candado');
           g.append(b);return;
         }
+        if(!pv)adelantarFotos(x);
         // Se releen seguido: no se marcan como abiertas. La fecha «o» y el aviso al otro se conservan.
         const b=el(`<button class="when${claseFiesta(fiesta)}"><span class="sello">${icoSVG('cartas',18)}</span><div class="when-t">${esc(motivoCarta(x))}</div>${cartaArchivada(x)?`<small>Se abrió el ${fdate(DK(MXD(x.o)))}</small>`:''}</button>`);
         b.onclick=()=>abrirRecibida(x,cx,lector);(cartaArchivada(x)?archivo:g).append(b)});

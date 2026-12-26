@@ -117,7 +117,7 @@ const CARTA_FIESTA=(()=>{
     function mostrar(){
       const papel=alMostrar();
       const carta=h('div',{class:'fiesta-carta',tabindex:-1});
-      carta.innerHTML=papel;
+      carta.append(papel);
       if(tema==='nochebuena'){
         // La foto que eligió quien la escribe o, si no hay, la de portada, como instantánea.
         const src=/^data:image\/jpeg;base64,/.test(foto||'')?foto:document.querySelector('#inicio .portada-foto.lista img')?.src;

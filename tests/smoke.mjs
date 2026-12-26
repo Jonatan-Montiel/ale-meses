@@ -606,6 +606,78 @@ async function checkCartaEspecial(page) {
   assert.equal((await guardada()).esp.c, 'morado');
 }
 
+// Las fotos de una carta se suben cifradas antes de guardarla y quien la recibe las ve al abrirla.
+async function checkFotosCarta(page, key, gist) {
+  const zona = '#configDuo [data-duo-editor="abrela"]', nueva = '#cartaNueva form', w = 'quieras ver fotos';
+  const rutas = await Promise.all([['#5b7fb0', 1200, 800], ['#a0567a', 700, 1000]].map(async ([color, an, al], i) => {
+    const ruta = join(output, `foto-carta-${i}.png`);
+    await writeFile(ruta, Buffer.from(await page.evaluate((color, an, al) => {
+      const c = document.createElement('canvas'); c.width = an; c.height = al;
+      const x = c.getContext('2d'); x.fillStyle = color; x.fillRect(0, 0, an, al);
+      return c.toDataURL('image/png').split(',')[1];
+    }, color, an, al), 'base64'));
+    return ruta;
+  }));
+  const carta = () => page.evaluate(w => JSON.parse(localStorage.getItem('parajon-cache')).find(x => x.w === w), w);
+  const boton = texto => page.evaluate((zona, texto) => [...document.querySelectorAll(zona + ' button')].find(b => b.textContent.startsWith(texto)).click(), zona, texto);
+  const minis = (form, n) => page.waitForFunction((form, n) => {
+    const fotos = [...document.querySelectorAll(form + ' .carta-fotos-tira img')];
+    return fotos.length === n && fotos.every(i => i.naturalWidth);
+  }, {}, form, n);
+  await page.evaluate(() => DUO_GO('abrela', 'b'));
+  await page.waitForSelector(zona + ' .pj-open');
+  await boton('Escribir una carta');
+  await page.waitForSelector('#cartaNueva[open]');
+  await (await page.$(nueva + ' .carta-fotos-archivo')).uploadFile(...rutas);
+  await minis(nueva, 2);
+  await page.$eval(nueva, (form, w) => { form.elements.w.value = w; form.elements.t.value = 'Texto sintético con fotos.'; }, w);
+  await page.$eval(nueva + ' .carta-fotos', el => el.scrollIntoView({ block: 'center' }));
+  await new Promise(resolve => setTimeout(resolve, 400));
+  await page.screenshot({ path: join(output, 'carta-fotos-escribir.png') });
+  // Sin conexión no se guarda a medias ni se pierde lo escrito.
+  await page.evaluate(() => {
+    const real = window.fetch;
+    window.fetch = (url, o) => o?.method === 'POST' && String(url).endsWith('/gists') ? (window.fetch = real, Promise.reject(new TypeError('sin red'))) : real(url, o);
+  });
+  await page.$eval(nueva, form => form.requestSubmit());
+  await page.waitForFunction(() => /No se pudieron subir las fotos/.test(document.body.textContent));
+  assert.equal(await carta(), undefined);
+  assert.equal(await page.$eval(nueva + ' [name=t]', el => el.value), 'Texto sintético con fotos.');
+  await page.$eval(nueva, form => form.requestSubmit());
+  await page.waitForFunction(w => JSON.parse(localStorage.getItem('parajon-cache')).some(x => x.w === w), {}, w);
+  await page.waitForFunction(() => !document.getElementById('cartaNueva').open);
+  const guardada = await carta();
+  assert.equal(guardada.fotos.length, 2);
+  assert.equal(await page.$$eval(nueva + ' .carta-fotos-tira img', x => x.length), 0, 'La siguiente carta empieza sin fotos');
+  for (let i = 0, listo = false; !listo; i++) {
+    const { p } = JSON.parse(await decrypt(key, gist.get('parajon.bin')));
+    listo = p.find(x => x.w === w)?.fotos?.length === 2;
+    assert.ok(listo || i < 80, 'La carta con fotos no se compartió');
+    if (!listo) await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  // Como la ve quien la recibe.
+  await boton('Ver como lo ve');
+  await page.waitForSelector(zona + ' .when');
+  await page.evaluate((zona) => [...document.querySelectorAll(zona + ' .when')].find(b => /ver fotos/.test(b.textContent)).click(), zona);
+  await page.waitForFunction(() => { const f = [...document.querySelectorAll('#cartaVentana[open] .carta-foto img')]; return f.length === 2 && f.every(i => i.naturalWidth); });
+  assert.ok(await page.$eval('#cartaVentana .paper', p => p.lastElementChild.matches('.sign')), 'La firma va después de las fotos');
+  await new Promise(resolve => setTimeout(resolve, 400));
+  await page.screenshot({ path: join(output, 'carta-fotos-abierta.png') });
+  await page.evaluate(() => history.back());
+  await page.waitForFunction(() => !document.getElementById('cartaVentana').open);
+  await boton('Editar');
+  // Al editar se puede quitar una sin tocar la otra.
+  await page.evaluate(zona => [...document.querySelectorAll(zona + ' .pj-l .ds-i')].find(r => /ver fotos/.test(r.textContent)).querySelector('.ed').click(), zona);
+  const ed = '#cartaEditar[open] form.pj-ed';
+  await page.waitForSelector(ed);
+  await minis(ed, 2);
+  await page.$eval(ed + ' .carta-foto-quitar', b => b.click());
+  await minis(ed, 1);
+  await page.$eval(ed, form => form.requestSubmit());
+  await page.waitForFunction(w => JSON.parse(localStorage.getItem('parajon-cache')).find(x => x.w === w).fotos.length === 1, {}, w);
+  assert.deepEqual((await carta()).fotos, guardada.fotos.slice(1));
+}
+
 async function checkBoletoPeli(page) {
   await page.evaluate(() => GOTO('pelis'));
   for (const t of ['Función uno', 'Función dos']) {
@@ -3641,6 +3713,8 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await checkBoletoPeli(page);
       step = 'carta especial';
       await checkCartaEspecial(page);
+      step = 'fotos en las cartas';
+      await checkFotosCarta(page, key, gists.get('gmain'));
       step = 'promesas y pregunta semanal compactas';
       await checkPromesasYPregunta(page, key, gists.get('gmain'));
       step = 'botones de las canciones en un solo renglón';
@@ -3676,7 +3750,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
         const g = x.createLinearGradient(0, 0, 1800, 840); g.addColorStop(0, '#5b7fb0'); g.addColorStop(1, '#f0b489'); x.fillStyle = g; x.fillRect(0, 0, 1800, 840);
         return c.toDataURL('image/png').split(',')[1];
       })), 'base64'));
-      await (await page.$(nueva + ' [type=file]')).uploadFile(imagen);
+      await (await page.$(nueva + ' #esp-foto-nueva')).uploadFile(imagen);
       await page.waitForSelector(nueva + ' .carta-esp-foto[src^="data:image/jpeg"]:not([hidden])');
       await writeFile(join(output, 'nochebuena.txt'), texto);
       await new Promise(resolve => setTimeout(resolve, 500));
