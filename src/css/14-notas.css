@@ -1,0 +1,30 @@
+  /* ====== Notas y pendientes de los dos ====== */
+  .kb-abrir{justify-self:start;display:inline-flex;align-items:center;gap:var(--e1);min-height:var(--alto-selector);margin-top:calc(-1*var(--e1));padding:0;border:0;background:none;color:var(--texto-suave);font:600 var(--t-etiqueta)/1.3 var(--f-body);text-align:left;cursor:pointer}
+  .kb-abrir::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:1.5px 1.5px 0 0;transform:rotate(45deg)}
+  .plan-cuerpo{display:grid;gap:var(--e6);text-align:left}
+  .plan-cuerpo section{display:grid;gap:var(--e3);min-width:0}
+  .plan-cuerpo h4{display:flex;align-items:baseline;justify-content:space-between;gap:var(--e3);margin:0;font:700 var(--t-cuerpo)/1.3 var(--f-body)}
+  .plan-cuerpo h4 small{color:var(--texto-suave);font:600 var(--t-etiqueta)/1.3 var(--f-body);font-variant-numeric:tabular-nums}
+  .plan-cuerpo .kb-add{margin:0}
+  .plan-cuerpo .kb-add input{min-width:0}
+  .plan-vacio{margin:0;color:var(--texto-suave);font-size:var(--t-etiqueta)}
+  .plan-notas{display:grid;gap:var(--e3)}
+  .plan-nota{min-width:0;padding:var(--e3) var(--e4) var(--e1);border-radius:var(--radio-control);background:var(--superficie-2)}
+  .plan-nota p{margin:0;font:400 var(--t-cuerpo)/1.5 var(--f-body);white-space:pre-line;overflow-wrap:anywhere}
+  .plan-nota footer{display:flex;align-items:center;justify-content:space-between;gap:var(--e3);min-height:var(--alto-selector)}
+  .plan-nota footer small{color:var(--texto-suave);font-size:var(--t-chico)}
+  .plan-nota footer button{display:grid;place-items:center;width:var(--alto-selector);height:var(--alto-selector);margin-right:calc(-1*var(--e2));border:0;background:none;color:var(--texto-suave);cursor:pointer}
+  .nota-form{display:grid;gap:var(--e3)}
+  .nota-form :is(input,textarea){width:100%;margin:0;box-sizing:border-box;font-family:var(--f-body)}
+  .nota-form textarea{resize:none;field-sizing:content;max-height:45dvh}
+  .nota-form-pie{display:flex;justify-content:flex-end;gap:var(--e2)}
+  .nota-form-pie .btn{margin:0}
+  .nota-form .btn:disabled{opacity:.5;cursor:default}
+  #apuntesBox>.btn{display:block;margin:0 auto var(--e5)}
+  .apuntes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--e3)}
+  .apuntes>.content-empty{grid-column:1/-1}
+  .apunte{display:flex;flex-direction:column;gap:var(--e2);min-width:0;min-height:9.5em;padding:var(--e4);border:0;border-radius:var(--radio-control);background:var(--superficie-fluid);color:var(--texto);font:400 var(--t-cuerpo)/1.4 var(--f-body);text-align:left;overflow-wrap:anywhere;cursor:pointer}
+  .apunte strong{font:700 var(--t-cuerpo)/1.3 var(--f-body)}
+  .apunte-t{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:7;white-space:pre-line;font:600 22px/1.2 var(--f-hand)}
+  .apunte small{margin-top:auto;color:var(--texto-suave);font-size:var(--t-chico)}
+  .plan-nota:has(.nota-form){padding-bottom:var(--e3)}

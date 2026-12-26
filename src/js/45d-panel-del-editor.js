@@ -579,7 +579,8 @@ function initEditor(){
             X('Cosas que aprender juntos','rap','el tablero de aprender queda vacío.'),
             X('Pelis y series','rpe','la lista de pelis y series queda vacía.'),
             X('Eventos del calendario','rev','los eventos compartidos se quitan del calendario.'),
-            F('Nuestra lista','lista.bin','Nuestra lista queda vacía.')])];
+            F('Nuestra lista','lista.bin','Nuestra lista queda vacía.'),
+            F('Nuestras notas','apuntes.bin','«Nuestras notas» queda vacía.')])];
         const danger=h('div',{class:'rs-danger'},
           h('div',{class:'ed-flab'},'Reiniciar todo'),
           btD('Reiniciar todo',()=>{D.reinicio=String(Date.now());D.rpev=D.rpec=Date.now()},

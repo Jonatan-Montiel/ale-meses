@@ -2,7 +2,7 @@
 (function(){
   const aliases={vales:'vales cupones',cancion:'música canciones canción',
     momentos:'fotos galería',promesa:'promesas compromisos',profunda:'pregunta respuestas semana',
-    abrela:'cartas',misavisos:'avisos campana',sorteos:'sorteo regalitos'};
+    abrela:'cartas',apuntes:'notas apuntes',misavisos:'avisos campana',sorteos:'sorteo regalitos'};
   let drawConfig;
   window.addEventListener('secciones-visibles',()=>drawConfig?.());
   const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');

@@ -46,6 +46,7 @@ const AV_CATALOGO=[
   ['peli', 'Agrega, ve o califica una peli o serie', ['pelis'], 'Pelis y series'],
   ['tregua', 'Usa el botón de tregua', ['tregua']],
   ['lista', 'Agrega algo a la lista', ['lista'], 'Agrega algo a «Nuestra lista»'],
+  ['apunte', 'Escribe en «Nuestras notas»', ['apuntes']],
   ['ayuda','Te pide ayuda con un pendiente',['mipend']],
   ['entrada', 'Entra a la app (cada vez que entra)', null, 'Entra a la app', null, 'inicio'],
   ['promesa', 'Nuestras promesas', ['promesa']],
@@ -60,7 +61,7 @@ const AV_TIPOS=window.AV_TIPOS=AV_CATALOGO.filter(([,etiqueta])=>etiqueta).map((
 /* El orden de Ale también se usa para los candados y los avisos recibidos. */
 const AV_ORDEN_ELLA=[
   'entrada','cancion','like','extrano','pregunta','plan','aprender','peli',
-  'evento','probable','fotocom','foto','recuerdo','parajon','tregua','lista','ayuda',
+  'evento','probable','fotocom','foto','recuerdo','parajon','tregua','lista','apunte','ayuda',
   ...AV_ROMANTICOS.map(([tipo])=>tipo)
 ];
 const AV_POR_TIPO=new Map(AV_CATALOGO.map(fila=>[fila[0],fila]));
@@ -190,7 +191,7 @@ function avisarElla(txt,tipo,directo=false,prefs=ELLA_PREF){
   if(tipo==='pregunta')m='💭 '+C.yo+' ya contestó la pregunta del día. Contesta para ver su respuesta';
   if(tipo!=='entrada'||prefs.ok(tipo))ACT_LOG(m,tipo,'yo');
   const title=AV_TITULOS_ROMANTICOS[tipo]||({entrada:C.yo+' está en la app',cancion:'Nuestras canciones',
-    tregua:'Botón de tregua',lista:'Nuestra lista',ayuda:'Te pide ayuda',probable:'¿Quién es más probable?',fotocom:'Nuestras fotos',
+    tregua:'Botón de tregua',lista:'Nuestra lista',apunte:'Nuestras notas',ayuda:'Te pide ayuda',probable:'¿Quién es más probable?',fotocom:'Nuestras fotos',
     pregunta:'Pregunta del día',plan:'Nuestros planes',aprender:'Cosas que aprender',
     peli:'Pelis y series',evento:'Nuestro calendario',foto:'Fotos nuevas',recuerdo:'Un recuerdo nuevo',
     extrano:C.yo+' te extraña',like:'A '+C.yo+' le gustó'}[tipo])||C.yo;
@@ -207,7 +208,7 @@ function avisar(txt,tipo,destino){
   if(!avOn(tipo)||!AV_VE(tipo,'yo'))return;
   const quien=soyYo?C.yo:C.ella;
   if(soyYo){ txt=txt.split(C.ella+' ').join(C.yo+' ').replace(/ te (dejó|mandó)/,' le $1'); }
-  const title=AV_TITULOS_ROMANTICOS[tipo]||({cancion:'Nuestras canciones',tregua:'Botón de tregua',lista:'Nuestra lista',
+  const title=AV_TITULOS_ROMANTICOS[tipo]||({cancion:'Nuestras canciones',tregua:'Botón de tregua',lista:'Nuestra lista',apunte:'Nuestras notas',
     probable:'¿Quién es más probable?',fotocom:'Nuestras fotos',vale:'Vale canjeado',ruleta:'Ruleta de citas',
     abrela:'Abrió una carta',plan:'Nuestros planes',aprender:'Cosas que aprender',evento:'Nuestro calendario',
     foto:'Fotos nuevas',recuerdo:'Un recuerdo nuevo',comida:'¿Qué comemos?',especial:'Fecha especial',

@@ -5,7 +5,7 @@ const ARCHIVOS_ENVIO={planes:'Nuestros planes',pelis:'Pelis y series',aprender:'
   fotos:'Nuestras fotos',fotocom:'Comentarios y corazones',publicaciones:'Publicaciones',probable:'¿Quién es más probable?',
   elige:'¿Quién elige hoy?',preguntas:'Pregunta del día',profunda:'Pregunta de la semana',promesas:'Nuestras promesas',extrano:'Te extraño',
   parajon:'Vales y cartas',vales:'Vales',especiales:'Fechas especiales',cuentas:'Nuestras cuentas',
-  bebes:'Nombres para bebé',tregua:'Botón de tregua',lista:'Nuestra lista',eventos:'Nuestro calendario',juegos:'Ruleta',
+  bebes:'Nombres para bebé',tregua:'Botón de tregua',lista:'Nuestra lista',apuntes:'Nuestras notas','plan-notas':'Notas y pendientes de los planes',eventos:'Nuestro calendario',juegos:'Ruleta',
   prefs:'Preferencias de avisos','priv-yo':'Mi día','priv-ella':'Mi día',ayuda:'Pedidos de ayuda',tema:'Tema'};
 // Registros que la app escribe sola: se reintentan, pero no son algo que hayan hecho ellos.
 const ARCHIVOS_INTERNOS=new Set(['uso','versiones','diag','actividad','tokaviso','avisos-ale','avisos','sesion-yo','sesion-ella','permiso-yo','permiso-ella']);
@@ -20,6 +20,7 @@ const ARCHIVOS_INTERNOS=new Set(['uso','versiones','diag','actividad','tokaviso'
     juntos:[
       ['pl','Planes',['planes','calendario','promesa'],'planes'],
       ['listas','Listas',['pelis','aprender','lista'],'listas'],
+      ['notas','Notas',['apuntes'],'editar'],
       ['juego','Decidir',['elige','ruleta','comida','probable'],'juegos'],
       ['vales','Vales',['vales'],'vales'],
       ['bebes','Bebé',['bebes'],'bebes'],
@@ -136,6 +137,7 @@ const ARCHIVOS_INTERNOS=new Set(['uso','versiones','diag','actividad','tokaviso'
     // Las fotos del perfil se pueden subir aunque «Nuestros momentos» esté oculta.
     ['Subir foto o video','momentos','#carAdd',null,()=>!PV_MODE&&!document.getElementById('carAdd')?.hidden,'galeria'],
     ['Plan','planes','#kbIn',enfocar,null,'check'],
+    ['Nota para los dos','apuntes','#apunteNuevo',null,null,'editar'],
     ['Evento al calendario','calendario','#calAgenda[aria-pressed="false"],.cal-agenda-add',control=>{
       control.click();
       if(control.id==='calAgenda')controlAgregar('calendario','.cal-agenda-add')?.click();

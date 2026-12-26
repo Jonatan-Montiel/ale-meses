@@ -607,6 +607,88 @@ async function checkCartaEspecial(page) {
 }
 
 // Las fotos de una carta se suben cifradas antes de guardarla y quien la recibe las ve al abrirla.
+async function checkNotas(page, key, gist) {
+  const remoto = async archivo => JSON.parse(await decrypt(key, gist.get(archivo)));
+  const espera = async (archivo, campo, listo) => {
+    for (let i = 0; i < 60; i++) {
+      if (gist.has(archivo)) { const L = (await remoto(archivo))[campo]; if (listo(L)) return L; }
+      await new Promise(r => setTimeout(r, 150));
+    }
+    assert.fail('No llegó a ' + archivo);
+  };
+  const escribir = (selector, valor) => page.$eval(selector, (el, v) => {
+    el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.form.requestSubmit();
+  }, valor);
+  const llega = async (archivo, datos) => {
+    gist.set(archivo, await encryptFixture(key, datos));
+    await page.evaluate(async archivo => { await window.__GG.pull(archivo, true); document.dispatchEvent(new Event('visibilitychange')); }, archivo);
+  };
+  await page.evaluate(() => {
+    GOTO('planes');
+    const i = document.getElementById('kbIn'); i.value = 'Valle sintético'; i.form.requestSubmit();
+  });
+  const abrir = () => page.evaluate(() => [...document.querySelectorAll('#kbP .kb-card')].find(c => /Valle sintético/.test(c.textContent)).querySelector('.kb-abrir').click());
+  await abrir();
+  const hoja = '#planDetalle[open]';
+  await page.waitForSelector(hoja);
+  for (const t of ['Carbón', 'Juegos de mesa', 'Bocina']) await escribir(hoja + ' .kb-add input', t);
+  await page.evaluate(s => document.querySelector(s).click(), hoja + ' .li-i input');
+  const nueva = hoja + ' section:last-child > .nota-form textarea';
+  for (const t of ['Ya aparté la cabaña.\nHay que llegar antes de las 3.', 'La carretera se pone pesada el viernes, así que mejor salimos temprano y desayunamos en el camino.']) await escribir(nueva, t);
+  let L = await espera('plan-notas.bin', 'd', d => d.length === 5 && d.some(x => x.ok));
+  // Lo que agrega el otro aparece con la ventana abierta y no borra lo que se está escribiendo.
+  await page.$eval(nueva, el => { el.value = 'A medio escribir'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+  const plan = L[0].p, ahora = Date.now();
+  await llega('plan-notas.bin', { d: [...L, { id: 'nota-otro', p: plan, k: 'n', t: 'Yo llevo las cobijas.', w: 'ella', a: ahora + 1, u: ahora + 1 }] });
+  await page.waitForFunction(s => /cobijas/.test(document.querySelector(s).textContent), {}, hoja + ' .plan-notas');
+  assert.equal(await page.$eval(nueva, el => el.value), 'A medio escribir');
+  assert.match(await page.$eval(hoja + ' .plan-nota', n => n.textContent), /cobijas/, 'La nota más nueva va primero');
+  assert.equal(await page.$eval(hoja, d => d.scrollWidth <= d.clientWidth), true);
+  await page.screenshot({ path: join(output, 'plan-detalle.png') });
+  await page.$eval(hoja, d => { d.scrollTop = d.scrollHeight; });
+  await page.screenshot({ path: join(output, 'plan-detalle-notas.png') });
+  // Si el otro cambia la misma nota mientras se corrige, quedan las dos.
+  await page.$eval(hoja + ' .plan-nota footer button', b => b.click());
+  L = (await remoto('plan-notas.bin')).d;
+  await llega('plan-notas.bin', { d: L.map(x => x.id === 'nota-otro' ? { ...x, t: 'Yo llevo cobijas y almohadas.', u: Date.now() + 5 } : x) });
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('plan-notas-cache')).some(x => /almohadas/.test(x.t)));
+  await escribir(hoja + ' .plan-nota textarea', 'Yo llevo las cobijas y el café.');
+  L = await espera('plan-notas.bin', 'd', d => d.some(x => /café/.test(x.t)));
+  assert.ok(L.some(x => x.id === 'nota-otro' && /almohadas/.test(x.t)));
+  await page.$eval(hoja + ' > .carta-x', b => b.click());
+  await page.waitForFunction(() => !document.getElementById('planDetalle'));
+  assert.match(await page.$eval('#kbP', p => p.textContent), /1 de 3 listos · 4 notas/);
+  // El borrador sigue ahí al volver a abrir.
+  await abrir();
+  await page.waitForSelector(hoja);
+  assert.equal(await page.$eval(nueva, el => el.value), 'A medio escribir');
+  await page.$eval(hoja + ' > .carta-x', b => b.click());
+  await page.waitForFunction(() => !document.getElementById('planDetalle'));
+  await page.screenshot({ path: join(output, 'plan-tarjeta.png') });
+
+  await page.evaluate(() => GOTO('apuntes'));
+  for (const [ti, t] of [['Canciones para el camino', 'Hacer una lista larga'], ['', 'Me encantó la cena de hoy.'], ['Películas', 'La de terror\nLa de Pixar\nLa que vimos en el avión']]) {
+    await page.$eval('#apunteNuevo', b => b.click());
+    await page.waitForSelector('#apunteEditor[open]');
+    await page.$eval('#apunteEditor input', (el, v) => { el.value = v; }, ti);
+    if (ti === 'Películas') {
+      await page.$eval('#apunteEditor textarea', (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); }, t);
+      await page.screenshot({ path: join(output, 'apunte-editor.png') });
+    }
+    await escribir('#apunteEditor textarea', t);
+    await page.waitForFunction(() => !document.getElementById('apunteEditor'));
+  }
+  await espera('apuntes.bin', 'n', n => n.length === 3);
+  await page.waitForFunction(() => document.querySelectorAll('.apunte').length === 3 && localStorage.getItem('apuntes-cache')?.startsWith('nl1:'));
+  await page.screenshot({ path: join(output, 'apuntes.png') });
+  // Tocar una nota la abre para corregirla o borrarla para los dos.
+  await page.$eval('.apunte', b => b.click());
+  await page.waitForSelector('#apunteEditor[open]');
+  await page.$eval('#apunteEditor .btn.alt', b => b.click());
+  await page.$eval('.confirm-action[open] .btn:not(.alt)', b => b.click());
+  await espera('apuntes.bin', 'n', n => n.filter(x => x.x).length === 1);
+  await page.waitForFunction(() => document.querySelectorAll('.apunte').length === 2 && !document.getElementById('apunteEditor'));
+}
 async function checkFotosCarta(page, key, gist) {
   const zona = '#configDuo [data-duo-editor="abrela"]', nueva = '#cartaNueva form', w = 'quieras ver fotos';
   const rutas = await Promise.all([['#5b7fb0', 1200, 800], ['#a0567a', 700, 1000]].map(async ([color, an, al], i) => {
@@ -2333,7 +2415,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       ['cancion', 'cancion'], ['vale', 'vales'], ['ruleta', 'ruleta'], ['abrela', 'abrela'], ['plan', 'planes'],
       ['aprender', 'aprender'], ['evento', 'calendario'], ['foto', 'momentos'], ['recuerdo', 'planes'], ['probable', 'probable'],
       ['fotocom', 'momentos'], ['comida', 'comida'], ['pregunta', 'pregunta'], ['extrano', 'extrano'], ['peli', 'pelis'],
-      ['tregua', 'tregua'], ['lista', 'lista'], ['promesa', 'promesa'], ['profunda', 'profunda'], ['cuentas', 'cuentas'], ['bebes', 'bebes'],
+      ['tregua', 'tregua'], ['lista', 'lista'], ['apunte', 'apuntes'], ['promesa', 'promesa'], ['profunda', 'profunda'], ['cuentas', 'cuentas'], ['bebes', 'bebes'],
       ['parajon', 'vales', 'Jon te regaló un vale: prueba'], ['parajon', 'abrela', 'Jon te dejó una carta: «Ábrela cuando pruebes»']]) {
       const falla = await page.evaluate(async (aviso, seccion) => {
         GOTO('perfil'); await new Promise(r => setTimeout(r, 60));
@@ -2749,7 +2831,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await page.click('#navAgregar');
       assert.deepEqual(await page.$$eval('#menuAgregar[open] .nav-menu-list button',
         buttons => buttons.map(button => button.textContent)), [
-        'Subir foto o video', 'Plan', 'Evento al calendario', 'Cuenta', 'Nombre de bebé',
+        'Subir foto o video', 'Plan', 'Nota para los dos', 'Evento al calendario', 'Cuenta', 'Nombre de bebé',
         ...(scenario.viewer === 'yo' && enDiciembre() ? ['Intercambio de regalos'] : []),
       ]);
       await page.click('#menuAgregar button::-p-text(Evento al calendario)');
@@ -2769,7 +2851,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       assert.equal(await page.evaluate(() => document.querySelector('nav.tabbar button.cur')?.dataset.k), 'juntos');
       step = 'los submenús reúnen solo secciones relacionadas';
       const agrupadas = await page.evaluate(async () => {
-        const dejar = ['cancion', 'abrela', 'planes', 'calendario', 'aprender', 'pelis', 'bebes', 'cuentas', 'vales', 'elige', 'ruleta', 'comida', 'sorteos'];
+        const dejar = ['cancion', 'abrela', 'planes', 'apuntes', 'calendario', 'aprender', 'pelis', 'bebes', 'cuentas', 'vales', 'elige', 'ruleta', 'comida', 'sorteos'];
         const quitadas = [...document.querySelectorAll('main section')]
           .filter(s => ['recuerdos', 'juntos'].includes(s.dataset.tab) && !dejar.includes(s.id) && !s.classList.contains('oculta'));
         const enPagina = id => !document.getElementById(id).matches('.tab-off, .oculta, [hidden]');
@@ -2791,8 +2873,8 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       assert.deepEqual(agrupadas, {
         guardado: 'vales',
         recuerdos: [['Canciones', 'Cartas'], 'Cartas', true],
-        juntos: [['Planes', 'Listas', 'Decidir', 'Vales', 'Bebé', 'Cuentas'], 'Vales', true], cartas: 'recuerdos',
-        despues: ['Planes', 'Listas', 'Decidir', 'Vales', 'Bebé', 'Cuentas'],
+        juntos: [['Planes', 'Listas', 'Notas', 'Decidir', 'Vales', 'Bebé', 'Cuentas'], 'Vales', true], cartas: 'recuerdos',
+        despues: ['Planes', 'Listas', 'Notas', 'Decidir', 'Vales', 'Bebé', 'Cuentas'],
       });
 
       step = 'una petición colgada no detiene la sincronización';
@@ -2827,7 +2909,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await page.click('#navAgregar');
       assert.deepEqual(await page.$$eval('#menuAgregar[open] .nav-menu-list button',
         buttons => buttons.map(button => button.textContent)), [
-        'Evento al calendario', 'Cuenta', 'Nombre de bebé',
+        'Nota para los dos', 'Evento al calendario', 'Cuenta', 'Nombre de bebé',
         ...(scenario.viewer === 'yo' && enDiciembre() ? ['Intercambio de regalos'] : []),
       ]);
       await page.evaluate(() => {
@@ -3256,7 +3338,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       const subtabs = await page.$$eval('.subtabs > button', buttons => buttons.map(b => b.textContent));
       const submenus = {
         recuerdos: ['Canciones', 'Cartas', 'Fotos'],
-        juntos: ['Planes', 'Listas', 'Decidir', 'Vales', 'Bebé', 'Cuentas'],
+        juntos: ['Planes', 'Listas', 'Notas', 'Decidir', 'Vales', 'Bebé', 'Cuentas'],
       };
       assert.deepEqual(subtabs, submenus[tab] || []);
       if (!submenus[tab]) await checkStructure(page, step);
@@ -3718,6 +3800,8 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       await checkCartaEspecial(page);
       step = 'fotos en las cartas';
       await checkFotosCarta(page, key, gists.get('gmain'));
+      step = 'notas y pendientes de los dos';
+      await checkNotas(page, key, gists.get('gmain'));
       step = 'promesas y pregunta semanal compactas';
       await checkPromesasYPregunta(page, key, gists.get('gmain'));
       step = 'botones de las canciones en un solo renglón';
