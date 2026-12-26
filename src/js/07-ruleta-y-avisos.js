@@ -421,6 +421,8 @@ const ELLA_PREF=(()=>{
     conRemoto:p=>preferenciasElla(GG.merge(S.all(),p)),
     on(f){subs.push(f);return ()=>{const i=subs.indexOf(f);if(i>=0)subs.splice(i,1)}},
     setLock:lock=>control('jon-control',{lock}),setQuiet:quiet=>control('jon-quiet',{quiet}),
+    // Jon decide por los dos si se ven las fotos del perfil.
+    fotosOcultas:()=>!!S.all().find(x=>x.id==='jon-fotos'&&!x.x)?.ocultas,ocultarFotos:ocultas=>control('jon-fotos',{ocultas}),
     set(off){if(!PV_MODE&&VIEWER()==='ella')guardar('ella',{off})}};
 })();
 function deleteSharedItem(store,id){

@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-91AaPXqDktDmb4b5ElSoT2pVR4IwDjPr+oCBeGik6/8=' 'sha256-sGMJqy4zx/f8Es/wRT6tbxEDXfcDgPzRef04pjM09tw='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://nuestrolugar.vercel.app/api/aviso https://nuestrolugar.vercel.app/api/mfa; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-91AaPXqDktDmb4b5ElSoT2pVR4IwDjPr+oCBeGik6/8=' 'sha256-EvjOAug6gz2ngA7AmnkQQl6x2GKAOqj8TVVgBC34Q/E='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://ntfy.sh https://nuestrolugar.vercel.app/api/aviso https://nuestrolugar.vercel.app/api/mfa; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -3284,7 +3284,7 @@ try{if(window.AndroidApp?.flotante?.()===true&&!/[?&]pv=1\b/.test(location.searc
       <button type="button" id="perfilVerGuardadas" aria-label="Guardadas" aria-pressed="false"></button>
     </div>
     <div id="perfilFotos" class="perfil-fotos" role="group" aria-label="Publicaciones del perfil" hidden></div>
-    <div id="perfilFotosOcultas" class="perfil-vacio" hidden><strong>Fotos ocultas</strong><p>Toca «Mostrar fotos» cuando quieras verlas.</p></div>
+    <div id="perfilFotosOcultas" class="perfil-vacio" hidden><strong>Fotos ocultas</strong><p></p></div>
     <div id="perfilGuardadasVacio" class="perfil-vacio" hidden><strong>Guarda tus favoritas</strong><p>Toca el ícono de guardar en una publicación y aparecerá aquí. Solo tú ves lo que guardas.</p></div>
     <div id="perfilRecibidos" class="config-lista" hidden></div>
   </section>
@@ -4430,6 +4430,8 @@ const ELLA_PREF=(()=>{
     conRemoto:p=>preferenciasElla(GG.merge(S.all(),p)),
     on(f){subs.push(f);return ()=>{const i=subs.indexOf(f);if(i>=0)subs.splice(i,1)}},
     setLock:lock=>control('jon-control',{lock}),setQuiet:quiet=>control('jon-quiet',{quiet}),
+    // Jon decide por los dos si se ven las fotos del perfil.
+    fotosOcultas:()=>!!S.all().find(x=>x.id==='jon-fotos'&&!x.x)?.ocultas,ocultarFotos:ocultas=>control('jon-fotos',{ocultas}),
     set(off){if(!PV_MODE&&VIEWER()==='ella')guardar('ella',{off})}};
 })();
 function deleteSharedItem(store,id){
@@ -9814,21 +9816,24 @@ const ARCHIVOS_INTERNOS=new Set(['uso','versiones','diag','actividad','tokaviso'
     perfilNumeros.replaceChildren(...counts.map(([label,count])=>h('div',null,h('dt',null,label),h('dd',null,String(count)))));
     const posts=PUBS.lista();
     const saved=profileView==='guardadas'?posts.filter(post=>PUB_GUARDADAS.has(post.id)):null;
-    // Ocultarlas solo cambia lo que se ve en este celular; sigue así hasta volver a mostrarlas.
-    const ocultas=!PV_MODE&&LS.get('perfil-fotos-ocultas')==='1', conFotos=cur==='perfil'&&(profileView==='fotos'||!!saved);
-    perfilOcultar.hidden=PV_MODE||!posts.length;
+    // Lo decide Jon y vale para los dos celulares.
+    const jon=!PV_MODE&&VIEWER()==='yo', ocultas=ELLA_PREF.fotosOcultas(), conFotos=cur==='perfil'&&(profileView==='fotos'||!!saved);
+    perfilOcultar.hidden=!jon||!posts.length;
     perfilOcultar.textContent=ocultas?'Mostrar fotos':'Ocultar fotos';
     if(conFotos&&!ocultas)paintProfilePhotos(saved||posts);
     else perfilFotos.hidden=true;
+    document.querySelector('#perfilFotosOcultas p').textContent=jon?C.ella+' tampoco las ve. Toca «Mostrar fotos» cuando quieras.':'Por ahora no se muestran en el perfil.';
     document.getElementById('perfilFotosOcultas').hidden=!(conFotos&&ocultas&&(saved||posts).length);
     document.getElementById('perfilGuardadasVacio').hidden=!(cur==='perfil'&&saved&&!saved.length);
     if(cur==='perfil'&&profileView==='archivo')paintProfilePhotos(PUBS.lista('archivo'),archivoFotos);
   }
   const perfilOcultar=document.getElementById('perfilOcultar');
   perfilOcultar.onclick=()=>{
-    LS.set('perfil-fotos-ocultas',LS.get('perfil-fotos-ocultas')==='1'?'0':'1');
-    paintProfile();
+    const ocultar=!ELLA_PREF.fotosOcultas();
+    ELLA_PREF.ocultarFotos(ocultar);
+    appToast(ocultar?'Fotos ocultas para los dos':'Fotos visibles para los dos');
   };
+  ELLA_PREF.on(()=>{if(cur==='perfil')paintProfile()});
   const archivoFotos=document.getElementById('archivoFotos');
   const photoCells=new WeakMap();
   function paintProfilePhotos(posts,grid=perfilFotos){

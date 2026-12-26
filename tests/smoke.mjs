@@ -181,6 +181,18 @@ async function checkPublicationComposer(page, key, gist) {
     const cell = `#perfilFotos [data-publicacion-perfil="${post.id}"]`;
     await page.waitForSelector(cell, { visible: true });
     await page.screenshot({ path: join(output, 'jon-perfil-fotos.png') });
+    // Ocultar y mostrar las fotos se guarda para los dos.
+    for (const ocultas of [true, false]) {
+      await page.$eval('#perfilOcultar', b => b.click());
+      assert.deepEqual(await page.evaluate(() => ['perfilFotos', 'perfilFotosOcultas'].map(id => document.getElementById(id).checkVisibility())), [!ocultas, ocultas]);
+      if (ocultas) await page.screenshot({ path: join(output, 'jon-perfil-oculto.png') });
+      for (let i = 0, listo = false; !listo; i++) {
+        const prefs = gist.get('prefs.bin');
+        listo = !!prefs && JSON.parse(await decrypt(key, prefs)).p.find(x => x.id === 'jon-fotos')?.ocultas === ocultas;
+        assert.ok(listo || i < 80, 'No se compartió la decisión de ocultar las fotos');
+        if (!listo) await new Promise(resolve => setTimeout(resolve, 100));
+      }
+    }
     // Captura de las canciones y las pestañas de vidrio (solo para revisar a ojo).
     await page.evaluate(() => window.GOTO('cancion'));
     await new Promise(resolve => setTimeout(resolve, 600));
@@ -2345,20 +2357,29 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('pub-guardadas:ella'))), [publicacionHumo]);
       await page.evaluate(() => history.back());
       await page.waitForSelector('#publicaciones[open]', { hidden: true });
-      step = 'ocultar y mostrar las fotos del perfil';
-      const verFotos = () => page.evaluate(() => ['perfilFotos', 'perfilFotosOcultas'].map(id => document.getElementById(id).checkVisibility()));
-      assert.deepEqual(await verFotos(), [true, false]);
-      await page.screenshot({ path: join(output, 'ale-perfil-visible.png') });
-      await page.$eval('#perfilOcultar', b => b.click());
-      assert.deepEqual(await verFotos(), [false, true]);
+      step = 'Jon oculta las fotos del perfil y Ale no lo puede cambiar';
+      const verFotos = () => page.evaluate(() => ['perfilFotos', 'perfilFotosOcultas', 'perfilOcultar'].map(id => document.getElementById(id).checkVisibility()));
+      const decideJon = async (ocultas, u) => {
+        const guardado = gists.get('gmain').get('prefs.bin');
+        const { p = [] } = guardado ? JSON.parse(await decrypt(key, guardado)) : {};
+        gists.get('gmain').set('prefs.bin', await encryptFixture(key, { p: [...p.filter(x => x.id !== 'jon-fotos'), { id: 'jon-fotos', a: u, u, ocultas }] }));
+        await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+        await page.waitForFunction(v => document.getElementById('perfilFotosOcultas').checkVisibility() === v, {}, ocultas);
+      };
+      const ahora = Date.now();
+      assert.deepEqual(await verFotos(), [true, false, false]);
+      await decideJon(true, ahora);
+      assert.deepEqual(await verFotos(), [false, true, false]);
       await page.screenshot({ path: join(output, 'ale-perfil-oculto.png') });
-      // Lo que llegue nuevo no las vuelve a enseñar, tampoco en «Guardadas».
-      await page.evaluate(() => { window.dispatchEvent(new Event('publicaciones-cambio')); PERFIL_GO('guardadas'); });
-      assert.deepEqual(await verFotos(), [false, true]);
+      // Lo que llegue nuevo no las vuelve a enseñar, tampoco en «Guardadas», y Ale no puede cambiarlo.
+      await page.evaluate(() => {
+        document.getElementById('perfilOcultar').click();
+        window.dispatchEvent(new Event('publicaciones-cambio')); PERFIL_GO('guardadas');
+      });
+      assert.deepEqual(await verFotos(), [false, true, false]);
       await page.evaluate(() => PERFIL_GO('fotos'));
-      assert.equal(await page.evaluate(() => localStorage.getItem('perfil-fotos-ocultas')), '1');
-      await page.$eval('#perfilOcultar', b => b.click());
-      assert.deepEqual(await verFotos(), [true, false]);
+      await decideJon(false, ahora + 1);
+      assert.deepEqual(await verFotos(), [true, false, false]);
       step = 'guardadas en el perfil';
       await page.evaluate(() => PERFIL_GO('guardadas'));
       await page.waitForFunction(() => document.querySelectorAll('#perfilFotos:not([hidden]) [data-foto-perfil]').length === 1);
