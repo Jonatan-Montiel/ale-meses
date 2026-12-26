@@ -2872,7 +2872,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       });
       assert.deepEqual(agrupadas, {
         guardado: 'vales',
-        recuerdos: [['Canciones', 'Cartas'], 'Cartas', true],
+        recuerdos: [['Cartas', 'Canciones'], 'Cartas', true],
         juntos: [['Planes', 'Listas', 'Notas', 'Decidir', 'Vales', 'Bebé', 'Cuentas'], 'Vales', true], cartas: 'recuerdos',
         despues: ['Planes', 'Listas', 'Notas', 'Decidir', 'Vales', 'Bebé', 'Cuentas'],
       });
@@ -3337,7 +3337,7 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       assert.equal(await page.$eval('nav.tabbar button[aria-current="page"]', button => button.dataset.k), tab);
       const subtabs = await page.$$eval('.subtabs > button', buttons => buttons.map(b => b.textContent));
       const submenus = {
-        recuerdos: ['Canciones', 'Cartas', 'Fotos'],
+        recuerdos: ['Cartas', 'Canciones', 'Fotos'],
         juntos: ['Planes', 'Listas', 'Notas', 'Decidir', 'Vales', 'Bebé', 'Cuentas'],
       };
       assert.deepEqual(subtabs, submenus[tab] || []);

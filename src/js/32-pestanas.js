@@ -13,8 +13,8 @@ const ARCHIVOS_INTERNOS=new Set(['uso','versiones','diag','actividad','tokaviso'
   // Cada submenú reúne solo secciones relacionadas; lo que no se parece a nada va en el suyo.
   const GRP={
     recuerdos:[
-      ['canciones','Canciones',['cancion'],'musica'],
       ['cartas','Cartas',['abrela','tregua'],'cartas'],
+      ['canciones','Canciones',['cancion'],'musica'],
       ['fotos','Fotos',['momentos'],'galeria']
     ],
     juntos:[
