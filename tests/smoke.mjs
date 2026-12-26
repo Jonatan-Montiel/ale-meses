@@ -2345,6 +2345,20 @@ async function runScenario(browser, origin, key, scenario, sharedPrefs, pareja) 
       assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('pub-guardadas:ella'))), [publicacionHumo]);
       await page.evaluate(() => history.back());
       await page.waitForSelector('#publicaciones[open]', { hidden: true });
+      step = 'ocultar y mostrar las fotos del perfil';
+      const verFotos = () => page.evaluate(() => ['perfilFotos', 'perfilFotosOcultas'].map(id => document.getElementById(id).checkVisibility()));
+      assert.deepEqual(await verFotos(), [true, false]);
+      await page.screenshot({ path: join(output, 'ale-perfil-visible.png') });
+      await page.$eval('#perfilOcultar', b => b.click());
+      assert.deepEqual(await verFotos(), [false, true]);
+      await page.screenshot({ path: join(output, 'ale-perfil-oculto.png') });
+      // Lo que llegue nuevo no las vuelve a enseñar, tampoco en «Guardadas».
+      await page.evaluate(() => { window.dispatchEvent(new Event('publicaciones-cambio')); PERFIL_GO('guardadas'); });
+      assert.deepEqual(await verFotos(), [false, true]);
+      await page.evaluate(() => PERFIL_GO('fotos'));
+      assert.equal(await page.evaluate(() => localStorage.getItem('perfil-fotos-ocultas')), '1');
+      await page.$eval('#perfilOcultar', b => b.click());
+      assert.deepEqual(await verFotos(), [true, false]);
       step = 'guardadas en el perfil';
       await page.evaluate(() => PERFIL_GO('guardadas'));
       await page.waitForFunction(() => document.querySelectorAll('#perfilFotos:not([hidden]) [data-foto-perfil]').length === 1);

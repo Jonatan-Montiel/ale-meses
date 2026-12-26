@@ -204,11 +204,21 @@ const ARCHIVOS_INTERNOS=new Set(['uso','versiones','diag','actividad','tokaviso'
     perfilNumeros.replaceChildren(...counts.map(([label,count])=>h('div',null,h('dt',null,label),h('dd',null,String(count)))));
     const posts=PUBS.lista();
     const saved=profileView==='guardadas'?posts.filter(post=>PUB_GUARDADAS.has(post.id)):null;
-    if(cur==='perfil'&&(profileView==='fotos'||saved))paintProfilePhotos(saved||posts);
+    // Ocultarlas solo cambia lo que se ve en este celular; sigue así hasta volver a mostrarlas.
+    const ocultas=!PV_MODE&&LS.get('perfil-fotos-ocultas')==='1', conFotos=cur==='perfil'&&(profileView==='fotos'||!!saved);
+    perfilOcultar.hidden=PV_MODE||!posts.length;
+    perfilOcultar.textContent=ocultas?'Mostrar fotos':'Ocultar fotos';
+    if(conFotos&&!ocultas)paintProfilePhotos(saved||posts);
     else perfilFotos.hidden=true;
+    document.getElementById('perfilFotosOcultas').hidden=!(conFotos&&ocultas&&(saved||posts).length);
     document.getElementById('perfilGuardadasVacio').hidden=!(cur==='perfil'&&saved&&!saved.length);
     if(cur==='perfil'&&profileView==='archivo')paintProfilePhotos(PUBS.lista('archivo'),archivoFotos);
   }
+  const perfilOcultar=document.getElementById('perfilOcultar');
+  perfilOcultar.onclick=()=>{
+    LS.set('perfil-fotos-ocultas',LS.get('perfil-fotos-ocultas')==='1'?'0':'1');
+    paintProfile();
+  };
   const archivoFotos=document.getElementById('archivoFotos');
   const photoCells=new WeakMap();
   function paintProfilePhotos(posts,grid=perfilFotos){
